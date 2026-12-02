@@ -1,0 +1,257 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { HostedStore } from '../src/hosted-store.js';
+import type { HostedRequest, HostedResponse, StoredCheckpoint } from '../src/hosted-store.js';
+import { checkpointDigest, claimCheckpoint, encodeCheckpoint, initialCheckpoint } from '../src/checkpoint.js';
+import type { Checkpoint } from '../src/checkpoint.js';
+import { WinbinError } from '../src/errors.js';
+
+const BASE = '/repos/rcreecy/winbin-mcp';
+const REF = 'refs/heads/maintenance-state';
+const REVISION = 'a'.repeat(40);
+const OWNER = { runId: '12345', attempt: 1 };
+type GitCommit = { sha: string; tree: { sha: string }; parents: Array<{ sha: string }> };
+type GitTree = { sha: string; truncated: boolean; tree: Array<{ path: string; mode: string; type: string; sha: string }> };
+type GitBlob = { sha: string; size: number; encoding: string; content: string };
+type Call = { method: string; path: string; body: unknown };
+
+class MemoryGit {
+  head: string | null = null;
+  readonly calls: Call[] = [];
+  readonly commits = new Map<string, GitCommit>();
+  readonly trees = new Map<string, GitTree>();
+  readonly blobs = new Map<string, GitBlob>();
+  update: 'ok' | 'conflict' | 'network-committed' | 'network-uncommitted' | '500-committed' | '500-uncommitted' = 'ok';
+  repository: unknown = { full_name: 'rcreecy/winbin-mcp', private: false, visibility: 'public', default_branch: 'main', archived: false, disabled: false };
+  owner: unknown = { id: 12345, run_attempt: 1, path: '.github/workflows/maintenance.yml', head_branch: 'main', status: 'completed' };
+  private serial = 0;
+
+  private id(): string { return (++this.serial).toString(16).padStart(40, '0'); }
+  private blob(bytes: Buffer): string {
+    const sha = this.id();
+    this.blobs.set(sha, { sha, size: bytes.length, encoding: 'base64', content: `${bytes.toString('base64')}\n` });
+    return sha;
+  }
+  seed(checkpoint: Checkpoint, parent: string | null = null): StoredCheckpoint {
+    const blob = this.blob(encodeCheckpoint(checkpoint));
+    const treeSha = this.id();
+    this.trees.set(treeSha, { sha: treeSha, truncated: false,
+      tree: [{ path: 'checkpoint.json', mode: '100644', type: 'blob', sha: blob }] });
+    const commit = this.id();
+    this.commits.set(commit, { sha: commit, tree: { sha: treeSha }, parents: parent ? [{ sha: parent }] : [] });
+    this.head = commit;
+    return { commit, checkpoint };
+  }
+  treeAtHead(): GitTree { return this.trees.get(this.commits.get(this.head!)!.tree.sha)!; }
+  blobAtHead(): GitBlob { return this.blobs.get(this.treeAtHead().tree[0]!.sha)!; }
+
+  readonly request: HostedRequest = async (method, path, body) => {
+    this.calls.push({ method, path, body });
+    assert.ok(path === BASE || path.startsWith(`${BASE}/`));
+    const suffix = path.slice(BASE.length);
+    if (method === 'GET') {
+      if (suffix === '') return { status: 200, body: this.repository };
+      if (suffix === '/git/ref/heads/maintenance-state') return this.head
+        ? { status: 200, body: { ref: REF, object: { type: 'commit', sha: this.head } } }
+        : { status: 404, body: null };
+      if (suffix.startsWith('/git/commits/')) return { status: 200, body: this.commits.get(suffix.split('/').at(-1)!) };
+      if (suffix.startsWith('/git/trees/')) return { status: 200, body: this.trees.get(suffix.split('/').at(-1)!) };
+      if (suffix.startsWith('/git/blobs/')) return { status: 200, body: this.blobs.get(suffix.split('/').at(-1)!) };
+      if (suffix.startsWith('/actions/runs/')) return { status: 200, body: this.owner };
+    }
+    const input = body as Record<string, unknown>;
+    if (method === 'POST' && suffix === '/git/blobs') {
+      assert.equal(input.encoding, 'utf-8');
+      return { status: 201, body: { sha: this.blob(Buffer.from(input.content as string)) } };
+    }
+    if (method === 'POST' && suffix === '/git/trees') {
+      assert.deepEqual(Object.keys(input), ['tree']);
+      const sha = this.id();
+      this.trees.set(sha, { sha, truncated: false, tree: input.tree as GitTree['tree'] });
+      return { status: 201, body: { sha } };
+    }
+    if (method === 'POST' && suffix === '/git/commits') {
+      const sha = this.id();
+      const commit = { sha, tree: { sha: input.tree as string }, parents: (input.parents as string[]).map(parent => ({ sha: parent })) };
+      this.commits.set(sha, commit);
+      return { status: 201, body: commit };
+    }
+    if ((method === 'POST' && suffix === '/git/refs') || (method === 'PATCH' && suffix === '/git/refs/heads/maintenance-state')) {
+      const commit = input.sha as string;
+      if (method === 'PATCH') assert.equal(input.force, false);
+      else assert.equal(input.ref, REF);
+      if (this.update === 'conflict') return { status: 409, body: { message: 'synthetic secret must not escape' } };
+      const changed = this.update === 'ok' || this.update.endsWith('-committed');
+      if (changed) this.head = commit;
+      if (this.update.startsWith('network-')) throw new Error('synthetic token must not escape');
+      if (this.update.startsWith('500-')) return { status: 500, body: null };
+      return { status: method === 'POST' ? 201 : 200, body: { ref: REF, object: { type: 'commit', sha: commit } } };
+    }
+    throw new Error('Unexpected fixed API request.');
+  };
+}
+
+function root(): Checkpoint { return initialCheckpoint(REVISION, OWNER); }
+function claim(previous: Checkpoint): Checkpoint {
+  const claimed = claimCheckpoint(previous, checkpointDigest(previous), REVISION, OWNER, '2026-12-02T12:00:00.000Z');
+  assert.ok(claimed);
+  return claimed;
+}
+function code(expected: string): (error: unknown) => boolean {
+  return error => error instanceof WinbinError && error.code === expected && !error.message.includes('synthetic token');
+}
+
+test('missing fixed ref is empty; root creation writes only canonical checkpoint Git objects', async () => {
+  const git = new MemoryGit();
+  const store = new HostedStore(git.request);
+  assert.equal(await store.read(), null);
+  const stored = await store.append(null, root());
+  assert.deepEqual(await store.read(), stored);
+  assert.equal(git.commits.get(stored.commit)!.parents.length, 0);
+  assert.deepEqual(git.treeAtHead().tree.map(item => [item.path, item.mode, item.type]), [['checkpoint.json', '100644', 'blob']]);
+  assert.deepEqual(Buffer.from(git.blobAtHead().content, 'base64'), encodeCheckpoint(root()));
+  assert.equal(git.calls.filter(call => call.method === 'POST' && call.path.endsWith('/git/refs')).length, 1);
+});
+
+test('successor uses exact parent and non-force update; reads validate only two commits', async () => {
+  const git = new MemoryGit();
+  const previous = git.seed(root());
+  const store = new HostedStore(git.request);
+  const next = await store.append(previous, claim(previous.checkpoint));
+  assert.deepEqual(git.commits.get(next.commit)!.parents, [{ sha: previous.commit }]);
+  assert.deepEqual(git.calls.find(call => call.method === 'PATCH')?.body, { sha: next.commit, force: false });
+  git.calls.length = 0;
+  assert.deepEqual(await store.read(), next);
+  assert.equal(git.calls.filter(call => call.path.includes('/git/commits/')).length, 2);
+});
+
+test('stale predecessor and malformed successor reject before any writes', async () => {
+  const git = new MemoryGit();
+  const previous = git.seed(root());
+  const store = new HostedStore(git.request);
+  const next = claim(previous.checkpoint);
+  git.seed(next, previous.commit);
+  await assert.rejects(store.append(previous, next), code('SNAPSHOT_UNAVAILABLE'));
+  assert.equal(git.calls.some(call => call.method !== 'GET'), false);
+  git.calls.length = 0;
+  await assert.rejects(store.append(previous, { ...next, previousDigest: 'f'.repeat(64) }), code('SNAPSHOT_UNAVAILABLE'));
+  assert.equal(git.calls.length, 0);
+});
+
+test('non-fast-forward conflict is visible and never retried with force', async () => {
+  const git = new MemoryGit();
+  const previous = git.seed(root());
+  git.update = 'conflict';
+  await assert.rejects(new HostedStore(git.request).append(previous, claim(previous.checkpoint)), code('SNAPSHOT_UNAVAILABLE'));
+  assert.equal(git.head, previous.commit);
+  assert.equal(git.calls.filter(call => call.method === 'PATCH').length, 1);
+});
+
+test('ambiguous network and 5xx acknowledgements accept only the exact newly committed head', async () => {
+  for (const update of ['network-committed', '500-committed'] as const) {
+    const git = new MemoryGit();
+    const previous = git.seed(root());
+    git.update = update;
+    const stored = await new HostedStore(git.request).append(previous, claim(previous.checkpoint));
+    assert.equal(git.head, stored.commit);
+    assert.equal(git.calls.filter(call => call.method === 'PATCH').length, 1);
+  }
+  for (const update of ['network-uncommitted', '500-uncommitted'] as const) {
+    const git = new MemoryGit();
+    const previous = git.seed(root());
+    git.update = update;
+    await assert.rejects(new HostedStore(git.request).append(previous, claim(previous.checkpoint)), code('SNAPSHOT_UNAVAILABLE'));
+    assert.equal(git.head, previous.commit);
+    assert.equal(git.calls.filter(call => call.method === 'PATCH').length, 1);
+  }
+});
+
+test('rejects extra tree entries, traversal names, symlinks, nested trees and truncation', async () => {
+  for (const mutate of [
+    (tree: GitTree) => { tree.tree.push({ ...tree.tree[0]!, path: 'payload.dll' }); },
+    (tree: GitTree) => { tree.tree[0]!.path = '../checkpoint.json'; },
+    (tree: GitTree) => { tree.tree[0]!.mode = '120000'; },
+    (tree: GitTree) => { tree.tree[0]!.type = 'tree'; },
+    (tree: GitTree) => { tree.truncated = true; },
+  ]) {
+    const git = new MemoryGit();
+    git.seed(root());
+    mutate(git.treeAtHead());
+    await assert.rejects(new HostedStore(git.request).read(), code('INTEGRITY_FAILURE'));
+    assert.equal(git.calls.some(call => call.path.includes('/git/blobs/')), false);
+  }
+});
+
+test('rejects oversized or malformed blob encodings and unsupported checkpoint schema', async () => {
+  for (const mutate of [
+    (blob: GitBlob) => { blob.size = 16385; },
+    (blob: GitBlob) => { blob.size++; },
+    (blob: GitBlob) => { blob.content += '!'; },
+    (blob: GitBlob) => { blob.encoding = 'utf-8'; },
+  ]) {
+    const git = new MemoryGit();
+    git.seed(root());
+    mutate(git.blobAtHead());
+    await assert.rejects(new HostedStore(git.request).read(), code('INTEGRITY_FAILURE'));
+  }
+  const git = new MemoryGit();
+  git.seed(root());
+  const blob = git.blobAtHead();
+  const unsupported = Buffer.from(encodeCheckpoint(root()).toString('utf8').replace('"schemaVersion":1', '"schemaVersion":2'));
+  blob.size = unsupported.length;
+  blob.content = unsupported.toString('base64');
+  await assert.rejects(new HostedStore(git.request).read(), code('INCOMPATIBLE_SCHEMA'));
+});
+
+test('rejects merge commits, non-root genesis, and broken immediate digest links', async () => {
+  const merged = new MemoryGit();
+  const original = merged.seed(root());
+  merged.commits.get(original.commit)!.parents = [{ sha: 'b'.repeat(40) }, { sha: 'c'.repeat(40) }];
+  await assert.rejects(new HostedStore(merged.request).read(), code('INTEGRITY_FAILURE'));
+  const nonroot = new MemoryGit();
+  nonroot.seed(root(), 'b'.repeat(40));
+  await assert.rejects(new HostedStore(nonroot.request).read(), code('INTEGRITY_FAILURE'));
+  const unlinked = new MemoryGit();
+  const previous = unlinked.seed(root());
+  unlinked.seed({ ...claim(previous.checkpoint), previousDigest: 'f'.repeat(64) }, previous.commit);
+  await assert.rejects(new HostedStore(unlinked.request).read(), code('INTEGRITY_FAILURE'));
+});
+
+test('prior owner status requires matching run attempt, workflow path and main branch', async () => {
+  const git = new MemoryGit();
+  const store = new HostedStore(git.request);
+  assert.equal(await store.priorOwnerTerminal(OWNER), true);
+  git.owner = { ...(git.owner as Record<string, unknown>), status: 'in_progress' };
+  assert.equal(await store.priorOwnerTerminal(OWNER), false);
+  for (const replacement of [{ id: 678 }, { run_attempt: 2 }, { path: '.github/workflows/ci.yml' }, { head_branch: 'untrusted' }, { status: 'unknown' }]) {
+    const invalid = new MemoryGit();
+    invalid.owner = { ...(invalid.owner as Record<string, unknown>), ...replacement };
+    await assert.rejects(new HostedStore(invalid.request).priorOwnerTerminal(OWNER), code('INTEGRITY_FAILURE'));
+  }
+  await assert.rejects(store.priorOwnerTerminal({ runId: '../12345', attempt: 1 }), code('INVALID_INPUT'));
+  await assert.rejects(store.priorOwnerTerminal({ runId: '12345', attempt: 0 }), code('INVALID_INPUT'));
+  assert.ok(git.calls.every(call => call.path === `${BASE}/actions/runs/12345/attempts/1`));
+});
+
+test('repository policy rejects private, wrong, archived, disabled, or non-main repositories', async () => {
+  const git = new MemoryGit();
+  await new HostedStore(git.request).assertPublicRepository();
+  for (const replacement of [{ private: true }, { visibility: 'private' }, { full_name: 'other/repo' }, { archived: true }, { disabled: true }, { default_branch: 'development' }]) {
+    const invalid = new MemoryGit();
+    invalid.repository = { ...(invalid.repository as Record<string, unknown>), ...replacement };
+    await assert.rejects(new HostedStore(invalid.request).assertPublicRepository(), code('UNSUPPORTED'));
+  }
+});
+
+test('bounded response and status errors cannot expose upstream bodies', async () => {
+  const cases: Array<[HostedResponse, string]> = [
+    [{ status: 200, body: { padding: 'x'.repeat(65536) } }, 'RESOURCE_LIMIT'],
+    [{ status: 422, body: { message: 'synthetic token must not escape' } }, 'SNAPSHOT_UNAVAILABLE'],
+    [{ status: 429, body: { message: 'synthetic token must not escape' } }, 'RATE_LIMITED'],
+    [{ status: 403, body: { message: 'synthetic token must not escape' } }, 'UPSTREAM_UNAVAILABLE'],
+  ];
+  for (const [response, expected] of cases) {
+    await assert.rejects(new HostedStore(async () => response).read(), code(expected));
+  }
+});
+

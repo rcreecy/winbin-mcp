@@ -78,7 +78,7 @@ if (process.argv.slice(2).join(' ') !== '--live') {
       parserDeadlineMs: 15_000, parserOldSpaceMiB: 96, parserOutputBytes: 1024 * 1024,
       cabExpandedBytes: 64 * 1024 * 1024, cabFiles: 512, cabFolders: 64, cabBlocks: 2048,
       cacheBytes: 64 * 1024 * 1024, cacheObjects: 16, symbolProbeCount: 0 },
-    limitations: ['package_adapter_uses_verified_local_package', 'no_remote_CI', 'no_historical_coverage',
+    limitations: ['package_adapter_uses_verified_local_package', 'single_package_only', 'no_historical_coverage',
       'no_OS_memory_or_disk_quota', 'max_RSS_is_per_process', 'payload_disk_excludes_filesystem_allocation_and_evidence_JSON'],
   };
   await writeFile(join(root, 'report.json'), JSON.stringify(report, null, 2) + '\n');

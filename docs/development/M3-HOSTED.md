@@ -1,0 +1,39 @@
+# Bounded hosted maintenance
+
+Requirements: IDX-001–003, IDN-001–003, DAT-002, COV-001, SEC-001–002, VER-001. Implements the Git control-record direction in DATA-DISTRIBUTION and ADR-007/016; no architecture decision is superseded. This is internal maintenance state for the existing fixed KB5045520 slice, not an M4 catalog, public shard distribution or authenticity bootstrap.
+
+## Authority and scope
+
+The maintainer's 2026-12-02 `Proceed` follows the described M3 plan and authorizes its necessary source/control-state commits, remote deterministic validation, one bounded manual package run and an idempotent second-run check. Only the already public package/evidence fields are supported. No release, scheduling, settings change, additional package discovery, paid resource or historical backfill is enabled. Source licensing and data-distribution rights remain unresolved.
+
+Only the public rcreecy/winbin-mcp repository and trusted main workflow are accepted. Standard GitHub-hosted runners are free for public repositories under the verified current GitHub contract. All jobs have five-minute limits. No Actions artifact/cache is used for persistence or metadata transfer; source CI's existing npm dependency cache remains separate.
+
+## Durable control records
+
+`maintenance-state` contains exactly one regular nonexecutable `checkpoint.json`, at most 16 KiB. It has a strict versioned canonical encoding, package identity, generation, predecessor SHA-256, source revision, run/attempt owner and processing state. Only successful partial processing contains the one validated observed record. Its exact fields are checked against the independently verified M1 slice, and its snapshot is reproduced in fresh in-memory SQLite. Unknown fields, paths, secrets, raw data, incompatible schemas and substitutions fail closed.
+
+Only JSON is restored. Remote SQLite files are never opened. Completed state reconstructs a fresh local database using normal validated ingestion, checks the same snapshot, and skips package acquisition/processing. This is processing reuse, not a claim that artifact bytes exist on the new runner.
+
+Control commits append to the observed state head using that exact single parent and `force=false`. Generation and predecessor digests must agree before any write. Concurrent forward writers produce siblings; a stale writer is rejected. A network/5xx ambiguity after the ref update is resolved only by reading back the exact created commit and checkpoint; writes are never blindly retried. Immediate predecessor links are checked with a bounded two-commit read. This is not protection against a trusted administrator rewriting the branch, and it is not M4 attestation verification.
+
+## Workflow roles
+
+1. **Claim** has contents-write and Actions-read permission. It executes source from the dispatched main SHA, validates the repository and state, persists discovery and then a processing attempt before costly work. A completed record is reused without another write. An interrupted processing owner must be verified terminal through the exact run-attempt API before recovery. Unknown/live owners fail closed.
+2. **Worker** has contents-read permission and receives no write credential. It either restores the completed record into fresh local SQLite or processes the same bounded package, hashes/extracts/parses it and emits only the ingestion record. Main/reducer credentials are not passed to the parser. Worker stdout/outputs contain safe metadata and measurements, never proprietary bytes or private paths.
+3. **Finalize** has contents-write permission and runs after the claim even if the worker failed. It authenticates the current run/attempt/source against the claim, checks the exact durable head and validates the outcome before appending success or a safe failure code. Failed jobs cannot promote a success assertion. Missing/malformed output becomes an explicit failure. Completed reuses skip finalization entirely.
+
+Job outputs carry bounded JSON through environment variables; no expression is interpolated into executable shell text. All jobs check out source at `github.sha`, never the state branch. External actions remain pinned to reviewed SHAs. Token-created control pushes do not need to trigger another workflow because reduction validation occurs before persistence.
+
+## Bounds and measurements
+
+The worker retains M1's fixed 10,000,000-byte download limit, 60-second transfer deadline, 64 MiB CAB expansion bound, 32 MiB selected-file bound, file/folder/block limits, 15-second parser deadline and 96 MiB V8 old-space limit. The processing subprocess has a 110-second deadline and 32 KiB output budget. The controlled workspace is sampled every 50 ms with nonoverlapping scans: at most 32 MiB logical bytes, 16 MiB per file, 128 files, 32 directories and depth four. Symlinks and special objects are rejected; transient removals are handled explicitly. Sampling failure kills the active processing subprocess; parser children remain independently bounded.
+
+Benchmarks report maximum **sampled logical file bytes**, sample count and per-process maximum RSS. They do not establish physical peak disk, instantaneous total process-family RSS, or OS memory/disk quotas. Underlying acquisition/parser limits remain necessary between samples.
+
+GitHub API traffic uses only fixed HTTPS routes, validated/pinned public IPv4 addresses, no redirects, a 15-second deadline, 64 KiB streamed response limit and 32 KiB write-body limit. The selected 2026-03-10 API version was confirmed by an actual read-only response header. Error bodies and credentials are not logged.
+
+## Recovery and deferred work
+
+Retry by a new manual dispatch or rerun of the whole workflow, so a fresh claim is obtained. Rerunning an isolated worker/reducer with an old owner fails closed. If finalization cannot complete, the durable processing claim remains visible and recovery requires a verified terminal owner. Local user maintenance keeps its explicit stale-file-lock inspection policy.
+
+The registry still contains one independently sourced package; upstream revision and historical denominators remain unknown. Scheduled discovery, broader registry acquisition, multiple workers/shards and public reduction/publication are deferred. M4 still requires approved distribution rights, publication provenance, trusted bootstrap and actual clean-client verification. Neither an authored workflow nor a local simulation constitutes remote acceptance; RESEARCH/STATE record actual run evidence separately.

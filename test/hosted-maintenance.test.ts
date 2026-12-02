@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { claimHosted, finalizeHosted, restoreHosted } from '../src/hosted-maintenance.js';
+import { initialCheckpoint, claimCheckpoint, checkpointDigest, finalizeCheckpoint } from '../src/checkpoint.js';
+import { packageIdentity } from '../src/package-source.js';
+import type { StoredCheckpoint } from '../src/hosted-store.js';
+import { WinbinError } from '../src/errors.js';
+
+const context = { sourceRevision: 'a'.repeat(40), owner: { runId: '123', attempt: 1 } };
+const now = '2026-12-02T20:00:00.000Z';
+const observation = { sourceId: packageIdentity.url, recordId: 'compatctrl.dll', packageSha256: packageIdentity.sha256,
+  updateId: packageIdentity.updateId, kb: packageIdentity.kb, filename: 'compatctrl.dll', classification: 'observed' as const,
+  content: { sha256: '53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160',
+    machine: 34404, timestamp: 3755329859, sizeOfImage: 188416, format: 'PE32+' as const } };
+
+function fakeStore(terminal = false) {
+  let value: StoredCheckpoint | null = null;
+  let writes = 0;
+  return {
+    read: async () => value,
+    append: async (previous: StoredCheckpoint | null, checkpoint: StoredCheckpoint['checkpoint']) => {
+      assert.equal(previous?.commit, value?.commit);
+      value = { commit: String(++writes).padStart(40, '0'), checkpoint };
+      return value;
+    },
+    priorOwnerTerminal: async () => terminal,
+    assertPublicRepository: async () => {},
+    get writes() { return writes; },
+  };
+}
+
+test('claim is durable before work; reducer binds ownership; completed rerun writes nothing', async () => {
+  const store = fakeStore();
+  const claimed = await claimHosted(store, context, now);
+  assert.equal(store.writes, 2); // Discovery followed by the cost-bearing claim.
+  assert.equal(claimed.stored.checkpoint.processing.state, 'processing');
+  await assert.rejects(finalizeHosted(store, { ...context, owner: { runId: '999', attempt: 1 } }, claimed.stored,
+    'success', JSON.stringify({ state: 'processed_partial', observation }), now),
+  error => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+  const done = await finalizeHosted(store, context, claimed.stored, 'success', JSON.stringify({ state: 'processed_partial', observation }), now);
+  assert.equal(done.checkpoint.processing.state, 'processed_partial');
+  const reused = await claimHosted(store, { ...context, owner: { runId: '124', attempt: 1 } }, now);
+  assert.equal(reused.reused, true);
+  assert.equal(store.writes, 3);
+});
+
+test('failed jobs never promote a success assertion; malformed output persists only a safe failure', async () => {
+  for (const [status, body, expected] of [
+    ['failure', JSON.stringify({ state: 'processed_partial', observation }), 'INTERNAL'],
+    ['success', '{"secret":"never persist"}', 'INTEGRITY_FAILURE'],
+    ['failure', '', 'INTERNAL'],
+    ['success', 'x'.repeat(16385), 'RESOURCE_LIMIT'],
+    ['failure', JSON.stringify({ state: 'failed', errorCode: 'NETWORK_FAILURE' }), 'NETWORK_FAILURE'],
+  ]) {
+    const store = fakeStore();
+    const claimed = await claimHosted(store, context, now);
+    const failed = await finalizeHosted(store, context, claimed.stored, status!, body!, now);
+    assert.equal(failed.checkpoint.processing.state, 'failed');
+    assert.equal(failed.checkpoint.processing.errorCode, expected);
+    assert.ok(!JSON.stringify(failed).includes('never persist'));
+    const retry = await claimHosted(store, { ...context, owner: { runId: '124', attempt: 1 } }, now);
+    assert.equal(retry.stored.checkpoint.processing.attempts, 2);
+    await assert.rejects(finalizeHosted(store, context, claimed.stored, 'failure', '', now));
+  }
+});
+
+test('an interrupted owner must be verified terminal before recovery', async () => {
+  const store = fakeStore();
+  await claimHosted(store, context, now);
+  await assert.rejects(claimHosted(store, { ...context, owner: { runId: '124', attempt: 1 } }, now));
+  assert.equal(store.writes, 2);
+});
+
+test('validated JSON restores fresh SQLite without package bytes or a processing callback', async t => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-hosted-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const initial = initialCheckpoint(context.sourceRevision, context.owner);
+  const claimed = claimCheckpoint(initial, checkpointDigest(initial), context.sourceRevision, context.owner, now)!;
+  const completed = finalizeCheckpoint(claimed, checkpointDigest(claimed), { state: 'processed_partial', observation }, now);
+  const restored = await restoreHosted(completed, root);
+  assert.equal(restored.observations, 1);
+  assert.equal(restored.snapshotId, completed.processing.snapshotId);
+  assert.deepEqual(await restoreHosted(completed, root), restored);
+});
