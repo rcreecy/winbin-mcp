@@ -1,0 +1,65 @@
+{
+  "experiment": "E-M2-01",
+  "observedAt": "2026-12-02T16:43:42.372Z",
+  "node": "v24.15.0",
+  "generatorRevision": "b2b528c395dc408df0d1aa35e4bd27ea19350136",
+  "seed": {
+    "inserted": false,
+    "observationId": "dedd3af24d2a8d37481e0f2fd4c361a5d1529d21db1ead8e1a1028e82e6c2016",
+    "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+    "conflict": false
+  },
+  "server": {
+    "name": "winbin-mcp",
+    "version": "0.0.0"
+  },
+  "tools": [
+    "search_artifacts",
+    "resolve_artifact",
+    "acquire_artifact",
+    "get_index_status",
+    "get_index_coverage"
+  ],
+  "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+  "candidateId": "sha256:53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+  "acquisition": {
+    "candidateId": "sha256:53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+    "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+    "provider": "microsoft-update-catalog",
+    "origin": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+    "cacheHit": true,
+    "acquiredAt": "2026-12-02T16:34:39.148Z",
+    "checkedAt": "2026-12-02T16:43:42.363Z",
+    "checks": {
+      "sha256": "verified",
+      "machine": "verified",
+      "timestamp": "verified",
+      "sizeOfImage": "verified",
+      "format": "verified",
+      "signature": "not_checked"
+    },
+    "expectedEvidence": {
+      "kind": "observed",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03"
+    },
+    "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142"
+  },
+  "repeatCacheHit": true,
+  "localReferenceReturned": true,
+  "independentlyInspected": {
+    "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+    "machine": 34404,
+    "timestamp": 3755329859,
+    "sizeOfImage": 188416,
+    "format": "PE32+"
+  },
+  "stderrBytes": 0,
+  "networkRequests": 0,
+  "networkEvidence": "Local parser and stdio code path; no OS network trace recorded.",
+  "limitations": [
+    "one_prepared_package",
+    "no_remote_sync",
+    "no_complete_Windows_coverage",
+    "signatures_not_checked"
+  ]
+}
