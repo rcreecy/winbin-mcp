@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -26,6 +26,28 @@ function removeTemporary(path: string): void {
   assert.ok(basename(target).startsWith('winbin-index-'));
   rmSync(target, { recursive: true });
 }
+
+test('explicit read-only local snapshots reject writes and preserve exact bytes', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'winbin-index-')));
+  const path = join(root, 'snapshot.sqlite');
+  try {
+    const producer = new LocalIndex(path);
+    producer.ingest(observation());
+    const snapshotId = producer.status().snapshotId;
+    producer.close();
+    const original = readFileSync(path);
+    const reader = new LocalIndex(path, { readOnly: true });
+    try {
+      assert.equal(reader.resolve({ filename: 'example.dll' }).snapshotId, snapshotId);
+      assert.throws(() => reader.ingest(observation('another')), error('UNSUPPORTED'));
+    } finally { reader.close(); }
+    assert.deepEqual(readFileSync(path), original);
+    const empty = join(root, 'empty.sqlite');
+    writeFileSync(empty, Buffer.alloc(0));
+    assert.throws(() => new LocalIndex(empty, { readOnly: true }), error('INCOMPATIBLE_SCHEMA'));
+    assert.equal(readFileSync(empty).length, 0);
+  } finally { removeTemporary(root); }
+});
 
 test('malformed hash types fail before SQLite binding or identity promotion', () => memory(index => {
   for (const sha256 of [['a'.repeat(64)], { toString: () => 'a'.repeat(64) }, null, 1]) {

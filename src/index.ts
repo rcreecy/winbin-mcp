@@ -186,14 +186,19 @@ function coverage(rows: StoredObservation[], groups: IndexCandidate[]): IndexCov
 /** Small user-owned local index. Remote database import and synchronization are unsupported. */
 export class LocalIndex {
   private readonly db!: DatabaseSync;
-  constructor(path: string) {
+  private readonly readOnly!: boolean;
+  constructor(path: string, options: { readOnly?: boolean } = {}) {
     if (typeof path !== 'string' || path.length === 0) return invalid('Invalid local index path.');
-    this.db = new DatabaseSync(path, { allowExtension: false, timeout: 1000 });
+    if (!record(options) || Object.keys(options).some(key => key !== 'readOnly') ||
+        (Object.hasOwn(options, 'readOnly') && typeof options.readOnly !== 'boolean')) return invalid('Invalid local index options.');
+    this.readOnly = options.readOnly ?? false;
+    this.db = new DatabaseSync(path, { readOnly: this.readOnly, allowExtension: false, timeout: 1000 });
     try {
       this.db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON;');
       const existing = this.db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT GLOB 'sqlite_*' ORDER BY name").all();
       const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
       if (existing.length === 0 && version === 0) {
+        if (this.readOnly) throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Read-only index has no supported schema.');
         this.db.exec('BEGIN IMMEDIATE');
         try { for (const sql of TABLES) this.db.exec(sql); this.db.exec('PRAGMA user_version=1; COMMIT'); }
         catch (error) { this.db.exec('ROLLBACK'); throw error; }
@@ -233,6 +238,7 @@ export class LocalIndex {
   }
 
   ingest(value: IndexObservation) {
+    if (this.readOnly) throw new WinbinError('UNSUPPORTED', 'Read-only index cannot ingest observations.');
     const observation = normalizeObservation(value);
     const payload = JSON.stringify(observation);
     const version = digest(payload);

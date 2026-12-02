@@ -58,6 +58,8 @@ Local maintenance: `npm run maintain -- --live` processes the same fixed registr
 
 The manual-only hosted workflow now persists bounded control JSON in `maintenance-state`. A trusted claim job records the attempt before a read-only worker processes the package; a trusted reducer validates and appends its result. A second fresh runner restored identical SQLite metadata from that JSON, skipped package processing and kept the same durable head/attempt count. No proprietary bytes or remote SQLite databases are uploaded. See [actual hosted evidence](docs/development/evidence/m3-hosted-maintenance.json) and [trust/recovery design](docs/development/M3-HOSTED.md). Broader discovery, scheduling, releases and automatic metadata sync remain deferred. Only free standard public-repository runners are configured.
 
+M4 offline preview: `npm run experiment:m4 -- --offline` rebuilds the checked-in one-observation metadata checkpoint into deterministic SQLite/gzip/catalog bytes and reopens its local origin read-only. `npm run experiment:m4-trust -- --offline` exercises the optional pinned developer verifier with a malformed local bundle. Outputs stay in `.local/m4`; no release, remote SQLite import or automatic synchronization is enabled. [Scope and trust limits](docs/development/M4-OFFLINE.md) distinguish these proofs from pending genuine-attestation and published clean-client acceptance.
+
 ## Attribution and licensing
 
 Acknowledgment: [Winbindex](https://github.com/m417z/winbindex) and the broader Windows internals research community. The project intends to independently construct its index without ingesting Winbindex data or copying its implementation.

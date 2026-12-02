@@ -1,0 +1,57 @@
+# Offline metadata and provenance preparation
+
+Requirements: DAT-001–003, SYN-001–002, SEC-001–002, COV-001, VER-001; ADR-011/014. This implements an offline preparation subset. It does not complete M4 distribution or synchronization. Source licensing and metadata distribution rights remain unresolved; no release workflow is activated and no publication approval is implied.
+
+## Local producer and reader
+
+The producer reads the existing checked-in M3 evidence envelope, validates its completed fixed-package checkpoint and reproduces its single `compatctrl.dll` observation in newly created SQLite. It does not acquire a package or consume proprietary payloads. Coverage remains `processed_partial` for `windows-11-24h2-x64`, with one package, one observation, unknown source freshness and a null global denominator.
+
+The catalog has strict versioned fields and canonical JSON encoding with one trailing LF. It binds the exact compressed and uncompressed SHA-256 digests, byte sizes, snapshot, generator revision, source revision, engine versions and source completion time. That completion time is the recorded processing success time, not proof of upstream freshness. Unknown fields, unsupported scope, unsafe filenames and incompatible schema versions fail closed.
+
+SQLite is built from validated records in a fresh directory. Gzip uses level nine, MTIME zero and OS 255; FLG zero has no optional header CRC to invalidate. Repeated builds are compared within the recorded Node, SQLite and zlib profile. This is not a claim that arbitrary engine versions produce identical database or compression bytes. Format rationale and primary sources are in [RESEARCH E-M4-01](RESEARCH.md#e-m4-01--offline-shardcatalog-and-provenance-preflight-2026-12-02).
+
+The local reader accepts only bundle objects branded by this process's private `WeakMap` during construction. Copies, serialized objects and imported files cannot establish that origin by supplying their own hashes. Before the first asynchronous staging operation, the reader copies the buffers, checks their original bindings, validates the catalog and compares bounded decompression with the expected SQLite bytes. It then writes an owned temporary file and opens SQLite with the engine's read-only flag, extensions disabled and trusted schema off. Ingestion is rejected. Closing the reader removes its checked temporary directory.
+
+This local capability cannot be serialized into publisher trust. Preview files cannot authorize remote SQLite import, client activation or synchronization. The producer, reader and developer provenance verifier are not connected to Core/MCP acquisition or index synchronization.
+
+## Bounds and preview files
+
+| Item | Limit |
+|---|---|
+| M3 source evidence envelope | 32,768 bytes |
+| Canonical checkpoint | 16,384 bytes |
+| Canonical catalog | 65,536 bytes |
+| Uncompressed SQLite shard | 8,388,608 bytes |
+| Gzip shard | 2,097,152 bytes |
+| Declared and observed expansion ratio | At most 128 |
+| Catalog generation | Integer 1–1,000,000 |
+| Preview directory | At most 32 managed objects and 67,108,864 bytes, including incoming staging bytes |
+| Developer attestation bundle | 1,048,576 bytes |
+| Developer trusted-root input | 262,144 bytes, additionally matched to the software SHA-256 pin |
+| Verifier output | 262,144 bytes; at most four accepted verification results |
+| Each GitHub CLI child | Eight-second deadline |
+
+The preview experiment writes the compressed shard first and the unpublished catalog last under ignored `.local/m4/preview`. Filenames derive from the exact bytes: `<sha256>.sqlite.gz` and `catalog-<sha256>.json`. The publisher snapshots input buffers, holds an exclusive lock, validates existing objects before reuse, and stages new bytes with exclusive creation and fsync before atomic no-overwrite publication. Unknown entries, links, corruption and quota violations are preserved and reported. Interrupted writes do not create a partial final object. A stale or replaced lock requires inspection; it is not deleted automatically.
+
+Source reads use a bounded regular-file reader with BigInt device/inode checks before opening, through the open handle and after reading. Growth, truncation, replacement and multiple links are rejected. Errors omit private paths. Local report replacement is separate from immutable preview publication. No preview is uploaded or made available as a release asset.
+
+## Experimental developer provenance policy
+
+The optional verifier requires the installed, reviewed GitHub CLI 2.101.0 and the pinned public root documented in [trust/README](../../trust/README.md). It invokes local artifact/bundle/custom-root verification with isolated empty configuration and cache directories, no inherited authentication variables, prompts disabled and bounded child output. This configuration is an offline verification experiment; no OS network trace or valid-attestation acceptance is implied by configuration alone.
+
+The policy fixes the certificate identity to `https://github.com/rcreecy/winbin-mcp/.github/workflows/publish-data.yml@refs/heads/main` and OIDC issuer to `https://token.actions.githubusercontent.com`. It rejects self-hosted signers and independently checks numeric repository ID `1480954989`, repository URI, exact source ref, exact certificate identity, and case-sensitive source/signer revisions against the catalog generator revision. Versioned CLI source shows that the workflow convenience flag uses a prefix expression and digest matching can be case-insensitive; the independent checks preserve the stricter repository contract.
+
+The verified statement must use in-toto Statement v1, SLSA provenance v1 and exactly one subject whose sole digest is the exact catalog SHA-256. A structurally `published` catalog is only an assertion supplied for policy evaluation. `requirePublishedCatalog` rejects drafts; it does not verify signatures, immutable releases or asset identity.
+
+Synthetic executor positives test policy decisions and process arguments. They are not cryptographic acceptance evidence. Actual malformed-bundle rejection is negative evidence only. No genuine valid repository attestation has established the remaining trust acceptance gate. Offline roots also cannot reveal later revocation; rotation requires explicit review.
+
+## Commands and remaining gates
+
+```powershell
+npm run experiment:m4 -- --offline
+npm run experiment:m4-trust -- --offline
+```
+
+The first command exercises the unpublished local build and read-only path. The second exercises the developer trust preflight and records its actual outcome; it cannot publish or enable synchronization. Deterministic test results and experiment evidence belong in STATE and RESEARCH after execution, not in capability claims inferred from these commands.
+
+V-DAT-01 and V-SYN-01/02 remain incomplete. Missing acceptance includes a genuine valid attestation, actual published immutable release/asset verification, a verified clean-client retrieval, coherent atomic generation activation, reader/writer concurrency and safe rollback/garbage collection. Publication rights, trusted bootstrap and explicit publication authorization remain required. No release, shard publication, schedule, production import or automatic synchronization is enabled by this preparation.

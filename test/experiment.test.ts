@@ -8,8 +8,8 @@ import test from 'node:test';
 test('live experiment refuses missing or unknown opt-in before filesystem or network work', async () => {
   const temporary = await realpath(await mkdtemp(join(tmpdir(), 'winbin-optin-')));
   try {
-    for (const script of ['m1', 'm2', 'maintain']) {
-      for (const args of [[], ['--live', '--extra'], ['--offline']]) {
+    for (const script of ['m1', 'm2', 'm4', 'm4-trust', 'maintain']) {
+      for (const args of [[], ['--live', '--extra'], [script.startsWith('m4') ? '--live' : '--offline']]) {
         const result = spawnSync(process.execPath, [resolve(`dist/scripts/${script}.js`), ...args], {
           cwd: temporary, encoding: 'utf8', timeout: 5000, windowsHide: true,
         });
