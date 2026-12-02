@@ -45,6 +45,15 @@ The verified statement must use in-toto Statement v1, SLSA provenance v1 and exa
 
 Synthetic executor positives test policy decisions and process arguments. They are not cryptographic acceptance evidence. Actual malformed-bundle rejection is negative evidence only. No genuine valid repository attestation has established the remaining trust acceptance gate. Offline roots also cannot reveal later revocation; rotation requires explicit review.
 
+## Local generation store and synchronizer (`V-SYN-01/02` core)
+
+`src/sync.ts` (`GenerationStore`) implements local generation management and injected-source synchronization without enabling unattended remote network sync or Core/MCP import:
+
+- Modes: `lazy` (metadata activation with on-demand `ensureShard` and 12-hour default interval / ETag conditional checks), `selective`, `full`, `pinned` (explicit generation pin preventing silent advancement and allowing pin-targeted reactivation) and `offline` (refuses network source calls with `OFFLINE` while serving the installed active generation).
+- Fail-closed ingestion: drafts (`UNSUPPORTED`), incompatible catalog schemas or SQLite user versions (`INCOMPATIBLE_SCHEMA`), failed/mismatched provenance receipts (`INTEGRITY_FAILURE`), unpinned rollbacks, and corrupted/interrupted compressed or uncompressed shards are rejected before shard staging or atomic `state.json` activation, preserving the prior generation and exposing `stale: true` and `lastErrorCode`.
+- Concurrent readers, rollback and GC: `openGeneration` acquires a per-generation lease file and opens read-only `LocalIndex` handles without blocking behind writers, returning explicit `SNAPSHOT_UNAVAILABLE` (`incomplete: true`) when a lazy shard is not yet installed rather than mixing generations. `rollback()` switches `currentGeneration` atomically; `gc()` holds `.sync.lock` and retains `currentGeneration`, `lastKnownGoodGeneration`, `pinnedGeneration` and any generation with an active lease.
+- Software compatibility checks `minimumClientVersion` and reports `softwareUpdate.policy: 'notify_only'` (`SYN-003`).
+
 ## Commands and remaining gates
 
 ```powershell
