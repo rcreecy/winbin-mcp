@@ -28,6 +28,8 @@ Report: milestone | status | evidence | blocker | next. Commands and test result
 
 ## Canonical local checks
 
+Local bounded maintenance: `npm run maintain -- --live` processes only the fixed KB5045520 registry entry in `.local/m1`, persists a local ledger and skips completed reruns. Stale lock or mismatched installed snapshot requires manual inspection; do not delete state blindly. `.github/workflows/maintenance.yml` is a manual-only draft, with no uploads or schedule. Hosted durability and remote execution remain unverified; no push/dispatch authorization is implied.
+
 Node 24.15.0 (LTS major 24), npm 11.12.1. Run `npm ci --ignore-scripts`, then `npm run check` (ESLint, strict typecheck, build, deterministic Node tests). `npm run build` emits to ignored `dist/`. Live experiments are separate, opt-in and never run in normal CI. No acquired binaries may be staged or executed.
 
 Bounded Windows proofs: `npm run experiment:m1 -- --live` prepares the one fixed Microsoft package; `npm run experiment:m2 -- --live` exercises real MCP acquisition from that prepared package without network. Product entry points: `node dist/src/cli.js seed`, `node dist/src/cli.js search_artifacts '{"filename":"compatctrl.dll"}'`, `node dist/src/mcp.js` (stdio). `WINBIN_DATA_DIR` is operator configuration, never a tool argument; default `.local/m1`. Initial scope is one package, not a historical index. MCP structured results appear in `structuredContent`, with short text summaries.

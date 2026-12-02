@@ -54,6 +54,8 @@ The last command performs an actual official-SDK stdio handshake, searches/resol
 
 Start MCP with `node dist/src/mcp.js`, using the repository as working directory or configuring `WINBIN_DATA_DIR` to the prepared data directory (default `.local/m1`). Use Node directly rather than npm's logging wrapper for stdio. Results are compact objects in MCP `structuredContent`; text contains a short summary. CLI uses `{ok,result}` or `{ok:false,error}` JSON, matching MCP behavior. Search supports exact filename (case-insensitive), lowercase SHA-256, numeric PE machine, bounded page/cursor and current local snapshot; unsupported filters fail explicitly. Build/version searches, automatic synchronization, PDBs, general discovery and remote metadata are not implemented. Coverage denominator/freshness and missing evidence times remain explicitly unknown.
 
+Local maintenance preparation: `npm run maintain -- --live` processes the same fixed registry package, records durable local outcomes and skips completed reruns. Failed attempts can be retried; stale worker locks and missing/mismatched output snapshots require manual inspection. The manual-only GitHub workflow is a draft; it has not run and does not persist state between hosted runs, schedule discovery, upload files or publish anything. Full M3 remains pending. No paid infrastructure is configured.
+
 ## Attribution and licensing
 
 Acknowledgment: [Winbindex](https://github.com/m417z/winbindex) and the broader Windows internals research community. The project intends to independently construct its index without ingesting Winbindex data or copying its implementation.

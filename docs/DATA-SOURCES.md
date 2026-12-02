@@ -19,3 +19,9 @@ Initial research pointers; exact endpoint contracts and current terms must be ve
 | [MCP](https://modelcontextprotocol.io/) | Protocol | Current SDK and transport compatibility |
 
 For each verified external contract append source URL, access date, relevant documented statement, observed behavior, experiment ID, limitations and terms review status. Do not confuse undocumented observations with supported APIs. No credentials or proprietary payloads in evidence logs.
+
+## Verified bounded contracts — 2026-12-02
+
+- E-M1-01: Microsoft KB5045520 and live Update Catalog supplied one Windows 11 24H2 x64 package identity/digest; exact download verified. Website search/DownloadDialog automation remains empirical, without a documented stable API guarantee. MS-CAB and Microsoft PE specifications informed bounded parsing, supported by synthetic/native comparisons and actual package bytes. Actual symbol-server response did not match the package's raw digest and was rejected. Detailed URLs, fields, byte counts, trailer nuance and failed probes are in development/RESEARCH.md.
+- E-M2-01: official MCP TypeScript SDK repository and npm contracts verified split stable v2 packages (2.4.0); actual stdio handshake/tool calls and CLI parity passed. Node 24.15.0's versioned SQLite documentation matched bounded local experiments; SQLite API release-candidate status is disclosed. No remote database trust contract is claimed.
+- E-M3-01: fixed registry retains KB release date/branch/architecture from those Microsoft sources, with unknown upstream revision/historical denominator. Only local durable state/retry behavior is validated. Current GitHub free-runner terms, hosted durability and live workflow behavior remain unverified before remote approval. Metadata redistribution rights remain unresolved for all publication paths.

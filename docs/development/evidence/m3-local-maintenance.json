@@ -1,0 +1,62 @@
+{
+  "experiment": "E-M3-01",
+  "generatorRevision": "c1e1446af2a7ca057faf481954fb3a85c4886d82",
+  "firstRunRevision": "uncommitted M3 implementation during first local run",
+  "first": {
+    "packageId": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03:7e7e5118-da98-4337-bd58-690d91d98c12",
+    "state": "processed_partial",
+    "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+    "cacheHit": false,
+    "attempts": 1,
+    "lastAttemptAt": "2026-12-02T16:45:15.154Z",
+    "lastSuccessAt": "2026-12-02T16:45:16.102Z",
+    "upstreamReleaseDate": "2024-10-08",
+    "upstreamSource": "https://support.microsoft.com/en-us/servicing/os/windows/setup-du/2024/10/kb5045520-setup-dynamic-update-for-windows-11-version-24h2-october-8-2024",
+    "scope": {
+      "registryPackages": 1,
+      "discovery": "fixed-package registry",
+      "historicalPackageDenominator": null
+    },
+    "limitations": [
+      "Only the validated KB5045520 x64 package is registered.",
+      "Processed partial describes the selected extraction scope, not an installed OS inventory.",
+      "A stale worker lock requires manual inspection and removal before retry."
+    ]
+  },
+  "repeat": {
+    "packageId": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03:7e7e5118-da98-4337-bd58-690d91d98c12",
+    "state": "processed_partial",
+    "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+    "cacheHit": true,
+    "attempts": 1,
+    "lastAttemptAt": "2026-12-02T16:45:15.154Z",
+    "lastSuccessAt": "2026-12-02T16:45:16.102Z",
+    "upstreamReleaseDate": "2024-10-08",
+    "upstreamSource": "https://support.microsoft.com/en-us/servicing/os/windows/setup-du/2024/10/kb5045520-setup-dynamic-update-for-windows-11-version-24h2-october-8-2024",
+    "scope": {
+      "registryPackages": 1,
+      "discovery": "fixed-package registry",
+      "historicalPackageDenominator": null
+    },
+    "limitations": [
+      "Only the validated KB5045520 x64 package is registered.",
+      "Processed partial describes the selected extraction scope, not an installed OS inventory.",
+      "A stale worker lock requires manual inspection and removal before retry."
+    ]
+  },
+  "checks": {
+    "sameSnapshot": true,
+    "noAdditionalAttempt": true,
+    "successTimePreserved": true,
+    "independentLedgerTestsPassed": 10,
+    "fullSuitePassed": 88
+  },
+  "limitations": [
+    "local_only",
+    "no_hosted_state_persistence",
+    "no_remote_workflow_execution",
+    "no_historical_discovery",
+    "no_schedule_enabled",
+    "stale_lock_manual_recovery"
+  ]
+}
