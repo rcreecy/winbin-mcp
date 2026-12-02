@@ -1,0 +1,38 @@
+{
+  "experiment": "E-M4-02",
+  "observedAt": "2026-12-02T22:06:35.932Z",
+  "generatorRevision": "ba64f82c11fc3d5748b2390bd76a30c4a1bff7e4",
+  "workingTreeDirty": false,
+  "sourceCheckpointCommit": "bc0fb6e77f89d663a3d9f2da21d3771bdf05f958",
+  "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+  "verifier": {
+    "name": "GitHub CLI",
+    "version": "2.101.0"
+  },
+  "trustedRoot": {
+    "sha256": "65ca537f6ed8a47fd0e560c421baa1f6c1efb8b25fc200d8c5c02c0e92eb2b9c",
+    "size": 34634
+  },
+  "syntheticCatalogSha256": "d8c29fdf08820ebad80d1bc923a9550b11ad5b4f08807c02b3f7f9bee8af941f",
+  "malformedBundleSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "draftRejected": true,
+  "draftErrorCode": "UNSUPPORTED",
+  "malformedBundleRejected": true,
+  "malformedBundleErrorCode": "INTEGRITY_FAILURE",
+  "genuinePositiveAttestationVerified": false,
+  "syntheticPublicationFixture": true,
+  "syntheticIdentifiers": {
+    "releaseId": "1",
+    "assetId": "2",
+    "evidence": "structural dummy values; no GitHub API lookup or publication"
+  },
+  "elapsedMs": 266,
+  "networkEvidence": "Local checked-in metadata, pinned roots and local bundle inputs only; no OS network trace recorded.",
+  "limitations": [
+    "negative_verification_only",
+    "synthetic_publication_shape",
+    "no_valid_repository_attestation",
+    "no_release_or_asset_API_verification",
+    "no_production_sync_or_publication_authorization"
+  ]
+}
