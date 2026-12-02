@@ -8,14 +8,16 @@ import test from 'node:test';
 test('live experiment refuses missing or unknown opt-in before filesystem or network work', async () => {
   const temporary = await mkdtemp(join(tmpdir(), 'winbin-optin-'));
   try {
-    for (const args of [[], ['--live', '--extra'], ['--offline']]) {
-      const result = spawnSync(process.execPath, [resolve('dist/scripts/m1.js'), ...args], {
-        cwd: temporary, encoding: 'utf8', timeout: 5000, windowsHide: true,
-      });
-      assert.equal(result.status, 2);
-      assert.match(result.stderr, /Opt-in required/);
-      assert.equal(result.stdout, '');
-      assert.deepEqual(await readdir(temporary), []);
+    for (const script of ['m1', 'm2', 'maintain']) {
+      for (const args of [[], ['--live', '--extra'], ['--offline']]) {
+        const result = spawnSync(process.execPath, [resolve(`dist/scripts/${script}.js`), ...args], {
+          cwd: temporary, encoding: 'utf8', timeout: 5000, windowsHide: true,
+        });
+        assert.equal(result.status, 2);
+        assert.match(result.stderr, /Opt-in required/);
+        assert.equal(result.stdout, '');
+        assert.deepEqual(await readdir(temporary), []);
+      }
     }
   } finally { await rm(temporary, { recursive: true, force: true }); }
 });
