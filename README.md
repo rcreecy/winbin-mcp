@@ -4,7 +4,7 @@
 
 winbin-mcp is a local-first research infrastructure project for discovering, resolving, acquiring and verifying historical Microsoft Windows artifacts through the Model Context Protocol (MCP). It is intended for Windows internals research, reverse engineering, detection engineering and automated research workflows.
 
-> Status: M0–M2 validated locally for one Windows 11 24H2 package and one selected PE. Five CLI/MCP tools are available over this bounded local slice. The broader capabilities below remain design objectives. No public index or published data exists.
+> Status: M0–M2 and bounded M3 hosted maintenance validated for one Windows 11 24H2 package and one selected PE. Five CLI/MCP tools are available over this local slice. Broader capabilities below remain design objectives. No published metadata catalog/shard release exists.
 
 ## Design objectives
 
@@ -36,7 +36,7 @@ Windows internals, ETW instrumentation, longitudinal component analysis, detecti
 - [Roadmap](docs/ROADMAP.md)
 - [Security policy](SECURITY.md)
 
-Development baseline: Node 24.15.0, `npm ci --ignore-scripts`, then `npm run check`. This runs ESLint, strict typecheck, build and deterministic tests; it does not download research artifacts. Windows is locally verified; remote CI and other operating systems have not been verified.
+Development baseline: Node 24.15.0, `npm ci --ignore-scripts`, then `npm run check`. This runs ESLint, strict typecheck, build and deterministic tests; it does not download research artifacts. Deterministic CI passed 90 tests on Windows, Linux and macOS at d17bb8f; the expanded hosted implementation passes 129 locally and on remote Windows/Linux, with macOS's expanded run still queued at this checkpoint. Actual package processing is verified on Windows only.
 
 Optional Windows feasibility experiment: `npm run experiment:m1 -- --live`. It downloads at most one fixed 9.3 MB Microsoft KB5045520 package, verifies the Catalog SHA-256, inventories a supported CAB body and extracts one selected PE as data in a bounded read-only parser subprocess. Exact package bytes enter a local SHA-256 cache with provenance and repeat verification. Files remain under ignored `.local/`. Known symbol-server bytes differ from the package's expected raw digest and are rejected; the experiment does not repeat that failed probe. Signatures, manifest semantics and the appended trailer are not verified. See [research evidence](docs/development/RESEARCH.md).
 
@@ -54,7 +54,9 @@ The last command performs an actual official-SDK stdio handshake, searches/resol
 
 Start MCP with `node dist/src/mcp.js`, using the repository as working directory or configuring `WINBIN_DATA_DIR` to the prepared data directory (default `.local/m1`). Use Node directly rather than npm's logging wrapper for stdio. Results are compact objects in MCP `structuredContent`; text contains a short summary. CLI uses `{ok,result}` or `{ok:false,error}` JSON, matching MCP behavior. Search supports exact filename (case-insensitive), lowercase SHA-256, numeric PE machine, bounded page/cursor and current local snapshot; unsupported filters fail explicitly. Build/version searches, automatic synchronization, PDBs, general discovery and remote metadata are not implemented. Coverage denominator/freshness and missing evidence times remain explicitly unknown.
 
-Local maintenance preparation: `npm run maintain -- --live` processes the same fixed registry package, records durable local outcomes and skips completed reruns. Failed attempts can be retried; stale worker locks and missing/mismatched output snapshots require manual inspection. The manual-only GitHub workflow is a draft; it has not run and does not persist state between hosted runs, schedule discovery, upload files or publish anything. Full M3 remains pending. No paid infrastructure is configured.
+Local maintenance: `npm run maintain -- --live` processes the same fixed registry package, records durable local outcomes and skips completed reruns. Failed attempts can be retried; stale worker locks and missing/mismatched output snapshots require manual inspection.
+
+The manual-only hosted workflow now persists bounded control JSON in `maintenance-state`. A trusted claim job records the attempt before a read-only worker processes the package; a trusted reducer validates and appends its result. A second fresh runner restored identical SQLite metadata from that JSON, skipped package processing and kept the same durable head/attempt count. No proprietary bytes or remote SQLite databases are uploaded. See [actual hosted evidence](docs/development/evidence/m3-hosted-maintenance.json) and [trust/recovery design](docs/development/M3-HOSTED.md). Broader discovery, scheduling, releases and automatic metadata sync remain deferred. Only free standard public-repository runners are configured.
 
 ## Attribution and licensing
 

@@ -254,4 +254,3 @@ test('bounded response and status errors cannot expose upstream bodies', async (
     await assert.rejects(new HostedStore(async () => response).read(), code(expected));
   }
 });
-

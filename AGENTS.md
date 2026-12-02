@@ -28,7 +28,9 @@ Report: milestone | status | evidence | blocker | next. Commands and test result
 
 ## Canonical local checks
 
-Local bounded maintenance: `npm run maintain -- --live` processes only the fixed KB5045520 registry entry in `.local/m1`, persists a local ledger and skips completed reruns. Stale lock or mismatched installed snapshot requires manual inspection; do not delete state blindly. `.github/workflows/maintenance.yml` is a manual-only draft, with no uploads or schedule. Hosted durability and remote execution remain unverified; no push/dispatch authorization is implied.
+Local bounded maintenance: `npm run maintain -- --live` processes only the fixed KB5045520 registry entry in `.local/m1`, persists a local ledger and skips completed reruns. Stale lock or mismatched installed snapshot requires manual inspection; do not delete state blindly. `.github/workflows/maintenance.yml` is manual-only, with trusted claim/finalize jobs and a read-only worker. Only validated control JSON is persisted in Git; no proprietary upload, artifact/cache authority or schedule is enabled. Two authorized hosted runs verified processing and fresh-run restoration. The completed experiment is not blanket authorization for additional discovery, scheduling, releases, settings changes or paid resources.
+
+Read-only reproducible evidence collection after successful hosted runs: `node dist/scripts/collect-hosted-proof.js <first-run-id> <repeat-run-id>` emits portable JSON to stdout and verifies the durable head, owner, snapshot, preserved attempt and skipped processing. It requires the developer's existing `gh` access; it is not a runtime/MCP dependency. Hosted design and failure policy: docs/development/M3-HOSTED.md.
 
 Node 24.15.0 (LTS major 24), npm 11.12.1. Run `npm ci --ignore-scripts`, then `npm run check` (ESLint, strict typecheck, build, deterministic Node tests). `npm run build` emits to ignored `dist/`. Live experiments are separate, opt-in and never run in normal CI. No acquired binaries may be staged or executed.
 

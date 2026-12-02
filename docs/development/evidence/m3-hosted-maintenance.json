@@ -1,0 +1,206 @@
+{
+  "experiment": "E-M3-03",
+  "sourceRevision": "14a8abc1a838aed5391b085833e7f6e643e81da1",
+  "first": {
+    "runId": "46965064300",
+    "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/46965064300",
+    "sourceRevision": "14a8abc1a838aed5391b085833e7f6e643e81da1",
+    "jobs": [
+      {
+        "id": 143763588751,
+        "name": "claim",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T20:35:50Z",
+        "completedAt": "2026-12-02T20:36:50Z"
+      },
+      {
+        "id": 143764309180,
+        "name": "worker",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T20:36:53Z",
+        "completedAt": "2026-12-02T20:37:35Z"
+      },
+      {
+        "id": 143764822070,
+        "name": "finalize",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T20:37:38Z",
+        "completedAt": "2026-12-02T20:38:13Z"
+      }
+    ],
+    "phases": [
+      {
+        "phase": "claim",
+        "head": "ad0538b01641ff41f8cb983853ee06d39ecd1fab",
+        "reused": false,
+        "generation": 1,
+        "processing": {
+          "state": "processing",
+          "attempts": 1,
+          "lastAttemptAt": "2026-12-02T20:36:37.799Z",
+          "lastSuccessAt": null,
+          "snapshotId": null,
+          "errorCode": null
+        }
+      },
+      {
+        "phase": "worker",
+        "state": "processed_partial",
+        "benchmark": {
+          "processingSkipped": false,
+          "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+          "elapsedMs": 9077,
+          "packageDownloadBytes": 9333093,
+          "samples": 166,
+          "samplingIntervalMs": 50,
+          "maxSampledLogicalFileBytes": 9556629,
+          "maxSampledFiles": 5,
+          "parentMaxRssKiB": 47852,
+          "parserMaxRssKiB": 120004,
+          "limits": {
+            "workspaceLogicalBytes": 33554432,
+            "workspaceFiles": 128,
+            "directories": 32,
+            "depth": 4,
+            "workerDeadlineMs": 110000
+          },
+          "measurementScope": "Controlled workspace logical file sizes sampled at intervals; not physical peak disk or OS quotas. RSS is per process."
+        }
+      },
+      {
+        "phase": "finalize",
+        "head": "bc0fb6e77f89d663a3d9f2da21d3771bdf05f958",
+        "generation": 2,
+        "processing": {
+          "state": "processed_partial",
+          "attempts": 1,
+          "lastAttemptAt": "2026-12-02T20:36:37.799Z",
+          "lastSuccessAt": "2026-12-02T20:38:01.486Z",
+          "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+          "errorCode": null
+        }
+      }
+    ]
+  },
+  "repeat": {
+    "runId": "46965628477",
+    "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/46965628477",
+    "sourceRevision": "14a8abc1a838aed5391b085833e7f6e643e81da1",
+    "jobs": [
+      {
+        "id": 143765652189,
+        "name": "claim",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T20:38:54Z",
+        "completedAt": "2026-12-02T20:39:49Z"
+      },
+      {
+        "id": 143766303493,
+        "name": "worker",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T20:39:52Z",
+        "completedAt": "2026-12-02T20:40:19Z"
+      },
+      {
+        "id": 143766650955,
+        "name": "finalize",
+        "conclusion": "skipped",
+        "startedAt": "2026-12-02T20:40:19Z",
+        "completedAt": "2026-12-02T20:40:19Z"
+      }
+    ],
+    "phases": [
+      {
+        "phase": "claim",
+        "head": "bc0fb6e77f89d663a3d9f2da21d3771bdf05f958",
+        "reused": true,
+        "generation": 2,
+        "processing": {
+          "state": "processed_partial",
+          "attempts": 1,
+          "lastAttemptAt": "2026-12-02T20:36:37.799Z",
+          "lastSuccessAt": "2026-12-02T20:38:01.486Z",
+          "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+          "errorCode": null
+        }
+      },
+      {
+        "phase": "worker",
+        "state": "processed_partial",
+        "benchmark": {
+          "processingSkipped": true,
+          "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+          "elapsedMs": 6,
+          "packageDownloadBytes": 0,
+          "samples": 2,
+          "samplingIntervalMs": 50,
+          "maxSampledLogicalFileBytes": 20480,
+          "maxSampledFiles": 1,
+          "parentMaxRssKiB": 46932,
+          "parserMaxRssKiB": null,
+          "limits": {
+            "workspaceLogicalBytes": 33554432,
+            "workspaceFiles": 128,
+            "directories": 32,
+            "depth": 4,
+            "workerDeadlineMs": 110000
+          },
+          "measurementScope": "Controlled workspace logical file sizes sampled at intervals; not physical peak disk or OS quotas. RSS is per process."
+        }
+      }
+    ]
+  },
+  "durableState": {
+    "commit": "bc0fb6e77f89d663a3d9f2da21d3771bdf05f958",
+    "checkpoint": {
+      "schemaVersion": 1,
+      "generation": 2,
+      "previousDigest": "50595759cce5d331e07cadef62b5549735c23b2e7286b02494b7ce2a2b291672",
+      "sourceRevision": "14a8abc1a838aed5391b085833e7f6e643e81da1",
+      "owner": {
+        "runId": "46965064300",
+        "attempt": 1
+      },
+      "packageId": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03:7e7e5118-da98-4337-bd58-690d91d98c12",
+      "processing": {
+        "state": "processed_partial",
+        "attempts": 1,
+        "lastAttemptAt": "2026-12-02T20:36:37.799Z",
+        "lastSuccessAt": "2026-12-02T20:38:01.486Z",
+        "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+        "errorCode": null
+      },
+      "observation": {
+        "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+        "recordId": "compatctrl.dll",
+        "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+        "updateId": "7e7e5118-da98-4337-bd58-690d91d98c12",
+        "kb": "KB5045520",
+        "filename": "compatctrl.dll",
+        "content": {
+          "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+          "machine": 34404,
+          "timestamp": 3755329859,
+          "sizeOfImage": 188416,
+          "format": "PE32+"
+        },
+        "classification": "observed"
+      }
+    }
+  },
+  "checks": {
+    "sameDurableHead": true,
+    "sameSnapshot": true,
+    "attemptCountPreserved": true,
+    "successTimePreserved": true,
+    "packageProcessingSkippedOnFreshRun": true
+  },
+  "limitations": [
+    "one_fixed_package",
+    "no_scheduled_or_historical_discovery",
+    "no_M4_distribution_trust",
+    "sampled_logical_disk_not_physical_peak",
+    "RSS_per_process_not_family_peak",
+    "signatures_not_checked"
+  ]
+}
