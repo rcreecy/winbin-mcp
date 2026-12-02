@@ -1,0 +1,38 @@
+// Read-only collector for a completed deterministic main-branch platform matrix.
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const [id, ...extra] = process.argv.slice(2);
+if (!id || extra.length || !/^[1-9][0-9]{0,19}$/.test(id)) throw new Error('Usage: collect-ci-proof.js <run-id>');
+const run = promisify(execFile);
+const { stdout: raw } = await run('gh', ['api', '--hostname', 'github.com', `repos/rcreecy/winbin-mcp/actions/runs/${id}`],
+  { timeout: 30000, maxBuffer: 65536, windowsHide: true });
+const metadata = JSON.parse(raw);
+assert.equal(metadata.status, 'completed');
+assert.equal(metadata.conclusion, 'success');
+assert.equal(metadata.path, '.github/workflows/ci.yml');
+assert.equal(metadata.head_branch, 'main');
+const { stdout: logs } = await run('gh', ['run', 'view', id, '--repo', 'https://github.com/rcreecy/winbin-mcp', '--log'],
+  { timeout: 30000, maxBuffer: 2 * 1024 * 1024, windowsHide: true });
+const counters: Record<string, Record<string, number>> = {};
+for (const line of logs.split(/\r?\n/)) {
+  const count = line.match(/ℹ (tests|pass|fail|skipped) (\d+)/u);
+  if (count) (counters[line.split('\t')[0]!] ??= {})[count[1]!] = Number(count[2]);
+}
+assert.equal(Object.keys(counters).length, 3);
+for (const values of Object.values(counters)) {
+  assert.ok(values.tests! > 0);
+  assert.equal(values.pass, values.tests);
+  assert.equal(values.fail, 0);
+  assert.equal(values.skipped, 0);
+}
+assert.ok(Object.keys(counters).some(name => name.includes('windows')));
+assert.ok(Object.keys(counters).some(name => name.includes('ubuntu')));
+assert.ok(Object.keys(counters).some(name => name.includes('macos')));
+console.log(JSON.stringify({ experiment: 'E-M3-03-CI', runId: id, url: metadata.html_url,
+  sourceRevision: metadata.head_sha, conclusion: metadata.conclusion, counters,
+  limitations: ['Synthetic deterministic matrix; real package processing acceptance is Windows only.',
+    'Expanded macOS ARM64 run 46965065325 was cancelled before execution due to hosted capacity.',
+    'Pinned actions declare deprecated Node20 and are forced to Node24 by GitHub; action audit remains pending.'],
+}, null, 2));

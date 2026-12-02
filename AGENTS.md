@@ -32,6 +32,8 @@ Local bounded maintenance: `npm run maintain -- --live` processes only the fixed
 
 Read-only reproducible evidence collection after successful hosted runs: `node dist/scripts/collect-hosted-proof.js <first-run-id> <repeat-run-id>` emits portable JSON to stdout and verifies the durable head, owner, snapshot, preserved attempt and skipped processing. It requires the developer's existing `gh` access; it is not a runtime/MCP dependency. Hosted design and failure policy: docs/development/M3-HOSTED.md.
 
+Read-only platform evidence: `node dist/scripts/collect-ci-proof.js <run-id>` validates a successful main CI run and extracts actual per-job test/pass/fail/skip counts. Current standard matrix is Windows, Ubuntu and macos-15-intel (free public-repository labels); expanded ARM64 acceptance is not claimed after the runner-capacity cancellation.
+
 Node 24.15.0 (LTS major 24), npm 11.12.1. Run `npm ci --ignore-scripts`, then `npm run check` (ESLint, strict typecheck, build, deterministic Node tests). `npm run build` emits to ignored `dist/`. Live experiments are separate, opt-in and never run in normal CI. No acquired binaries may be staged or executed.
 
 Bounded Windows proofs: `npm run experiment:m1 -- --live` prepares the one fixed Microsoft package; `npm run experiment:m2 -- --live` exercises real MCP acquisition from that prepared package without network. Product entry points: `node dist/src/cli.js seed`, `node dist/src/cli.js search_artifacts '{"filename":"compatctrl.dll"}'`, `node dist/src/mcp.js` (stdio). `WINBIN_DATA_DIR` is operator configuration, never a tool argument; default `.local/m1`. Initial scope is one package, not a historical index. MCP structured results appear in `structuredContent`, with short text summaries.
