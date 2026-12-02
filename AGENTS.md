@@ -25,3 +25,7 @@ Do not stop at planning. Do not claim untested behavior or complete coverage. No
 - Research unknowns: docs/development/RESEARCH.md; escaped defects: docs/development/ESCAPES.md.
 
 Report: milestone | status | evidence | blocker | next. Commands and test results must reflect actual execution. Add canonical build/test commands here once established. Never compress away requirement IDs or conditions.
+
+## Canonical local checks
+
+Node 24.15.0 (LTS major 24), npm 11.12.1. Run `npm ci --ignore-scripts`, then `npm run check` (strict typecheck, build, deterministic Node tests). `npm run build` emits to ignored `dist/`. Live experiments are separate, opt-in and never run in normal CI. No acquired binaries may be staged or executed.

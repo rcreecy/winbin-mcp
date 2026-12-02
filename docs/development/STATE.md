@@ -1,12 +1,14 @@
 # Execution state
 
-Status: specification delivered; implementation not started. No source code, build, tests, package extraction, remote CI, published data or live artifact acquisition verified. Remote reported empty in prior conversation; reverify locally.
+Status: M0 local foundation established. Git initialized from the supplied specification (84bd0ec); origin configured to https://github.com/rcreecy/winbin-mcp.git. `git ls-remote --symref ... HEAD` succeeded with no refs on 2026-12-02. No push, remote CI execution or publication.
 
-Current milestone: M0. Next: inspect C:\dev\winbin-mcp, git status/remote, installed skills and runtime; establish minimal tooling and deterministic test baseline. Then M1 bounded upstream feasibility.
+Current milestone: M1 bounded upstream feasibility. M0 uses Node 24.15.0, npm 11.12.1, TypeScript 5.9.3, @types/node 24.13.2. Initial `npm install --ignore-scripts` reported zero known vulnerabilities; `npm run check` passed strict typecheck/build and one deterministic error-contract test. Independent review found no confirmed defects in foundation tooling. Pinned read-only GitHub Actions platform matrix is authored, not executed. Security model and normative contracts reviewed; source license and metadata rights remain pending.
 
 | Gate | State | Evidence |
 |---|---|---|
-| M0–M6 | Not started | None |
+| M0 | Passed locally | Reproducible commands in AGENTS.md; remote empty verified; foundation test and independent review above. Remote/platform CI not claimed. |
+| M1 | In progress | Microsoft-origin package selected; bounded experiment under implementation. |
+| M2–M6 | Not started | None |
 
 Open risks: historical package availability; raw hash semantics; differential reconstruction; runner disk/time; catalog automation; metadata redistribution rights; trusted attestation verification. See RESEARCH.
 
