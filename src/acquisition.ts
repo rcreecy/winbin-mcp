@@ -15,10 +15,14 @@ export interface Candidate {
 }
 
 export function validateCandidate(candidate: Candidate): void {
-  if (!candidate || !/^sha256:[a-f0-9]{64}$/.test(candidate.id) ||
+  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate) ||
+      typeof candidate.id !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(candidate.id) ||
+      typeof candidate.filename !== 'string' || typeof candidate.packageSha256 !== 'string' ||
       !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}\.(dll|exe|sys)$/i.test(candidate.filename) ||
       !/^[a-f0-9]{64}$/.test(candidate.packageSha256) ||
-      !candidate.expected || candidate.id !== `sha256:${candidate.expected.sha256}` ||
+      !candidate.expected || typeof candidate.expected !== 'object' || Array.isArray(candidate.expected) ||
+      typeof candidate.expected.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(candidate.expected.sha256) ||
+      candidate.id !== `sha256:${candidate.expected.sha256}` ||
       !['PE32', 'PE32+'].includes(candidate.expected.format)) {
     throw new WinbinError('INVALID_INPUT', 'Invalid artifact candidate');
   }
@@ -49,7 +53,7 @@ export function verifyCandidate(bytes: Buffer, candidate: Candidate): PeObservat
   return actual;
 }
 
-async function safeRoot(root: string): Promise<string> {
+export async function safeRoot(root: string): Promise<string> {
   const absolute = resolve(root);
   let current = parse(absolute).root;
   for (const part of absolute.slice(current.length).split(/[\\/]/).filter(Boolean)) {

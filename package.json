@@ -3,13 +3,29 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.15.0 <25" },
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test dist/test/*.test.js",
-    "check": "npm run typecheck && npm test",
-    "experiment:m1": "npm run build && node dist/scripts/m1.js"
+    "lint": "eslint src scripts test",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "experiment:m1": "npm run build && node dist/scripts/m1.js",
+    "experiment:m2": "npm run build && node dist/scripts/m2.js",
+    "cli": "node dist/src/cli.js"
   },
-  "devDependencies": { "@types/node": "24.13.2", "typescript": "5.9.3" }
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/node": "24.13.2",
+    "eslint": "10.16.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.6.7"
+  }
 }

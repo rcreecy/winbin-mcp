@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import type { TestContext } from 'node:test';
+import { openCore, toolNames } from '../src/core.js';
+import { packageIdentity } from '../src/package-source.js';
+
+async function prepared(t: TestContext) {
+  const root = await mkdtemp(join(tmpdir(), 'winbin-core-'));
+  const core = await openCore(root);
+  t.after(async () => { core.index.close(); await rm(root, { recursive: true, force: true }); });
+  return { core, root };
+}
+
+test('shared-content aliases retain the supported source filename for acquisition', async t => {
+  const { core } = await prepared(t);
+  // Synthetic observation records exercising the known adapter; no Microsoft bytes are a fixture.
+  const observation = {
+    sourceId: 'known', recordId: 'known', packageSha256: packageIdentity.sha256,
+    updateId: 'update', kb: 'KB5045520', filename: 'compatctrl.dll',
+    content: { sha256: '53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160',
+      machine: 34404, timestamp: 3755329859, sizeOfImage: 188416, format: 'PE32+' as const },
+    classification: 'observed' as const,
+  };
+  core.index.ingest(observation);
+  core.index.ingest({ ...observation, sourceId: 'alias1', filename: 'alias.dll' });
+  const selected = core.index.resolve().candidate;
+  assert.equal(selected.filename, 'alias.dll');
+  const result = await core.execute('acquire_artifact', { candidateId: selected.id });
+  assert.equal(result.ok, false);
+  // Reaching the missing prepared package proves the supported observation selected the adapter.
+  if (!result.ok) assert.equal(result.error.code, 'UPSTREAM_UNAVAILABLE');
+});
+
+test('five supported core tools expose empty local scope and unknown denominator', { timeout: 5000 }, async t => {
+  const { core } = await prepared(t);
+  assert.deepEqual(toolNames, ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage']);
+  const search = await core.execute('search_artifacts');
+  assert.equal(search.ok, true);
+  assert.deepEqual(search, { ok: true, result: core.index.search() });
+  const status = await core.execute('get_index_status');
+  assert.deepEqual(status, { ok: true, result: core.index.status() });
+  const coverage = core.index.coverage();
+  assert.equal(coverage.denominator, null);
+  assert.equal(coverage.observations, 0);
+  assert.equal(coverage.packages, 0);
+  assert.equal(coverage.contentIdentities, 0);
+  assert.equal(coverage.provisionalIdentities, 0);
+  assert.ok(coverage.gaps.some(gap => gap.includes('unknown')));
+  assert.deepEqual(await core.execute('get_index_coverage'), { ok: true, result: coverage });
+  const resolve = await core.execute('resolve_artifact');
+  assert.equal(resolve.ok, false);
+  if (!resolve.ok) assert.equal(resolve.error.code, 'NO_MATCH');
+});
+
+test('unknown tools and filters are explicit, safe, bounded errors', { timeout: 5000 }, async t => {
+  const { core } = await prepared(t);
+  for (const [tool, input, expected] of [
+    ['unknown', {}, 'UNSUPPORTED'],
+    ['search_artifacts', { build: '26100' }, 'UNSUPPORTED'],
+    ['resolve_artifact', { fileVersion: '10.0' }, 'UNSUPPORTED'],
+    ['get_index_status', { path: 'private' }, 'INVALID_INPUT'],
+    ['get_index_coverage', { snapshot: 'anything' }, 'INVALID_INPUT'],
+    ['search_artifacts', null, 'INVALID_INPUT'],
+    ['search_artifacts', [], 'INVALID_INPUT'],
+    ['search_artifacts', { filename: 'x'.repeat(8193) }, 'INVALID_INPUT'],
+    ['search_artifacts', { limit: 0 }, 'INVALID_INPUT'],
+    ['search_artifacts', { limit: 101 }, 'INVALID_INPUT'],
+  ] as const) {
+    const result = await core.execute(tool, input);
+    assert.equal(result.ok, false);
+    if (!result.ok) {
+      assert.equal(result.error.code, expected);
+      assert.equal(typeof result.error.retryable, 'boolean');
+      assert.ok(Buffer.byteLength(JSON.stringify(result)) < 1024);
+    }
+  }
+});
+
+test('acquisition accepts stable selection only, never caller URLs, paths, or shell arguments', { timeout: 5000 }, async t => {
+  const { core, root } = await prepared(t);
+  const selected = `sha256:${'a'.repeat(64)}`;
+  for (const input of [
+    {}, { candidateId: '../escape' }, { candidateId: selected, url: 'https://example.com/file.dll' },
+    { candidateId: selected, path: 'private' }, { candidateId: selected, shell: 'whoami' },
+    { candidateId: selected, snapshot: 1 },
+  ]) {
+    const result = await core.execute('acquire_artifact', input);
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error.code, 'INVALID_INPUT');
+  }
+  const absent = await core.execute('acquire_artifact', { candidateId: selected });
+  assert.equal(absent.ok, false);
+  if (!absent.ok) assert.equal(absent.error.code, 'NO_MATCH');
+  assert.deepEqual(await readdir(root), ['index.sqlite']);
+});
+
+test('oversized observation responses fail with RESOURCE_LIMIT instead of serialization overflow', { timeout: 5000 }, async t => {
+  const { core } = await prepared(t);
+  for (let i = 0; i < 70; i++) {
+    core.index.ingest({ sourceId: 'synthetic-source'.padEnd(255, 'x'), recordId: String(i).padEnd(255, 'x'),
+      packageSha256: 'a'.repeat(64), updateId: 'synthetic-update'.padEnd(255, 'x'), kb: 'synthetic-kb'.padEnd(255, 'x'),
+      filename: 'synthetic.dll', content: { sha256: 'b'.repeat(64), machine: 0x8664, timestamp: 0, sizeOfImage: 4096, format: 'PE32+' },
+      classification: 'observed' });
+  }
+  const result = await core.execute('search_artifacts', { limit: 1 });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.error.code, 'RESOURCE_LIMIT');
+  assert.ok(Buffer.byteLength(JSON.stringify(result)) < 1024);
+});

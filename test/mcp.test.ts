@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import { Client } from '@modelcontextprotocol/client';
+import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { toolNames } from '../src/core.js';
+
+const cliPath = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+const serverPath = fileURLToPath(new URL('../src/mcp.js', import.meta.url));
+
+async function cli(root: string, args: string[]) {
+  return new Promise<{ code: number; stdout: string; stderr: string }>((resolve, reject) => {
+    execFile(process.execPath, [cliPath, ...args], {
+      env: { ...getDefaultEnvironment(), WINBIN_DATA_DIR: root }, timeout: 4000, maxBuffer: 65536, windowsHide: true,
+    }, (error, stdout, stderr) => {
+      if (error && typeof error.code !== 'number') { reject(error); return; }
+      resolve({ code: error?.code as number | undefined ?? 0, stdout, stderr });
+    });
+  });
+}
+
+test('official stdio MCP handshake and five tools preserve CLI parity and stdout isolation', { timeout: 10000 }, async t => {
+  const root = await mkdtemp(join(tmpdir(), 'winbin-mcp-'));
+  const client = new Client({ name: 'winbin-local-test', version: '0.0.0' });
+  const transport = new StdioClientTransport({ command: process.execPath, args: [serverPath],
+    env: { ...getDefaultEnvironment(), WINBIN_DATA_DIR: root }, stderr: 'pipe', maxBufferSize: 65536 });
+  let diagnostics = '';
+  transport.stderr?.on('data', (bytes: Buffer) => { diagnostics += bytes.toString('utf8'); });
+  const protocolErrors: Error[] = [];
+  client.onerror = error => { protocolErrors.push(error); };
+  t.after(async () => {
+    await client.close();
+    await transport.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  await client.connect(transport, { timeout: 3000 });
+  assert.equal(client.getServerVersion()?.name, 'winbin-mcp');
+  const listed = await client.listTools();
+  assert.deepEqual(listed.tools.map(tool => tool.name).sort(), [...toolNames].sort());
+  for (const [name, args, expectedCode] of [
+    ['get_index_status', {}, 0],
+    ['get_index_coverage', {}, 0],
+    ['search_artifacts', {}, 0],
+    ['resolve_artifact', {}, 1],
+    ['search_artifacts', { build: '26100' }, 1],
+    ['search_artifacts', { architecture: 'x64' }, 1],
+    ['acquire_artifact', {}, 1],
+    ['acquire_artifact', { candidateId: `sha256:${'a'.repeat(64)}`, url: 'https://example.com/unsafe' }, 1],
+  ] as const) {
+    const mcp = await client.callTool({ name, arguments: args }, { timeout: 3000 });
+    const command = await cli(root, [name, JSON.stringify(args)]);
+    assert.equal(command.code, expectedCode);
+    const parsed: unknown = JSON.parse(command.stdout);
+    assert.deepEqual(mcp.structuredContent, parsed);
+    assert.equal(mcp.isError ?? false, expectedCode !== 0);
+    assert.equal(mcp.content.length, 1);
+    const content = mcp.content[0]!;
+    assert.equal(content.type, 'text');
+    if (content.type === 'text') {
+      const value = parsed as { ok: boolean; error?: { message: string } };
+      assert.equal(content.text, value.ok ? 'Completed.' : value.error?.message);
+    }
+    assert.ok(Buffer.byteLength(JSON.stringify(mcp)) < 65536);
+    assert.ok(Buffer.byteLength(command.stdout) < 65536);
+    assert.ok(!command.stdout.includes('ExperimentalWarning'));
+  }
+  const oversized = await client.callTool({ name: 'search_artifacts', arguments: { filename: 'x'.repeat(9000) } }, { timeout: 3000 });
+  assert.equal(oversized.isError, true);
+  assert.deepEqual((oversized.structuredContent as { error: { code: string } }).error.code, 'INVALID_INPUT');
+  assert.deepEqual(protocolErrors, []);
+  assert.ok(diagnostics.length < 8192);
+  assert.ok(!diagnostics.includes('local startup failed'));
+});
+
+test('CLI errors remain one bounded JSON response with nonzero exit status', { timeout: 10000 }, async t => {
+  const root = await mkdtemp(join(tmpdir(), 'winbin-cli-'));
+  t.after(async () => { await rm(root, { recursive: true, force: true }); });
+  for (const args of [[], ['search_artifacts', '{'], ['get_index_status', '{}', 'extra']]) {
+    const command = await cli(root, args);
+    assert.equal(command.code, 1);
+    const result = JSON.parse(command.stdout) as { ok: boolean; error: { code: string } };
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'INVALID_INPUT');
+    assert.equal(command.stdout.trim().split('\n').length, 1);
+    assert.ok(command.stdout.length < 1024);
+    assert.ok(!command.stdout.includes('ExperimentalWarning'));
+  }
+});

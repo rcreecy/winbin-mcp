@@ -4,7 +4,7 @@
 
 winbin-mcp is a local-first research infrastructure project for discovering, resolving, acquiring and verifying historical Microsoft Windows artifacts through the Model Context Protocol (MCP). It is intended for Windows internals research, reverse engineering, detection engineering and automated research workflows.
 
-> Status: M0 and a bounded M1 package-origin slice validated locally. The capabilities below remain design objectives, not available product features. No MCP server, public index or published data yet.
+> Status: M0–M2 validated locally for one Windows 11 24H2 package and one selected PE. Five CLI/MCP tools are available over this bounded local slice. The broader capabilities below remain design objectives. No public index or published data exists.
 
 ## Design objectives
 
@@ -36,9 +36,23 @@ Windows internals, ETW instrumentation, longitudinal component analysis, detecti
 - [Roadmap](docs/ROADMAP.md)
 - [Security policy](SECURITY.md)
 
-Development baseline: Node 24.15.0, `npm ci --ignore-scripts`, then `npm run check`. This runs strict typecheck, build and deterministic tests; it does not download research artifacts. Remote CI and other operating systems have not been verified locally. Installation and product usage examples will follow a validated implementation.
+Development baseline: Node 24.15.0, `npm ci --ignore-scripts`, then `npm run check`. This runs ESLint, strict typecheck, build and deterministic tests; it does not download research artifacts. Windows is locally verified; remote CI and other operating systems have not been verified.
 
 Optional Windows feasibility experiment: `npm run experiment:m1 -- --live`. It downloads at most one fixed 9.3 MB Microsoft KB5045520 package, verifies the Catalog SHA-256, inventories a supported CAB body and extracts one selected PE as data in a bounded read-only parser subprocess. Exact package bytes enter a local SHA-256 cache with provenance and repeat verification. Files remain under ignored `.local/`. Known symbol-server bytes differ from the package's expected raw digest and are rejected; the experiment does not repeat that failed probe. Signatures, manifest semantics and the appended trailer are not verified. See [research evidence](docs/development/RESEARCH.md).
+
+After preparing that package, seed and query the local SQLite index:
+
+```powershell
+node dist/src/cli.js seed
+node dist/src/cli.js search_artifacts '{"filename":"compatctrl.dll"}'
+node dist/src/cli.js resolve_artifact '{"filename":"compatctrl.dll"}'
+node dist/src/cli.js get_index_coverage
+npm run experiment:m2 -- --live
+```
+
+The last command performs an actual official-SDK stdio handshake, searches/resolves, acquires the exact package file through MCP and independently checks the returned local artifact. It reads the prepared package; it does not probe symbols or fetch another package. Tools: `search_artifacts`, `resolve_artifact`, `acquire_artifact`, `get_index_status`, `get_index_coverage`. Acquisition accepts the returned stable `candidateId` and optional snapshot, never caller URLs or paths. Signatures remain not checked.
+
+Start MCP with `node dist/src/mcp.js`, using the repository as working directory or configuring `WINBIN_DATA_DIR` to the prepared data directory (default `.local/m1`). Use Node directly rather than npm's logging wrapper for stdio. Results are compact objects in MCP `structuredContent`; text contains a short summary. CLI uses `{ok,result}` or `{ok:false,error}` JSON, matching MCP behavior. Search supports exact filename (case-insensitive), lowercase SHA-256, numeric PE machine, bounded page/cursor and current local snapshot; unsupported filters fail explicitly. Build/version searches, automatic synchronization, PDBs, general discovery and remote metadata are not implemented. Coverage denominator/freshness and missing evidence times remain explicitly unknown.
 
 ## Attribution and licensing
 
