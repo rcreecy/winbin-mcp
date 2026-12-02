@@ -1,0 +1,16 @@
+# Metadata publication and synchronization
+
+DAT-001–003, SYN-001–003. GitHub-native target, subject to feasibility and terms review.
+
+Use one public repository initially. Keep source and small control records in Git; compressed SQLite shards in immutable data releases. Software tags use semantic versioning; data tags use independent monotonically ordered generations. Never use generic latest release to distinguish data from software. Partition initially by product/branch/architecture; split further by measured size. Each asset below current GitHub limit; enforce compressed and expanded limits. Reuse unchanged immutable shards by digest. No proprietary payloads.
+
+Catalog fields: schema version, generation, minimum compatible client, shard ID/revision, compression, compressed/uncompressed sizes and digests, immutable release/asset reference, coverage, indexer commit, publication evidence. Canonical serialization and verification policy are implementation decisions. Trusted bootstrap must pin expected repository and trusted workflow/publisher identity in software; verify attestation and catalog/shard binding, not merely a hash from the same untrusted channel. If verification cannot be implemented, do not enable unattended production sync. Prevent rollback/freeze where feasible: monotonic generation, freshness reporting, explicit pinned exceptions. Do not claim immunity to compromised publisher.
+
+## CI lifecycle
+Discover every 12 hours and manually; compare durable ledger; queue bounded batches. Start with four parallel workers max. Jobs process packages individually, persist permitted intermediate metadata and retry state; serialize reduction/publication with compare-and-swap against prior generation. Workflow artifacts/caches are temporary, not durable state. Design chaining around GitHub token-trigger restrictions. Validate current runner limits, schedule inactivity rules, release limits and acceptable-use policy. Backfill manual and bounded; local worker fallback. No paid runners. No release or large backfill without approval.
+
+## Client lifecycle
+Default lazy sync: check catalog at startup and every 12 hours while active; fetch relevant shards on demand. Selective prefetch configured shards; full prefetch all supported; pinned never silently advances; offline no network. Use conditional requests, bounded retry and timeouts. Stage, verify provenance/digest/size, decompress safely, validate schema/integrity, activate atomically. Preserve last known-good generation and active reader references. A query binds one generation; missing shard is explicit incomplete result, never mix generations. Lock concurrent writers. Failed update retains old data and exposes stale/error status. Garbage collection must not delete pinned or in-use generations. Software update notify-only by default; separate explicit/opt-in install outside active session with rollback plan.
+
+## Publication gate
+Validate normalized records, coverage denominators, schema, reproducible manifest, source provenance, licensing, asset bounds, attestation and clean-client verification. Immutable publication order: assets and attestation first, verified catalog pointer last. Never mutate published snapshots; corrections use new generations.

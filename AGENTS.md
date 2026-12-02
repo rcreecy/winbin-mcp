@@ -1,0 +1,27 @@
+# Agent execution contract
+
+Project: winbin-mcp. Workspace: C:\dev\winbin-mcp. Remote: https://github.com/rcreecy/winbin-mcp.
+
+Read this file and [STATE](docs/development/STATE.md) first. Load only the sections required for the current task. Discover installed Caveman skills; use compact communication, targeted searches, bounded tool output and reusable validation scripts. Preserve exact code, contracts, evidence, warnings and security reasoning. Do not install proxies, alternate providers or external harnesses. Use independent subagents only when available and materially useful; assign nonoverlapping ownership.
+
+## Authority
+Requirements define product scope; DOMAIN and CONTRACTS define semantics; SECURITY-MODEL supplies mandatory constraints; accepted ADRs govern architecture; ARCHITECTURE organizes implementation; VERIFICATION defines release gates; ROADMAP sequences work; STATE records facts, not requirements. README is descriptive. Security and verification gates cannot be overridden by lower-level documents. Conflicts between normative documents require explicit reconciliation before implementation; do not silently weaken a requirement. User-approved changes supersede these specifications.
+
+## Work loop
+1. Read current milestone and applicable requirement IDs, contracts and ADRs.
+2. Resolve research unknowns using primary sources and bounded experiments. Record evidence in RESEARCH.
+3. Implement the smallest complete vertical slice. Avoid speculative abstractions.
+4. Test behavior and failure paths; review correctness, security, contract compliance and complexity independently where feasible.
+5. Repair confirmed findings, add regression tests, update STATE and relevant documentation. Record escaped defects in ESCAPES.
+6. Create coherent local commits after validation. Continue until the next genuine blocker or completion; checkpoint before context exhaustion.
+
+Do not stop at planning. Do not claim untested behavior or complete coverage. No paid infrastructure, proprietary payload redistribution, automatic execution of acquired binaries, Winbindex ingestion, or mandatory third-party credentials. Preserve user changes. Do not push, publish releases, change repository settings or launch large backfills without authorization. Routine local implementation is authorized by the dispatch prompt.
+
+## Navigation
+- Product: docs/REQUIREMENTS.md; semantics: docs/DOMAIN.md; interfaces: docs/CONTRACTS.md.
+- Indexing: docs/METHODOLOGY.md, docs/DATA-SOURCES.md, docs/COVERAGE.md.
+- Delivery: docs/DATA-DISTRIBUTION.md; trust: docs/SECURITY-MODEL.md.
+- Gates: docs/VERIFICATION.md; milestones: docs/ROADMAP.md; decisions: docs/decisions/INDEX.md.
+- Research unknowns: docs/development/RESEARCH.md; escaped defects: docs/development/ESCAPES.md.
+
+Report: milestone | status | evidence | blocker | next. Commands and test results must reflect actual execution. Add canonical build/test commands here once established. Never compress away requirement IDs or conditions.

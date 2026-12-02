@@ -1,0 +1,21 @@
+# Verification and acceptance
+
+VER-001. Each gate records command/experiment, revision, expected vs actual, outcome and limitations. Fixtures are synthetic or legally redistributable; never commit Microsoft binaries. Live tests separately opt-in and bounded. Test failures cannot be hidden by changing expected results without evidence.
+
+| Test ID | Requirements | Acceptance evidence |
+|---|---|---|
+| V-IDN-01 | IDN-001–003 | Same content across builds retains observations; provisional collision and conflicting evidence not merged incorrectly. |
+| V-IDX-01 | IDX-001–003 | Real Microsoft package trace, idempotent rerun, partial/unsupported format classification. |
+| V-ACQ-01 | ACQ-001–003 | Exact candidate acquisition; actual digest and expected checks; repeat cache reuse. |
+| V-ACQ-02 | ACQ-001–003 | Ambiguity, mismatch, unavailable, interrupted transfer, oversized response distinguished; no cache commit on failure. |
+| V-SYM-01 | SYM-001 | Matching and wrong GUID/signature/age fixtures plus bounded live symbol validation. |
+| V-API-01 | API-001–002 | MCP handshake and tool call, CLI parity, stdout isolation, pagination and response bounds. |
+| V-DAT-01 | DAT-001–003 | Deterministic shard build, manifest binding, trusted publication and verified clean-client retrieval. |
+| V-SYN-01 | SYN-001–003 | Corrupt/incompatible/unsigned data rejected; interrupted update retains old index; pin/offline honored. |
+| V-SYN-02 | SYN-002 | Concurrent readers/writers, coherent generation and safe rollback/GC. |
+| V-SEC-01 | SEC-001–002 | Adversarial archive/XML/path/redirect/SQLite/resource cases; no secrets or payloads in outputs. |
+| V-COV-01 | COV-001 | Defined denominators, unknown coverage, partial queries and missing data distinguished. |
+| V-REP-01 | REP-001 | Portable manifest roundtrip binds exact identities and snapshot; no private paths. |
+| V-DOC-01 | DOC-001 | Clean install and example validation, accurate capabilities and licensing review. |
+
+Normal CI: build, lint, typecheck, deterministic unit/contract/integration tests, supported platform matrix. Include migration tests and property tests for identity rules where beneficial. Live CI opt-in with limits. Review gates: correctness, security, contract compliance, unnecessary complexity. Record escapes only when a defect passed a prior gate; ordinary defects remain in STATE. No milestone pass based solely on code existence.

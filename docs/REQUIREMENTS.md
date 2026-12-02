@@ -1,0 +1,36 @@
+# Product requirements
+
+Normative. MUST applies to implemented scope; roadmap gates determine when a capability is required. Deferred features must be labeled unsupported. No implicit promise of all historical Windows builds.
+
+| ID | Requirement |
+|---|---|
+| IDX-001 | Construct metadata independently from Microsoft-originated evidence; no Winbindex dataset/code ingestion or mandatory VirusTotal dependency. |
+| IDX-002 | Ingestion is bounded, resumable and idempotent; retain source package identities, processing outcomes and evidence. |
+| IDX-003 | Represent unsupported formats and missing reconstruction prerequisites explicitly; never fabricate metadata. |
+| IDN-001 | Separate verified content identity from component/build/package observations and acquisition locators. |
+| IDN-002 | Support provisional identity and conflicting evidence; never merge on filename/version or PE locator alone. |
+| IDN-003 | Record field-level evidence and distinguish declaration, observation, verification, inference and unresolved values. |
+| ACQ-001 | Resolve exact identity or return ambiguity; acquire only from supported documented providers and verify available expected identity constraints. |
+| ACQ-002 | Never execute acquired content; no arbitrary URL download or arbitrary shell/filesystem access through MCP. |
+| ACQ-003 | Persist verified content by SHA-256 with atomic writes, deduplication, and provenance; distinguish unavailable and failed verification. |
+| SYM-001 | Resolve symbols using applicable debug identifier and age, not filename alone; validate matching identity. |
+| API-001 | Expose a compact structured MCP stdio and CLI interface over an independent core; bounded output, pagination and typed errors. |
+| API-002 | Return local references rather than binary payloads; keep MCP stdout protocol clean. |
+| DAT-001 | Distribute independently versioned immutable metadata shards, not proprietary binaries; use GitHub Releases and a trusted catalog. |
+| DAT-002 | Use GitHub Actions for bounded maintenance, targeting zero recurring hosted cost; allow local workers when required. |
+| DAT-003 | Publish evidence of generator revision, coverage, digests, schema compatibility and verifiable publication provenance. |
+| SYN-001 | Automatically check compatible metadata by default; verify and atomically activate coherent generations. |
+| SYN-002 | Retain last known-good generation; support lazy, selective, full, pinned and offline modes; handle concurrent readers/writers. |
+| SYN-003 | Software updates are separate and notify-only by default; installation is explicit or opt-in. |
+| SEC-001 | Enforce trust boundaries, resource limits and safe parsing; fail closed on identity or publication verification failure. |
+| SEC-002 | No mandatory user credentials or hosted service; no proprietary payloads in repository, CI outputs or releases. |
+| COV-001 | Expose coverage with defined denominators, processing state, freshness and gaps; absence is not nonexistence. |
+| REP-001 | Export portable manifests binding content, debug identity, evidence and snapshot; exclude private paths by default. |
+| VER-001 | Require real upstream vertical-slice evidence before historical expansion; distinguish fixtures from live validation. |
+| DOC-001 | Public documentation describes only verified capabilities as available; disclose limitations, attribution and licensing. |
+
+## Non-goals
+Disassembly, exploitation, arbitrary execution, hosted research API, complete historical coverage at launch, mandatory commercial APIs.
+
+## Change control
+Stable IDs are never reused. Record changes and rationale; user approval is required for material scope or accepted ADR changes. Security constraints remain mandatory.
