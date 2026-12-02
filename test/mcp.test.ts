@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,7 @@ async function cli(root: string, args: string[]) {
 }
 
 test('official stdio MCP handshake and five tools preserve CLI parity and stdout isolation', { timeout: 10000 }, async t => {
-  const root = await mkdtemp(join(tmpdir(), 'winbin-mcp-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-mcp-')));
   const client = new Client({ name: 'winbin-local-test', version: '0.0.0' });
   const transport = new StdioClientTransport({ command: process.execPath, args: [serverPath],
     env: { ...getDefaultEnvironment(), WINBIN_DATA_DIR: root }, stderr: 'pipe', maxBufferSize: 65536 });
@@ -77,7 +77,7 @@ test('official stdio MCP handshake and five tools preserve CLI parity and stdout
 });
 
 test('CLI errors remain one bounded JSON response with nonzero exit status', { timeout: 10000 }, async t => {
-  const root = await mkdtemp(join(tmpdir(), 'winbin-cli-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-cli-')));
   t.after(async () => { await rm(root, { recursive: true, force: true }); });
   for (const args of [[], ['search_artifacts', '{'], ['get_index_status', '{}', 'extra']]) {
     const command = await cli(root, args);

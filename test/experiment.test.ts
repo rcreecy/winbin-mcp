@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 
 test('live experiment refuses missing or unknown opt-in before filesystem or network work', async () => {
-  const temporary = await mkdtemp(join(tmpdir(), 'winbin-optin-'));
+  const temporary = await realpath(await mkdtemp(join(tmpdir(), 'winbin-optin-')));
   try {
     for (const script of ['m1', 'm2', 'maintain']) {
       for (const args of [[], ['--live', '--extra'], ['--offline']]) {

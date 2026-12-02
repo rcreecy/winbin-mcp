@@ -1,5 +1,13 @@
 # Research backlog
 
+## E-M3-02 — hosted contracts and initial CI diagnosis (2026-12-02)
+
+User's `Proceed` authorizes the described M3 work: remote deterministic checks, necessary source/control-state commits, and one bounded manual maintenance experiment plus idempotent verification. It does not authorize releases, metadata shards, scheduled discovery, settings changes, paid services or large backfills. Existing fixed evidence/control fields remain operational Git records, not an M4 client distribution channel; licensing/trust gates for data distribution remain closed.
+
+GitHub reports rcreecy/winbin-mcp public. Current [GitHub billing contract](https://docs.github.com/en/actions/concepts/billing-and-usage) states standard GitHub-hosted runners in public repositories are free; use only standard Windows/Linux/macOS labels, no larger runners or storage artifacts. [Git ref updates](https://docs.github.com/en/rest/git/refs) with force=false require fast-forward history, but have no expected-old-SHA parameter. A new control commit must have exactly the observed head as its parent; concurrent forward sibling updates are rejected. This is not a defense against a trusted administrator rewriting history. [GITHUB_TOKEN events](https://docs.github.com/en/actions/concepts/security/github_token) generally do not trigger workflows from token-created pushes, so reducer validation must run before the control ref update rather than depend on a later push event.
+
+Existing deterministic runs [46952399543](https://github.com/rcreecy/winbin-mcp/actions/runs/46952399543) and [46952948975](https://github.com/rcreecy/winbin-mcp/actions/runs/46952948975) failed on Windows at the cache path guard. Ubuntu passed; macOS cancelled before acceptance. No claim of three-platform success follows. See ESC-002 for bounded reproduction and repair. [Microsoft filename documentation](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file) documents short/long-name aliases; [Node v24.15 fs contract](https://github.com/nodejs/node/blob/v24.15.0/doc/api/fs.md) documents realpath/native location and device/inode identity. Supplied links remain rejected; owned test temporary directories are canonicalized explicitly.
+
 Experiments are tracked below; unanswered questions remain pending. Record source URLs, package/build identifiers, tool versions, elapsed time, peak disk, byte counts, actual results, limitations and safe evidence paths. No proprietary payloads committed. Use bounded experiments; stop on resource or policy limit.
 
 | ID | Question / hypothesis | Experiment and success criterion |

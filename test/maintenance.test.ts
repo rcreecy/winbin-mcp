@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile, readFile, unlink, lstat, open, link } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, writeFile, readFile, unlink, lstat, open, link } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
@@ -11,11 +11,11 @@ import { WinbinError } from '../src/errors.js';
 const snapshotId = `local:${'a'.repeat(64)}`;
 function error(code: string) { return (value: unknown) => value instanceof WinbinError && value.code === code; }
 async function temporary(run: (root: string) => Promise<void>): Promise<void> {
-  const root = await mkdtemp(join(tmpdir(), 'winbin-maintenance-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-maintenance-')));
   try { await run(root); }
   finally {
     const target = resolve(root);
-    assert.equal(dirname(target), resolve(tmpdir()));
+    assert.equal(dirname(target), await realpath(tmpdir()));
     assert.ok(basename(target).startsWith('winbin-maintenance-'));
     await rm(target, { recursive: true });
   }

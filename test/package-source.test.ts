@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, open, rm } from 'node:fs/promises';
+import { mkdtemp, open, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -7,7 +7,7 @@ import { parseKnownPackage } from '../src/package-source.js';
 import { WinbinError } from '../src/errors.js';
 
 test('package worker resource failures remain distinct from integrity failures', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'winbin-worker-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-worker-')));
   t.after(() => rm(root, { recursive: true, force: true }));
   // Sparse, synthetic invalid package: injected executor tests error handling without acquired content.
   const file = await open(join(root, 'package.cab'), 'wx');

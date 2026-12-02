@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -8,7 +8,7 @@ import { openCore, toolNames } from '../src/core.js';
 import { packageIdentity } from '../src/package-source.js';
 
 async function prepared(t: TestContext) {
-  const root = await mkdtemp(join(tmpdir(), 'winbin-core-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-core-')));
   const core = await openCore(root);
   t.after(async () => { core.index.close(); await rm(root, { recursive: true, force: true }); });
   return { core, root };

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import { access, link, mkdir, mkdtemp, open, readFile, readdir, rm, symlink, unlink, writeFile } from 'node:fs/promises';
+import type { PathLike } from 'node:fs';
+import filesystem, { access, link, mkdir, mkdtemp, open, readFile, readdir, realpath, rm, symlink, unlink, writeFile } from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
-import { acquire, acquireFromSource, symbolUrl } from '../src/acquisition.js';
+import { acquire, acquireFromSource, safeRoot, symbolUrl } from '../src/acquisition.js';
 import type { Candidate } from '../src/acquisition.js';
 import { WinbinError } from '../src/errors.js';
 import { inspectPe } from '../src/pe.js';
@@ -31,7 +33,7 @@ function candidate(bytes = fixture()): Candidate {
 }
 
 async function temporary(t: TestContext): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), 'winbin-acquisition-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-acquisition-')));
   t.after(async () => { await rm(root, { recursive: true, force: true }); });
   return root;
 }
@@ -45,6 +47,36 @@ function storedNames(selected: Candidate): string[] {
 }
 
 const catalogOrigin = 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/11111111-1111-1111-1111-111111111111/public/package.cab';
+
+test('canonicalizes a benign directory alias only when filesystem identity agrees', async t => {
+  const root = await temporary(t);
+  const alias = join(root, 'SHORT~1');
+  const canonical = join(root, 'long-directory-name');
+  await mkdir(alias);
+  await mkdir(canonical);
+  const originalRealpath = filesystem.realpath;
+  const originalLstat = filesystem.lstat;
+  // Simulate the same short/long-name identity on systems without 8.3 aliases.
+  t.mock.method(filesystem, 'realpath', async (path: PathLike) => String(path) === alias ? canonical : originalRealpath(path));
+  t.mock.method(filesystem, 'lstat', async (path: PathLike, options?: { bigint?: boolean }) =>
+    originalLstat(String(path) === canonical ? alias : path, options));
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  assert.equal(await safeRoot(alias), canonical);
+});
+
+test('rejects canonical path changes that identify a different directory', async t => {
+  const root = await temporary(t);
+  const supplied = join(root, 'supplied');
+  const different = join(root, 'different');
+  await mkdir(supplied);
+  await mkdir(different);
+  const originalRealpath = filesystem.realpath;
+  t.mock.method(filesystem, 'realpath', async (path: PathLike) => String(path) === supplied ? different : originalRealpath(path));
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  await assert.rejects(safeRoot(supplied), code('INTEGRITY_FAILURE'));
+});
 
 test('commits exact content atomically and revalidates cache without another transfer', async t => {
   const root = await temporary(t);

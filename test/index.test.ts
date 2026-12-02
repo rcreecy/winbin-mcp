@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -22,7 +22,7 @@ function memory(run: (index: LocalIndex) => void): void {
 }
 function removeTemporary(path: string): void {
   const target = resolve(path);
-  assert.equal(dirname(target), resolve(tmpdir()));
+  assert.equal(dirname(target), realpathSync(tmpdir()));
   assert.ok(basename(target).startsWith('winbin-index-'));
   rmSync(target, { recursive: true });
 }
@@ -189,7 +189,7 @@ test('opaque pagination binds normalized query, limit, and current snapshot', ()
 }));
 
 test('local state persists evidence and rejects unknown schemas before querying observations', () => {
-  const temp = mkdtempSync(join(tmpdir(), 'winbin-index-'));
+  const temp = realpathSync(mkdtempSync(join(tmpdir(), 'winbin-index-')));
   try {
     const path = join(temp, 'index.sqlite');
     const first = new LocalIndex(path); first.ingest(observation()); const snapshot = first.status().snapshotId; first.close();
@@ -204,7 +204,7 @@ test('local state persists evidence and rejects unknown schemas before querying 
 });
 
 test('rejects tampered stored evidence without using it as acquisition constraints', () => {
-  const temp = mkdtempSync(join(tmpdir(), 'winbin-index-'));
+  const temp = realpathSync(mkdtempSync(join(tmpdir(), 'winbin-index-')));
   try {
     const path = join(temp, 'index.sqlite'); const index = new LocalIndex(path); index.ingest(observation()); index.close();
     const db = new DatabaseSync(path); db.prepare('UPDATE observations SET payload = ?').run('{}'.repeat(10000)); db.close();

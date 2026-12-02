@@ -64,10 +64,17 @@ export async function safeRoot(root: string): Promise<string> {
     const stat = await lstat(current);
     if (stat.isSymbolicLink() || !stat.isDirectory()) throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe cache directory');
   }
-  if ((await realpath(absolute)).toLowerCase() !== absolute.toLowerCase()) {
+  // Windows short names can resolve to a different spelling of the same directory.
+  // Check filesystem identity after rejecting links in every supplied ancestor.
+  const supplied = await lstat(absolute, { bigint: true });
+  const canonical = await realpath(absolute);
+  const resolved = await lstat(canonical, { bigint: true });
+  if (supplied.isSymbolicLink() || !supplied.isDirectory() ||
+      resolved.isSymbolicLink() || !resolved.isDirectory() || supplied.ino === 0n ||
+      supplied.ino !== resolved.ino || supplied.dev !== resolved.dev) {
     throw new WinbinError('INTEGRITY_FAILURE', 'Cache path redirected');
   }
-  return absolute;
+  return canonical;
 }
 
 async function readManaged(path: string, maxBytes: number): Promise<Buffer | undefined> {
