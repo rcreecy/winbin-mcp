@@ -1,0 +1,123 @@
+{
+  "experiment": "E-M1-01",
+  "schemaVersion": 1,
+  "observedAt": "2026-12-02T16:25:54.268Z",
+  "generatorRevision": "35adfba29f2557a2faf2eea7b20f4cb1919adf0e",
+  "workingTreeDirty": true,
+  "node": "v24.15.0",
+  "packageUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+  "packageCacheHit": true,
+  "metadata": {
+    "schemaVersion": 1,
+    "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+    "packageBytes": 9333093,
+    "cabinetBodyBytes": 9323293,
+    "unresolvedTrailerBytes": 9800,
+    "fileCount": 57,
+    "folders": 1,
+    "declaredExpandedBytes": 23364363,
+    "selected": {
+      "filename": "compatctrl.dll",
+      "rawBytes": 198088,
+      "observed": {
+        "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+        "machine": 34404,
+        "timestamp": 3755329859,
+        "sizeOfImage": 188416,
+        "format": "PE32+"
+      }
+    },
+    "manifestFiles": 2,
+    "parserMaxRssKiB": 132676,
+    "limitations": [
+      "signature_not_checked",
+      "trailer_unparsed",
+      "manifest_semantics_unsupported",
+      "single_selected_PE_only"
+    ]
+  },
+  "candidate": {
+    "id": "sha256:53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+    "filename": "compatctrl.dll",
+    "expected": {
+      "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+      "machine": 34404,
+      "timestamp": 3755329859,
+      "sizeOfImage": 188416,
+      "format": "PE32+"
+    },
+    "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03"
+  },
+  "symbolAttempt": {
+    "state": "not_attempted",
+    "priorEvidence": "docs/development/RESEARCH.md#e-m1-01",
+    "reason": "Known symbol raw-digest mismatch; package-origin acquisition is explicitly selected"
+  },
+  "packageAcquisition": {
+    "candidateId": "sha256:53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+    "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+    "provider": "microsoft-update-catalog",
+    "origin": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+    "cacheHit": true,
+    "acquiredAt": "2026-12-02T16:25:02.368Z",
+    "checkedAt": "2026-12-02T16:25:54.261Z",
+    "checks": {
+      "sha256": "verified",
+      "machine": "verified",
+      "timestamp": "verified",
+      "sizeOfImage": "verified",
+      "format": "verified",
+      "signature": "not_checked"
+    },
+    "expectedEvidence": {
+      "kind": "observed",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03"
+    }
+  },
+  "repeatAcquisition": {
+    "candidateId": "sha256:53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+    "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+    "provider": "microsoft-update-catalog",
+    "origin": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+    "cacheHit": true,
+    "acquiredAt": "2026-12-02T16:25:02.368Z",
+    "checkedAt": "2026-12-02T16:25:54.267Z",
+    "checks": {
+      "sha256": "verified",
+      "machine": "verified",
+      "timestamp": "verified",
+      "sizeOfImage": "verified",
+      "format": "verified",
+      "signature": "not_checked"
+    },
+    "expectedEvidence": {
+      "kind": "observed",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03"
+    }
+  },
+  "elapsedMs": 582,
+  "parentMaxRssKiB": 66924,
+  "payloadDiskBytes": 9531181,
+  "resourceLimits": {
+    "packageDownloadBytes": 10000000,
+    "packageDeadlineMs": 60000,
+    "parserDeadlineMs": 15000,
+    "parserOldSpaceMiB": 96,
+    "parserOutputBytes": 1048576,
+    "cabExpandedBytes": 67108864,
+    "cabFiles": 512,
+    "cabFolders": 64,
+    "cabBlocks": 2048,
+    "cacheBytes": 67108864,
+    "cacheObjects": 16,
+    "symbolProbeCount": 0
+  },
+  "limitations": [
+    "package_adapter_uses_verified_local_package",
+    "no_remote_CI",
+    "no_historical_coverage",
+    "no_OS_memory_or_disk_quota",
+    "max_RSS_is_per_process",
+    "payload_disk_excludes_filesystem_allocation_and_evidence_JSON"
+  ]
+}

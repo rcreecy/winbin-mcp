@@ -4,7 +4,7 @@
 
 winbin-mcp is a local-first research infrastructure project for discovering, resolving, acquiring and verifying historical Microsoft Windows artifacts through the Model Context Protocol (MCP). It is intended for Windows internals research, reverse engineering, detection engineering and automated research workflows.
 
-> Status: M0 local TypeScript foundation established; M1 upstream feasibility in progress. The capabilities below are design objectives, not available product features. No MCP server, public index or published data yet.
+> Status: M0 and a bounded M1 package-origin slice validated locally. The capabilities below remain design objectives, not available product features. No MCP server, public index or published data yet.
 
 ## Design objectives
 
@@ -37,6 +37,8 @@ Windows internals, ETW instrumentation, longitudinal component analysis, detecti
 - [Security policy](SECURITY.md)
 
 Development baseline: Node 24.15.0, `npm ci --ignore-scripts`, then `npm run check`. This runs strict typecheck, build and deterministic tests; it does not download research artifacts. Remote CI and other operating systems have not been verified locally. Installation and product usage examples will follow a validated implementation.
+
+Optional Windows feasibility experiment: `npm run experiment:m1 -- --live`. It downloads at most one fixed 9.3 MB Microsoft KB5045520 package, verifies the Catalog SHA-256, inventories a supported CAB body and extracts one selected PE as data in a bounded read-only parser subprocess. Exact package bytes enter a local SHA-256 cache with provenance and repeat verification. Files remain under ignored `.local/`. Known symbol-server bytes differ from the package's expected raw digest and are rejected; the experiment does not repeat that failed probe. Signatures, manifest semantics and the appended trailer are not verified. See [research evidence](docs/development/RESEARCH.md).
 
 ## Attribution and licensing
 
