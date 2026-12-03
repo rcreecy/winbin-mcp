@@ -1,0 +1,18 @@
+{
+  "experiment": "E-M4-05-HTTP",
+  "observedAt": "2026-12-03T13:44:31.685Z",
+  "repositoryId": 1480954989,
+  "repository": "rcreecy/winbin-mcp",
+  "public": true,
+  "defaultBranch": "main",
+  "metadataBytes": 4987,
+  "transportSourceSha256": "e136b374f345a7e820918b04123a0ebbc991083d70e8e80ee03e963cd4e792c9",
+  "workingTreeDirty": true,
+  "transport": "native HTTPS; no auth/cookie headers; public IPv4 pinned; 15s total per read",
+  "data1Unavailable": true,
+  "elapsedMs": 596,
+  "limitations": [
+    "Read-only API metadata proof; no own release exists and no signed asset redirect was exercised live.",
+    "Typed upstream unavailability does not establish historical absence or complete release coverage."
+  ]
+}

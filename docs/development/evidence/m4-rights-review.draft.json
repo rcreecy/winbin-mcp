@@ -1,0 +1,158 @@
+{
+  "policyVersion": 1,
+  "indexerRevision": null,
+  "shardSha256": "c93f0a99670e0050d843d7c569cc8f7418f53dc5fe36307e9ed39f800a566d33",
+  "ownership": {
+    "decision": "unresolved",
+    "reviewer": null,
+    "evidenceReference": null,
+    "reviewedAt": null,
+    "validUntil": null
+  },
+  "fields": [
+    {
+      "field": "classification",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "computed",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    },
+    {
+      "field": "content.format",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "observed",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    },
+    {
+      "field": "content.machine",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "observed",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    },
+    {
+      "field": "content.sha256",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "computed",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    },
+    {
+      "field": "content.sizeOfImage",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "observed",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    },
+    {
+      "field": "content.timestamp",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "observed",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    },
+    {
+      "field": "filename",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "observed",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    },
+    {
+      "field": "kb",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "declared",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    },
+    {
+      "field": "packageSha256",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "observed",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    },
+    {
+      "field": "recordId",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "observed",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    },
+    {
+      "field": "sourceId",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "declared",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    },
+    {
+      "field": "updateId",
+      "decision": "unresolved",
+      "sourceId": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "recordId": "compatctrl.dll",
+      "method": "declared",
+      "termsUrl": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "termsSha256": null,
+      "rightsHolder": "unknown",
+      "contentsTerms": "unresolved",
+      "noticesSha256": null
+    }
+  ]
+}
