@@ -1,0 +1,23 @@
+{
+  "experiment": "E-M4-08-NATIVE",
+  "observedAt": "2026-12-03T20:21:59.546Z",
+  "sourceRevision": "778bc88b54433a769a868d3725758c1039a5343e",
+  "workingTreeDirty": false,
+  "engines": {
+    "node": "v24.15.0",
+    "sqlite": "3.51.3"
+  },
+  "source": "native fixed credential-free public GitHub API; data-1 only",
+  "result": "UPSTREAM_UNAVAILABLE",
+  "currentGeneration": null,
+  "stale": true,
+  "lastErrorCode": "UPSTREAM_UNAVAILABLE",
+  "scratchCreated": false,
+  "offlineRejected": true,
+  "elapsedMs": 653,
+  "limitations": [
+    "Negative absent-release proof only; no published v2 signature, documents or shard accepted.",
+    "Offline no-network behavior follows the exercised store gate; no OS network trace recorded.",
+    "Positive native/store integration tests use synthetic API and verifier fixtures."
+  ]
+}
