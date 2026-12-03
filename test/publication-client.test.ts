@@ -18,7 +18,10 @@ import type { PublicationReader } from '../src/publication-client.js';
 import { encodePublicationManifest, publicationReviewFields } from '../src/publication-manifest.js';
 import type { PublicationManifest } from '../src/publication-manifest.js';
 import { verifyPublicationManifestOffline } from '../src/provenance.js';
-import type { ProvenanceExecutor } from '../src/provenance.js';
+import type { ProvenanceExecutor, PublicationAttestationReceipt } from '../src/provenance.js';
+import { trustedRootSha256 } from '../src/provenance.js';
+import { GenerationStore } from '../src/sync.js';
+import type { PublicationSyncSource, PublicationVerifier } from '../src/sync.js';
 import type { releaseRead } from '../src/release-http.js';
 import type { downloadAttestationBundle } from '../src/attestation-source.js';
 
@@ -170,6 +173,191 @@ function mocked(f: Fixture, options: { invalidSignature?: boolean; innerDigest?:
     documentReads: () => events.filter(event => /\/assets\/30[1-5]$/.test(event)).length,
     shardReads: () => events.filter(event => event === `${BASE}/releases/assets/202`).length };
 }
+
+function storedSource(f: Fixture): { source: PublicationSyncSource; verifier: PublicationVerifier } {
+  return {
+    source: {
+      fetchPublication: async () => ({ notModified: false, manifestBytes: f.manifestBytes,
+        bundleBytes: Buffer.from('synthetic bundle'), documents: f.documents, etag: `"v2-${f.manifest.dataset.generation}"` }),
+      fetchShard: async () => f.shardBytes,
+    },
+    // Synthetic receipt tests storage policy, not genuine signature verification or publication authority.
+    verifier: async bytes => ({ schemaVersion: 2, profile: 'experimental-publication-envelope-v2',
+      manifestSha256: digest(bytes), datasetSha256: f.manifest.datasetSha256, sourceRevision: REVISION,
+      trustedRootSha256, verifiedAttestations: 1, checkedAt: '2026-12-03T12:00:00.000Z', productionSyncAuthorized: false }),
+  };
+}
+function generation(f: Fixture, number: number): Fixture {
+  const result = { ...f, manifest: structuredClone(f.manifest), documents: new Map([...f.documents].map(([file, bytes]) => [file, Buffer.from(bytes)])),
+    release: structuredClone(f.release) };
+  result.manifest.dataset.generation = number;
+  const publication = result.manifest.dataset.publication;
+  assert.equal(publication.state, 'published');
+  if (publication.state !== 'published') throw new Error('Expected synthetic published identity');
+  publication.release = { id: String(100 + number), tag: `data-${number}`, immutable: true };
+  result.manifest.citation.dataGeneration = number;
+  result.manifest.citation.dataReleaseId = String(100 + number);
+  result.documents.set('NOTICE.txt', Buffer.from(`Synthetic generation ${number} notice.\n`));
+  const review = JSON.parse(result.documents.get('rights-review.json')!.toString());
+  for (const field of review.fields) field.noticesSha256 = digest(result.documents.get('NOTICE.txt')!);
+  result.documents.set('rights-review.json', Buffer.from(JSON.stringify(review) + '\n'));
+  refresh(result); return result;
+}
+
+test('v2 store persists exact context, reopens offline and returns defensive generation-bound copies', async t => {
+  const root = await temporary(t); const f = await fixture(root); const source = storedSource(f);
+  const path = join(root, 'store'); const store = await GenerationStore.open(path);
+  await store.configurePolicy({ mode: 'full' });
+  await store.syncPublication(source.source, source.verifier);
+  await store.configurePolicy({ mode: 'offline' });
+  const reopened = await GenerationStore.open(path);
+  const reader = await reopened.openGeneration();
+  try {
+    assert.equal(reader.search().snapshotId, f.snapshotId);
+    const context = reader.publicationContext()!;
+    assert.equal(context.manifest.schemaVersion, 2);
+    assert.equal(context.receipt.manifestSha256, digest(f.manifestBytes));
+    assert.equal(context.reviewEvidence, 'authenticated-publisher-assertion');
+    assert.deepEqual(context.documents.get('CITATION.cff'), f.documents.get('CITATION.cff'));
+    context.documents.get('CITATION.cff')!.fill(0); context.manifest.databaseLicense = 'bad' as never;
+    assert.deepEqual(reader.publicationContext()!.documents.get('CITATION.cff'), f.documents.get('CITATION.cff'));
+    assert.equal(reader.publicationContext()!.manifest.databaseLicense, 'ODC-By-1.0');
+    await assert.rejects(reopened.syncPublication({ ...source.source, fetchPublication: async () => { throw new Error('No network'); } }, source.verifier), code('OFFLINE'));
+  } finally { await reader.close(); }
+  assert.throws(() => reader.publicationContext(), code('UNSUPPORTED'));
+});
+
+test('v2 readers retain their contexts across activation, rollback and lease-aware GC', async t => {
+  const root = await temporary(t); const base = await fixture(root); const store = await GenerationStore.open(join(root, 'store'));
+  await store.configurePolicy({ mode: 'full' });
+  const first = storedSource(base); await store.syncPublication(first.source, first.verifier);
+  const reader = await store.openGeneration();
+  try {
+    for (const number of [2, 3, 4]) { const next = storedSource(generation(base, number)); await store.syncPublication(next.source, next.verifier); }
+    assert.equal(reader.publicationContext()!.manifest.dataset.generation, 1);
+    assert.equal(reader.search().snapshotId, base.snapshotId);
+    assert.deepEqual((await store.gc()).removedGenerations, [2]);
+    await store.rollback(1);
+    const rolled = await store.openGeneration();
+    try { assert.deepEqual(rolled.publicationContext(), reader.publicationContext()); } finally { await rolled.close(); }
+    const status = await store.status(); assert.equal(status.currentGeneration, 1); assert.equal(status.lastKnownGoodGeneration, 4);
+  } finally { await reader.close(); }
+});
+
+test('v2 invalid receipt, unresolved review and wrong indexed source preserve the previous generation', async t => {
+  const root = await temporary(t); const base = await fixture(root); const store = await GenerationStore.open(join(root, 'store'));
+  await store.configurePolicy({ mode: 'full' });
+  const initial = storedSource(base); await store.syncPublication(initial.source, initial.verifier);
+  const next = generation(base, 2); const normal = storedSource(next);
+  for (const receiptChange of [
+    (receipt: PublicationAttestationReceipt) => ({ ...receipt, manifestSha256: next.manifest.datasetSha256 }),
+    (receipt: PublicationAttestationReceipt) => ({ ...receipt, trustedRootSha256: '0'.repeat(64) }),
+    (receipt: PublicationAttestationReceipt) => ({ ...receipt, productionSyncAuthorized: true as false }),
+  ]) {
+    await assert.rejects(store.syncPublication(normal.source, async (...args) => receiptChange(await normal.verifier(...args))), code('INTEGRITY_FAILURE'));
+  }
+  const review = JSON.parse(next.documents.get('rights-review.json')!.toString());
+  review.ownership.decision = 'unresolved'; next.documents.set('rights-review.json', Buffer.from(JSON.stringify(review))); refresh(next);
+  await assert.rejects(store.syncPublication(normal.source, normal.verifier), code('INTEGRITY_FAILURE'));
+  review.ownership.decision = 'approved'; for (const field of review.fields) field.sourceId = 'https://www.microsoft.com/wrong-source';
+  next.documents.set('rights-review.json', Buffer.from(JSON.stringify(review))); refresh(next);
+  await assert.rejects(store.syncPublication(normal.source, normal.verifier), code('INTEGRITY_FAILURE'));
+  assert.equal((await store.status()).currentGeneration, 1); assert.equal((await store.status()).stale, true);
+  const reader = await store.openGeneration(); try { assert.equal(reader.publicationContext()!.manifest.dataset.generation, 1); } finally { await reader.close(); }
+});
+
+test('v2 stored context tampering fails closed while an already-open reader stays coherent', async t => {
+  const root = await temporary(t); const f = await fixture(root); const source = storedSource(f); const path = join(root, 'store');
+  const store = await GenerationStore.open(path); await store.syncPublication(source.source, source.verifier);
+  const reader = await store.openGeneration();
+  const recordPath = join(path, 'generations', 'gen-1.json'); const original = await readFile(recordPath);
+  try {
+    const record = JSON.parse(original.toString()); record.documents[2].base64 = Buffer.from('tampered notice').toString('base64');
+    await filesystem.writeFile(recordPath, JSON.stringify(record) + '\n');
+    await assert.rejects(store.openGeneration(), code('INTEGRITY_FAILURE'));
+    assert.deepEqual(reader.publicationContext()!.documents.get('NOTICE.txt'), f.documents.get('NOTICE.txt'));
+  } finally { await filesystem.writeFile(recordPath, original); await reader.close(); }
+});
+
+test('v2 lazy completion validates review linkage and pinned/legacy policies cannot silently replace context', async t => {
+  const root = await temporary(t); const f = await fixture(root); const source = storedSource(f); const store = await GenerationStore.open(join(root, 'store'));
+  await store.syncPublication(source.source, source.verifier);
+  const incomplete = await store.openGeneration();
+  try { assert.equal(incomplete.incomplete, true); assert.equal(incomplete.publicationContext()!.manifest.dataset.generation, 1); } finally { await incomplete.close(); }
+  await store.ensureShard(f.manifest.dataset.shards[0].id, { fetchCatalog: async () => { throw new Error('Not used'); }, fetchShard: source.source.fetchShard });
+  await store.configurePolicy({ mode: 'pinned', pinnedGeneration: 1 });
+  const next = storedSource(generation(f, 2));
+  await assert.rejects(store.syncPublication(next.source, next.verifier), code('UNSUPPORTED'));
+  let legacyCalls = 0;
+  await assert.rejects(store.sync({ fetchCatalog: async () => { legacyCalls++; throw new Error('Must not fetch'); },
+    fetchShard: source.source.fetchShard }, async () => { throw new Error('Must not verify'); }), code('INTEGRITY_FAILURE'));
+  assert.equal(legacyCalls, 0); assert.equal((await store.status()).currentGeneration, 1);
+});
+
+test('v1 records stay byte-identical through v2 activation and explicit rollback', async t => {
+  const root = await temporary(t); const f = await fixture(root); const path = join(root, 'store');
+  const store = await GenerationStore.open(path); const catalogBytes = encodeCatalog(f.manifest.dataset);
+  const receipt = { schemaVersion: 1, profile: 'experimental-developer-offline', verifier: { name: 'GitHub CLI', version: '2.101.0' },
+    catalogSha256: digest(catalogBytes), trustedRootSha256, sourceRevision: REVISION, verifiedAttestations: 1,
+    checkedAt: '2026-12-03T12:00:00.000Z', checks: { softwareRootPin: 'matched', sigstoreBundle: 'verified-by-gh',
+      catalogDigest: 'matched', publisherCertificate: 'matched', sourceAndSignerRevisions: 'matched' },
+    productionSyncAuthorized: false, limitations: ['Synthetic v1 migration fixture.'] } as const;
+  await store.sync({ fetchCatalog: async () => ({ notModified: false, catalogBytes, bundleBytes: Buffer.from('{}'), etag: '"legacy-etag"' }),
+    fetchShard: async () => f.shardBytes }, async () => ({ ...receipt, limitations: [...receipt.limitations] }));
+  const original = await readFile(join(path, 'generations', 'gen-1.json'));
+  const legacy = await store.openGeneration();
+  try {
+    assert.equal(legacy.publicationContext(), null);
+    const next = storedSource(generation(f, 2)); let etag: string | null | undefined;
+    await store.syncPublication({ ...next.source, fetchPublication: async input => { etag = input; return next.source.fetchPublication(input); } }, next.verifier);
+    assert.equal(etag, null, 'Profile transition cannot reuse a v1 conditional response or skip interval.');
+    assert.deepEqual(await readFile(join(path, 'generations', 'gen-1.json')), original);
+    assert.equal(legacy.publicationContext(), null);
+    await store.rollback(1);
+    const rolled = await store.openGeneration(); try { assert.equal(rolled.publicationContext(), null); } finally { await rolled.close(); }
+    assert.deepEqual(await readFile(join(path, 'generations', 'gen-1.json')), original);
+  } finally { await legacy.close(); }
+});
+
+test('interruption of v2 state activation preserves old data/context and permits verified retry', async t => {
+  const root = await temporary(t); const f = await fixture(root); const path = join(root, 'store');
+  const store = await GenerationStore.open(path); await store.configurePolicy({ mode: 'full' });
+  const first = storedSource(f); await store.syncPublication(first.source, first.verifier);
+  const reader = await store.openGeneration(); const next = storedSource(generation(f, 2));
+  let interrupted = false; const rename = filesystem.rename;
+  const mock = t.mock.method(filesystem, 'rename', async (from: Parameters<typeof rename>[0], to: Parameters<typeof rename>[1]) => {
+    if (!interrupted && to === join(path, 'state.json')) {
+      const state = JSON.parse((await readFile(from)).toString());
+      if (state.currentGeneration === 2) { interrupted = true; throw Object.assign(new Error('Synthetic interruption'), { code: 'EIO' }); }
+    }
+    return rename(from, to);
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(store.syncPublication(next.source, next.verifier), code('INTERNAL'));
+    assert.equal(interrupted, true); assert.equal((await store.status()).currentGeneration, 1);
+    assert.equal((await store.status()).stale, true);
+    assert.equal(reader.publicationContext()!.manifest.dataset.generation, 1);
+  } finally { mock.mock.restore(); syncBuiltinESMExports(); await reader.close(); }
+  const reopened = await GenerationStore.open(path);
+  await reopened.syncPublication(next.source, next.verifier);
+  const current = await reopened.openGeneration();
+  try { assert.equal(current.publicationContext()!.manifest.dataset.generation, 2); } finally { await current.close(); }
+  assert.equal((await reopened.status()).lastKnownGoodGeneration, 1);
+});
+
+test('v2 conditional reuse retains authenticated context and refuses a changed envelope for the same generation', async t => {
+  const root = await temporary(t); const f = await fixture(root); const source = storedSource(f);
+  const store = await GenerationStore.open(join(root, 'store')); await store.syncPublication(source.source, source.verifier);
+  const reused = await store.syncPublication({ ...source.source, fetchPublication: async etag => {
+    assert.equal(etag, '"v2-1"'); return { notModified: true };
+  } }, async () => { throw new Error('Cached exact context needs no new signature'); }, { force: true });
+  assert.equal(reused.notModified, true);
+  const changed = storedSource(generation(f, 1));
+  await assert.rejects(store.syncPublication(changed.source, changed.verifier, { force: true }), code('INTEGRITY_FAILURE'));
+  const reader = await store.openGeneration();
+  try { assert.equal(reader.publicationContext()!.receipt.manifestSha256, digest(f.manifestBytes)); } finally { await reader.close(); }
+});
 async function scratchEmpty(path: string): Promise<void> {
   // Stable empty scaffold directories may remain; failed/closed sessions must retain no files or links.
   try {

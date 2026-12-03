@@ -12,11 +12,14 @@ import type { ErrorCode } from './errors.js';
 import { LocalIndex } from './index.js';
 import type { IndexCandidate, IndexCoverage, SearchQuery, SearchResult } from './index.js';
 import { readRegularFile } from './preview-files.js';
-import type { ProvenanceReceipt } from './provenance.js';
+import type { ProvenanceReceipt, PublicationAttestationReceipt } from './provenance.js';
 import { trustedRootSha256 } from './provenance.js';
+import { decodePublicationManifest, encodePublicationManifest, validatePublicationCandidate } from './publication-manifest.js';
+import type { PublicationManifest, RightsReview } from './publication-manifest.js';
 
 const MAX_STATE_BYTES = 16 * 1024;
 const MAX_RECORD_BYTES = 128 * 1024;
+const MAX_PUBLICATION_RECORD_BYTES = 384 * 1024;
 const MAX_CATALOG_BYTES = 64 * 1024;
 const MAX_BUNDLE_BYTES = 1024 * 1024;
 const MAX_SHARD_BYTES = 2 * 1024 * 1024;
@@ -52,7 +55,7 @@ export interface SyncState {
   lastErrorCode: ErrorCode | null;
   stale: boolean;
 }
-export interface GenerationRecord {
+export interface LegacyGenerationRecord {
   schemaVersion: 1;
   generation: number;
   catalogSha256: string;
@@ -60,6 +63,31 @@ export interface GenerationRecord {
   receipt: ProvenanceReceipt;
   activatedAt: string;
 }
+export interface PublicationContext {
+  manifest: PublicationManifest;
+  receipt: PublicationAttestationReceipt;
+  documents: ReadonlyMap<string, Buffer>;
+  reviewEvidence: 'authenticated-publisher-assertion';
+}
+export interface PublicationGenerationRecord extends Omit<LegacyGenerationRecord, 'schemaVersion' | 'receipt'> {
+  schemaVersion: 2;
+  receipt: PublicationAttestationReceipt;
+  manifest: PublicationManifest;
+  documents: Array<{ file: string; base64: string }>;
+}
+export type GenerationRecord = LegacyGenerationRecord | PublicationGenerationRecord;
+type CatalogFetch = Awaited<ReturnType<SyncSource['fetchCatalog']>>;
+interface InternalSource extends Omit<SyncSource, 'fetchCatalog'> {
+  fetchCatalog(etag: string | null): Promise<CatalogFetch & { documents?: ReadonlyMap<string, Buffer> }>;
+}
+/** Trusted developer source/verifier seams, as for v1. No production transport or API authority is implied. */
+export interface PublicationSyncSource {
+  fetchPublication(etag: string | null): Promise<{ notModified: true } | {
+    notModified: false; manifestBytes: Buffer; bundleBytes: Buffer; documents: ReadonlyMap<string, Buffer>; etag?: string | null;
+  }>;
+  fetchShard(shard: CatalogShard): Promise<Buffer>;
+}
+export type PublicationVerifier = (manifestBytes: Buffer, bundleBytes: Buffer) => Promise<PublicationAttestationReceipt>;
 export interface SyncSource {
   fetchCatalog(ifNoneMatch: string | null): Promise<
     | { notModified: true }
@@ -114,6 +142,7 @@ export interface GenerationReader {
   search(query?: SearchQuery): SearchResult;
   resolve(query?: SearchQuery): { snapshotId: string; candidate: IndexCandidate; coverage: IndexCoverage };
   coverage(): IndexCoverage;
+  publicationContext(): PublicationContext | null;
   close(): Promise<void>;
 }
 
@@ -246,11 +275,52 @@ function validateReceipt(value: unknown, catalogSha256: string, revision: string
   }
   return value as unknown as ProvenanceReceipt;
 }
+function publicationReceipt(value: unknown, manifest: PublicationManifest, bytes: Buffer): PublicationAttestationReceipt {
+  if (!keys(value, ['schemaVersion', 'profile', 'manifestSha256', 'datasetSha256', 'sourceRevision', 'trustedRootSha256',
+    'verifiedAttestations', 'checkedAt', 'productionSyncAuthorized']) || value.schemaVersion !== 2 ||
+    value.profile !== 'experimental-publication-envelope-v2' || value.manifestSha256 !== sha256(bytes) ||
+    value.datasetSha256 !== manifest.datasetSha256 || value.sourceRevision !== manifest.dataset.generator.revision ||
+    value.trustedRootSha256 !== trustedRootSha256 || value.productionSyncAuthorized !== false || !utc(value.checkedAt) ||
+    !Number.isSafeInteger(value.verifiedAttestations) || (value.verifiedAttestations as number) < 1 || (value.verifiedAttestations as number) > 4) {
+    return integrity('Publication receipt failed verification policy.');
+  }
+  return structuredClone(value) as unknown as PublicationAttestationReceipt;
+}
+function recordIdentity(item: GenerationRecord): string {
+  return item.schemaVersion === 2 ? item.receipt.manifestSha256 : item.catalogSha256;
+}
+function context(item: GenerationRecord): PublicationContext | null {
+  return item.schemaVersion === 1 ? null : {
+    manifest: structuredClone(item.manifest), receipt: structuredClone(item.receipt),
+    documents: new Map(item.documents.map(document => [document.file, Buffer.from(document.base64, 'base64')])),
+    reviewEvidence: 'authenticated-publisher-assertion',
+  };
+}
+function copyDocuments(manifest: PublicationManifest, input: ReadonlyMap<string, Buffer> | undefined): Array<{ file: string; base64: string }> {
+  if (!input || typeof input.get !== 'function' || input.size !== 5) return integrity('Publication source requires five documents.');
+  return manifest.documents.map(descriptor => {
+    const bytes = input.get(descriptor.file);
+    if (!Buffer.isBuffer(bytes) || bytes.length !== descriptor.size) return integrity('Publication document size differs from manifest.');
+    return { file: descriptor.file, base64: bytes.toString('base64') };
+  });
+}
+function validateIndexedPublication(item: GenerationRecord, index: LocalIndex): void {
+  if (item.schemaVersion === 1) return;
+  const status = index.status();
+  const observation = index.search({ limit: 2 }).candidates[0]?.observations[0];
+  const review = JSON.parse(Buffer.from(item.documents[4]!.base64, 'base64').toString('utf8')) as RightsReview;
+  if (status.observationCount !== 1 || status.artifactCount !== 1 || status.provisionalCount !== 0 || !observation ||
+      review.fields.some(field => field.sourceId !== observation.sourceId || field.recordId !== observation.recordId)) {
+    return integrity('Publication review does not cover the indexed source and record.');
+  }
+}
 function validateRecord(value: unknown): GenerationRecord {
-  if (!keys(value, ['schemaVersion', 'generation', 'catalogSha256', 'catalog', 'receipt', 'activatedAt'])) {
+  const publication = record(value) && value.schemaVersion === 2;
+  const fields = ['schemaVersion', 'generation', 'catalogSha256', 'catalog', 'receipt', 'activatedAt'];
+  if (!keys(value, publication ? [...fields, 'manifest', 'documents'] : fields)) {
     return integrity('Generation record has unsupported fields.');
   }
-  if (value.schemaVersion !== 1) throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Unsupported generation record schema.');
+  if (value.schemaVersion !== 1 && !publication) throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Unsupported generation record schema.');
   if (!validGeneration(value.generation) || typeof value.catalogSha256 !== 'string' || !HASH.test(value.catalogSha256) || !utc(value.activatedAt)) {
     return integrity('Generation record metadata is invalid.');
   }
@@ -258,16 +328,37 @@ function validateRecord(value: unknown): GenerationRecord {
   if (catalog.generation !== value.generation || catalogDigest(catalog) !== value.catalogSha256) {
     return integrity('Generation record does not bind its catalog.');
   }
+  if (publication) {
+    const manifestBytes = encodePublicationManifest(value.manifest as PublicationManifest);
+    const manifest = decodePublicationManifest(manifestBytes);
+    if (manifest.datasetSha256 !== value.catalogSha256) return integrity('Publication record does not bind its dataset.');
+    const receipt = publicationReceipt(value.receipt, manifest, manifestBytes);
+    if (!Array.isArray(value.documents) || value.documents.length !== 5) return integrity('Publication record requires five documents.');
+    const documents = value.documents.map((item: unknown, position) => {
+      const descriptor = manifest.documents[position]!;
+      if (!keys(item, ['file', 'base64']) || item.file !== descriptor.file || typeof item.base64 !== 'string' ||
+          item.base64.length !== 4 * Math.ceil(descriptor.size / 3)) return integrity('Invalid stored publication document.');
+      const bytes = Buffer.from(item.base64, 'base64');
+      if (bytes.toString('base64') !== item.base64) return integrity('Stored publication document is not canonical base64.');
+      return { file: descriptor.file, base64: item.base64 };
+    });
+    const restored = new Map(documents.map(item => [item.file, Buffer.from(item.base64, 'base64')]));
+    // Historical eligibility is rechecked at activation time; expiry does not erase offline citation history.
+    validatePublicationCandidate(manifestBytes, restored, manifest.documents[4]!.sha256, value.activatedAt);
+    return { schemaVersion: 2, generation: catalog.generation, catalogSha256: value.catalogSha256,
+      catalog, receipt, activatedAt: value.activatedAt, manifest, documents };
+  }
   const receipt = validateReceipt(value.receipt, value.catalogSha256, catalog.generator.revision);
   return { schemaVersion: 1, generation: value.generation, catalogSha256: value.catalogSha256, catalog, receipt, activatedAt: value.activatedAt };
 }
 function encodeRecord(item: GenerationRecord): Buffer {
   const bytes = Buffer.from(`${JSON.stringify(validateRecord(item))}\n`);
-  if (bytes.length > MAX_RECORD_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'Generation record exceeds 128 KiB.');
+  const maximum = item.schemaVersion === 2 ? MAX_PUBLICATION_RECORD_BYTES : MAX_RECORD_BYTES;
+  if (bytes.length > maximum) throw new WinbinError('RESOURCE_LIMIT', 'Generation record exceeds its byte limit.');
   return bytes;
 }
 function decodeRecord(bytes: Buffer): GenerationRecord {
-  if (bytes.length > MAX_RECORD_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'Generation record exceeds 128 KiB.');
+  if (bytes.length > MAX_PUBLICATION_RECORD_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'Generation record exceeds its byte limit.');
   let parsed: unknown;
   try { parsed = JSON.parse(bytes.toString('utf8')); }
   catch { return integrity('Generation record JSON is malformed.'); }
@@ -411,7 +502,7 @@ export class GenerationStore {
       }
       return integrity('Unable to inspect generation record.');
     }
-    const bytes = await readRegularFile(path, MAX_RECORD_BYTES);
+    const bytes = await readRegularFile(path, MAX_PUBLICATION_RECORD_BYTES);
     const item = decodeRecord(bytes);
     if (item.generation !== generation) return integrity('Generation record mismatch.');
     return item;
@@ -422,6 +513,13 @@ export class GenerationStore {
       if (!(await this.hasShard(shard))) missing.push(shard.id);
     }
     return missing;
+  }
+  private async checkPublicationShard(item: GenerationRecord): Promise<void> {
+    if (item.schemaVersion === 1) return;
+    const shard = item.catalog.shards[0];
+    if (!(await this.hasShard(shard))) return;
+    const index = new LocalIndex(join(this.shardsDir(), this.shardFile(shard)), { readOnly: true });
+    try { validateIndexedPublication(item, index); } finally { index.close(); }
   }
   private async hasShard(shard: CatalogShard): Promise<boolean> {
     const path = join(this.shardsDir(), this.shardFile(shard));
@@ -627,6 +725,24 @@ export class GenerationStore {
   }
 
   async sync(source: SyncSource, verifier: CatalogVerifier, options: SyncOptions = {}): Promise<SyncOutcome> {
+    return this.synchronize(source, verifier, options, false);
+  }
+
+  async syncPublication(source: PublicationSyncSource, verifier: PublicationVerifier, options: SyncOptions = {}): Promise<SyncOutcome> {
+    if (!source || typeof source.fetchPublication !== 'function' || typeof source.fetchShard !== 'function') {
+      return invalid('Invalid publication synchronization source.');
+    }
+    return this.synchronize({
+      fetchCatalog: async etag => {
+        const fetched = await source.fetchPublication(etag);
+        return fetched.notModified ? fetched : { ...fetched, catalogBytes: fetched.manifestBytes };
+      },
+      fetchShard: shard => source.fetchShard(shard),
+    }, verifier, options, true);
+  }
+
+  private async synchronize(source: InternalSource, verifier: CatalogVerifier | PublicationVerifier,
+    options: SyncOptions, publication: boolean): Promise<SyncOutcome> {
     if (!source || typeof source.fetchCatalog !== 'function' || typeof source.fetchShard !== 'function' || typeof verifier !== 'function') {
       return invalid('Invalid synchronization source or provenance verifier.');
     }
@@ -656,7 +772,9 @@ export class GenerationStore {
       if (state.mode === 'offline') {
         throw new WinbinError('OFFLINE', 'Synchronization is disabled while offline mode is active.');
       }
-      if (state.mode === 'lazy' && !options.force && state.lastCheckedAt !== null) {
+      const sameProfile = state.currentGeneration === null ||
+        (await this.readGeneration(state.currentGeneration)).schemaVersion === (publication ? 2 : 1);
+      if (sameProfile && state.mode === 'lazy' && !options.force && state.lastCheckedAt !== null) {
         const elapsed = Date.parse(now) - Date.parse(state.lastCheckedAt);
         if (elapsed >= 0 && elapsed < minInterval) {
           const current = state.currentGeneration !== null ? await this.readGeneration(state.currentGeneration) : null;
@@ -666,14 +784,17 @@ export class GenerationStore {
       }
       const attemptedState: SyncState = { ...state, lastAttemptAt: now };
       try {
-        const fetched = await source.fetchCatalog(state.catalogEtag);
+        if (!publication && !sameProfile) return integrity('Legacy synchronization cannot silently remove authenticated publication context.');
+        const fetched = await source.fetchCatalog(sameProfile ? state.catalogEtag : null);
         if (fetched.notModified) {
           if (state.currentGeneration === null) return integrity('Unchanged catalog response has no installed generation.');
           if (state.mode === 'pinned' && state.pinnedGeneration !== state.currentGeneration) {
             throw new WinbinError('UNSUPPORTED', 'Pinned generation prevents advancing or changing generations.');
           }
           const current = await this.readGeneration(state.currentGeneration);
+          if ((current.schemaVersion === 2) !== publication) return integrity('Unchanged response cannot switch publication profiles.');
           const reconciled = await this.reconcileShards(current.catalog, state, prefetch, source);
+          await this.checkPublicationShard(current);
           const next: SyncState = { ...attemptedState, lastSuccessAt: now, lastCheckedAt: now, lastErrorCode: null, stale: false };
           await stageAndCommit(this.root, 'state.json', encodeState(next), true);
           return { updated: false, skipped: false, notModified: true, generation: state.currentGeneration, ...reconciled };
@@ -686,7 +807,9 @@ export class GenerationStore {
         }
         const catalogInput = Buffer.from(fetched.catalogBytes);
         const bundleInput = Buffer.from(fetched.bundleBytes);
-        const catalog = requirePublishedCatalog(decodeCatalog(catalogInput));
+        const manifest = publication ? decodePublicationManifest(catalogInput) : null;
+        const catalog = requirePublishedCatalog(manifest ? manifest.dataset : decodeCatalog(catalogInput));
+        const documents = manifest ? copyDocuments(manifest, fetched.documents) : null;
         if (compareSemver(this.clientVersion, catalog.minimumClientVersion) < 0) {
           throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Catalog requires a newer client version.', {
             minimumClientVersion: catalog.minimumClientVersion,
@@ -701,8 +824,9 @@ export class GenerationStore {
         }
         if (state.currentGeneration !== null && catalog.generation === state.currentGeneration) {
           const currentRecord = await this.readGeneration(state.currentGeneration);
-          if (currentRecord.catalogSha256 !== hash) return integrity('Conflicting catalog for existing generation.');
+          if ((currentRecord.schemaVersion === 2) !== publication || recordIdentity(currentRecord) !== hash) return integrity('Conflicting catalog for existing generation.');
           const reconciled = await this.reconcileShards(currentRecord.catalog, state, prefetch, source);
+          await this.checkPublicationShard(currentRecord);
           const next: SyncState = {
             ...attemptedState, catalogEtag: fetched.etag ?? state.catalogEtag,
             lastSuccessAt: now, lastCheckedAt: now, lastErrorCode: null, stale: false,
@@ -713,11 +837,15 @@ export class GenerationStore {
         }
 
         const rawReceipt = await verifier(Buffer.from(catalogInput), Buffer.from(bundleInput));
-        const receipt = validateReceipt(rawReceipt, hash, catalog.generator.revision);
+        const genRecord: GenerationRecord = manifest && documents ? validateRecord({
+          schemaVersion: 2, generation: catalog.generation, catalogSha256: manifest.datasetSha256, catalog,
+          receipt: publicationReceipt(rawReceipt, manifest, catalogInput), activatedAt: now, manifest, documents,
+        }) : { schemaVersion: 1, generation: catalog.generation, catalogSha256: hash, catalog,
+          receipt: validateReceipt(rawReceipt, hash, catalog.generator.revision), activatedAt: now };
         let existingRecord: GenerationRecord | null = null;
         try {
           existingRecord = await this.readGeneration(catalog.generation);
-          if (existingRecord.catalogSha256 !== hash) return integrity('Conflicting catalog for existing generation.');
+          if ((existingRecord.schemaVersion === 2) !== publication || recordIdentity(existingRecord) !== hash) return integrity('Conflicting catalog for existing generation.');
         } catch (error) {
           if (!(error instanceof WinbinError) || error.code !== 'SNAPSHOT_UNAVAILABLE') throw error;
         }
@@ -726,10 +854,8 @@ export class GenerationStore {
           throw new WinbinError('RESOURCE_LIMIT', 'Generation count limit reached; collect unused generations before retrying.');
         }
         const reconciled = await this.reconcileShards(catalog, state, prefetch, source);
+        await this.checkPublicationShard(genRecord);
         if (!existingRecord) {
-          const genRecord: GenerationRecord = {
-            schemaVersion: 1, generation: catalog.generation, catalogSha256: hash, catalog, receipt, activatedAt: now,
-          };
           await stageAndCommit(this.generationsDir(), this.generationFile(catalog.generation), encodeRecord(genRecord), false);
         }
         const next: SyncState = {
@@ -767,6 +893,7 @@ export class GenerationStore {
       if (!shard) throw new WinbinError('NO_MATCH', 'Shard is not present in the active generation.');
       const reused = await this.hasShard(shard);
       if (!reused) await this.stageVerifiedShard(shard, source);
+      await this.checkPublicationShard(genRecord);
       return { generation: state.currentGeneration, shardId, reused };
     });
   }
@@ -786,6 +913,7 @@ export class GenerationStore {
       const previous = await this.readGeneration(target);
       // Missing lazy shards remain explicit; present bytes must pass verification before rollback.
       await this.missingShardIds(previous);
+      await this.checkPublicationShard(previous);
       const next: SyncState = {
         ...state,
         currentGeneration: target,
@@ -889,6 +1017,7 @@ export class GenerationStore {
         }
         if (installed) {
           index = new LocalIndex(shardPath, { readOnly: true });
+          validateIndexedPublication(genRecord, index);
           await this.readGeneration(generation);
         }
         const openedIndex = index;
@@ -917,6 +1046,10 @@ export class GenerationStore {
           search: query => requireComplete().search(query),
           resolve: query => requireComplete().resolve(query),
           coverage: () => requireComplete().coverage(),
+          publicationContext: () => {
+            if (closed) throw new WinbinError('UNSUPPORTED', 'Generation reader has been closed.');
+            return context(genRecord);
+          },
           close: () => {
             if (released) return Promise.resolve();
             if (closing) return closing;
