@@ -1,0 +1,53 @@
+{
+  "experiment": "E-M4-09-RIGHTS-SOURCES",
+  "publicationApproval": false,
+  "sourceTermsApplicability": "unresolved",
+  "representation": "Response entity bytes after native fetch content decoding; HTML may contain dynamic markup. Bodies were not persisted.",
+  "sources": [
+    {
+      "url": "https://www.catalog.update.microsoft.com/faq.aspx",
+      "retrievedAt": "2026-12-03T20:34:11.464Z",
+      "httpStatus": 200,
+      "bytes": 34014,
+      "sha256": "aa386eb87fac12406f6106f4a414aa845aae45c1d8baea54016fb9519b23f669",
+      "observation": "Catalog use refers to Terms of Use; update licensing refers to accompanying or original software terms.",
+      "termsLink": "https://go.microsoft.com/fwlink/?linkid=9482",
+      "observedTermsRedirects": [
+        "https://www.microsoft.com/en-us/legal/intellectualproperty/copyright/default.aspx",
+        "https://www.microsoft.com/en-us/legal/intellectualproperty/copyright/default",
+        "https://www.microsoft.com/en-us/legal/intellectualproperty/copyright"
+      ]
+    },
+    {
+      "url": "https://www.microsoft.com/en-us/legal/terms-of-use",
+      "retrievedAt": "2026-12-03T20:33:59.179Z",
+      "httpStatus": 200,
+      "bytes": 158623,
+      "sha256": "a0843da34570fe09f50d6e7c0ff261dc5dd284d3136ccc76f1eb923e94c0ad73",
+      "displayedUpdatedDate": "2022-02-07",
+      "observation": "Contains service/content restrictions and separate software-license treatment; applicability to the fixed Catalog acquisition was not established."
+    },
+    {
+      "url": "https://www.microsoft.com/en-us/legal/intellectualproperty/copyright",
+      "retrievedAt": "2026-12-03T20:34:33.342Z",
+      "httpStatus": 200,
+      "bytes": 165026,
+      "sha256": "f6d698ac529b98b8cdfc9573c77581d28c8ecd7b0e3cbacd9c9815d6f4ad2cbb",
+      "observation": "Informational copyright guidance; no source-specific independent metadata publication grant established."
+    },
+    {
+      "url": "https://support.microsoft.com/en-us/servicing/os/windows/setup-du/2024/10/kb5045520-setup-dynamic-update-for-windows-11-version-24h2-october-8-2024",
+      "retrievedAt": "2026-12-03T20:34:33.483Z",
+      "httpStatus": 200,
+      "bytes": 93193,
+      "sha256": "9c84d37ffab67b04ef56323c47a81b2409986ae5652959fe9f23ef9223b75bb4",
+      "observation": "Describes the fixed Setup Dynamic Update and its Catalog acquisition; includes an x64 compatctrl.dll entry. No specific derived-metadata publication terms identified."
+    }
+  ],
+  "limitations": [
+    "No applicable update EULA was identified or approved by this research.",
+    "None of these observations constitutes an affirmative legal-rights assessment.",
+    "HTML digests must not be substituted for an approved operative source-terms digest.",
+    "No Microsoft payload was downloaded or executed."
+  ]
+}
