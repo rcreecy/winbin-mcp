@@ -1,5 +1,26 @@
 name: metadata build provenance preflight
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'Manual signing profile; v2 requires completed review and separate dispatch authorization'
+        type: choice
+        default: v1-unpublished-build
+        options:
+          - v1-unpublished-build
+          - v2-reviewed-candidate
+      release_id:
+        description: 'V2 proposed data-1 release ID; does not create or verify a release'
+        type: string
+      shard_asset_id:
+        description: 'V2 proposed shard asset ID; does not upload or verify an asset'
+        type: string
+      approved_review_sha256:
+        description: 'V2 separately approved exact review-byte SHA-256'
+        type: string
+      review_json:
+        description: 'V2 exact public review JSON, max32KiB; no secrets or private legal documents'
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -11,7 +32,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      sha256: ${{ steps.subject.outputs.sha256 }}
+      sha256: ${{ steps.subject.outputs.sha256 || steps.subject_v2.outputs.sha256 }}
+      subject_name: ${{ steps.subject_v2.outputs.subject_name || 'unpublished-winbin-catalog.json' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -22,9 +44,22 @@ jobs:
           node-version: 24.15.0
       - run: npm ci --ignore-scripts
       - run: npm run check
-      - run: npm run experiment:m4 -- --offline
+      - if: inputs.profile == '' || inputs.profile == 'v1-unpublished-build'
+        run: npm run experiment:m4 -- --offline
       - id: subject
+        if: inputs.profile == '' || inputs.profile == 'v1-unpublished-build'
         run: node dist/scripts/m4-attestation.js --subject
+      - id: subject_v2
+        if: inputs.profile == 'v2-reviewed-candidate'
+        env:
+          WINBIN_SIGNING_PROFILE: ${{ inputs.profile }}
+          WINBIN_REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+          WINBIN_RELEASE_ID: ${{ inputs.release_id }}
+          WINBIN_SHARD_ASSET_ID: ${{ inputs.shard_asset_id }}
+          WINBIN_APPROVED_REVIEW_SHA256: ${{ inputs.approved_review_sha256 }}
+          # Dispatch inputs are public. Never interpolate review JSON into a shell command or log it.
+          WINBIN_REVIEW_JSON: ${{ inputs.review_json }}
+        run: node dist/scripts/m4-v2-subject.js --github-actions
   attest:
     needs: build
     runs-on: ubuntu-latest
@@ -34,10 +69,18 @@ jobs:
       id-token: write
       attestations: write
     steps:
+      - name: Validate isolated signing subject
+        shell: bash
+        env:
+          SUBJECT_SHA256: ${{ needs.build.outputs.sha256 }}
+          SUBJECT_NAME: ${{ needs.build.outputs.subject_name }}
+        run: |
+          [[ "$SUBJECT_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$SUBJECT_NAME" == 'catalog.json' || "$SUBJECT_NAME" == 'unpublished-winbin-catalog.json' ]]
       # v4.1.0; reviewed explicit digest/SLSA/public-good behavior. No repository scripts or checkout in signing job.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
-          subject-name: unpublished-winbin-catalog.json
+          subject-name: ${{ needs.build.outputs.subject_name }}
           subject-digest: sha256:${{ needs.build.outputs.sha256 }}
           push-to-registry: false
           create-storage-record: false
