@@ -57,9 +57,7 @@ async function removeSession(session: Session): Promise<void> {
   await rm(await checkSession(session), { recursive: true });
 }
 
-/** First-generation read-only developer client. Never activates or persists a GenerationStore generation. */
-export async function openPublishedMetadata(rootBytes: Buffer, scratchRoot: string,
-  seam: PublicationClientTestSeam = {}): Promise<PublicationReader> {
+function configureClient(rootBytes: Buffer, scratchRoot: string, seam: PublicationClientTestSeam) {
   if (!Buffer.isBuffer(rootBytes) || rootBytes.length === 0 || typeof scratchRoot !== 'string' ||
       scratchRoot.length === 0 || scratchRoot.length > 4096 || scratchRoot.includes('\0') || !record(seam as unknown) ||
       Object.keys(seam).some(key => !['read', 'bundle', 'execute'].includes(key)) ||
@@ -71,12 +69,11 @@ export async function openPublishedMetadata(rootBytes: Buffer, scratchRoot: stri
   activeSessions++;
   let released = false;
   const release = () => { if (!released) { activeSessions--; released = true; } };
-  const read = seam.read ?? releaseRead;
-  const fetchBundle = seam.bundle ?? downloadAttestationBundle;
-  const execute = seam.execute;
-  let session: Session | undefined;
-  let unclaimedSession = false;
-  let index: LocalIndex | undefined;
+  return { roots, release, read: seam.read ?? releaseRead, fetchBundle: seam.bundle ?? downloadAttestationBundle, execute: seam.execute };
+}
+
+async function fetchVerifiedPublication(configuration: ReturnType<typeof configureClient>, scratchRoot: string) {
+  const { roots, read, fetchBundle, execute } = configuration;
   async function bytes(path: string, maximum: number): Promise<Buffer> {
     const result = await read(path, maximum);
     const { status, bytes: input } = result;
@@ -89,59 +86,76 @@ export async function openPublishedMetadata(rootBytes: Buffer, scratchRoot: stri
     const input = await bytes(path, 128 * 1024);
     try { return JSON.parse(input.toString('utf8')); } catch { return integrity('Publication API JSON is malformed.'); }
   }
+  const repository = await json(BASE);
+  if (!record(repository) || repository.id !== 1480954989 || repository.private !== false ||
+      repository.default_branch !== 'main') return integrity('Publication repository identity differs from policy.');
+  const releaseMetadata = await json(`${BASE}/releases/tags/data-1`);
+  if (!record(releaseMetadata) || releaseMetadata.draft !== false || releaseMetadata.prerelease !== false ||
+      releaseMetadata.immutable !== true || !Array.isArray(releaseMetadata.assets)) return integrity('Publication release is not an immutable final release.');
+  if (releaseMetadata.assets.length > 8) throw new WinbinError('RESOURCE_LIMIT', 'Publication asset inventory exceeds eight entries.');
+  const catalogs = releaseMetadata.assets.filter((asset: unknown) => record(asset) && asset.name === 'catalog.json');
+  if (catalogs.length !== 1 || !record(catalogs[0])) return integrity('Publication requires one catalog asset.');
+  const catalogAssetId = id(catalogs[0].id);
+  const manifestBytes = await bytes(`${BASE}/releases/assets/${catalogAssetId}`, 64 * 1024);
+  const parsed = decodePublicationManifest(manifestBytes);
+  if (parsed.dataset.generation !== 1) throw new WinbinError('UNSUPPORTED', 'Only data-1 is supported by this bounded publication client.');
+  const selected = validatePublicationRelease(releaseMetadata, parsed, manifestBytes);
+  const tag = await json(`${BASE}/git/ref/tags/data-1`);
+  if (!record(tag) || tag.ref !== 'refs/tags/data-1' || !record(tag.object) || tag.object.type !== 'commit' ||
+      tag.object.sha !== parsed.dataset.generator.revision) return integrity('Publication tag does not bind the exact source commit.');
+  const manifestHash = digest(manifestBytes);
+  const attestations = await json(`${BASE}/attestations/sha256:${manifestHash}?per_page=4`);
+  if (!record(attestations) || !Array.isArray(attestations.attestations) || attestations.attestations.length === 0) {
+    return integrity('Publication has no attestation bundle.');
+  }
+  if (attestations.attestations.length > 4) throw new WinbinError('RESOURCE_LIMIT', 'Publication has more than four attestations.');
+  const lines: string[] = []; let bundleSize = 0;
+  for (const item of attestations.attestations as unknown[]) {
+    if (!record(item) || item.repository_id !== 1480954989 || typeof item.bundle_url !== 'string') return integrity('Invalid publication attestation location.');
+    attestationBundleUrl(item.bundle_url);
+    const compressed = await fetchBundle(item.bundle_url);
+    if (!Buffer.isBuffer(compressed)) return integrity('Invalid publication bundle bytes.');
+    if (compressed.length > 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'Compressed publication bundle exceeds 1 MiB.');
+    const expanded = decodeSnappyBundle(Buffer.from(compressed), 1024 * 1024 - bundleSize);
+    let bundle: unknown;
+    try { bundle = JSON.parse(expanded.toString('utf8')); } catch { return integrity('Publication bundle JSON is malformed.'); }
+    if (!record(bundle)) return integrity('Invalid publication bundle JSON.');
+    const line = JSON.stringify(bundle); bundleSize += Buffer.byteLength(line) + 1;
+    if (bundleSize >= 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'Publication bundle set exceeds 1 MiB.');
+    lines.push(line);
+  }
+  const bundleBytes = Buffer.from(lines.join('\n') + '\n');
+  const receipt = await verifyPublicationManifestOffline(manifestBytes, bundleBytes, roots,
+    join(scratchRoot, 'verification'), execute);
+  if (receipt.manifestSha256 !== manifestHash || receipt.datasetSha256 !== parsed.datasetSha256) return integrity('Publication receipt differs from the exact envelope.');
+  // Review digests become publisher assertions only after cryptographic envelope authentication.
+  const documents = new Map<string, Buffer>();
+  for (const descriptor of parsed.documents) {
+    const assetId = selected.documentAssetIds.get(descriptor.file);
+    if (!assetId) return integrity('Missing publication document asset identity.');
+    documents.set(descriptor.file, await bytes(`${BASE}/releases/assets/${assetId}`, descriptor.size));
+  }
+  const reviewHash = parsed.documents[4]!.sha256;
+  const manifest = validatePublicationCandidate(manifestBytes, documents, reviewHash, new Date().toISOString());
+  const shard = manifest.dataset.shards[0];
+  return { manifest, manifestBytes, bundleBytes, receipt, documents,
+    fetchShard: () => bytes(`${BASE}/releases/assets/${selected.shardAssetId}`, shard.compressed.size) };
+}
+
+/** First-generation read-only developer client. Never activates or persists a GenerationStore generation. */
+export async function openPublishedMetadata(rootBytes: Buffer, scratchRoot: string,
+  seam: PublicationClientTestSeam = {}): Promise<PublicationReader> {
+  const configuration = configureClient(rootBytes, scratchRoot, seam);
+  const { release } = configuration;
+  let session: Session | undefined;
+  let unclaimedSession = false;
+  let index: LocalIndex | undefined;
   try {
-    const repository = await json(BASE);
-    if (!record(repository) || repository.id !== 1480954989 || repository.private !== false ||
-        repository.default_branch !== 'main') return integrity('Publication repository identity differs from policy.');
-    const releaseMetadata = await json(`${BASE}/releases/tags/data-1`);
-    if (!record(releaseMetadata) || releaseMetadata.draft !== false || releaseMetadata.prerelease !== false ||
-        releaseMetadata.immutable !== true || !Array.isArray(releaseMetadata.assets)) return integrity('Publication release is not an immutable final release.');
-    if (releaseMetadata.assets.length > 8) throw new WinbinError('RESOURCE_LIMIT', 'Publication asset inventory exceeds eight entries.');
-    const catalogs = releaseMetadata.assets.filter((asset: unknown) => record(asset) && asset.name === 'catalog.json');
-    if (catalogs.length !== 1 || !record(catalogs[0])) return integrity('Publication requires one catalog asset.');
-    const catalogAssetId = id(catalogs[0].id);
-    const manifestBytes = await bytes(`${BASE}/releases/assets/${catalogAssetId}`, 64 * 1024);
-    const parsed = decodePublicationManifest(manifestBytes);
-    if (parsed.dataset.generation !== 1) throw new WinbinError('UNSUPPORTED', 'Only data-1 is supported by this bounded publication client.');
-    const selected = validatePublicationRelease(releaseMetadata, parsed, manifestBytes);
-    const tag = await json(`${BASE}/git/ref/tags/data-1`);
-    if (!record(tag) || tag.ref !== 'refs/tags/data-1' || !record(tag.object) || tag.object.type !== 'commit' ||
-        tag.object.sha !== parsed.dataset.generator.revision) return integrity('Publication tag does not bind the exact source commit.');
-    const manifestHash = digest(manifestBytes);
-    const attestations = await json(`${BASE}/attestations/sha256:${manifestHash}?per_page=4`);
-    if (!record(attestations) || !Array.isArray(attestations.attestations) || attestations.attestations.length === 0) {
-      return integrity('Publication has no attestation bundle.');
-    }
-    if (attestations.attestations.length > 4) throw new WinbinError('RESOURCE_LIMIT', 'Publication has more than four attestations.');
-    const lines: string[] = []; let bundleSize = 0;
-    for (const item of attestations.attestations as unknown[]) {
-      if (!record(item) || item.repository_id !== 1480954989 || typeof item.bundle_url !== 'string') return integrity('Invalid publication attestation location.');
-      attestationBundleUrl(item.bundle_url);
-      const compressed = await fetchBundle(item.bundle_url);
-      if (!Buffer.isBuffer(compressed)) return integrity('Invalid publication bundle bytes.');
-      if (compressed.length > 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'Compressed publication bundle exceeds 1 MiB.');
-      const expanded = decodeSnappyBundle(Buffer.from(compressed), 1024 * 1024 - bundleSize);
-      let bundle: unknown;
-      try { bundle = JSON.parse(expanded.toString('utf8')); } catch { return integrity('Publication bundle JSON is malformed.'); }
-      if (!record(bundle)) return integrity('Invalid publication bundle JSON.');
-      const line = JSON.stringify(bundle); bundleSize += Buffer.byteLength(line) + 1;
-      if (bundleSize >= 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'Publication bundle set exceeds 1 MiB.');
-      lines.push(line);
-    }
-    const receipt = await verifyPublicationManifestOffline(manifestBytes, Buffer.from(lines.join('\n') + '\n'), roots,
-      join(scratchRoot, 'verification'), execute);
-    if (receipt.manifestSha256 !== manifestHash || receipt.datasetSha256 !== parsed.datasetSha256) return integrity('Publication receipt differs from the exact envelope.');
-    // Review digests become publisher assertions only after cryptographic envelope authentication.
-    const documents = new Map<string, Buffer>();
-    for (const descriptor of parsed.documents) {
-      const assetId = selected.documentAssetIds.get(descriptor.file);
-      if (!assetId) return integrity('Missing publication document asset identity.');
-      documents.set(descriptor.file, await bytes(`${BASE}/releases/assets/${assetId}`, descriptor.size));
-    }
-    const reviewHash = parsed.documents[4]!.sha256;
-    const manifest = validatePublicationCandidate(manifestBytes, documents, reviewHash, new Date().toISOString());
+    const publication = await fetchVerifiedPublication(configuration, scratchRoot);
+    const { manifest, manifestBytes, receipt, documents } = publication;
+    const reviewHash = manifest.documents[4]!.sha256;
     const shard = manifest.dataset.shards[0];
-    const compressed = await bytes(`${BASE}/releases/assets/${selected.shardAssetId}`, shard.compressed.size);
+    const compressed = await publication.fetchShard();
     if (compressed.length !== shard.compressed.size || digest(compressed) !== shard.compressed.sha256) return integrity('Publication compressed shard differs from the authenticated catalog.');
     let expanded: Buffer;
     try { expanded = gunzipSync(compressed, { maxOutputLength: 8 * 1024 * 1024 }); }
