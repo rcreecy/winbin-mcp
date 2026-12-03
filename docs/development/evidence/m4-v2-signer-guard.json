@@ -1,0 +1,10 @@
+{
+  "scope": "Local nonprivileged execution of the exact YAML Bash guard; no signer or action invocation",
+  "validSubjectsAccepted": 2,
+  "invalidSubjectsRejected": 6,
+  "cases": 8,
+  "result": "passed",
+  "sourceRevision": "3099cc75c16a82a0fe014f991beac21a7a3c1af0",
+  "workingTreeDirty": false,
+  "recordedAt": "2026-12-03T21:35:12.622Z"
+}
