@@ -1,0 +1,32 @@
+{
+  "experiment": "E-M3-03-CI",
+  "runId": "47216365990",
+  "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/47216365990",
+  "sourceRevision": "02f83252b2b04a80e67dd659ad1314937227b5b7",
+  "conclusion": "success",
+  "counters": {
+    "check (ubuntu-latest)": {
+      "tests": 314,
+      "pass": 314,
+      "fail": 0,
+      "skipped": 0
+    },
+    "check (macos-15-intel)": {
+      "tests": 314,
+      "pass": 314,
+      "fail": 0,
+      "skipped": 0
+    },
+    "check (windows-latest)": {
+      "tests": 314,
+      "pass": 314,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "limitations": [
+    "Synthetic deterministic matrix; real package processing acceptance is Windows only.",
+    "Expanded macOS ARM64 run 46965065325 was cancelled before execution due to hosted capacity.",
+    "Pinned actions declare deprecated Node20 and are forced to Node24 by GitHub; action audit remains pending."
+  ]
+}
