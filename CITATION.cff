@@ -1,0 +1,12 @@
+{
+  "cff-version": "1.2.0",
+  "message": "Please cite Winbin-MCP when publicly disseminated research materially relies on it. See docs/RESEARCH-ATTRIBUTION.md for version and evidence references; this request adds no license condition.",
+  "type": "software",
+  "title": "Winbin-MCP: Windows Binary Research Infrastructure",
+  "authors": [{ "family-names": "Creecy", "given-names": "Ryan" }],
+  "abstract": "Independent Windows binary indexing and acquisition for reproducible systems research. Local-first infrastructure for discovering, resolving, acquiring and verifying Microsoft Windows artifacts through MCP and a shared CLI core. Current validated scope is one package and one selected PE; historical coverage is a development objective.",
+  "repository-code": "https://github.com/rcreecy/winbin-mcp",
+  "url": "https://github.com/rcreecy/winbin-mcp",
+  "license": "Apache-2.0",
+  "keywords": ["Windows internals", "binary provenance", "reproducible research", "patch analysis", "security research", "Model Context Protocol", "agent-assisted research"]
+}

@@ -28,6 +28,7 @@ Normative. MUST applies to implemented scope; roadmap gates determine when a cap
 | REP-001 | Export portable manifests binding content, debug identity, evidence and snapshot; exclude private paths by default. |
 | VER-001 | Require real upstream vertical-slice evidence before historical expansion; distinguish fixtures from live validation. |
 | DOC-001 | Public documentation describes only verified capabilities as available; disclose limitations, attribution and licensing. |
+| LIC-001 | Apply Apache-2.0 to original software, CC-BY-4.0 to original research documentation/methodology, and ODC-By-1.0 only to eligible database rights. Verify ownership and field/source redistribution rights before publication; preserve third-party rights, required notices, voluntary research citation and reproducible provenance as distinct obligations. See LICENSING and METADATA-LICENSING. |
 
 ## Non-goals
 Disassembly, exploitation, arbitrary execution, hosted research API, complete historical coverage at launch, mandatory commercial APIs.

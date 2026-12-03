@@ -1,4 +1,4 @@
-# winbin-mcp
+# Winbin-MCP
 
 **Independent Windows binary indexing and acquisition for reproducible systems research.**
 
@@ -60,8 +60,20 @@ The manual-only hosted workflow now persists bounded control JSON in `maintenanc
 
 M4 offline preview: `npm run experiment:m4 -- --offline` rebuilds the checked-in one-observation metadata checkpoint into deterministic SQLite/gzip/catalog bytes and reopens its local origin read-only. `npm run experiment:m4-trust -- --offline` exercises the optional pinned developer verifier with a malformed local bundle. Outputs stay in `.local/m4`; no release, remote SQLite import or automatic synchronization is enabled. [Scope and trust limits](docs/development/M4-OFFLINE.md) distinguish these proofs from pending genuine-attestation and published clean-client acceptance.
 
-## Attribution and licensing
+## Licensing
+
+Copyright 2026 Ryan Creecy. Original software: [Apache-2.0](LICENSE). Original research documentation and methodology: [CC-BY-4.0](LICENSES/CC-BY-4.0.txt). Eligible databases target [ODC-By-1.0](LICENSES/ODC-By-1.0.txt); no metadata release or redistribution approval is asserted. Commercial and noncommercial adoption are intended, including security vendors. See [scope and ownership prerequisites](docs/LICENSING.md), [field-level publication policy](docs/METADATA-LICENSING.md), [NOTICE](NOTICE), [third-party rights](THIRD-PARTY.md) and [contribution terms](CONTRIBUTING.md). Maintainer employment-related copyright ownership verification remains unresolved.
+
+Microsoft material retains its applicable rights and restrictions. Winbin-MCP is independently maintained; no Microsoft or employer sponsorship, affiliation or endorsement is implied.
+
+## Research citation
+
+When publicly disseminated research materially relies on this project, please cite:
+
+Ryan Creecy — *Winbin-MCP: Windows Binary Research Infrastructure*. https://github.com/rcreecy/winbin-mcp
+
+Use [CITATION.cff](CITATION.cff) and prefer verified versions or exact source commits. Preserve query snapshot and record IDs and upstream evidence citations. Research citation is requested separately from mandatory license attribution; using a tool does not automatically impose a legal obligation to cite every discovery. [Citation formats, agent guidance and future archival identifiers](docs/RESEARCH-ATTRIBUTION.md) explain the distinction.
+
+`node dist/src/cli.js citation` and MCP resource `winbin://research-context` expose shared machine-readable context. Existing tools preserve their evidence contracts and concise responses. No DOI, published software release or published dataset is claimed.
 
 Acknowledgment: [Winbindex](https://github.com/m417z/winbindex) and the broader Windows internals research community. The project intends to independently construct its index without ingesting Winbindex data or copying its implementation.
-
-Microsoft artifacts remain subject to their respective ownership and licensing terms. This project is independent and is not endorsed by Microsoft. Source licensing is pending maintainer approval; Apache-2.0 is proposed. Metadata redistribution requires separate review. No license grant is implied by this specification archive.

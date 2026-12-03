@@ -5,6 +5,7 @@ import { WinbinError } from './errors.js';
 import { LocalIndex } from './index.js';
 import type { SearchQuery } from './index.js';
 import { knownCandidate, knownSource, packageIdentity } from './package-source.js';
+import { researchContext } from './research.js';
 
 export const toolNames = ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage'] as const;
 export type ToolName = typeof toolNames[number];
@@ -12,6 +13,8 @@ export type ToolName = typeof toolNames[number];
 export class Core {
   private acquiring = false;
   constructor(readonly index: LocalIndex, private readonly root: string) {}
+
+  citation() { return researchContext(this.index.status().snapshotId); }
 
   async seed() {
     const candidate = await knownCandidate(this.root);

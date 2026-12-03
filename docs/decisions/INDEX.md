@@ -22,3 +22,4 @@ Accepted design direction from the conversation; implementation details remain s
 | [016](ADR-016.md) | Resumable ingestion | IDX-002 |
 | [017](ADR-017.md) | Credential-free users | SEC-002 |
 | [018](ADR-018.md) | Evidence-gated expansion | VER-001 |
+| [019](ADR-019.md) | Licensing, research citation and shared context | LIC-001, REP-001, DOC-001, DAT-001–003, API-001 |

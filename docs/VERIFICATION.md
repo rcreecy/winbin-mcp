@@ -17,5 +17,6 @@ VER-001. Each gate records command/experiment, revision, expected vs actual, out
 | V-COV-01 | COV-001 | Defined denominators, unknown coverage, partial queries and missing data distinguished. |
 | V-REP-01 | REP-001 | Portable manifest roundtrip binds exact identities and snapshot; no private paths. |
 | V-DOC-01 | DOC-001 | Clean install and example validation, accurate capabilities and licensing review. |
+| V-LIC-01 | LIC-001, DOC-001, DAT-001–003 | Exact canonical legal-text hashes; package/lock/CFF consistency; authoritative CFF schema validation; CLI/MCP citation parity and null unavailable identities. Before release: verified ownership, field/source rights, bundled dependency notices and authenticated licensing/citation manifest; missing/inconsistent/unapproved fields rejected. Local consistency tests are not publication approval. |
 
 Normal CI: build, lint, typecheck, deterministic unit/contract/integration tests, supported platform matrix. Include migration tests and property tests for identity rules where beneficial. Live CI opt-in with limits. Review gates: correctness, security, contract compliance, unnecessary complexity. Record escapes only when a defect passed a prior gate; ordinary defects remain in STATE. No milestone pass based solely on code existence.

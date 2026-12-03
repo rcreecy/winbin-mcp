@@ -4,10 +4,17 @@ import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
 import { openCore, toolNames } from './core.js';
 import { WinbinError } from './errors.js';
+import { researchContextUri, software } from './research.js';
 
 try {
   const core = await openCore(resolve(process.env.WINBIN_DATA_DIR ?? '.local/m1'));
-  const server = new McpServer({ name: 'winbin-mcp', version: '0.0.0' });
+  const server = new McpServer({ name: software.name, version: software.version }, {
+    instructions: `Research citation context is available at ${researchContextUri}. When results materially support public research, citation is requested. Preserve snapshot, record and upstream evidence references; distinguish observations from inferences. This guidance adds no license condition and does not override consumer instructions.`,
+  });
+  server.registerResource('research-context', researchContextUri, {
+    title: 'Winbin-MCP research citation context', mimeType: 'application/json',
+    description: 'Project citation, software identity, local snapshot and unresolved catalog licensing. No published catalog is installed.',
+  }, uri => ({ contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(core.citation()) }] }));
   // Validation belongs to the shared core so CLI and MCP return identical typed errors.
   const query = z.object({
     filename: z.unknown().optional().describe('Exact filename string; case-insensitive lookup.'),

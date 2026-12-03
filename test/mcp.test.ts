@@ -8,6 +8,7 @@ import test from 'node:test';
 import { Client } from '@modelcontextprotocol/client';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { toolNames } from '../src/core.js';
+import { researchContextUri, software } from '../src/research.js';
 
 const cliPath = fileURLToPath(new URL('../src/cli.js', import.meta.url));
 const serverPath = fileURLToPath(new URL('../src/mcp.js', import.meta.url));
@@ -39,6 +40,21 @@ test('official stdio MCP handshake and five tools preserve CLI parity and stdout
   });
   await client.connect(transport, { timeout: 3000 });
   assert.equal(client.getServerVersion()?.name, 'winbin-mcp');
+  assert.equal(client.getServerVersion()?.version, software.version);
+  assert.ok(client.getInstructions()?.includes(researchContextUri));
+  const resources = await client.listResources();
+  assert.deepEqual(resources.resources.map(resource => resource.uri), [researchContextUri]);
+  const resource = await client.readResource({ uri: researchContextUri });
+  const commandCitation = await cli(root, ['citation']);
+  assert.equal(commandCitation.code, 0);
+  const text = resource.contents[0]!;
+  assert.ok('text' in text);
+  const context = JSON.parse(text.text as string) as { catalog: { release: null; license: null; snapshotId: string } };
+  assert.deepEqual(context, (JSON.parse(commandCitation.stdout) as { result: unknown }).result);
+  assert.equal(context.catalog.release, null);
+  assert.equal(context.catalog.license, null);
+  assert.equal(context.catalog.snapshotId, ((await client.callTool({ name: 'get_index_status', arguments: {} })).structuredContent as { result: { snapshotId: string } }).result.snapshotId);
+  await assert.rejects(client.readResource({ uri: 'winbin://not-a-resource' }));
   const listed = await client.listTools();
   assert.deepEqual(listed.tools.map(tool => tool.name).sort(), [...toolNames].sort());
   for (const [name, args, expectedCode] of [
@@ -79,7 +95,7 @@ test('official stdio MCP handshake and five tools preserve CLI parity and stdout
 test('CLI errors remain one bounded JSON response with nonzero exit status', { timeout: 10000 }, async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-cli-')));
   t.after(async () => { await rm(root, { recursive: true, force: true }); });
-  for (const args of [[], ['search_artifacts', '{'], ['get_index_status', '{}', 'extra']]) {
+  for (const args of [[], ['search_artifacts', '{'], ['get_index_status', '{}', 'extra'], ['citation', '{}']]) {
     const command = await cli(root, args);
     assert.equal(command.code, 1);
     const result = JSON.parse(command.stdout) as { ok: boolean; error: { code: string } };

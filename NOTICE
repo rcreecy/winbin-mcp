@@ -1,0 +1,16 @@
+Winbin-MCP
+Copyright 2026 Ryan Creecy
+https://github.com/rcreecy/winbin-mcp
+
+Independent Windows binary indexing and acquisition for reproducible systems research.
+
+Original software: Apache-2.0. Original research documentation and methodology:
+CC-BY-4.0. Eligible databases: ODC-By-1.0, only upon documented rights clearance.
+See docs/LICENSING.md for scope and unresolved publication prerequisites.
+
+Microsoft and other third-party material retains its applicable rights and
+restrictions. No employer sponsorship, affiliation, ownership or endorsement
+is asserted. Winbin-MCP is independent and is not endorsed by Microsoft.
+
+This notice is informational and does not modify any license. Research citation
+is requested separately in CITATION.cff and docs/RESEARCH-ATTRIBUTION.md.
