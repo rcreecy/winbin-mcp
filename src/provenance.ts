@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { safeRoot } from './acquisition.js';
 import { decodeCatalog, requirePublishedCatalog } from './catalog.js';
 import { WinbinError } from './errors.js';
+import { decodePublicationManifest } from './publication-manifest.js';
 
 // Reviewed TUF-verified bootstrap, 2026-12-02. Never replace from catalog or caller metadata.
 export const trustedRootSha256 = '65ca537f6ed8a47fd0e560c421baa1f6c1efb8b25fc200d8c5c02c0e92eb2b9c';
@@ -41,6 +42,30 @@ export interface ProvenanceReceipt {
 /** Build identity only: cannot satisfy the published-catalog receipt contract used by synchronization. */
 export type CatalogBuildReceipt = Omit<ProvenanceReceipt, 'profile'> & { profile: 'experimental-unpublished-build' };
 interface ArtifactProof { sha256: string; sourceRevision: string; count: number; checkedAt: string }
+export interface PublicationAttestationReceipt {
+  schemaVersion: 2;
+  profile: 'experimental-publication-envelope-v2';
+  manifestSha256: string;
+  datasetSha256: string;
+  sourceRevision: string;
+  trustedRootSha256: string;
+  verifiedAttestations: number;
+  checkedAt: string;
+  productionSyncAuthorized: false;
+}
+
+/** Authenticate the entire v2 envelope, not its nested v1 bytes. This alone establishes no rights or release API approval. */
+export async function verifyPublicationManifestOffline(manifestBytes: Buffer, bundleBytes: Buffer, rootBytes: Buffer,
+  scratchRoot: string, executeTestSeam: ProvenanceExecutor = run): Promise<PublicationAttestationReceipt> {
+  bounded(manifestBytes, 64 * 1024, 'Publication manifest');
+  const input = Buffer.from(manifestBytes);
+  const manifest = decodePublicationManifest(input);
+  const proof = await verifyEnvelope(input, bundleBytes, rootBytes, scratchRoot,
+    bytes => decodePublicationManifest(bytes).dataset.generator.revision, executeTestSeam);
+  return Object.freeze({ schemaVersion: 2, profile: 'experimental-publication-envelope-v2', manifestSha256: proof.sha256,
+    datasetSha256: manifest.datasetSha256, sourceRevision: proof.sourceRevision, trustedRootSha256,
+    verifiedAttestations: proof.count, checkedAt: proof.checkedAt, productionSyncAuthorized: false });
+}
 
 function digest(bytes: Buffer): string { return createHash('sha256').update(bytes).digest('hex'); }
 function record(value: unknown): value is Record<string, unknown> {

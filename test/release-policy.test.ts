@@ -4,7 +4,9 @@ import test from 'node:test';
 import { encodeCatalog } from '../src/catalog.js';
 import type { Catalog } from '../src/catalog.js';
 import { WinbinError } from '../src/errors.js';
-import { validatePublishedRelease, validateReleaseCandidate } from '../src/release-policy.js';
+import { validatePublishedRelease, validateReleaseCandidate, validatePublicationRelease } from '../src/release-policy.js';
+import { encodePublicationManifest } from '../src/publication-manifest.js';
+import type { PublicationManifest } from '../src/publication-manifest.js';
 
 interface Asset { id: number | string; name: string; state: string; content_type: string; size: number; digest: string }
 interface Release {
@@ -148,4 +150,96 @@ test('candidate checks reject published, immutable, prerelease or substituted dr
   const changed = structuredClone(f.catalog);
   changed.sourceCompletedAt = '2026-12-02T12:00:01.000Z';
   assert.throws(() => validateReleaseCandidate(draft, changed, f.bytes), code());
+});
+
+function publicationFixture() {
+  const inner = fixture();
+  // Synthetic v2 release assertions only; document bodies, legal approval and signatures are not provided or claimed.
+  const manifest: PublicationManifest = { schemaVersion: 2, dataset: inner.catalog,
+    datasetSha256: createHash('sha256').update(inner.bytes).digest('hex'), policyVersion: 1,
+    databaseLicense: 'ODC-By-1.0', scope: 'database-rights-only',
+    exclusions: ['software-copyright', 'documentation-copyright', 'third-party-content-rights', 'ownership-of-individual-facts',
+      'proprietary-payload-redistribution', 'raw-upstream-content-redistribution'],
+    contentsTerms: 'source-specific', persistentIdentifier: null,
+    documents: [
+      { role: 'database-license', file: 'LICENSE-DATABASE.txt', sha256: '11a6d83734845ad09d809667aa219857a5b985b28c258a2eebf5677668a6bd3b', size: 1024 },
+      { role: 'documentation-license', file: 'LICENSE-DOCUMENTATION.txt', sha256: '9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411', size: 1024 },
+      { role: 'notices', file: 'NOTICE.txt', sha256: '2'.repeat(64), size: 64 },
+      { role: 'citation', file: 'CITATION.cff', sha256: '3'.repeat(64), size: 256 },
+      { role: 'rights-review', file: 'rights-review.json', sha256: '4'.repeat(64), size: 1024 },
+    ], citation: { repository: 'https://github.com/rcreecy/winbin-mcp', indexerRevision: inner.catalog.generator.revision,
+      softwareVersion: '0.0.0', softwareRelease: null, dataGeneration: 7, dataReleaseId: '101', persistentIdentifier: null } };
+  const bytes = encodePublicationManifest(manifest);
+  const release: Release = { ...inner.release, assets: [
+    { ...inner.release.assets[0]!, size: bytes.length, digest: `sha256:${createHash('sha256').update(bytes).digest('hex')}` },
+    inner.release.assets[1]!,
+    ...manifest.documents.map((document, index) => ({ id: String(301 + index), name: document.file, state: 'uploaded',
+      content_type: document.file === 'rights-review.json' ? 'application/json' : 'text/plain', size: document.size, digest: `sha256:${document.sha256}` })),
+  ] };
+  return { manifest, bytes, release, inner };
+}
+
+test('v2 release selects exact envelope, shard and five document IDs independently of API asset order', () => {
+  const f = publicationFixture();
+  const result = validatePublicationRelease(f.release, f.manifest, f.bytes);
+  assert.deepEqual(result, { catalogAssetId: '203', shardAssetId: '202', tag: 'data-7',
+    documentAssetIds: new Map(f.manifest.documents.map((document, index) => [document.file, String(301 + index)])) });
+  assert.deepEqual(Object.keys(result).sort(), ['catalogAssetId', 'documentAssetIds', 'shardAssetId', 'tag']);
+  f.release.assets.reverse();
+  assert.deepEqual(validatePublicationRelease(f.release, f.manifest, f.bytes), result);
+  const cff = f.release.assets.find(asset => asset.name === 'CITATION.cff')!;
+  cff.content_type = 'application/octet-stream';
+  assert.deepEqual(validatePublicationRelease(f.release, f.manifest, f.bytes), result);
+});
+
+test('v2 release binds outer catalog bytes rather than the unchanged inner schema-v1 dataset', () => {
+  const f = publicationFixture();
+  const catalogAsset = f.release.assets[0]!;
+  catalogAsset.digest = `sha256:${f.manifest.datasetSha256}`;
+  assert.throws(() => validatePublicationRelease(f.release, f.manifest, f.bytes), code());
+  const changed = structuredClone(f.manifest);
+  changed.documents[2]!.size++;
+  assert.throws(() => validatePublicationRelease(f.release, changed, f.bytes), code());
+  assert.throws(() => validatePublicationRelease(f.release, f.manifest, f.bytes.subarray(0, -1)), code());
+  assert.throws(() => validatePublicationRelease(f.release, f.manifest, Buffer.alloc(65537)), code('RESOURCE_LIMIT'));
+  assert.throws(() => validatePublicationRelease(f.release, f.manifest, Buffer.alloc(0)), code('INVALID_INPUT'));
+});
+
+test('v2 release requires immutable final publication with exact source, release URL and generation', () => {
+  const f = publicationFixture();
+  for (const replacement of [{ draft: true }, { prerelease: true }, { immutable: false }, { id: '999' },
+    { target_commitish: 'main' }, { target_commitish: 'A'.repeat(40) }, { tag_name: 'data-8' },
+    { url: 'https://api.github.com/repos/other/repo/releases/101' },
+    { html_url: 'https://github.com/rcreecy/winbin-mcp/releases/tag/untagged-fixture' }]) {
+    assert.throws(() => validatePublicationRelease({ ...f.release, ...replacement }, f.manifest, f.bytes), code());
+  }
+});
+
+test('v2 release rejects missing documents, extra assets, duplicate names and duplicate numeric/string IDs', () => {
+  const f = publicationFixture();
+  for (const assets of [f.inner.release.assets, f.release.assets.slice(0, -1),
+    [...f.release.assets, { ...f.release.assets[0], id: '999', name: 'catalog.intoto.jsonl' }],
+    f.release.assets.map((asset, index) => index === 6 ? { ...asset, name: 'NOTICE.txt' } : asset),
+    f.release.assets.map((asset, index) => index === 6 ? { ...asset, id: 301 } : asset),
+    f.release.assets.map((asset, index) => index === 6 ? { ...asset, name: '../rights-review.json' } : asset)]) {
+    assert.throws(() => validatePublicationRelease({ ...f.release, assets }, f.manifest, f.bytes), code());
+  }
+  assert.throws(() => validatePublicationRelease({ ...f.release, assets: Array(9).fill(f.release.assets[0]) }, f.manifest, f.bytes), code('RESOURCE_LIMIT'));
+});
+
+test('v2 release enforces every document asset MIME, size, digest and uploaded state', () => {
+  const f = publicationFixture();
+  for (let index = 2; index < 7; index++) {
+    for (const replacement of [{ state: 'starter' }, { content_type: 'text/html' }, { size: 65537 },
+      { size: f.release.assets[index]!.size + 1 }, { digest: `sha256:${'f'.repeat(64)}` },
+      { id: Number.MAX_SAFE_INTEGER + 1 }]) {
+      const assets: unknown[] = [...f.release.assets]; assets[index] = { ...f.release.assets[index], ...replacement };
+      assert.throws(() => validatePublicationRelease({ ...f.release, assets }, f.manifest, f.bytes), code());
+    }
+  }
+  const rights = f.release.assets.findIndex(asset => asset.name === 'rights-review.json');
+  const assets = [...f.release.assets]; assets[rights] = { ...assets[rights]!, content_type: 'text/plain' };
+  assert.throws(() => validatePublicationRelease({ ...f.release, assets }, f.manifest, f.bytes), code());
+  const shard = [...f.release.assets]; shard[1] = { ...shard[1]!, id: '999' };
+  assert.throws(() => validatePublicationRelease({ ...f.release, assets: shard }, f.manifest, f.bytes), code());
 });

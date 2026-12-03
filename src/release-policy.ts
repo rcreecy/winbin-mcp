@@ -2,12 +2,16 @@ import { createHash } from 'node:crypto';
 import { encodeCatalog, requirePublishedCatalog } from './catalog.js';
 import type { Catalog } from './catalog.js';
 import { WinbinError } from './errors.js';
+import { decodePublicationManifest, encodePublicationManifest } from './publication-manifest.js';
+import type { PublicationManifest } from './publication-manifest.js';
 
 const REPOSITORY = 'rcreecy/winbin-mcp';
 const MAX_CATALOG_BYTES = 64 * 1024;
 const MAX_SHARD_BYTES = 2 * 1024 * 1024;
 
 export interface PublishedReleaseSelection { catalogAssetId: string; shardAssetId: string; tag: string }
+export interface PublicationReleaseSelection extends PublishedReleaseSelection { documentAssetIds: ReadonlyMap<string, string> }
+interface ExpectedAsset { contentTypes: readonly string[]; size: number; sha256: string; maximum: number }
 
 function integrity(message: string): never { throw new WinbinError('INTEGRITY_FAILURE', message); }
 function record(value: unknown): value is Record<string, unknown> {
@@ -21,6 +25,25 @@ function githubId(value: unknown): string {
   }
   if (typeof value !== 'string' || !/^[1-9][0-9]{0,19}$/.test(value)) return integrity('Release metadata contains an invalid GitHub ID.');
   return value;
+}
+
+function checkAssets(assets: readonly unknown[], expected: ReadonlyMap<string, ExpectedAsset>): Map<string, string> {
+  const selected = new Map<string, string>();
+  const ids = new Set<string>();
+  for (let index = 0; index < expected.size; index++) {
+    const asset = assets[index];
+    if (!record(asset)) return integrity('Release contains an invalid asset.');
+    const { name, id: rawId, state, content_type: contentType, size, digest } = asset;
+    if (typeof name !== 'string' || !expected.has(name)) return integrity('Release contains an unexpected asset.');
+    const id = githubId(rawId);
+    if (selected.has(name) || ids.has(id)) return integrity('Release contains duplicate asset identities.');
+    const descriptor = expected.get(name)!;
+    if (state !== 'uploaded' || typeof contentType !== 'string' || !descriptor.contentTypes.includes(contentType) || !Number.isSafeInteger(size) ||
+        (size as number) < 1 || (size as number) > descriptor.maximum || size !== descriptor.size ||
+        digest !== `sha256:${descriptor.sha256}`) return integrity('Release asset state, media type, size or SHA-256 differs from expected metadata.');
+    selected.set(name, id); ids.add(id);
+  }
+  return selected;
 }
 
 /**
@@ -55,36 +78,68 @@ function validateRelease(value: unknown, catalog: Catalog, catalogBytes: Buffer,
       (phase === 'published' && value.html_url !== `https://github.com/${REPOSITORY}/releases/tag/${tag}`)) {
     return integrity('Release identity, source revision or publication phase differs from catalog policy.');
   }
-  if (!Array.isArray(value.assets)) return integrity('Release asset inventory is missing.');
-  if (value.assets.length > 8) throw new WinbinError('RESOURCE_LIMIT', 'Release asset inventory exceeds eight entries.');
-  if (value.assets.length !== 2) return integrity('Release must contain exactly the catalog and its single shard.');
+  const assets = value.assets;
+  if (!Array.isArray(assets)) return integrity('Release asset inventory is missing.');
+  if (assets.length > 8) throw new WinbinError('RESOURCE_LIMIT', 'Release asset inventory exceeds eight entries.');
+  if (assets.length !== 2) return integrity('Release must contain exactly the catalog and its single shard.');
   const shard = validated.shards[0];
   const expected = new Map([
-    ['catalog.json', { contentType: 'application/json', size: catalogBytes.length,
+    ['catalog.json', { contentTypes: ['application/json'], size: catalogBytes.length,
       sha256: createHash('sha256').update(catalogBytes).digest('hex'), maximum: MAX_CATALOG_BYTES }],
-    [shard.file, { contentType: 'application/gzip', size: shard.compressed.size,
+    [shard.file, { contentTypes: ['application/gzip'], size: shard.compressed.size,
       sha256: shard.compressed.sha256, maximum: MAX_SHARD_BYTES }],
   ]);
-  const names = new Set<string>();
-  const ids = new Set<string>();
-  let catalogAssetId: string | undefined;
-  let shardAssetId: string | undefined;
-  for (const asset of value.assets as unknown[]) {
-    if (!record(asset) || typeof asset.name !== 'string' || !expected.has(asset.name)) return integrity('Release contains an unexpected asset.');
-    const id = githubId(asset.id);
-    if (names.has(asset.name) || ids.has(id)) return integrity('Release contains duplicate asset identities.');
-    names.add(asset.name); ids.add(id);
-    const descriptor = expected.get(asset.name)!;
-    if (asset.state !== 'uploaded' || asset.content_type !== descriptor.contentType || !Number.isSafeInteger(asset.size) ||
-        (asset.size as number) < 1 || (asset.size as number) > descriptor.maximum || asset.size !== descriptor.size ||
-        asset.digest !== `sha256:${descriptor.sha256}`) return integrity('Release asset state, media type, size or SHA-256 differs from expected metadata.');
-    if (asset.name === 'catalog.json') catalogAssetId = id;
-    else {
-      if (id !== publication.assetId) return integrity('Release shard asset ID differs from the catalog publication binding.');
-      shardAssetId = id;
-    }
-  }
+  const selected = checkAssets(assets, expected);
+  const catalogAssetId = selected.get('catalog.json');
+  const shardAssetId = selected.get(shard.file);
+  if (shardAssetId !== publication.assetId) return integrity('Release shard asset ID differs from the catalog publication binding.');
   if (!catalogAssetId || !shardAssetId) return integrity('Release is missing the catalog or shard asset.');
   // Only IDs leave this boundary. A transport must construct its own fixed-provider asset routes.
   return { catalogAssetId, shardAssetId, tag };
+}
+
+/**
+ * Structural API/asset agreement for the schema-v2 envelope only. No signatures, API authenticity,
+ * legal rights or out-of-band review approval are established here; those remain separate mandatory gates.
+ */
+export function validatePublicationRelease(value: unknown, manifest: PublicationManifest, manifestBytes: Buffer): PublicationReleaseSelection {
+  if (!Buffer.isBuffer(manifestBytes) || manifestBytes.length === 0) throw new WinbinError('INVALID_INPUT', 'Publication manifest bytes must be a nonempty Buffer.');
+  if (manifestBytes.length > MAX_CATALOG_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'Publication manifest exceeds its release-validation byte limit.');
+  const bytes = Buffer.from(manifestBytes);
+  const validated = decodePublicationManifest(bytes);
+  if (!encodePublicationManifest(manifest).equals(bytes)) return integrity('Publication manifest object does not match its exact canonical bytes.');
+  const dataset = validated.dataset;
+  const publication = dataset.publication;
+  if (publication.state !== 'published') throw new WinbinError('UNSUPPORTED', 'Publication release requires a structural dataset release identity.');
+  if (!record(value)) return integrity('Invalid publication release metadata.');
+  const releaseId = githubId(value.id);
+  const tag = `data-${dataset.generation}`;
+  if (releaseId !== publication.release.id || value.tag_name !== tag || value.draft !== false || value.prerelease !== false ||
+      value.immutable !== true || value.target_commitish !== dataset.generator.revision ||
+      value.url !== `https://api.github.com/repos/${REPOSITORY}/releases/${releaseId}` ||
+      value.html_url !== `https://github.com/${REPOSITORY}/releases/tag/${tag}`) {
+    return integrity('Publication release identity, source revision or immutable state differs from manifest policy.');
+  }
+  const assets = value.assets;
+  if (!Array.isArray(assets)) return integrity('Publication release asset inventory is missing.');
+  if (assets.length > 8) throw new WinbinError('RESOURCE_LIMIT', 'Release asset inventory exceeds eight entries.');
+  if (assets.length !== 7) return integrity('Publication release must contain exactly its envelope, shard and five documents.');
+  const shard = dataset.shards[0];
+  const expected = new Map<string, ExpectedAsset>([
+    ['catalog.json', { contentTypes: ['application/json'], size: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'), maximum: MAX_CATALOG_BYTES }],
+    [shard.file, { contentTypes: ['application/gzip'], size: shard.compressed.size,
+      sha256: shard.compressed.sha256, maximum: MAX_SHARD_BYTES }],
+  ]);
+  for (const document of validated.documents) {
+    const contentTypes = document.file === 'rights-review.json' ? ['application/json'] :
+      document.file === 'CITATION.cff' ? ['text/plain', 'application/octet-stream'] : ['text/plain'];
+    expected.set(document.file, { contentTypes, size: document.size, sha256: document.sha256, maximum: 64 * 1024 });
+  }
+  const selected = checkAssets(assets, expected);
+  const catalogAssetId = selected.get('catalog.json');
+  const shardAssetId = selected.get(shard.file);
+  if (!catalogAssetId || shardAssetId !== publication.assetId) return integrity('Publication release does not bind the exact catalog and shard asset identities.');
+  const documentAssetIds = new Map(validated.documents.map(document => [document.file, selected.get(document.file)!]));
+  return { catalogAssetId, shardAssetId, documentAssetIds, tag };
 }
