@@ -1,0 +1,59 @@
+{
+  "experiment": "E-M4-03",
+  "observedAt": "2026-12-03T18:10:18.258Z",
+  "runId": "47028664306",
+  "runUrl": "https://github.com/rcreecy/winbin-mcp/actions/runs/47028664306",
+  "sourceRevision": "928f976d3516e2ca3eb19b95313ff21ecba027ea",
+  "verifierRevision": "d3187e9a66bf70a89fb30e1586b504f9324734a2",
+  "verifierWorkingTreeDirty": false,
+  "verifiedRunInvocationURI": "https://github.com/rcreecy/winbin-mcp/actions/runs/47028664306/attempts/1",
+  "localEngines": {
+    "node": "v24.15.0",
+    "sqlite": "3.51.3",
+    "zlib": "1.3.1-e00f703"
+  },
+  "catalogSha256": "6d547b729f93ae8b604136a7325db75692aecb45996b29662b35b92d239b741e",
+  "bundleSha256": "428fd63482a3d31d0216106809a0a15e144f4d7876a9c61e491b637f4f5d4796",
+  "bundleSize": 10783,
+  "trustedRootSha256": "65ca537f6ed8a47fd0e560c421baa1f6c1efb8b25fc200d8c5c02c0e92eb2b9c",
+  "receipt": {
+    "schemaVersion": 1,
+    "profile": "experimental-unpublished-build",
+    "verifier": {
+      "name": "GitHub CLI",
+      "version": "2.101.0"
+    },
+    "catalogSha256": "6d547b729f93ae8b604136a7325db75692aecb45996b29662b35b92d239b741e",
+    "trustedRootSha256": "65ca537f6ed8a47fd0e560c421baa1f6c1efb8b25fc200d8c5c02c0e92eb2b9c",
+    "sourceRevision": "928f976d3516e2ca3eb19b95313ff21ecba027ea",
+    "verifiedAttestations": 1,
+    "checkedAt": "2026-12-03T18:10:17.472Z",
+    "checks": {
+      "softwareRootPin": "matched",
+      "sigstoreBundle": "verified-by-gh",
+      "catalogDigest": "matched",
+      "publisherCertificate": "matched",
+      "sourceAndSignerRevisions": "matched"
+    },
+    "productionSyncAuthorized": false,
+    "limitations": [
+      "Developer verification does not authorize production synchronization or publication.",
+      "Unpublished build evidence does not assert a release or authorize catalog activation.",
+      "Offline roots cannot reveal revocations after the reviewed bootstrap.",
+      "Release immutability and asset identity require separate GitHub API verification."
+    ]
+  },
+  "genuinePositiveBuildAttestationVerified": true,
+  "tamperedCanonicalCatalogRejected": true,
+  "wrongAttemptRejected": true,
+  "corruptedGenuineSignatureRejected": true,
+  "publishedCatalogGateRejectsBuild": true,
+  "publication": "unpublished",
+  "syntheticPublicationFixture": false,
+  "elapsedMs": 2067,
+  "limitations": [
+    "Fixed GitHub API and bounded Azure bundle fetch preceded local verification; no OS network isolation was measured.",
+    "No release or asset was created; immutable-publication and clean-client release acceptance remain unverified.",
+    "Catalog reproduced on the recorded local engine profile; no Microsoft payload was downloaded or uploaded."
+  ]
+}

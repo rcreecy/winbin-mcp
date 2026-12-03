@@ -1,0 +1,12 @@
+{
+  "experiment": "E-M4-06-NATIVE",
+  "sourceRevision": "d3187e9a66bf70a89fb30e1586b504f9324734a2",
+  "observedAt": "2026-12-03T18:10:34.581Z",
+  "result": "UPSTREAM_UNAVAILABLE",
+  "scratchCreated": false,
+  "elapsedMs": 566,
+  "transport": "native-fixed-public-GitHub-API",
+  "limitations": [
+    "Negative absent-release proof only; no published v2 signature, documents or shard accepted."
+  ]
+}
