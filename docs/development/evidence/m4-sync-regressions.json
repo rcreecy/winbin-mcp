@@ -1,0 +1,62 @@
+{
+  "experiment": "E-M4-04",
+  "observedAt": "2026-12-03T03:56:48.012Z",
+  "baselineRevision": "d922312e033a61922e0154748dc0b43f60cc9a2e",
+  "repairedRevision": "692ca76e566b5baa44000ec5a0d4168118764e40",
+  "sourceSha256": {
+    "baselineSync": "4948d9c29843c2730a403768967bce0ea7b75b5f90554fffd943bed427ddd464",
+    "repairedSync": "5bf2ef692dc8b6465f7cc48c24ebd62dada6c7fb00c40383c5a4913dd6cc6c52",
+    "regressionTests": "7aa6696f31d6e72b7b6c7e4c44518eb532a28f62517ba7cc171a074a959b42e7"
+  },
+  "toolchain": {
+    "node": "v24.15.0",
+    "typescript": "5.9.3"
+  },
+  "method": "Copied compiled project modules/tests to an ignored isolated directory; transpiled only d922312 sync.ts to replace that copied module. Ran the identical focused tests against baseline and repair. Tracked files were never overwritten; no network was used.",
+  "testNamePattern": "policy prefetches|failed unchanged|unchanged response|older pin|denied validation-file|lazy activation reports|GC excludes|oversized shard|entry caps|reader lease caps|interrupted state|experimental receipt|rollback verifies",
+  "regressionNames": [
+    "full policy prefetches missing shards from the not-modified catalog",
+    "full policy prefetches missing shards from the same-generation catalog",
+    "selective policy prefetches missing shards from the not-modified catalog",
+    "selective policy prefetches missing shards from the same-generation catalog",
+    "failed unchanged-catalog prefetch preserves the active record, last success and retryable missing shard",
+    "an unchanged response without any installed catalog fails closed",
+    "304 and same-generation responses enforce an older pin before any shard prefetch",
+    "denied validation-file cleanup prevents activation, preserves primary codes and exposes safe manual inspection",
+    "lazy activation reports an already installed shared shard as present",
+    "GC excludes a reader attempting to acquire a generation after the lease snapshot",
+    "oversized shard input is rejected before copying it or replacing the current generation",
+    "generation and shard entry caps reject new objects before transfer, and GC cap failures preserve entries",
+    "reader lease caps bound admission and scanning without deleting live or stale lease files",
+    "interrupted state staging cleans written prefixes and leaves prior active state readable",
+    "experimental receipt gate rejects a different software root or claimed production authorization",
+    "rollback verifies present previous-shard bytes before replacing the working active generation"
+  ],
+  "baseline": {
+    "tests": 16,
+    "pass": 0,
+    "fail": 16,
+    "skipped": 0,
+    "exitCode": 1
+  },
+  "repaired": {
+    "tests": 16,
+    "pass": 16,
+    "fail": 0,
+    "skipped": 0,
+    "exitCode": 0
+  },
+  "fullLocalGate": {
+    "command": "npm run check",
+    "lint": "passed",
+    "strictTypecheck": "passed",
+    "build": "passed",
+    "tests": 211,
+    "pass": 211,
+    "fail": 0,
+    "skipped": 0
+  },
+  "limitations": [
+    "Focused synthetic/local failure-path regressions, not complete coverage or live published metadata synchronization acceptance."
+  ]
+}
