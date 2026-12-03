@@ -20,6 +20,31 @@ export interface PreparedPublication {
   assets: ReadonlyMap<string, Buffer>;
   signingSubject: { name: 'catalog.json'; sha256: string; size: number };
 }
+const preparedOrigins = new WeakMap<PreparedPublication, Map<string, { size: number; sha256: string }>>();
+
+/** Internal same-runtime capability. Persisted objects and hashes alone never establish a prepared local origin. */
+export function snapshotPreparedPublication(candidate: PreparedPublication): ReadonlyMap<string, Buffer> {
+  const origin = candidate && preparedOrigins.get(candidate);
+  if (!origin) throw new WinbinError('UNSUPPORTED', 'Preflight requires a same-runtime prepared local candidate.');
+  if (candidate.phase !== 'candidate-only' || candidate.publicationAuthorized !== false || candidate.attested !== false ||
+      candidate.releaseVerified !== false || !candidate.assets || candidate.assets.size !== origin.size || typeof candidate.assets.get !== 'function') {
+    throw new WinbinError('INTEGRITY_FAILURE', 'Prepared publication metadata changed.');
+  }
+  const copies = new Map<string, Buffer>();
+  for (const [file, expected] of origin) {
+    const bytes = candidate.assets.get(file);
+    if (!Buffer.isBuffer(bytes) || bytes.length !== expected.size) throw new WinbinError('INTEGRITY_FAILURE', 'Prepared asset size changed.');
+    const copy = Buffer.from(bytes);
+    if (digest(copy) !== expected.sha256) throw new WinbinError('INTEGRITY_FAILURE', 'Prepared asset bytes changed.');
+    copies.set(file, copy);
+  }
+  const manifest = origin.get('catalog.json')!;
+  if (!candidate.signingSubject || candidate.signingSubject.name !== 'catalog.json' ||
+      candidate.signingSubject.sha256 !== manifest.sha256 || candidate.signingSubject.size !== manifest.size) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'Prepared signing subject changed.');
+  }
+  return copies;
+}
 
 /** Offline preparation only. Proposed IDs and an operator review digest are not actual release or signing authority. */
 export async function preparePublication(bundle: LocalBundle, documents: ReadonlyMap<string, Buffer>,
@@ -99,7 +124,9 @@ export async function preparePublication(bundle: LocalBundle, documents: Readonl
   }
   if (cleanupFailed) throw new WinbinError('INTEGRITY_FAILURE', 'Preparation temporary cleanup requires manual inspection.');
   validatePublicationCandidate(manifestBytes, inputs, approvedReviewSha256, now ?? new Date().toISOString());
-  return { phase: 'candidate-only', publicationAuthorized: false, attested: false, releaseVerified: false,
+  const prepared: PreparedPublication = { phase: 'candidate-only', publicationAuthorized: false, attested: false, releaseVerified: false,
     assets: new Map([['catalog.json', manifestBytes], [dataset.shards[0].file, shardBytes], ...inputs]),
     signingSubject: { name: 'catalog.json', sha256: digest(manifestBytes), size: manifestBytes.length } };
+  preparedOrigins.set(prepared, new Map([...prepared.assets].map(([file, bytes]) => [file, { size: bytes.length, sha256: digest(bytes) }])));
+  return prepared;
 }

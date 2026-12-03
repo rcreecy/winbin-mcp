@@ -103,6 +103,16 @@ function validateRelease(value: unknown, catalog: Catalog, catalogBytes: Buffer,
  * legal rights or out-of-band review approval are established here; those remain separate mandatory gates.
  */
 export function validatePublicationRelease(value: unknown, manifest: PublicationManifest, manifestBytes: Buffer): PublicationReleaseSelection {
+  return validatePublicationReleaseMetadata(value, manifest, manifestBytes, 'published');
+}
+
+/** Draft API binding only. Never establishes immutable publication, legal rights or signing authority. */
+export function validatePublicationReleaseCandidate(value: unknown, manifest: PublicationManifest, manifestBytes: Buffer): PublicationReleaseSelection {
+  return validatePublicationReleaseMetadata(value, manifest, manifestBytes, 'draft');
+}
+
+function validatePublicationReleaseMetadata(value: unknown, manifest: PublicationManifest, manifestBytes: Buffer,
+  phase: 'draft' | 'published'): PublicationReleaseSelection {
   if (!Buffer.isBuffer(manifestBytes) || manifestBytes.length === 0) throw new WinbinError('INVALID_INPUT', 'Publication manifest bytes must be a nonempty Buffer.');
   if (manifestBytes.length > MAX_CATALOG_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'Publication manifest exceeds its release-validation byte limit.');
   const bytes = Buffer.from(manifestBytes);
@@ -114,11 +124,11 @@ export function validatePublicationRelease(value: unknown, manifest: Publication
   if (!record(value)) return integrity('Invalid publication release metadata.');
   const releaseId = githubId(value.id);
   const tag = `data-${dataset.generation}`;
-  if (releaseId !== publication.release.id || value.tag_name !== tag || value.draft !== false || value.prerelease !== false ||
-      value.immutable !== true || value.target_commitish !== dataset.generator.revision ||
+  if (releaseId !== publication.release.id || value.tag_name !== tag || value.draft !== (phase === 'draft') || value.prerelease !== false ||
+      value.immutable !== (phase === 'published') || value.target_commitish !== dataset.generator.revision ||
       value.url !== `https://api.github.com/repos/${REPOSITORY}/releases/${releaseId}` ||
-      value.html_url !== `https://github.com/${REPOSITORY}/releases/tag/${tag}`) {
-    return integrity('Publication release identity, source revision or immutable state differs from manifest policy.');
+      (phase === 'published' && value.html_url !== `https://github.com/${REPOSITORY}/releases/tag/${tag}`)) {
+    return integrity('Publication release identity, source revision or phase differs from manifest policy.');
   }
   const assets = value.assets;
   if (!Array.isArray(assets)) return integrity('Publication release asset inventory is missing.');

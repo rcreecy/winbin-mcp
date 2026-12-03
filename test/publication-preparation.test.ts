@@ -11,6 +11,11 @@ import { decodeCheckpoint, encodeCheckpoint } from '../src/checkpoint.js';
 import { WinbinError } from '../src/errors.js';
 import { decodePublicationManifest } from '../src/publication-manifest.js';
 import { preparePublication } from '../src/publication-preparation.js';
+import { checkPublicationRepository, preflightPublication } from '../src/publication-preflight.js';
+import type { PublicationPreflightOptions, PublicationPreflightSource } from '../src/publication-preflight.js';
+import type { PreparedPublication } from '../src/publication-preparation.js';
+import type { ProvenanceExecutor } from '../src/provenance.js';
+import { validatePublicationRelease, validatePublicationReleaseCandidate } from '../src/release-policy.js';
 import { buildLocalBundle } from '../src/shard.js';
 
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
@@ -18,6 +23,7 @@ const code = (expected: string) => (error: unknown) => error instanceof WinbinEr
 const revision = 'a'.repeat(40);
 const proposed = { releaseId: '101', shardAssetId: '202' }; // Synthetic, not actual GitHub reservations.
 const now = '2026-12-03T12:00:00.000Z';
+const roots = await readFile(new URL('../../trust/github-2026-12-02.jsonl', import.meta.url));
 async function fixture(t: TestContext) {
   const root = await realpath(await mkdtemp(join(await realpath(tmpdir()), 'winbin-preparation-test-')));
   t.after(async () => { await rm(root, { recursive: true, force: true }); });
@@ -43,6 +49,172 @@ async function fixture(t: TestContext) {
   const prepare = () => preparePublication(bundle, documents, proposed, join(root, 'check'), approval(), now);
   return { root, bundle, documents, review, approval, prepare };
 }
+
+function publisher(candidate: PreparedPublication) {
+  // All API policy/draft/tag and certificate assertions below are synthetic. No real policy was enabled.
+  const manifestBytes = candidate.assets.get('catalog.json')!, manifest = decodePublicationManifest(manifestBytes);
+  const repository = { id: 1480954989, full_name: 'rcreecy/winbin-mcp', private: false, visibility: 'public',
+    archived: false, disabled: false, default_branch: 'main' };
+  const policy = { enabled: true, enforced_by_owner: false };
+  const wire = new Map([...candidate.assets].map(([file, bytes]) => [file, Buffer.from(bytes)]));
+  const assets = [...wire].map(([file, bytes]) => ({ id: file === 'catalog.json' ? 203 : file.endsWith('.sqlite.gz') ? 202 :
+    301 + manifest.documents.findIndex(document => document.file === file), name: file, state: 'uploaded',
+    content_type: file.endsWith('.sqlite.gz') ? 'application/gzip' : file.endsWith('.json') ? 'application/json' : 'text/plain',
+    size: bytes.length, digest: `sha256:${digest(bytes)}` }));
+  const draft = { id: 101, url: 'https://api.github.com/repos/rcreecy/winbin-mcp/releases/101', html_url: 'unconsumed-draft-display-url',
+    tag_name: 'data-1', target_commitish: revision, draft: true, prerelease: false, immutable: false, assets };
+  const tag = { ref: 'refs/tags/data-1', object: { type: 'commit', sha: revision } };
+  const calls: string[] = [];
+  const source: PublicationPreflightSource = {
+    readRepository: async () => { calls.push('repository'); return repository; },
+    readImmutablePolicy: async () => { calls.push('policy'); return policy; },
+    readDraft: async id => { assert.equal(id, '101'); calls.push('draft'); return draft; },
+    readTag: async () => { calls.push('tag'); return tag; },
+    readAsset: async (id, maximum) => {
+      calls.push(`asset:${id}`); const asset = draft.assets.find(value => String(value.id) === id)!;
+      const bytes = wire.get(asset.name)!; assert.equal(maximum, bytes.length); return Buffer.from(bytes);
+    },
+  };
+  const identity = 'https://github.com/rcreecy/winbin-mcp/.github/workflows/publish-data.yml@refs/heads/main';
+  const execute: ProvenanceExecutor = async (_command, args) => {
+    if (args[0] === '--version') return { stdout: Buffer.from('gh version 2.101.0 (2026-09-15)\nhttps://github.com/cli/cli/releases/tag/v2.101.0\n') };
+    calls.push('verify'); assert.deepEqual(await readFile(args[2]!), manifestBytes);
+    return { stdout: Buffer.from(JSON.stringify([{ attestation: {}, verificationResult: {
+      signature: { certificate: { sourceRepositoryIdentifier: '1480954989', sourceRepositoryURI: 'https://github.com/rcreecy/winbin-mcp',
+        subjectAlternativeName: identity, issuer: 'https://token.actions.githubusercontent.com', sourceRepositoryRef: 'refs/heads/main',
+        sourceRepositoryDigest: revision, buildSignerURI: identity, buildSignerDigest: revision, runnerEnvironment: 'github-hosted' } },
+      statement: { _type: 'https://in-toto.io/Statement/v1', predicateType: 'https://slsa.dev/provenance/v1',
+        subject: [{ name: 'catalog.json', digest: { sha256: digest(manifestBytes) } }] },
+    } }])) };
+  };
+  return { source, repository, policy, draft, tag, wire, calls, execute, manifest, manifestBytes };
+}
+function preflightOptions(root: string, approval: string): PublicationPreflightOptions {
+  return { rootBytes: roots, bundleBytes: Buffer.from('{}\n'), scratchRoot: join(root, 'preflight'), approvedReviewSha256: approval };
+}
+
+test('v2 draft policy distinguishes mutable candidate checks from immutable published acceptance', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared);
+  assert.equal(validatePublicationReleaseCandidate(p.draft, p.manifest, p.manifestBytes).shardAssetId, '202');
+  assert.throws(() => validatePublicationRelease(p.draft, p.manifest, p.manifestBytes), code('INTEGRITY_FAILURE'));
+  p.draft.draft = false; p.draft.immutable = true; p.draft.html_url = 'https://github.com/rcreecy/winbin-mcp/releases/tag/data-1';
+  assert.equal(validatePublicationRelease(p.draft, p.manifest, p.manifestBytes).catalogAssetId, '203');
+  assert.throws(() => validatePublicationReleaseCandidate(p.draft, p.manifest, p.manifestBytes), code('INTEGRITY_FAILURE'));
+});
+
+test('preflight verifies exact seven draft assets after attestation and returns no publication or atomic authority', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared);
+  const result = await preflightPublication(prepared, p.source, preflightOptions(f.root, f.approval()), p.execute);
+  assert.equal(result.phase, 'preflight-only'); assert.equal(result.publicationAuthorized, false);
+  assert.equal(result.atomicPublishGuaranteed, false); assert.equal(result.requiresFreshPublishChecks, true);
+  assert.equal(result.manifestSha256, digest(p.manifestBytes)); assert.equal(result.draftReleaseId, '101');
+  assert.equal(p.calls.filter(value => value.startsWith('asset:')).length, 7);
+  assert.ok(p.calls.indexOf('verify') < p.calls.findIndex(value => value.startsWith('asset:')));
+  for (const field of ['repository', 'policy', 'draft', 'tag']) assert.equal(p.calls.filter(value => value === field).length, 2);
+  assert.equal(p.draft.draft, true); assert.equal(p.policy.enabled, true);
+});
+
+test('preflight rejects fabricated/mutated origins, missing approval, wrong root and oversized trust input before source calls', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared), options = preflightOptions(f.root, f.approval());
+  await assert.rejects(preflightPublication({ ...prepared }, p.source, options, p.execute), code('UNSUPPORTED'));
+  await assert.rejects(preflightPublication(prepared, p.source, { ...options, approvedReviewSha256: null }, p.execute), code('UNSUPPORTED'));
+  await assert.rejects(preflightPublication(prepared, p.source, { ...options, rootBytes: Buffer.from('wrong-root') }, p.execute), code('INTEGRITY_FAILURE'));
+  await assert.rejects(preflightPublication(prepared, p.source, { ...options, bundleBytes: Buffer.alloc(1024 * 1024 + 1) }, p.execute), code('RESOURCE_LIMIT'));
+  const notice = prepared.assets.get('NOTICE.txt')!; notice[0] = notice[0]! ^ 1;
+  await assert.rejects(preflightPublication(prepared, p.source, options, p.execute), code('INTEGRITY_FAILURE'));
+  assert.deepEqual(p.calls, []);
+});
+
+test('repository policy rejects disabled, unknown and mismatched readiness assertions', async t => {
+  const f = await fixture(t), p = publisher(await f.prepare());
+  assert.throws(() => checkPublicationRepository(p.repository, { enabled: false, enforced_by_owner: false }), code('UNSUPPORTED'));
+  for (const policy of [{ enforced_by_owner: true }, { enabled: 'true', enforced_by_owner: false }, null]) {
+    assert.throws(() => checkPublicationRepository(p.repository, policy), code('INTEGRITY_FAILURE'));
+  }
+  for (const change of [{ private: true }, { id: 1 }, { full_name: 'other/repository' }, { archived: true }]) {
+    assert.throws(() => checkPublicationRepository({ ...p.repository, ...change }, p.policy), code('INTEGRITY_FAILURE'));
+  }
+});
+
+test('preflight refuses disabled policy, missing/annotated/wrong tag and bad signatures before asset reads', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), options = preflightOptions(f.root, f.approval());
+  const disabled = publisher(prepared); disabled.policy.enabled = false;
+  await assert.rejects(preflightPublication(prepared, disabled.source, options, disabled.execute), code('UNSUPPORTED'));
+  assert.equal(disabled.calls.includes('verify'), false);
+  for (const tag of [null, { ref: 'refs/tags/data-1', object: { type: 'tag', sha: revision } },
+    { ref: 'refs/tags/data-1', object: { type: 'commit', sha: 'b'.repeat(40) } }]) {
+    const p = publisher(prepared); p.source.readTag = async () => tag;
+    await assert.rejects(preflightPublication(prepared, p.source, options, p.execute), code('INTEGRITY_FAILURE'));
+    assert.equal(p.calls.some(value => value.startsWith('asset:')), false);
+  }
+  const unsigned = publisher(prepared);
+  await assert.rejects(preflightPublication(prepared, unsigned.source, options, async (...args) => {
+    if (args[1][0] === '--version') return unsigned.execute(...args);
+    throw new Error('private-path-and-token');
+  }), code('INTEGRITY_FAILURE'));
+  assert.equal(unsigned.calls.some(value => value.startsWith('asset:')), false);
+});
+
+test('preflight rejects byte corruption and oversized asset responses without inspecting remote SQLite', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), options = preflightOptions(f.root, f.approval());
+  const corrupt = publisher(prepared); corrupt.wire.get('NOTICE.txt')![0] = 0;
+  await assert.rejects(preflightPublication(prepared, corrupt.source, options, corrupt.execute), code('INTEGRITY_FAILURE'));
+  const large = publisher(prepared); large.source.readAsset = async (_id, maximum) => Buffer.alloc(maximum + 1);
+  await assert.rejects(preflightPublication(prepared, large.source, options, large.execute), code('RESOURCE_LIMIT'));
+});
+
+test('preflight notices draft asset ID, policy and tag changes on final recheck', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), options = preflightOptions(f.root, f.approval());
+  for (const change of ['asset', 'policy', 'tag']) {
+    const p = publisher(prepared); const read = p.source.readAsset;
+    p.source.readAsset = async (...args) => {
+      const bytes = await read(...args);
+      if (args[0] === '305') {
+        if (change === 'asset') p.draft.assets[0]!.id = 999;
+        if (change === 'policy') p.policy.enabled = false;
+        if (change === 'tag') p.tag.object.sha = 'b'.repeat(40);
+      }
+      return bytes;
+    };
+    await assert.rejects(preflightPublication(prepared, p.source, options, p.execute), code(change === 'policy' ? 'UNSUPPORTED' : 'INTEGRITY_FAILURE'));
+  }
+});
+
+test('preflight uses private candidate copies and sanitized transport failures release admission', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared), options = preflightOptions(f.root, f.approval());
+  p.source.readRepository = async () => { prepared.assets.get('NOTICE.txt')!.fill(0); return p.repository; };
+  assert.equal((await preflightPublication(prepared, p.source, options, p.execute)).publicationAuthorized, false);
+  const second = await f.prepare(), failed = publisher(second);
+  failed.source.readRepository = async () => { throw new Error('private sensitive path'); };
+  await assert.rejects(preflightPublication(second, failed.source, options, failed.execute), error =>
+    error instanceof WinbinError && error.code === 'INTERNAL' && !error.message.includes('private sensitive path'));
+  const valid = publisher(second);
+  assert.equal((await preflightPublication(second, valid.source, options, valid.execute)).phase, 'preflight-only');
+});
+
+test('preflight admission is bounded while a source read is pending', { timeout: 10000 }, async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared), options = preflightOptions(f.root, f.approval());
+  let release!: () => void;
+  let initial = true;
+  p.source.readRepository = async () => {
+    if (initial) { initial = false; await new Promise<void>(resolve => { release = resolve; }); }
+    return p.repository;
+  };
+  const pending = preflightPublication(prepared, p.source, options, p.execute);
+  try { await assert.rejects(preflightPublication(prepared, publisher(prepared).source, options, p.execute), code('RESOURCE_LIMIT')); }
+  finally { release(); }
+  assert.equal((await pending).phase, 'preflight-only');
+});
+
+test('preflight rechecks current review expiry after source work', async t => {
+  const f = await fixture(t); f.review.ownership.validUntil = '2026-12-03T12:00:01.000Z';
+  f.documents.set('rights-review.json', Buffer.from(JSON.stringify(f.review)));
+  const prepared = await f.prepare(), p = publisher(prepared), read = p.source.readAsset;
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse(now) });
+  p.source.readAsset = async (...args) => { const bytes = await read(...args); if (args[0] === '305') t.mock.timers.tick(2000); return bytes; };
+  try { await assert.rejects(preflightPublication(prepared, p.source, preflightOptions(f.root, f.approval()), p.execute), code('INTEGRITY_FAILURE')); }
+  finally { t.mock.timers.reset(); }
+});
 
 test('offline preparation produces exactly seven deterministic candidate assets without rewriting v1 bytes', async t => {
   const f = await fixture(t); const original = Buffer.from(f.bundle.catalogBytes);
