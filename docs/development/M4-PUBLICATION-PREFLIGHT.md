@@ -1,6 +1,6 @@
 # Read-only publication preflight
 
-Requirements: DAT-001–003, LIC-001, SEC-001–002, SYN-001–002, V-DAT-01, V-LIC-01. Scope: one data-1 candidate, no publication mutation. Actual rights review remains incomplete, repository immutable-release policy was observed disabled, and no signing/release/settings authorization is inferred.
+Requirements: DAT-001–003, LIC-001, SEC-001–002, SYN-001–002, V-DAT-01, V-LIC-01. Scope: one data-1 candidate, no publication mutation. Actual rights review remains incomplete. Repository immutable-release policy was initially observed disabled, then explicitly authorized and enabled on 2026-12-03; no signing or release authorization is inferred.
 
 ## Separate mutable and immutable phases
 
@@ -47,4 +47,6 @@ Final local `npm run check` passed lint/typecheck/build and 314/314 tests, zero 
 
 Without `--live`, the readiness script exited 2 before queries. The [clean readiness observation](evidence/m4-publication-readiness.json) used API2026-03-10, received HTTP200 for both fixed GETs, observed enabled=false/enforcedByOwner=false, and correctly reported not-ready/UNSUPPORTED with zero mutations. This is repository-policy evidence only, not real draft/tag/asset or signing acceptance. Settings enablement requires separate explicit authorization under AGENTS.md; a question was raised, not acted on.
 
-Actual source-rights review, immutable policy enablement, genuine v2 attestation, real draft/tag/asset acceptance, publication fencing and live clean-client release verification remain open. No proprietary payload or public data release was created.
+The maintainer subsequently explicitly authorized policy enablement. One enable request was sent; the immediate readback was false, then a later readback and independent check confirmed enabled=true/enforced_by_owner=false. No retry was sent and the original acknowledgement was not retained; cache/propagation remains an unproven explanation. The [clean enabled-policy readiness proof](evidence/m4-publication-readiness-enabled.json) reports policy-ready, not publication authorization. The [action record](evidence/m4-immutable-release-enablement.json) preserves the authorization and limits. This supersedes the pending question only for this repository setting.
+
+Actual source-rights review, genuine v2 attestation, real draft/tag/asset acceptance, publication fencing and live clean-client release verification remain open. Repository enablement does not establish a particular release immutable. No proprietary payload or public data release was created.

@@ -1,0 +1,31 @@
+{
+  "experiment": "E-M4-11-READINESS",
+  "observedAt": "2026-12-03T23:22:11.523Z",
+  "sourceRevision": "07c7ad03f945b37bca812416936f2a2f83da9f44",
+  "workingTreeDirty": false,
+  "scope": "fixed repository and immutable-release policy only",
+  "transport": "developer gh API with existing access; not credential-free",
+  "repository": {
+    "httpStatus": 200,
+    "requestedApiVersion": "2026-03-10",
+    "selectedApiVersion": "2026-03-10",
+    "responseDate": "Thu, 03 Dec 2026 23:22:11 GMT"
+  },
+  "immutablePolicy": {
+    "httpStatus": 200,
+    "requestedApiVersion": "2026-03-10",
+    "selectedApiVersion": "2026-03-10",
+    "responseDate": "Thu, 03 Dec 2026 23:22:11 GMT",
+    "enabled": true,
+    "enforcedByOwner": false
+  },
+  "readiness": "policy-ready",
+  "reasonCode": null,
+  "publicationAuthorized": false,
+  "mutations": 0,
+  "limitations": [
+    "Read-only snapshot; no atomic publish guarantee or actual draft/tag/asset verification.",
+    "No rights review or genuine v2 attestation verified; no publication authorization is inferred.",
+    "CLI/API failure fails the probe; no automatic retry or settings change."
+  ]
+}

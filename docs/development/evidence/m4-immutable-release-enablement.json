@@ -1,0 +1,56 @@
+{
+  "experiment": "E-M4-12-IMMUTABILITY",
+  "recordedAt": "2026-12-03T23:23:11.757Z",
+  "sourceRevision": "07c7ad03f945b37bca812416936f2a2f83da9f44",
+  "workingTreeDirty": false,
+  "authorization": {
+    "reference": "maintainer-chat-2026-12-03-enable-immutable-releases",
+    "response": "Yes, proceed",
+    "scope": "Enable immutable releases for rcreecy/winbin-mcp future releases only; no signing or release publication."
+  },
+  "repository": {
+    "id": 1480954989,
+    "fullName": "rcreecy/winbin-mcp",
+    "identityAndAdminAccessVerifiedBeforeRequest": true
+  },
+  "requestedApiVersion": "2026-03-10",
+  "before": {
+    "enabled": false,
+    "enforcedByOwner": false
+  },
+  "enableRequestsSent": 1,
+  "otherMutationRequestsSent": 0,
+  "enableResponseStatus": null,
+  "responseLimitation": "The request response was not retained before the initial readback assertion terminated the report script; no HTTP204 acknowledgement is claimed.",
+  "immediateReadbackEnabled": false,
+  "laterReadback": {
+    "enabled": true,
+    "enforcedByOwner": false,
+    "responseDate": "Thu, 03 Dec 2026 23:21:10 GMT"
+  },
+  "verification": {
+    "enabled": true,
+    "enforcedByOwner": false,
+    "observedAt": "2026-12-03T23:22:11.523Z",
+    "readiness": "policy-ready",
+    "evidence": "m4-publication-readiness-enabled.json"
+  },
+  "causeOfInitialMismatch": "Unresolved; cached or delayed visibility is plausible but was not measured. No second enable request was sent.",
+  "signingDispatchRequested": false,
+  "releaseCreationRequested": false,
+  "payloadUploadRequested": false,
+  "limitations": [
+    "Repository policy enablement does not prove a specific release immutable.",
+    "Source/field review, genuine v2 attestation, publication fencing and clean-client release gates remain open.",
+    "Prior mutation request count comes from session execution history; readback cannot independently reconstruct that count or missing acknowledgement."
+  ],
+  "independentReadOnlyVerification": {
+    "repositoryIdentityVerified": true,
+    "httpStatus": 200,
+    "selectedApiVersion": "2026-03-10",
+    "responseDate": "Thu, 03 Dec 2026 23:23:26 GMT",
+    "enabled": true,
+    "enforcedByOwner": false,
+    "requests": "Two GETs only; no edits or mutations."
+  }
+}
