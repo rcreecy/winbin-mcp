@@ -254,6 +254,12 @@ test('corrupt, incompatible, unsigned, mismatched and interrupted updates fail c
 
   // 4. Forged receipt bound to wrong catalog hash rejected.
   await assert.rejects(store.sync({
+    async fetchCatalog() { return { notModified: false, catalogBytes: gen2.catalogBytes, bundleBytes: Buffer.from('{}') }; },
+    async fetchShard() { throw new Error('build-only receipt must fail before shard access'); },
+  }, async () => ({ ...gen2.receipt, profile: 'experimental-unpublished-build' } as unknown as ProvenanceReceipt),
+  { now: t3 }), code('INTEGRITY_FAILURE'));
+
+  await assert.rejects(store.sync({
     fetchCatalog: async () => ({ notModified: false, catalogBytes: gen2.catalogBytes, bundleBytes: gen2.bundleBytes }),
     fetchShard: async () => { shardFetched = true; return gen2.shardBytes; },
   }, async () => ({ ...gen2.receipt, catalogSha256: '0'.repeat(64) }), { now: t3 }), code('INTEGRITY_FAILURE'));

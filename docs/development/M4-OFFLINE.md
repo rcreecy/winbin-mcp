@@ -1,6 +1,6 @@
 # Offline metadata and provenance preparation
 
-Requirements: DAT-001–003, SYN-001–002, SEC-001–002, COV-001, VER-001; ADR-011/014. This implements an offline preparation subset. It does not complete M4 distribution or synchronization. Source licensing and metadata distribution rights remain unresolved; no release workflow is activated and no publication approval is implied.
+Requirements: DAT-001–003, SYN-001–002, SEC-001–002, COV-001, VER-001; ADR-011/014. This implements offline preparation and bounded build-provenance verification. It does not complete M4 distribution or synchronization. The maintainer confirmed metadata-only scope and authorized continued bounded trust work; this does not grant third-party rights. No release publication is activated.
 
 ## Local producer and reader
 
@@ -43,7 +43,13 @@ The policy fixes the certificate identity to `https://github.com/rcreecy/winbin-
 
 The verified statement must use in-toto Statement v1, SLSA provenance v1 and exactly one subject whose sole digest is the exact catalog SHA-256. A structurally `published` catalog is only an assertion supplied for policy evaluation. `requirePublishedCatalog` rejects drafts; it does not verify signatures, immutable releases or asset identity.
 
-Synthetic executor positives test policy decisions and process arguments. They are not cryptographic acceptance evidence. Actual malformed-bundle rejection is negative evidence only. No genuine valid repository attestation has established the remaining trust acceptance gate. Offline roots also cannot reveal later revocation; rotation requires explicit review.
+Synthetic executor positives test policy decisions and process arguments. They are not cryptographic acceptance evidence. Actual malformed-bundle rejection is negative evidence only. Genuine build acceptance is a separate experiment below. Offline roots also cannot reveal later revocation; rotation requires explicit review.
+
+## Genuine unpublished build experiment
+
+`.github/workflows/publish-data.yml` retains the exact pinned future publisher identity but currently provides only manual main-branch metadata build provenance. A contents-read build job runs the deterministic suite and builds the existing one-observation unpublished catalog without acquiring Microsoft payloads. It emits only the checked catalog SHA-256. A separate signing job executes a SHA-pinned official attestation action, with contents-read, id-token-write and attestations-write; it executes no repository scripts. No contents-write, release, artifact upload, registry push, schedule or backfill exists in this workflow. The public Sigstore attestation records the catalog digest and workflow provenance in a public transparency log.
+
+`node dist/scripts/m4-attestation.js --live --run <run-id>` validates a successful fixed-repository manual run, rebuilds the catalog for that exact source revision and fetches its bounded genuine attestation through the fixed GitHub API. Local pinned-CLI verification checks the existing strict certificate/root policy and exact signed run invocation URI, including run ID and attempt. Digest-wide API lookup alone cannot establish run attribution. The proof also checks rejection of a canonically modified catalog and confirms the ordinary published-catalog verifier still rejects the draft. `verifyUnpublishedCatalogOffline` returns only profile `experimental-unpublished-build`; `GenerationStore` rejects that profile. A build signature cannot invent immutable release/asset identity or authorize synchronization. Actual successful execution must be recorded before claiming this proof passed.
 
 ## Local generation store and synchronizer (`V-SYN-01/02` core)
 

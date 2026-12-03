@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { encodeCatalog } from '../src/catalog.js';
 import type { Catalog } from '../src/catalog.js';
-import { verifyCatalogOffline, trustedRootSha256 } from '../src/provenance.js';
+import { verifyCatalogOffline, verifyUnpublishedCatalogOffline, trustedRootSha256 } from '../src/provenance.js';
 import type { ProvenanceExecutor } from '../src/provenance.js';
 import { WinbinError } from '../src/errors.js';
 
@@ -14,6 +14,7 @@ const roots = await readFile(new URL('../../trust/github-2026-12-02.jsonl', impo
 const version = 'gh version 2.101.0 (2026-09-15)\nhttps://github.com/cli/cli/releases/tag/v2.101.0\n';
 const identity = 'https://github.com/rcreecy/winbin-mcp/.github/workflows/publish-data.yml@refs/heads/main';
 const bundle = Buffer.from('{}\n');
+const invocation = 'https://github.com/rcreecy/winbin-mcp/actions/runs/123/attempts/1';
 
 // Synthetic release IDs, source revisions, shard descriptors and verifier outputs test policy only.
 // No positive fixture below is a genuine Sigstore signature or publication/cryptographic acceptance proof.
@@ -31,7 +32,7 @@ function output(bytes = encodeCatalog(catalog())) {
   return { attestation: {}, verificationResult: {
     signature: { certificate: { sourceRepositoryIdentifier: '1480954989', sourceRepositoryURI: 'https://github.com/rcreecy/winbin-mcp',
       subjectAlternativeName: identity, issuer: 'https://token.actions.githubusercontent.com', sourceRepositoryRef: 'refs/heads/main',
-      sourceRepositoryDigest: 'a'.repeat(40), buildSignerURI: identity, buildSignerDigest: 'a'.repeat(40), runnerEnvironment: 'github-hosted' } },
+      sourceRepositoryDigest: 'a'.repeat(40), buildSignerURI: identity, buildSignerDigest: 'a'.repeat(40), runnerEnvironment: 'github-hosted', runInvocationURI: invocation } },
     statement: { _type: 'https://in-toto.io/Statement/v1', predicateType: 'https://slsa.dev/provenance/v1',
       subject: [{ name: 'catalog.json', digest: { sha256: createHash('sha256').update(bytes).digest('hex') } }] },
   } };
@@ -55,6 +56,30 @@ test('reviewed public root fixture matches the software trust pin exactly', () =
   assert.equal(createHash('sha256').update(roots).digest('hex'), trustedRootSha256);
   assert.equal(roots.toString('utf8').trimEnd().split('\n').length, 2);
 });
+
+test('unpublished build receipts remain distinct and never relax the published-catalog gate', () => temporary(async root => {
+  const draft = catalog();
+  draft.publication = { state: 'unpublished', repository: 'rcreecy/winbin-mcp', repositoryId: '1480954989', release: null, workflow: null, assetId: null };
+  const bytes = encodeCatalog(draft);
+  const receipt = await verifyUnpublishedCatalogOffline(bytes, bundle, roots, root, invocation, fake([output(bytes)]));
+  assert.equal(receipt.profile, 'experimental-unpublished-build');
+  assert.equal(receipt.productionSyncAuthorized, false);
+  assert.equal(receipt.catalogSha256, createHash('sha256').update(bytes).digest('hex'));
+  await assert.rejects(verifyCatalogOffline(bytes, bundle, roots, root, fake([output(bytes)])), error('UNSUPPORTED'));
+  let calls = 0;
+  await assert.rejects(verifyUnpublishedCatalogOffline(encodeCatalog(catalog()), bundle, roots, root, invocation,
+    async () => { calls++; throw new Error('must not execute'); }), error('UNSUPPORTED'));
+  assert.equal(calls, 0);
+  const changed = output(bytes); changed.verificationResult.signature.certificate.sourceRepositoryIdentifier = '1';
+  await assert.rejects(verifyUnpublishedCatalogOffline(bytes, bundle, roots, root, invocation, fake([changed])), error('INTEGRITY_FAILURE'));
+  const wrongRoot = Buffer.from(roots); wrongRoot[0] = 0;
+  await assert.rejects(verifyUnpublishedCatalogOffline(bytes, bundle, wrongRoot, root, invocation, fake([output(bytes)])), error('INTEGRITY_FAILURE'));
+  for (const wrong of [invocation.replace('/123/', '/124/'), invocation.replace('/attempts/1', '/attempts/2')]) {
+    await assert.rejects(verifyUnpublishedCatalogOffline(bytes, bundle, roots, root, wrong, fake([output(bytes)])), error('INTEGRITY_FAILURE'));
+  }
+  await assert.rejects(verifyUnpublishedCatalogOffline(bytes, bundle, roots, root, 'https://other.example/run', fake([output(bytes)])), error('INVALID_INPUT'));
+  assert.deepEqual(await readdir(root), []);
+}));
 
 test('fake CLI policy contract uses fixed argv, isolated empty credentials and bounded process options', () => temporary(async root => {
   const bytes = encodeCatalog(catalog()); let calls = 0;

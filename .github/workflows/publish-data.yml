@@ -1,0 +1,43 @@
+name: metadata build provenance preflight
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: metadata-build-provenance
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository_id == '1480954989' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha256: ${{ steps.subject.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.15.0
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run experiment:m4 -- --offline
+      - id: subject
+        run: node dist/scripts/m4-attestation.js --subject
+  attest:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      # v4.1.0; reviewed explicit digest/SLSA/public-good behavior. No repository scripts or checkout in signing job.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: unpublished-winbin-catalog.json
+          subject-digest: sha256:${{ needs.build.outputs.sha256 }}
+          push-to-registry: false
+          create-storage-record: false

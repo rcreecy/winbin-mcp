@@ -38,6 +38,8 @@ export interface ProvenanceReceipt {
   productionSyncAuthorized: false;
   limitations: string[];
 }
+/** Build identity only: cannot satisfy the published-catalog receipt contract used by synchronization. */
+export type CatalogBuildReceipt = Omit<ProvenanceReceipt, 'profile'> & { profile: 'experimental-unpublished-build' };
 
 function digest(bytes: Buffer): string { return createHash('sha256').update(bytes).digest('hex'); }
 function record(value: unknown): value is Record<string, unknown> {
@@ -73,7 +75,7 @@ async function execute(executor: ProvenanceExecutor, args: readonly string[], op
     return integrity('GitHub CLI rejected offline provenance verification.');
   }
 }
-function checkResults(bytes: Buffer, catalogHash: string, revision: string): number {
+function checkResults(bytes: Buffer, catalogHash: string, revision: string, expectedInvocation?: string): number {
   let values: unknown;
   try { values = JSON.parse(bytes.toString('utf8')); }
   catch { return integrity('Offline verifier JSON is malformed.'); }
@@ -93,6 +95,9 @@ function checkResults(bytes: Buffer, catalogHash: string, revision: string): num
     if (!Object.entries(expected).every(([key, value]) => certificate[key] === value)) {
       return integrity('Offline verifier certificate does not match the pinned publisher policy.');
     }
+    if (expectedInvocation !== undefined && certificate.runInvocationURI !== expectedInvocation) {
+      return integrity('Offline verifier certificate does not match the selected build run and attempt.');
+    }
     const statement = entry.verificationResult.statement;
     if (statement._type !== 'https://in-toto.io/Statement/v1' || statement.predicateType !== PREDICATE ||
         !Array.isArray(statement.subject) || statement.subject.length !== 1 || !record(statement.subject[0]) ||
@@ -111,6 +116,21 @@ function checkResults(bytes: Buffer, catalogHash: string, revision: string): num
  */
 export async function verifyCatalogOffline(catalogBytes: Buffer, bundleBytes: Buffer, rootBytes: Buffer,
   scratchRoot: string, executeTestSeam: ProvenanceExecutor = run): Promise<ProvenanceReceipt> {
+  return verifyOffline(catalogBytes, bundleBytes, rootBytes, scratchRoot, 'experimental-developer-offline', executeTestSeam) as Promise<ProvenanceReceipt>;
+}
+
+/** Developer prepublication proof only. Never authorizes a draft catalog for synchronization. */
+export async function verifyUnpublishedCatalogOffline(catalogBytes: Buffer, bundleBytes: Buffer, rootBytes: Buffer,
+  scratchRoot: string, runInvocationURI: string, executeTestSeam: ProvenanceExecutor = run): Promise<CatalogBuildReceipt> {
+  if (typeof runInvocationURI !== 'string' || !/^https:\/\/github\.com\/rcreecy\/winbin-mcp\/actions\/runs\/[1-9][0-9]{0,19}\/attempts\/[1-9][0-9]{0,5}$/.test(runInvocationURI)) {
+    throw new WinbinError('INVALID_INPUT', 'Invalid expected build run and attempt.');
+  }
+  return verifyOffline(catalogBytes, bundleBytes, rootBytes, scratchRoot, 'experimental-unpublished-build', executeTestSeam, runInvocationURI) as Promise<CatalogBuildReceipt>;
+}
+
+async function verifyOffline(catalogBytes: Buffer, bundleBytes: Buffer, rootBytes: Buffer,
+  scratchRoot: string, profile: ProvenanceReceipt['profile'] | CatalogBuildReceipt['profile'],
+  executeTestSeam: ProvenanceExecutor, expectedInvocation?: string): Promise<ProvenanceReceipt | CatalogBuildReceipt> {
   bounded(catalogBytes, 64 * 1024, 'Catalog');
   bounded(bundleBytes, 1024 * 1024, 'Attestation bundle');
   bounded(rootBytes, 256 * 1024, 'Trusted root');
@@ -118,7 +138,11 @@ export async function verifyCatalogOffline(catalogBytes: Buffer, bundleBytes: Bu
   const catalogInput = Buffer.from(catalogBytes);
   const bundleInput = Buffer.from(bundleBytes);
   const rootInput = Buffer.from(rootBytes);
-  const catalog = requirePublishedCatalog(decodeCatalog(catalogInput));
+  const catalog = decodeCatalog(catalogInput);
+  if (profile === 'experimental-developer-offline') requirePublishedCatalog(catalog);
+  else if (catalog.publication.state !== 'unpublished') {
+    throw new WinbinError('UNSUPPORTED', 'Build-only verification requires an unpublished catalog.');
+  }
   if (digest(rootInput) !== trustedRootSha256) return integrity('Trusted root does not match the reviewed software pin.');
   if (typeof scratchRoot !== 'string' || scratchRoot.length === 0 || scratchRoot.length > 4096 || typeof executeTestSeam !== 'function') {
     throw new WinbinError('INVALID_INPUT', 'Invalid developer verifier configuration.');
@@ -133,7 +157,7 @@ export async function verifyCatalogOffline(catalogBytes: Buffer, bundleBytes: Bu
   let created;
   try { temporary = await mkdtemp(join(parent, 'provenance-')); created = await lstat(temporary); }
   catch { throw new WinbinError('INTERNAL', 'Cannot create an isolated verifier directory; inspect local temporary state.'); }
-  let receipt: ProvenanceReceipt | undefined;
+  let receipt: ProvenanceReceipt | CatalogBuildReceipt | undefined;
   let failure: WinbinError | undefined;
   let cleanupFailure = false;
   try {
@@ -156,13 +180,14 @@ export async function verifyCatalogOffline(catalogBytes: Buffer, bundleBytes: Bu
       '--source-digest', catalog.generator.revision, '--signer-digest', catalog.generator.revision,
       '--predicate-type', PREDICATE, '--digest-alg', 'sha256', '--deny-self-hosted-runners', '--format', 'json'], options);
     const catalogHash = digest(catalogInput);
-    const verifiedAttestations = checkResults(output, catalogHash, catalog.generator.revision);
-    receipt = { schemaVersion: 1, profile: 'experimental-developer-offline', verifier: { name: 'GitHub CLI', version: '2.101.0' },
+    const verifiedAttestations = checkResults(output, catalogHash, catalog.generator.revision, expectedInvocation);
+    receipt = { schemaVersion: 1, profile, verifier: { name: 'GitHub CLI', version: '2.101.0' },
       catalogSha256: catalogHash, trustedRootSha256, sourceRevision: catalog.generator.revision,
       verifiedAttestations, checkedAt: new Date().toISOString(),
       checks: { softwareRootPin: 'matched', sigstoreBundle: 'verified-by-gh', catalogDigest: 'matched',
         publisherCertificate: 'matched', sourceAndSignerRevisions: 'matched' }, productionSyncAuthorized: false,
       limitations: ['Developer verification does not authorize production synchronization or publication.',
+        ...(profile === 'experimental-unpublished-build' ? ['Unpublished build evidence does not assert a release or authorize catalog activation.'] : []),
         'Offline roots cannot reveal revocations after the reviewed bootstrap.',
         'Release immutability and asset identity require separate GitHub API verification.'] };
   } catch (error) {
