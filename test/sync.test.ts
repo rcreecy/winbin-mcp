@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises';
+import filesystem, { mkdtemp, open, opendir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -12,12 +13,14 @@ import type { Catalog } from '../src/catalog.js';
 import { checkpointDigest, claimCheckpoint, finalizeCheckpoint, initialCheckpoint } from '../src/checkpoint.js';
 import { WinbinError } from '../src/errors.js';
 import type { IndexObservation } from '../src/index.js';
+import { LocalIndex } from '../src/index.js';
 import { packageIdentity } from '../src/package-source.js';
 import type { ProvenanceReceipt } from '../src/provenance.js';
 import { trustedRootSha256, verifyCatalogOffline } from '../src/provenance.js';
 import { buildLocalBundle } from '../src/shard.js';
 import { GenerationStore } from '../src/sync.js';
 import type { CatalogVerifier, SyncSource } from '../src/sync.js';
+import type { GenerationReader } from '../src/sync.js';
 
 const revision = '1'.repeat(40);
 const generator = '2'.repeat(40);
@@ -209,6 +212,329 @@ test('selective and full modes prefetch configured shards and reuse unchanged sh
   assert.deepEqual(second.stagedShards, ['windows-11-24h2-x64']);
   // Identical shard digest is reused without a second shard download.
   assert.equal(src2.shardCalls(), 0);
+});
+
+for (const mode of ['full', 'selective'] as const) {
+  for (const unchanged of ['not-modified', 'same-generation'] as const) {
+    test(`${mode} policy prefetches missing shards from the ${unchanged} catalog`, async t => {
+      const root = await temporary(t), scratch = await temporary(t);
+      const store = await GenerationStore.open(join(root, 'store'));
+      const fixture = await publishedFixture(scratch, 1);
+      const initial = makeSource(fixture, '"one"');
+      await store.sync(initial.source, initial.verifier, { now: t1 });
+      assert.deepEqual((await store.status()).missingShards, ['windows-11-24h2-x64']);
+      await store.configurePolicy({ mode, selectedShards: ['windows-11-24h2-x64'] });
+      let transfers = 0;
+      const outcome = await store.sync({
+        fetchCatalog: async () => unchanged === 'not-modified' ? { notModified: true } :
+          { notModified: false, catalogBytes: fixture.catalogBytes, bundleBytes: fixture.bundleBytes, etag: '"one"' },
+        fetchShard: async () => { transfers++; return fixture.shardBytes; },
+      }, async () => { throw new Error('Existing verified catalog must be reused'); }, { now: t2 });
+      assert.equal(outcome.updated, false);
+      assert.equal(outcome.notModified, unchanged === 'not-modified');
+      assert.equal(transfers, 1);
+      assert.deepEqual(outcome.missingShards, []);
+      assert.deepEqual(outcome.stagedShards, ['windows-11-24h2-x64']);
+      assert.deepEqual((await store.status()).installedShards, ['windows-11-24h2-x64']);
+    });
+  }
+}
+
+test('failed unchanged-catalog prefetch preserves the active record, last success and retryable missing shard', async t => {
+  const root = await temporary(t), scratch = await temporary(t);
+  const path = join(root, 'store');
+  const store = await GenerationStore.open(path);
+  const fixture = await publishedFixture(scratch, 1);
+  const source = makeSource(fixture);
+  await store.sync(source.source, source.verifier, { now: t1 });
+  const before = await readFile(join(path, 'generations', 'gen-1.json'));
+  await store.configurePolicy({ mode: 'full' });
+  await assert.rejects(store.sync({
+    fetchCatalog: async () => ({ notModified: true }),
+    fetchShard: async () => { throw new WinbinError('NETWORK_FAILURE', 'interrupted'); },
+  }, source.verifier, { now: t2 }), code('NETWORK_FAILURE'));
+  const status = await store.status();
+  assert.equal(status.currentGeneration, 1);
+  assert.equal(status.lastSuccessAt, t1);
+  assert.equal(status.lastErrorCode, 'NETWORK_FAILURE');
+  assert.equal(status.stale, true);
+  assert.deepEqual(await readFile(join(path, 'generations', 'gen-1.json')), before);
+  assert.deepEqual(await readdir(join(path, 'shards')), []);
+  assert.deepEqual((await store.sync(source.source, source.verifier, { now: t3 })).missingShards, []);
+});
+
+test('an unchanged response without any installed catalog fails closed', async t => {
+  const root = await temporary(t);
+  const store = await GenerationStore.open(join(root, 'store'));
+  await assert.rejects(store.sync({ fetchCatalog: async () => ({ notModified: true }),
+    fetchShard: async () => { throw new Error('must not fetch'); } },
+  async () => { throw new Error('must not verify'); }, { now: t1 }), code('INTEGRITY_FAILURE'));
+  assert.equal((await store.status()).currentGeneration, null);
+});
+
+test('304 and same-generation responses enforce an older pin before any shard prefetch', async t => {
+  const root = await temporary(t), scratch = await temporary(t);
+  const path = join(root, 'store');
+  const store = await GenerationStore.open(path);
+  const one = makeSource(await publishedFixture(scratch, 1), '"one"');
+  const secondFixture = await publishedFixture(scratch, 2);
+  const two = makeSource(secondFixture, '"two"');
+  await store.sync(one.source, one.verifier, { now: t1 });
+  await store.sync(two.source, two.verifier, { now: t4 });
+  await store.configurePolicy({ mode: 'pinned', pinnedGeneration: 1 });
+  let transfers = 0;
+  for (const notModified of [true, false]) {
+    await assert.rejects(store.sync({
+      fetchCatalog: async () => notModified ? { notModified: true } :
+        { notModified: false, catalogBytes: secondFixture.catalogBytes, bundleBytes: secondFixture.bundleBytes },
+      fetchShard: async () => { transfers++; throw new Error('Pinned mismatch must not fetch a shard'); },
+    }, two.verifier, { now: t4, prefetchShards: ['windows-11-24h2-x64'] }), code('UNSUPPORTED'));
+    const status = await store.status();
+    assert.equal(status.currentGeneration, 2);
+    assert.equal(status.pinnedGeneration, 1);
+    assert.equal(status.lastSuccessAt, t4);
+    assert.equal(status.lastErrorCode, 'UNSUPPORTED');
+    assert.equal(status.stale, true);
+  }
+  assert.equal(transfers, 0);
+  assert.deepEqual(await readdir(join(path, 'shards')), []);
+});
+
+test('denied validation-file cleanup prevents activation, preserves primary codes and exposes safe manual inspection', async t => {
+  for (const [primaryCode, replace] of [[null, false], ['INCOMPATIBLE_SCHEMA', false], [null, true]] as const) {
+    const root = await temporary(t), scratch = await temporary(t);
+    const path = join(root, 'store');
+    const store = await GenerationStore.open(path);
+    await store.configurePolicy({ mode: 'full' });
+    const one = makeSource(await publishedFixture(scratch, 1));
+    const two = makeSource(await publishedFixture(scratch, 2, observation('two.dll', 'b'.repeat(64))), '"two"');
+    await store.sync(one.source, one.verifier, { now: t1 });
+    const nativeOpen = filesystem.open;
+    const nativeUnlink = filesystem.unlink;
+    const nativeLstat = filesystem.lstat;
+    const nativeStatus = LocalIndex.prototype.status;
+    let validating = false;
+    t.mock.method(filesystem, 'open', async (...args: Parameters<typeof open>) => {
+      if (String(args[0]).startsWith(join(path, 'shards', '.check-'))) validating = true;
+      return nativeOpen(...args);
+    });
+    t.mock.method(LocalIndex.prototype, 'status', function(this: LocalIndex) {
+      if (validating && primaryCode) throw new WinbinError(primaryCode, 'Synthetic schema rejection.');
+      return nativeStatus.call(this);
+    });
+    t.mock.method(filesystem, 'unlink', async (...args: Parameters<typeof filesystem.unlink>) => {
+      if (String(args[0]).startsWith(join(path, 'shards', '.check-'))) {
+        validating = false;
+        throw Object.assign(new Error('private cleanup path and secret'), { code: 'EACCES' });
+      }
+      return nativeUnlink(...args);
+    });
+    let replaced = false;
+    t.mock.method(filesystem, 'lstat', async (...args: Parameters<typeof filesystem.lstat>) => {
+      if (replace && !replaced && String(args[0]).startsWith(join(path, 'shards', '.check-'))) {
+        replaced = true;
+        validating = false;
+        await rename(args[0], join(path, 'shards', '.retained-original'));
+        await writeFile(args[0], 'foreign owner');
+      }
+      return nativeLstat(...args);
+    });
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(store.sync(two.source, two.verifier, { now: t2 }), (error: unknown) =>
+        error instanceof WinbinError && error.code === (primaryCode ?? 'INTEGRITY_FAILURE') &&
+        error.message.includes('manual inspection') && !error.message.includes(root) && !error.message.includes('secret'));
+    } finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
+    assert.equal((await store.status()).currentGeneration, 1);
+    const checkFiles = (await readdir(join(path, 'shards'))).filter(name => name.startsWith('.check-'));
+    assert.equal(checkFiles.length, 1);
+    if (replace) assert.equal(await readFile(join(path, 'shards', checkFiles[0]!), 'utf8'), 'foreign owner');
+    const current = await store.openGeneration();
+    try { assert.equal(current.resolve({ filename: 'compatctrl.dll' }).candidate.id, `sha256:${observation().content!.sha256}`); }
+    finally { await current.close(); }
+  }
+});
+
+test('lazy activation reports an already installed shared shard as present', async t => {
+  const root = await temporary(t), scratch = await temporary(t);
+  const store = await GenerationStore.open(join(root, 'store'));
+  await store.configurePolicy({ mode: 'full' });
+  const one = makeSource(await publishedFixture(scratch, 1));
+  await store.sync(one.source, one.verifier, { now: t1 });
+  await store.configurePolicy({ mode: 'lazy' });
+  const two = makeSource(await publishedFixture(scratch, 2), '"two"');
+  const result = await store.sync(two.source, two.verifier, { now: t4 });
+  assert.deepEqual(result.stagedShards, []);
+  assert.deepEqual(result.missingShards, []);
+  assert.equal(two.shardCalls(), 0);
+});
+
+test('GC excludes a reader attempting to acquire a generation after the lease snapshot', async t => {
+  const root = await temporary(t), scratch = await temporary(t);
+  const path = join(root, 'store');
+  const store = await GenerationStore.open(path);
+  await store.configurePolicy({ mode: 'full' });
+  for (let generation = 1; generation <= 3; generation++) {
+    const source = makeSource(await publishedFixture(scratch, generation,
+      observation(`generation-${generation}.dll`, String(generation).repeat(64))), `"${generation}"`);
+    await store.sync(source.source, source.verifier, { now: [t1, t2, t3][generation - 1]! });
+  }
+  const native = filesystem.opendir;
+  let attempted = false;
+  let escaped: GenerationReader | undefined;
+  let failure: unknown;
+  t.mock.method(filesystem, 'opendir', async (...args: Parameters<typeof opendir>) => {
+    if (String(args[0]) === join(path, 'generations') && !attempted) {
+      attempted = true;
+      try { escaped = await store.openGeneration(1); } catch (error) { failure = error; }
+    }
+    return native(...args);
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  try {
+    const collected = await store.gc();
+    assert.equal(attempted, true);
+    assert.equal(escaped, undefined);
+    assert.ok(code('RESOURCE_LIMIT')(failure));
+    assert.deepEqual(collected.removedGenerations, [1]);
+    assert.equal((await store.status()).activeLeases, 0);
+  } finally { await escaped?.close(); }
+});
+
+test('oversized shard input is rejected before copying it or replacing the current generation', async t => {
+  const root = await temporary(t), scratch = await temporary(t);
+  const store = await GenerationStore.open(join(root, 'store'));
+  await store.configurePolicy({ mode: 'full' });
+  const one = makeSource(await publishedFixture(scratch, 1));
+  await store.sync(one.source, one.verifier, { now: t1 });
+  const two = await publishedFixture(scratch, 2, observation('other.dll', 'b'.repeat(64)));
+  const oversized = Buffer.alloc(2 * 1024 * 1024 + 1);
+  const native = Buffer.from;
+  let copies = 0;
+  t.mock.method(Buffer, 'from', (...args: unknown[]) => {
+    if (args[0] === oversized) copies++;
+    return Reflect.apply(native, Buffer, args) as Buffer;
+  });
+  await assert.rejects(store.sync({ fetchCatalog: async () => ({ notModified: false,
+    catalogBytes: two.catalogBytes, bundleBytes: two.bundleBytes }), fetchShard: async () => oversized },
+  async () => two.receipt, { now: t2 }), code('RESOURCE_LIMIT'));
+  assert.equal(copies, 0);
+  assert.equal((await store.status()).currentGeneration, 1);
+});
+
+test('generation and shard entry caps reject new objects before transfer, and GC cap failures preserve entries', async t => {
+  const root = await temporary(t), scratch = await temporary(t);
+  const path = join(root, 'store');
+  const store = await GenerationStore.open(path);
+  await store.configurePolicy({ mode: 'full' });
+  const one = makeSource(await publishedFixture(scratch, 1));
+  await store.sync(one.source, one.verifier, { now: t1 });
+  for (let value = 100; value < 131; value++) await writeFile(join(path, 'generations', `gen-${value}.json`), '{}');
+  const two = makeSource(await publishedFixture(scratch, 2, observation('two.dll', 'b'.repeat(64))), '"two"');
+  await assert.rejects(store.sync(two.source, two.verifier, { now: t2 }), code('RESOURCE_LIMIT'));
+  assert.equal(two.shardCalls(), 0);
+  assert.equal((await store.status()).currentGeneration, 1);
+  await writeFile(join(path, 'generations', 'gen-999.json'), '{}');
+  const before = (await readdir(join(path, 'generations'))).sort();
+  await assert.rejects(store.gc(), code('RESOURCE_LIMIT'));
+  assert.deepEqual((await readdir(join(path, 'generations'))).sort(), before);
+
+  const shardRoot = await temporary(t);
+  const shardStore = await GenerationStore.open(join(shardRoot, 'store'));
+  await shardStore.configurePolicy({ mode: 'full' });
+  await shardStore.sync(one.source, one.verifier, { now: t1 });
+  const shardsPath = join(shardRoot, 'store', 'shards');
+  for (let value = 0; value < 31; value++) await writeFile(join(shardsPath, `${value.toString(16).padStart(64, '0')}.sqlite`), 'unreferenced');
+  await assert.rejects(shardStore.sync(two.source, two.verifier, { now: t2 }), code('RESOURCE_LIMIT'));
+  assert.equal(two.shardCalls(), 0);
+  await writeFile(join(shardsPath, `${'f'.repeat(64)}.sqlite`), 'unreferenced');
+  const shardNames = (await readdir(shardsPath)).sort();
+  await assert.rejects(shardStore.gc(), code('RESOURCE_LIMIT'));
+  assert.deepEqual((await readdir(shardsPath)).sort(), shardNames);
+});
+
+test('reader lease caps bound admission and scanning without deleting live or stale lease files', async t => {
+  const root = await temporary(t), scratch = await temporary(t);
+  const path = join(root, 'store');
+  const store = await GenerationStore.open(path);
+  const fixture = makeSource(await publishedFixture(scratch, 1));
+  await store.sync(fixture.source, fixture.verifier, { now: t1 });
+  const leases = join(path, 'leases');
+  for (let value = 0; value < 64; value++) await writeFile(join(leases,
+    `lease-1-00000000-0000-0000-0000-${String(value).padStart(12, '0')}.json`), '{"generation":1}\n');
+  assert.equal((await store.status()).activeLeases, 64);
+  await assert.rejects(store.openGeneration(), code('RESOURCE_LIMIT'));
+  assert.equal((await readdir(leases)).length, 64);
+  await writeFile(join(leases, 'lease-1-ffffffff-ffff-ffff-ffff-ffffffffffff.json'), '{"generation":1}\n');
+  await assert.rejects(store.status(), code('RESOURCE_LIMIT'));
+  await assert.rejects(store.gc(), code('RESOURCE_LIMIT'));
+  assert.equal((await readdir(leases)).length, 65);
+});
+
+test('interrupted state staging cleans written prefixes and leaves prior active state readable', async t => {
+  const root = await temporary(t), scratch = await temporary(t);
+  const path = join(root, 'store');
+  const store = await GenerationStore.open(path);
+  const fixture = makeSource(await publishedFixture(scratch, 1));
+  await store.sync(fixture.source, fixture.verifier, { now: t1 });
+  const before = await readFile(join(path, 'state.json'));
+  const native = filesystem.open;
+  t.mock.method(filesystem, 'open', async (...args: Parameters<typeof open>) => {
+    const handle = await native(...args);
+    if (String(args[0]).startsWith(join(path, '.stage-'))) {
+      t.mock.method(handle, 'writeFile', async () => {
+        await handle.write(Buffer.from('partial'));
+        throw Object.assign(new Error('injected interrupted write'), { code: 'EIO' });
+      });
+    }
+    return handle;
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  await assert.rejects(store.configurePolicy({ mode: 'full' }));
+  assert.deepEqual(await readFile(join(path, 'state.json')), before);
+  assert.deepEqual((await readdir(path)).sort(), ['generations', 'leases', 'shards', 'state.json']);
+  assert.equal((await store.status()).currentGeneration, 1);
+});
+
+test('experimental receipt gate rejects a different software root or claimed production authorization', async t => {
+  const root = await temporary(t), scratch = await temporary(t);
+  const store = await GenerationStore.open(join(root, 'store'));
+  await store.configurePolicy({ mode: 'full' });
+  const one = makeSource(await publishedFixture(scratch, 1));
+  await store.sync(one.source, one.verifier, { now: t1 });
+  const two = await publishedFixture(scratch, 2, observation('two.dll', 'b'.repeat(64)));
+  let transferred = false;
+  const source: SyncSource = {
+    fetchCatalog: async () => ({ notModified: false, catalogBytes: two.catalogBytes, bundleBytes: two.bundleBytes }),
+    fetchShard: async () => { transferred = true; return two.shardBytes; },
+  };
+  for (const change of [{ trustedRootSha256: '0'.repeat(64) }, { productionSyncAuthorized: true }]) {
+    await assert.rejects(store.sync(source, async () => ({ ...two.receipt, ...change } as unknown as ProvenanceReceipt), { now: t2 }), code('INTEGRITY_FAILURE'));
+  }
+  assert.equal(transferred, false);
+  assert.equal((await store.status()).currentGeneration, 1);
+});
+
+test('rollback verifies present previous-shard bytes before replacing the working active generation', async t => {
+  const root = await temporary(t), scratch = await temporary(t);
+  const path = join(root, 'store');
+  const store = await GenerationStore.open(path);
+  await store.configurePolicy({ mode: 'full' });
+  const one = await publishedFixture(scratch, 1, observation('one.dll', '1'.repeat(64)));
+  const two = await publishedFixture(scratch, 2, observation('two.dll', '2'.repeat(64)));
+  await store.sync(makeSource(one).source, makeSource(one).verifier, { now: t1 });
+  await store.sync(makeSource(two, '"two"').source, makeSource(two, '"two"').verifier, { now: t2 });
+  const oldShard = decodeCatalog(one.catalogBytes).shards[0].uncompressed.sha256;
+  await writeFile(join(path, 'shards', `${oldShard}.sqlite`), 'corrupt previous shard');
+  const before = await readFile(join(path, 'state.json'));
+  await assert.rejects(store.rollback(), code('INTEGRITY_FAILURE'));
+  assert.deepEqual(await readFile(join(path, 'state.json')), before);
+  assert.equal((await store.status()).currentGeneration, 2);
+  const current = await store.openGeneration();
+  try { assert.equal(current.resolve({ filename: 'two.dll' }).candidate.id, `sha256:${'2'.repeat(64)}`); }
+  finally { await current.close(); }
 });
 
 test('corrupt, incompatible, unsigned, mismatched and interrupted updates fail closed and retain active generation (V-SYN-01)', async t => {

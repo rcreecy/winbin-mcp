@@ -13,6 +13,7 @@ import { LocalIndex } from './index.js';
 import type { IndexCandidate, IndexCoverage, SearchQuery, SearchResult } from './index.js';
 import { readRegularFile } from './preview-files.js';
 import type { ProvenanceReceipt } from './provenance.js';
+import { trustedRootSha256 } from './provenance.js';
 
 const MAX_STATE_BYTES = 16 * 1024;
 const MAX_RECORD_BYTES = 128 * 1024;
@@ -20,6 +21,12 @@ const MAX_CATALOG_BYTES = 64 * 1024;
 const MAX_BUNDLE_BYTES = 1024 * 1024;
 const MAX_SHARD_BYTES = 2 * 1024 * 1024;
 const MAX_SQLITE_BYTES = 8 * 1024 * 1024;
+const MAX_GENERATIONS = 32;
+const MAX_SHARDS = 32;
+const MAX_LEASES = 64;
+const GENERATION_NAME = /^gen-([1-9][0-9]{0,6})\.json$/;
+const SHARD_NAME = /^[a-f0-9]{64}\.sqlite$/;
+const LEASE_NAME = /^lease-([1-9][0-9]{0,6})-[a-f0-9-]{36}\.json$/;
 const DEFAULT_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
 const HASH = /^[a-f0-9]{64}$/;
 const REVISION = /^[a-f0-9]{40}$/;
@@ -155,6 +162,16 @@ async function checkDirectory(path: string, expected: BigIntStats): Promise<void
     return integrity('Store directory changed unexpectedly.');
   }
 }
+async function directoryNames(directory: string, pattern: RegExp, maximum: number): Promise<string[]> {
+  const names: string[] = [];
+  const entries = await opendir(directory);
+  for await (const entry of entries) {
+    if (names.length >= maximum) throw new WinbinError('RESOURCE_LIMIT', 'Generation store directory entry limit reached; inspect retained state.');
+    if (!pattern.test(entry.name)) return integrity('Unexpected file in generation store directory.');
+    names.push(entry.name);
+  }
+  return names;
+}
 
 function validateState(value: unknown): SyncState {
   const fields = ['schemaVersion', 'mode', 'currentGeneration', 'lastKnownGoodGeneration', 'pinnedGeneration',
@@ -216,14 +233,14 @@ function validateReceipt(value: unknown, catalogSha256: string, revision: string
   if (!keys(value, fields)) return integrity('Provenance receipt has unsupported fields.');
   if (value.schemaVersion !== 1 || value.profile !== 'experimental-developer-offline' ||
       !keys(value.verifier, ['name', 'version']) || value.verifier.name !== 'GitHub CLI' || value.verifier.version !== '2.101.0' ||
-      value.catalogSha256 !== catalogSha256 || typeof value.trustedRootSha256 !== 'string' || !HASH.test(value.trustedRootSha256) ||
+      value.catalogSha256 !== catalogSha256 || value.trustedRootSha256 !== trustedRootSha256 ||
       value.sourceRevision !== revision || !REVISION.test(value.sourceRevision) ||
       !Number.isSafeInteger(value.verifiedAttestations) || (value.verifiedAttestations as number) < 1 || (value.verifiedAttestations as number) > 4 ||
       !utc(value.checkedAt) || !keys(value.checks, ['softwareRootPin', 'sigstoreBundle', 'catalogDigest', 'publisherCertificate', 'sourceAndSignerRevisions']) ||
       value.checks.softwareRootPin !== 'matched' || value.checks.sigstoreBundle !== 'verified-by-gh' ||
       value.checks.catalogDigest !== 'matched' || value.checks.publisherCertificate !== 'matched' ||
       value.checks.sourceAndSignerRevisions !== 'matched' ||
-      typeof value.productionSyncAuthorized !== 'boolean' ||
+      value.productionSyncAuthorized !== false ||
       !Array.isArray(value.limitations) || value.limitations.length > 16 || value.limitations.some(item => typeof item !== 'string' || item.length > 256)) {
     return integrity('Provenance receipt failed verification policy.');
   }
@@ -276,6 +293,7 @@ async function stageAndCommit(directory: string, filename: string, bytes: Buffer
     await handle.writeFile(bytes);
     await handle.sync();
     await handle.close(); handle = undefined;
+    if (!(await readRegularFile(staging, bytes.length)).equals(bytes)) return integrity('Staged generation bytes failed verification.');
     if (replace) {
       await checkDirectory(root, rootStat);
       await rename(staging, target);
@@ -302,7 +320,8 @@ async function stageAndCommit(directory: string, filename: string, bytes: Buffer
     if (stagedStat) {
       try {
         const current = await lstat(staging, { bigint: true });
-        if (sameIdentity(stagedStat, current)) await unlink(staging);
+        if (regular(current) && stagedStat.dev === current.dev && stagedStat.ino === current.ino) await unlink(staging);
+        else cleanupError = true;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') cleanupError = true;
       }
@@ -419,13 +438,15 @@ export class GenerationStore {
   private async activeLeaseMap(): Promise<Map<number, number>> {
     const dir = await ensureDirectory(this.leasesDir());
     const counts = new Map<number, number>();
-    const entries = await opendir(dir);
-    for await (const entry of entries) {
-      const match = /^lease-([1-9][0-9]{0,6})-[a-f0-9-]{36}\.json$/.exec(entry.name);
-      if (!match) return integrity('Unexpected file in generation leases directory.');
-      const stat = await lstat(join(dir, entry.name), { bigint: true });
+    const names = await directoryNames(dir, LEASE_NAME, MAX_LEASES);
+    for (const name of names) {
+      const match = LEASE_NAME.exec(name)!;
+      let stat: BigIntStats;
+      try { stat = await lstat(join(dir, name), { bigint: true }); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue; throw error; }
       if (!regular(stat)) return integrity('Unsafe lease entry.');
       const gen = Number(match[1]);
+      if (!validGeneration(gen)) return integrity('Invalid leased generation.');
       counts.set(gen, (counts.get(gen) ?? 0) + 1);
     }
     return counts;
@@ -532,8 +553,12 @@ export class GenerationStore {
 
   private async stageVerifiedShard(shard: CatalogShard, source: SyncSource): Promise<void> {
     if (await this.hasShard(shard)) return;
+    if ((await directoryNames(this.shardsDir(), SHARD_NAME, MAX_SHARDS)).length >= MAX_SHARDS) {
+      throw new WinbinError('RESOURCE_LIMIT', 'Shard count limit reached; collect unused generations before retrying.');
+    }
     const compressed = await source.fetchShard(shard);
     if (!Buffer.isBuffer(compressed)) return integrity('Shard source returned non-buffer bytes.');
+    if (compressed.length > MAX_SHARD_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'Downloaded shard exceeds its byte limit.');
     const compressedInput = Buffer.from(compressed);
     if (compressedInput.length < 1 || compressedInput.length > MAX_SHARD_BYTES ||
         compressedInput.length !== shard.compressed.size || sha256(compressedInput) !== shard.compressed.sha256) {
@@ -551,7 +576,12 @@ export class GenerationStore {
     const checkPath = join(this.shardsDir(), `.check-${randomUUID()}.sqlite`);
     const handle = await open(checkPath, 'wx', 0o600);
     let closed = false;
+    let checkIdentity: BigIntStats | undefined;
+    let validationFailure: WinbinError | undefined;
+    let cleanupFailure = false;
     try {
+      checkIdentity = await handle.stat({ bigint: true });
+      if (!regular(checkIdentity)) return integrity('Unsafe SQLite validation file.');
       await handle.writeFile(sqliteBytes);
       await handle.sync();
       await handle.close(); closed = true;
@@ -561,11 +591,39 @@ export class GenerationStore {
           return integrity('Decompressed SQLite shard snapshot differs from catalog.');
         }
       } finally { index.close(); }
+    } catch (error) {
+      validationFailure = error instanceof WinbinError ? error : new WinbinError('INTEGRITY_FAILURE', 'SQLite shard validation failed safely.');
     } finally {
-      if (!closed) await handle.close().catch(() => {});
-      await unlink(checkPath).catch(() => {});
+      if (!closed) {
+        try { await handle.close(); } catch { cleanupFailure = true; }
+      }
+      try {
+        const present = await lstat(checkPath, { bigint: true });
+        // Writes change size; cleanup ownership is the original inode and device.
+        if (!checkIdentity || !regular(present) || present.dev !== checkIdentity.dev || present.ino !== checkIdentity.ino) {
+          cleanupFailure = true;
+        } else await unlink(checkPath);
+      } catch { cleanupFailure = true; }
     }
+    if (validationFailure) {
+      if (cleanupFailure) throw new WinbinError(validationFailure.code, `${validationFailure.message} Validation cleanup requires manual inspection.`);
+      throw validationFailure;
+    }
+    if (cleanupFailure) return integrity('SQLite validation cleanup requires manual inspection.');
     await stageAndCommit(this.shardsDir(), this.shardFile(shard), sqliteBytes, false);
+  }
+
+  private async reconcileShards(catalog: Catalog, state: SyncState, prefetch: readonly string[] | undefined,
+    source: SyncSource): Promise<{ stagedShards: string[]; missingShards: string[] }> {
+    const stagedShards: string[] = [];
+    const missingShards: string[] = [];
+    for (const shard of catalog.shards) {
+      const selected = state.mode === 'full' || (state.mode === 'selective' && state.selectedShards.includes(shard.id)) ||
+        ((state.mode === 'lazy' || state.mode === 'pinned') && prefetch?.includes(shard.id));
+      if (selected) { await this.stageVerifiedShard(shard, source); stagedShards.push(shard.id); }
+      if (!(await this.hasShard(shard))) missingShards.push(shard.id);
+    }
+    return { stagedShards, missingShards };
   }
 
   async sync(source: SyncSource, verifier: CatalogVerifier, options: SyncOptions = {}): Promise<SyncOutcome> {
@@ -610,11 +668,15 @@ export class GenerationStore {
       try {
         const fetched = await source.fetchCatalog(state.catalogEtag);
         if (fetched.notModified) {
+          if (state.currentGeneration === null) return integrity('Unchanged catalog response has no installed generation.');
+          if (state.mode === 'pinned' && state.pinnedGeneration !== state.currentGeneration) {
+            throw new WinbinError('UNSUPPORTED', 'Pinned generation prevents advancing or changing generations.');
+          }
+          const current = await this.readGeneration(state.currentGeneration);
+          const reconciled = await this.reconcileShards(current.catalog, state, prefetch, source);
           const next: SyncState = { ...attemptedState, lastSuccessAt: now, lastCheckedAt: now, lastErrorCode: null, stale: false };
           await stageAndCommit(this.root, 'state.json', encodeState(next), true);
-          const current = state.currentGeneration !== null ? await this.readGeneration(state.currentGeneration) : null;
-          const missing = current ? await this.missingShardIds(current) : [];
-          return { updated: false, skipped: false, notModified: true, generation: state.currentGeneration, stagedShards: [], missingShards: missing };
+          return { updated: false, skipped: false, notModified: true, generation: state.currentGeneration, ...reconciled };
         }
         if (!Buffer.isBuffer(fetched.catalogBytes) || !Buffer.isBuffer(fetched.bundleBytes)) {
           return integrity('Catalog source returned invalid buffers.');
@@ -640,13 +702,14 @@ export class GenerationStore {
         if (state.currentGeneration !== null && catalog.generation === state.currentGeneration) {
           const currentRecord = await this.readGeneration(state.currentGeneration);
           if (currentRecord.catalogSha256 !== hash) return integrity('Conflicting catalog for existing generation.');
+          const reconciled = await this.reconcileShards(currentRecord.catalog, state, prefetch, source);
           const next: SyncState = {
             ...attemptedState, catalogEtag: fetched.etag ?? state.catalogEtag,
             lastSuccessAt: now, lastCheckedAt: now, lastErrorCode: null, stale: false,
           };
           await stageAndCommit(this.root, 'state.json', encodeState(next), true);
           return { updated: false, skipped: false, notModified: false, generation: state.currentGeneration,
-            stagedShards: [], missingShards: await this.missingShardIds(currentRecord) };
+            ...reconciled };
         }
 
         const rawReceipt = await verifier(Buffer.from(catalogInput), Buffer.from(bundleInput));
@@ -658,17 +721,11 @@ export class GenerationStore {
         } catch (error) {
           if (!(error instanceof WinbinError) || error.code !== 'SNAPSHOT_UNAVAILABLE') throw error;
         }
-        const targetShards = catalog.shards.filter(shard => {
-          if (state.mode === 'full') return true;
-          if (state.mode === 'selective') return state.selectedShards.includes(shard.id);
-          if (state.mode === 'lazy' || state.mode === 'pinned') return prefetch ? prefetch.includes(shard.id) : false;
-          return false;
-        });
-        const stagedShards: string[] = [];
-        for (const shard of targetShards) {
-          await this.stageVerifiedShard(shard, source);
-          stagedShards.push(shard.id);
+        const installedGenerations = await directoryNames(this.generationsDir(), GENERATION_NAME, MAX_GENERATIONS);
+        if (!existingRecord && installedGenerations.length >= MAX_GENERATIONS) {
+          throw new WinbinError('RESOURCE_LIMIT', 'Generation count limit reached; collect unused generations before retrying.');
         }
+        const reconciled = await this.reconcileShards(catalog, state, prefetch, source);
         if (!existingRecord) {
           const genRecord: GenerationRecord = {
             schemaVersion: 1, generation: catalog.generation, catalogSha256: hash, catalog, receipt, activatedAt: now,
@@ -683,8 +740,7 @@ export class GenerationStore {
           lastSuccessAt: now, lastCheckedAt: now, lastErrorCode: null, stale: false,
         };
         await stageAndCommit(this.root, 'state.json', encodeState(next), true);
-        const missingShards = catalog.shards.filter(s => !stagedShards.includes(s.id)).map(s => s.id);
-        return { updated: true, skipped: false, notModified: false, generation: catalog.generation, stagedShards, missingShards };
+        return { updated: true, skipped: false, notModified: false, generation: catalog.generation, ...reconciled };
       } catch (error) {
         const safe = error instanceof WinbinError ? error : new WinbinError('INTERNAL', 'Synchronization failed.');
         const failedState: SyncState = { ...attemptedState, lastErrorCode: safe.code, stale: true };
@@ -727,7 +783,9 @@ export class GenerationStore {
       if (target === state.currentGeneration) {
         return { previousGeneration: state.currentGeneration, currentGeneration: target };
       }
-      await this.readGeneration(target);
+      const previous = await this.readGeneration(target);
+      // Missing lazy shards remain explicit; present bytes must pass verification before rollback.
+      await this.missingShardIds(previous);
       const next: SyncState = {
         ...state,
         currentGeneration: target,
@@ -753,35 +811,35 @@ export class GenerationStore {
       const removedGenerations: number[] = [];
       const retainedGenerations: number[] = [];
       const protectedShards = new Set<string>();
-      const genEntries = await opendir(genDir);
-      for await (const entry of genEntries) {
-        const match = /^gen-([1-9][0-9]{0,6})\.json$/.exec(entry.name);
-        if (!match) return integrity('Unexpected file in generations directory.');
+      const shardDir = await ensureDirectory(this.shardsDir());
+      // Check both finite directory inventories before deleting any retained state.
+      const generationNames = await directoryNames(genDir, GENERATION_NAME, MAX_GENERATIONS);
+      const shardNames = await directoryNames(shardDir, SHARD_NAME, MAX_SHARDS);
+      for (const name of generationNames) {
+        const match = GENERATION_NAME.exec(name)!;
         const gen = Number(match[1]);
+        if (!validGeneration(gen)) return integrity('Invalid stored generation name.');
         if (protectedGens.has(gen)) {
           const genRecord = await this.readGeneration(gen);
           retainedGenerations.push(gen);
           for (const shard of genRecord.catalog.shards) protectedShards.add(this.shardFile(shard));
         } else {
-          const stat = await lstat(join(genDir, entry.name), { bigint: true });
+          const stat = await lstat(join(genDir, name), { bigint: true });
           if (!regular(stat)) return integrity('Unsafe generation record entry.');
-          await unlink(join(genDir, entry.name));
           removedGenerations.push(gen);
         }
       }
 
-      const shardDir = await ensureDirectory(this.shardsDir());
       const removedShards: string[] = [];
-      const shardEntries = await opendir(shardDir);
-      for await (const entry of shardEntries) {
-        if (!/^[a-f0-9]{64}\.sqlite$/.test(entry.name)) return integrity('Unexpected file in shards directory.');
-        if (!protectedShards.has(entry.name)) {
-          const stat = await lstat(join(shardDir, entry.name), { bigint: true });
+      for (const name of shardNames) {
+        if (!protectedShards.has(name)) {
+          const stat = await lstat(join(shardDir, name), { bigint: true });
           if (!regular(stat)) return integrity('Unsafe shard entry.');
-          await unlink(join(shardDir, entry.name));
-          removedShards.push(entry.name);
+          removedShards.push(name);
         }
       }
+      for (const gen of removedGenerations) await unlink(join(genDir, this.generationFile(gen)));
+      for (const name of removedShards) await unlink(join(shardDir, name));
       retainedGenerations.sort((a, b) => a - b);
       removedGenerations.sort((a, b) => a - b);
       removedShards.sort((a, b) => a.localeCompare(b, 'en'));
@@ -791,65 +849,97 @@ export class GenerationStore {
 
   async openGeneration(requestedGeneration?: number): Promise<GenerationReader> {
     if (requestedGeneration !== undefined && !validGeneration(requestedGeneration)) return invalid('Invalid requested generation.');
-    const initial = await this.readState();
-    const generation = requestedGeneration ?? initial.currentGeneration;
-    if (generation === null) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'No active metadata generation is installed.');
+    return this.withLock(async () => {
+      const initial = await this.readState();
+      const generation = requestedGeneration ?? initial.currentGeneration;
+      if (generation === null) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'No active metadata generation is installed.');
 
-    const leaseName = `lease-${generation}-${randomUUID()}.json`;
-    const leasePath = join(this.leasesDir(), leaseName);
-    await stageAndCommit(this.leasesDir(), leaseName, Buffer.from(`${JSON.stringify({ generation })}\n`), false);
-
-    let index: LocalIndex | undefined;
-    try {
-      const genRecord = await this.readGeneration(generation);
-      const shard = genRecord.catalog.shards[0];
-      const shardPath = join(this.shardsDir(), this.shardFile(shard));
-      let installed = false;
+      const leaseName = `lease-${generation}-${randomUUID()}.json`;
+      const leasePath = join(this.leasesDir(), leaseName);
+      let index: LocalIndex | undefined;
+      let leaseIdentity: BigIntStats | undefined;
       try {
-        await lstat(shardPath, { bigint: true });
-        await verifySqliteFile(shardPath, shard);
-        installed = true;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      }
-      if (installed) {
-        index = new LocalIndex(shardPath, { readOnly: true });
-        await this.readGeneration(generation);
-      }
-      const openedIndex = index;
-      const installedShards = installed ? [shard.id] : [];
-      const missingShards = installed ? [] : [shard.id];
-      const snapshotId = installed ? shard.snapshotId : null;
-      let closed = false;
-      const requireComplete = (): LocalIndex => {
-        if (closed) throw new WinbinError('UNSUPPORTED', 'Generation reader has been closed.');
-        if (!openedIndex) {
-          throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Generation shard is not installed locally.', {
-            generation, missingShards, incomplete: true,
-          });
+        const existingLeases = await this.activeLeaseMap();
+        if ([...existingLeases.values()].reduce((total, count) => total + count, 0) >= MAX_LEASES) {
+          throw new WinbinError('RESOURCE_LIMIT', 'Reader lease count limit reached; close readers or inspect stale leases.');
         }
-        return openedIndex;
-      };
-      return {
-        generation,
-        catalog: genRecord.catalog,
-        snapshotId,
-        installedShards,
-        missingShards,
-        incomplete: missingShards.length > 0,
-        search: query => requireComplete().search(query),
-        resolve: query => requireComplete().resolve(query),
-        coverage: () => requireComplete().coverage(),
-        close: async () => {
-          if (closed) return;
-          closed = true;
-          try { openedIndex?.close(); }
-          finally { await unlink(leasePath).catch(() => {}); }
-        },
-      };
-    } catch (error) {
-      try { index?.close(); } finally { await unlink(leasePath).catch(() => {}); }
-      throw error;
-    }
+        // GC shares this lock. A regular final leaf is conservative for unlocked status readers.
+        const lease = await open(leasePath, 'wx', 0o600);
+        try {
+          leaseIdentity = await lease.stat({ bigint: true });
+          if (!regular(leaseIdentity)) return integrity('Unsafe generation reader lease.');
+          await lease.writeFile(`${JSON.stringify({ generation })}\n`);
+          await lease.sync();
+        } finally { await lease.close(); }
+        const writtenLease = await lstat(leasePath, { bigint: true });
+        if (!regular(writtenLease) || writtenLease.dev !== leaseIdentity.dev || writtenLease.ino !== leaseIdentity.ino) {
+          return integrity('Generation reader lease changed while writing.');
+        }
+        leaseIdentity = writtenLease;
+        const genRecord = await this.readGeneration(generation);
+        const shard = genRecord.catalog.shards[0];
+        const shardPath = join(this.shardsDir(), this.shardFile(shard));
+        let installed = false;
+        try {
+          await lstat(shardPath, { bigint: true });
+          await verifySqliteFile(shardPath, shard);
+          installed = true;
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        }
+        if (installed) {
+          index = new LocalIndex(shardPath, { readOnly: true });
+          await this.readGeneration(generation);
+        }
+        const openedIndex = index;
+        const installedShards = installed ? [shard.id] : [];
+        const missingShards = installed ? [] : [shard.id];
+        const snapshotId = installed ? shard.snapshotId : null;
+        let closed = false;
+        let released = false;
+        let closing: Promise<void> | undefined;
+        const requireComplete = (): LocalIndex => {
+          if (closed) throw new WinbinError('UNSUPPORTED', 'Generation reader has been closed.');
+          if (!openedIndex) {
+            throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Generation shard is not installed locally.', {
+              generation, missingShards, incomplete: true,
+            });
+          }
+          return openedIndex;
+        };
+        return {
+          generation,
+          catalog: genRecord.catalog,
+          snapshotId,
+          installedShards,
+          missingShards,
+          incomplete: missingShards.length > 0,
+          search: query => requireComplete().search(query),
+          resolve: query => requireComplete().resolve(query),
+          coverage: () => requireComplete().coverage(),
+          close: () => {
+            if (released) return Promise.resolve();
+            if (closing) return closing;
+            closing = this.withLock(async () => {
+              if (!closed) { openedIndex?.close(); closed = true; }
+              const present = await lstat(leasePath, { bigint: true });
+              if (!leaseIdentity || !sameIdentity(leaseIdentity, present)) return integrity('Generation reader lease changed; inspect before cleanup.');
+              await unlink(leasePath);
+              released = true;
+            }).finally(() => { closing = undefined; });
+            return closing;
+          },
+        };
+      } catch (error) {
+        try { index?.close(); }
+        finally {
+          if (leaseIdentity) {
+            const present = await lstat(leasePath, { bigint: true }).catch(() => null);
+            if (present && regular(present) && leaseIdentity.dev === present.dev && leaseIdentity.ino === present.ino) await unlink(leasePath);
+          }
+        }
+        throw error;
+      }
+    });
   }
 }
