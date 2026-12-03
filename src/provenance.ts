@@ -40,6 +40,7 @@ export interface ProvenanceReceipt {
 }
 /** Build identity only: cannot satisfy the published-catalog receipt contract used by synchronization. */
 export type CatalogBuildReceipt = Omit<ProvenanceReceipt, 'profile'> & { profile: 'experimental-unpublished-build' };
+interface ArtifactProof { sha256: string; sourceRevision: string; count: number; checkedAt: string }
 
 function digest(bytes: Buffer): string { return createHash('sha256').update(bytes).digest('hex'); }
 function record(value: unknown): value is Record<string, unknown> {
@@ -131,6 +132,28 @@ export async function verifyUnpublishedCatalogOffline(catalogBytes: Buffer, bund
 async function verifyOffline(catalogBytes: Buffer, bundleBytes: Buffer, rootBytes: Buffer,
   scratchRoot: string, profile: ProvenanceReceipt['profile'] | CatalogBuildReceipt['profile'],
   executeTestSeam: ProvenanceExecutor, expectedInvocation?: string): Promise<ProvenanceReceipt | CatalogBuildReceipt> {
+  const proof = await verifyEnvelope(catalogBytes, bundleBytes, rootBytes, scratchRoot, bytes => {
+    const catalog = decodeCatalog(bytes);
+    if (profile === 'experimental-developer-offline') requirePublishedCatalog(catalog);
+    else if (catalog.publication.state !== 'unpublished') {
+      throw new WinbinError('UNSUPPORTED', 'Build-only verification requires an unpublished catalog.');
+    }
+    return catalog.generator.revision;
+  }, executeTestSeam, expectedInvocation);
+  return { schemaVersion: 1, profile, verifier: { name: 'GitHub CLI', version: '2.101.0' },
+    catalogSha256: proof.sha256, trustedRootSha256, sourceRevision: proof.sourceRevision,
+    verifiedAttestations: proof.count, checkedAt: proof.checkedAt,
+    checks: { softwareRootPin: 'matched', sigstoreBundle: 'verified-by-gh', catalogDigest: 'matched',
+      publisherCertificate: 'matched', sourceAndSignerRevisions: 'matched' }, productionSyncAuthorized: false,
+    limitations: ['Developer verification does not authorize production synchronization or publication.',
+      ...(profile === 'experimental-unpublished-build' ? ['Unpublished build evidence does not assert a release or authorize catalog activation.'] : []),
+      'Offline roots cannot reveal revocations after the reviewed bootstrap.',
+      'Release immutability and asset identity require separate GitHub API verification.'] };
+}
+
+async function verifyEnvelope(catalogBytes: Buffer, bundleBytes: Buffer, rootBytes: Buffer,
+  scratchRoot: string, sourceRevision: (bytes: Buffer) => string, executeTestSeam: ProvenanceExecutor,
+  expectedInvocation?: string): Promise<ArtifactProof> {
   bounded(catalogBytes, 64 * 1024, 'Catalog');
   bounded(bundleBytes, 1024 * 1024, 'Attestation bundle');
   bounded(rootBytes, 256 * 1024, 'Trusted root');
@@ -138,11 +161,7 @@ async function verifyOffline(catalogBytes: Buffer, bundleBytes: Buffer, rootByte
   const catalogInput = Buffer.from(catalogBytes);
   const bundleInput = Buffer.from(bundleBytes);
   const rootInput = Buffer.from(rootBytes);
-  const catalog = decodeCatalog(catalogInput);
-  if (profile === 'experimental-developer-offline') requirePublishedCatalog(catalog);
-  else if (catalog.publication.state !== 'unpublished') {
-    throw new WinbinError('UNSUPPORTED', 'Build-only verification requires an unpublished catalog.');
-  }
+  const revision = sourceRevision(catalogInput);
   if (digest(rootInput) !== trustedRootSha256) return integrity('Trusted root does not match the reviewed software pin.');
   if (typeof scratchRoot !== 'string' || scratchRoot.length === 0 || scratchRoot.length > 4096 || typeof executeTestSeam !== 'function') {
     throw new WinbinError('INVALID_INPUT', 'Invalid developer verifier configuration.');
@@ -157,7 +176,7 @@ async function verifyOffline(catalogBytes: Buffer, bundleBytes: Buffer, rootByte
   let created;
   try { temporary = await mkdtemp(join(parent, 'provenance-')); created = await lstat(temporary); }
   catch { throw new WinbinError('INTERNAL', 'Cannot create an isolated verifier directory; inspect local temporary state.'); }
-  let receipt: ProvenanceReceipt | CatalogBuildReceipt | undefined;
+  let receipt: ArtifactProof | undefined;
   let failure: WinbinError | undefined;
   let cleanupFailure = false;
   try {
@@ -177,19 +196,11 @@ async function verifyOffline(catalogBytes: Buffer, bundleBytes: Buffer, rootByte
     const output = await execute(executeTestSeam, ['attestation', 'verify', artifact,
       '--hostname', 'github.com', '--repo', 'rcreecy/winbin-mcp', '--bundle', bundle, '--custom-trusted-root', roots,
       '--cert-identity', IDENTITY, '--cert-oidc-issuer', ISSUER, '--source-ref', 'refs/heads/main',
-      '--source-digest', catalog.generator.revision, '--signer-digest', catalog.generator.revision,
+      '--source-digest', revision, '--signer-digest', revision,
       '--predicate-type', PREDICATE, '--digest-alg', 'sha256', '--deny-self-hosted-runners', '--format', 'json'], options);
     const catalogHash = digest(catalogInput);
-    const verifiedAttestations = checkResults(output, catalogHash, catalog.generator.revision, expectedInvocation);
-    receipt = { schemaVersion: 1, profile, verifier: { name: 'GitHub CLI', version: '2.101.0' },
-      catalogSha256: catalogHash, trustedRootSha256, sourceRevision: catalog.generator.revision,
-      verifiedAttestations, checkedAt: new Date().toISOString(),
-      checks: { softwareRootPin: 'matched', sigstoreBundle: 'verified-by-gh', catalogDigest: 'matched',
-        publisherCertificate: 'matched', sourceAndSignerRevisions: 'matched' }, productionSyncAuthorized: false,
-      limitations: ['Developer verification does not authorize production synchronization or publication.',
-        ...(profile === 'experimental-unpublished-build' ? ['Unpublished build evidence does not assert a release or authorize catalog activation.'] : []),
-        'Offline roots cannot reveal revocations after the reviewed bootstrap.',
-        'Release immutability and asset identity require separate GitHub API verification.'] };
+    const verifiedAttestations = checkResults(output, catalogHash, revision, expectedInvocation);
+    receipt = { sha256: catalogHash, sourceRevision: revision, count: verifiedAttestations, checkedAt: new Date().toISOString() };
   } catch (error) {
     failure = error instanceof WinbinError ? error : new WinbinError('INTERNAL', 'Offline provenance verification failed.');
   } finally {
