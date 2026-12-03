@@ -1,5 +1,7 @@
 # Third-party dependencies
 
+The optional developer verifier invokes separately installed GitHub CLI 2.101.0; the manual build-attestation workflow pins official actions/attest v4.1.0 at 1e69f48acb82d1966a394da916b4c1698aa569d6. No CLI/action implementation is copied into this repository. The bounded raw Snappy attestation decoder is independently implemented from the [primary format description](https://github.com/google/snappy/blob/main/format_description.txt); no third-party codec dependency is added. This developer path processes public provenance metadata, never Microsoft binaries or PDBs.
+
 Source licensing for winbin-mcp remains pending maintainer approval. Dependency licenses do not grant a license to this project's source or to Microsoft artifacts.
 
 Runtime dependencies are pinned in package-lock.json: official `@modelcontextprotocol/server` 2.4.0 (Apache-2.0 metadata; upstream notes existing MIT code), Zod 4.6.7 (MIT), and their transitive dependencies. Development uses official `@modelcontextprotocol/client` 2.4.0, TypeScript 5.9.3 (Apache-2.0), @types/node 24.13.2 (MIT), ESLint 10.16.0 (MIT), @eslint/js 10.0.1 (MIT), and typescript-eslint 8.74.0 (MIT), plus locked transitive dependencies. Original notices remain in installed package LICENSE files. No dependency source was copied into the repository. Install uses `npm ci --ignore-scripts`.

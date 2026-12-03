@@ -7,6 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { safeRoot } from '../src/acquisition.js';
+import { decodeSnappyBundle, downloadAttestationBundle } from '../src/attestation-source.js';
 import { decodeCatalog, encodeCatalog } from '../src/catalog.js';
 import { decodeCheckpoint, encodeCheckpoint } from '../src/checkpoint.js';
 import { WinbinError } from '../src/errors.js';
@@ -87,9 +88,20 @@ if (!subject && !verify) {
         throw new WinbinError('INTEGRITY_FAILURE', 'No bounded genuine attestation set for the reproduced catalog.');
       }
       const lines: string[] = [];
+      let totalBundleBytes = 0;
       for (const item of response.attestations) {
-        if (!record(item) || !record(item.bundle)) throw new WinbinError('INTEGRITY_FAILURE', 'Missing genuine attestation bundle.');
-        lines.push(JSON.stringify(item.bundle));
+        if (!record(item) || item.repository_id !== 1480954989 || typeof item.bundle_url !== 'string') {
+          throw new WinbinError('INTEGRITY_FAILURE', 'Missing fixed-repository attestation bundle location.');
+        }
+        const fetched = decodeSnappyBundle(await downloadAttestationBundle(item.bundle_url), 1024 * 1024 - totalBundleBytes);
+        let parsed: unknown;
+        try { parsed = JSON.parse(fetched.toString('utf8')); }
+        catch { throw new WinbinError('INTEGRITY_FAILURE', 'Malformed genuine attestation bundle.'); }
+        if (!record(parsed)) throw new WinbinError('INTEGRITY_FAILURE', 'Invalid genuine attestation bundle.');
+        const line = JSON.stringify(parsed);
+        totalBundleBytes += Buffer.byteLength(line) + 1;
+        if (totalBundleBytes >= 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'Genuine attestation set exceeds 1 MiB.');
+        lines.push(line);
       }
       const bundle = Buffer.from(lines.join('\n') + '\n');
       if (bundle.length > 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'Genuine attestation bundle exceeds 1 MiB.');
@@ -99,16 +111,32 @@ if (!subject && !verify) {
       const changed = decodeCatalog(local.catalogBytes); changed.generation++;
       await assert.rejects(verifyUnpublishedCatalogOffline(encodeCatalog(changed), bundle, roots,
         join(root, 'genuine-verifier-scratch'), invocation), rejected('INTEGRITY_FAILURE'));
+      const wrongAttempt = invocation.replace(/\/attempts\/[0-9]+$/, `/attempts/${metadata.run_attempt === 1 ? 2 : 1}`);
+      await assert.rejects(verifyUnpublishedCatalogOffline(local.catalogBytes, bundle, roots,
+        join(root, 'genuine-verifier-scratch'), wrongAttempt), rejected('INTEGRITY_FAILURE'));
+      const corrupted = JSON.parse(lines[0]!) as Record<string, unknown>;
+      if (!record(corrupted.dsseEnvelope) || !Array.isArray(corrupted.dsseEnvelope.signatures) ||
+          !record(corrupted.dsseEnvelope.signatures[0]) || typeof corrupted.dsseEnvelope.signatures[0].sig !== 'string' ||
+          corrupted.dsseEnvelope.signatures[0].sig.length === 0) throw new WinbinError('INTEGRITY_FAILURE', 'Missing genuine bundle signature.');
+      const signature = corrupted.dsseEnvelope.signatures[0].sig;
+      corrupted.dsseEnvelope.signatures[0].sig = (signature[0] === 'A' ? 'B' : 'A') + signature.slice(1);
+      await assert.rejects(verifyUnpublishedCatalogOffline(local.catalogBytes, Buffer.from(JSON.stringify(corrupted) + '\n'), roots,
+        join(root, 'genuine-verifier-scratch'), invocation), rejected('INTEGRITY_FAILURE'));
       await assert.rejects(verifyCatalogOffline(local.catalogBytes, bundle, roots,
         join(root, 'genuine-verifier-scratch')), rejected('UNSUPPORTED'));
+      const verifierRevision = (await run('git', ['rev-parse', 'HEAD'], { timeout: 5000, maxBuffer: 4096, windowsHide: true })).stdout.trim();
+      if (!/^[a-f0-9]{40}$/.test(verifierRevision)) throw new WinbinError('INTEGRITY_FAILURE', 'Invalid verifier source revision.');
+      const verifierWorkingTreeDirty = (await run('git', ['status', '--porcelain'], { timeout: 5000, maxBuffer: 65536, windowsHide: true })).stdout.length !== 0;
       console.log(JSON.stringify({ experiment: 'E-M4-03', observedAt: new Date().toISOString(),
         runId: args[2], runUrl: `https://github.com/rcreecy/winbin-mcp/actions/runs/${args[2]!}`,
-        sourceRevision: metadata.head_sha, verifiedRunInvocationURI: invocation,
+        sourceRevision: metadata.head_sha, verifierRevision, verifierWorkingTreeDirty, verifiedRunInvocationURI: invocation,
+        localEngines: { node: process.version, sqlite: process.versions.sqlite, zlib: process.versions.zlib },
         catalogSha256: catalogHash, bundleSha256: digest(bundle), bundleSize: bundle.length,
         trustedRootSha256, receipt, genuinePositiveBuildAttestationVerified: true, tamperedCanonicalCatalogRejected: true,
+        wrongAttemptRejected: true, corruptedGenuineSignatureRejected: true,
         publishedCatalogGateRejectsBuild: true, publication: 'unpublished', syntheticPublicationFixture: false,
         elapsedMs: Math.round(performance.now() - started),
-        limitations: ['Read-only GitHub API fetch preceded local bundle/root verification; no OS network isolation was measured.',
+        limitations: ['Fixed GitHub API and bounded Azure bundle fetch preceded local verification; no OS network isolation was measured.',
           'No release or asset was created; immutable-publication and clean-client release acceptance remain unverified.',
           'Catalog reproduced on the recorded local engine profile; no Microsoft payload was downloaded or uploaded.'],
       }, null, 2));
