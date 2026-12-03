@@ -13,7 +13,7 @@ import type { Catalog } from '../src/catalog.js';
 import { WinbinError } from '../src/errors.js';
 import { LocalIndex } from '../src/index.js';
 import type { IndexObservation } from '../src/index.js';
-import { openPublishedMetadata } from '../src/publication-client.js';
+import { openPublishedMetadata, syncPublishedMetadata } from '../src/publication-client.js';
 import type { PublicationReader } from '../src/publication-client.js';
 import { encodePublicationManifest, publicationReviewFields } from '../src/publication-manifest.js';
 import type { PublicationManifest } from '../src/publication-manifest.js';
@@ -203,6 +203,105 @@ function generation(f: Fixture, number: number): Fixture {
   result.documents.set('rights-review.json', Buffer.from(JSON.stringify(review) + '\n'));
   refresh(result); return result;
 }
+
+test('native bridge authenticates once, persists exact context and supports an offline reopened query', async t => {
+  const root = await temporary(t); const f = await fixture(root); const native = mocked(f); const path = join(root, 'store');
+  const store = await GenerationStore.open(path); await store.configurePolicy({ mode: 'full' });
+  const result = await syncPublishedMetadata(store, ROOTS, join(root, 'native'), {}, native.seam);
+  assert.equal(result.updated, true); assert.equal(result.generation, 1); assert.deepEqual(result.missingShards, []);
+  assert.equal(native.events.filter(event => event === 'verify').length, 1);
+  assert.equal(native.documentReads(), 5); assert.equal(native.shardReads(), 1);
+  await store.configurePolicy({ mode: 'offline' });
+  const reopened = await GenerationStore.open(path); const reader = await reopened.openGeneration();
+  try {
+    assert.equal(reader.search().snapshotId, f.snapshotId);
+    const context = reader.publicationContext()!;
+    assert.equal(context.receipt.manifestSha256, digest(f.manifestBytes));
+    assert.equal(context.receipt.productionSyncAuthorized, false);
+    for (const [file, bytes] of f.documents) assert.deepEqual(context.documents.get(file), bytes);
+  } finally { await reader.close(); }
+  await assert.rejects(filesystem.access(join(root, 'native', 'sessions')), (error: NodeJS.ErrnoException) => error.code === 'ENOENT');
+});
+
+test('native bridge honors lazy interval, explicit prefetch, pin and offline policy', async t => {
+  const root = await temporary(t); const f = await fixture(root); const native = mocked(f);
+  const store = await GenerationStore.open(join(root, 'store'));
+  const first = await syncPublishedMetadata(store, ROOTS, join(root, 'native'), {}, native.seam);
+  assert.equal(first.missingShards.length, 1); assert.equal(native.shardReads(), 0);
+  const calls = native.events.length;
+  const skipped = await syncPublishedMetadata(store, ROOTS, join(root, 'native'), {}, native.seam);
+  assert.equal(skipped.skipped, true); assert.equal(native.events.length, calls);
+  const filled = await syncPublishedMetadata(store, ROOTS, join(root, 'native'), { force: true, prefetchShards: ['windows-11-24h2-x64'] }, native.seam);
+  assert.deepEqual(filled.missingShards, []); assert.equal(native.shardReads(), 1);
+  const second = storedSource(generation(f, 2));
+  await store.syncPublication(second.source, second.verifier, { force: true });
+  await store.configurePolicy({ mode: 'pinned', pinnedGeneration: 2 });
+  await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, 'native'), { force: true }, native.seam), code('UNSUPPORTED'));
+  assert.equal(native.shardReads(), 1); assert.equal((await store.status()).currentGeneration, 2);
+  await store.configurePolicy({ mode: 'offline' }); const finalCalls = native.events.length;
+  await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, 'native'), { force: true }, native.seam), code('OFFLINE'));
+  assert.equal(native.events.length, finalCalls);
+});
+
+test('native bridge rejects bad API/tag/signature authority before any persistent activation or shard access', async t => {
+  const root = await temporary(t); const f = await fixture(root);
+  for (const [number, options] of [{ invalidSignature: true }, { innerDigest: true }, { tagSha: '0'.repeat(40) }].entries()) {
+    const native = mocked(f, options); const store = await GenerationStore.open(join(root, `store-${number}`));
+    await store.configurePolicy({ mode: 'full' });
+    await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, `native-${number}`), {}, native.seam), code('INTEGRITY_FAILURE'));
+    const status = await store.status(); assert.equal(status.currentGeneration, null); assert.equal(status.stale, true);
+    assert.equal(native.shardReads(), 0); assert.equal(native.documentReads(), 0);
+  }
+  f.release.immutable = false; const native = mocked(f); const store = await GenerationStore.open(join(root, 'mutable'));
+  await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, 'mutable-native'), {}, native.seam), code('INTEGRITY_FAILURE'));
+  assert.equal(native.events.includes('verify'), false); assert.equal(native.shardReads(), 0);
+});
+
+test('native bridge cannot replace an existing generation with a different signed envelope', async t => {
+  const root = await temporary(t); const f = await fixture(root); const store = await GenerationStore.open(join(root, 'store'));
+  await store.configurePolicy({ mode: 'full' }); const first = mocked(f);
+  await syncPublishedMetadata(store, ROOTS, join(root, 'native'), {}, first.seam);
+  const reader = await store.openGeneration(); const changed = mocked(generation(f, 1));
+  try {
+    await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, 'native'), { force: true }, changed.seam), code('INTEGRITY_FAILURE'));
+    assert.equal(changed.shardReads(), 0); assert.equal((await store.status()).stale, true);
+    assert.equal(reader.search().snapshotId, f.snapshotId);
+    assert.equal(reader.publicationContext()!.receipt.manifestSha256, digest(f.manifestBytes));
+    const reopened = await store.openGeneration();
+    try { assert.equal(reopened.publicationContext()!.receipt.manifestSha256, digest(f.manifestBytes)); } finally { await reopened.close(); }
+  } finally { await reader.close(); }
+});
+
+test('native bridge rejects corrupt shard bytes and unresolved rights without activation', async t => {
+  const root = await temporary(t); const f = await fixture(root); const store = await GenerationStore.open(join(root, 'store'));
+  await store.configurePolicy({ mode: 'full' }); f.shardBytes[0] = 0; const corrupt = mocked(f);
+  await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, 'native'), {}, corrupt.seam), code('INTEGRITY_FAILURE'));
+  assert.equal((await store.status()).currentGeneration, null); assert.deepEqual(await readdir(join(root, 'store', 'shards')), []);
+  const review = JSON.parse(f.documents.get('rights-review.json')!.toString()); review.ownership.decision = 'unresolved';
+  f.documents.set('rights-review.json', Buffer.from(JSON.stringify(review))); refresh(f); const unresolved = mocked(f);
+  await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, 'native'), {}, unresolved.seam), code('INTEGRITY_FAILURE'));
+  assert.equal(unresolved.shardReads(), 0); assert.equal((await store.status()).currentGeneration, null);
+});
+
+test('native bridge shares reader admission, releases failed operations and cannot override the policy clock', async t => {
+  const root = await temporary(t); const f = await fixture(root); const store = await GenerationStore.open(join(root, 'store'));
+  const first = await openPublishedMetadata(ROOTS, join(root, 'reader-1'), mocked(f).seam);
+  const second = await openPublishedMetadata(ROOTS, join(root, 'reader-2'), mocked(f).seam);
+  const native = mocked(f);
+  try {
+    await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, 'native'), {}, native.seam), code('RESOURCE_LIMIT'));
+    assert.equal(native.events.length, 0);
+  } finally { await first.close(); await second.close(); }
+  await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, 'native'), { now: '2000-01-01T00:00:00.000Z' } as never, native.seam), code('INVALID_INPUT'));
+  await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, 'native'), { prefetchShards: Array(17).fill('windows-11-24h2-x64') }, native.seam), code('INVALID_INPUT'));
+  assert.equal(native.events.length, 0);
+  const wrongRoots = Buffer.from(ROOTS); wrongRoots[0] = wrongRoots[0]! ^ 1;
+  await assert.rejects(syncPublishedMetadata(store, wrongRoots, join(root, 'native'), {}, native.seam), code('INTEGRITY_FAILURE'));
+  for (let index = 0; index < 3; index++) {
+    await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, 'native'), {}, mocked(f, { invalidSignature: true }).seam), code('INTEGRITY_FAILURE'));
+  }
+  assert.equal((await syncPublishedMetadata(store, ROOTS, join(root, 'native'), {}, native.seam)).generation, 1);
+});
 
 test('v2 store persists exact context, reopens offline and returns defensive generation-bound copies', async t => {
   const root = await temporary(t); const f = await fixture(root); const source = storedSource(f);
@@ -556,4 +655,60 @@ test('failure to establish a created session identity is visible and never delet
   assert.equal(entries.length, 1);
   assert.ok(entries[0]!.isDirectory());
   assert.deepEqual(await readdir(join(scratch, 'sessions', entries[0]!.name)), []);
+});
+
+for (const boundary of ['shard', 'generation'] as const) {
+  test(`native bridge rejects rights expiry during ${boundary} staging before activation`, { timeout: 10000 }, async t => {
+    const root = await temporary(t), f = await fixture(join(root, 'fixture'));
+    const review = JSON.parse(f.documents.get('rights-review.json')!.toString());
+    review.ownership.validUntil = '2026-12-03T12:00:01.000Z';
+    f.documents.set('rights-review.json', Buffer.from(JSON.stringify(review) + '\n')); refresh(f);
+    const path = join(root, 'store'), store = await GenerationStore.open(path);
+    await store.configurePolicy({ mode: 'full' });
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-03T12:00:00.000Z') });
+    const nativeLink = filesystem.link;
+    let advanced = false;
+    t.mock.method(filesystem, 'link', async (...args: Parameters<typeof filesystem.link>) => {
+      const target = String(args[1]);
+      if (!advanced && (boundary === 'shard' ? target.endsWith('.sqlite') : basename(target) === 'gen-1.json')) {
+        advanced = true; t.mock.timers.tick(2000);
+      }
+      return nativeLink(...args);
+    });
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(syncPublishedMetadata(store, ROOTS, join(root, 'native'), {}, mocked(f).seam), code('INTEGRITY_FAILURE'));
+      assert.equal(advanced, true, 'The review expires during the selected immutable-file staging boundary.');
+      const status = await store.status();
+      assert.equal(status.currentGeneration, null); assert.equal(status.stale, true);
+      assert.equal(status.lastErrorCode, 'INTEGRITY_FAILURE');
+    } finally {
+      t.mock.restoreAll(); t.mock.timers.reset(); syncBuiltinESMExports();
+    }
+  });
+}
+
+test('native bridge records fresh admission time after delayed but still eligible shard staging', { timeout: 10000 }, async t => {
+  const root = await temporary(t), f = await fixture(join(root, 'fixture'));
+  const review = JSON.parse(f.documents.get('rights-review.json')!.toString());
+  review.ownership.validUntil = '2026-12-03T12:00:10.000Z';
+  f.documents.set('rights-review.json', Buffer.from(JSON.stringify(review) + '\n')); refresh(f);
+  const path = join(root, 'store'), store = await GenerationStore.open(path);
+  await store.configurePolicy({ mode: 'full' });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-03T12:00:00.000Z') });
+  const nativeLink = filesystem.link;
+  let advanced = false;
+  t.mock.method(filesystem, 'link', async (...args: Parameters<typeof filesystem.link>) => {
+    if (!advanced && String(args[1]).endsWith('.sqlite')) { advanced = true; t.mock.timers.tick(2000); }
+    return nativeLink(...args);
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.equal((await syncPublishedMetadata(store, ROOTS, join(root, 'native'), {}, mocked(f).seam)).updated, true);
+    assert.equal(advanced, true);
+    const record = JSON.parse(await readFile(join(path, 'generations', 'gen-1.json'), 'utf8'));
+    assert.equal(record.activatedAt, '2026-12-03T12:00:02.000Z');
+  } finally {
+    t.mock.restoreAll(); t.mock.timers.reset(); syncBuiltinESMExports();
+  }
 });

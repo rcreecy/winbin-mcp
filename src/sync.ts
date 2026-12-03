@@ -314,6 +314,11 @@ function validateIndexedPublication(item: GenerationRecord, index: LocalIndex): 
     return integrity('Publication review does not cover the indexed source and record.');
   }
 }
+function checkPublicationEligibility(item: PublicationGenerationRecord, at: string): void {
+  validatePublicationCandidate(encodePublicationManifest(item.manifest),
+    new Map(item.documents.map(document => [document.file, Buffer.from(document.base64, 'base64')])),
+    item.manifest.documents[4]!.sha256, at);
+}
 function validateRecord(value: unknown): GenerationRecord {
   const publication = record(value) && value.schemaVersion === 2;
   const fields = ['schemaVersion', 'generation', 'catalogSha256', 'catalog', 'receipt', 'activatedAt'];
@@ -367,7 +372,8 @@ function decodeRecord(bytes: Buffer): GenerationRecord {
   return item;
 }
 
-async function stageAndCommit(directory: string, filename: string, bytes: Buffer, replace: boolean): Promise<void> {
+async function stageAndCommit(directory: string, filename: string, bytes: Buffer, replace: boolean,
+  validateBeforeReplace?: () => void): Promise<void> {
   const root = await ensureDirectory(directory);
   const rootStat = await lstat(root, { bigint: true });
   const target = join(root, filename);
@@ -387,6 +393,7 @@ async function stageAndCommit(directory: string, filename: string, bytes: Buffer
     if (!(await readRegularFile(staging, bytes.length)).equals(bytes)) return integrity('Staged generation bytes failed verification.');
     if (replace) {
       await checkDirectory(root, rootStat);
+      validateBeforeReplace?.();
       await rename(staging, target);
       stagedStat = undefined;
     } else {
@@ -855,6 +862,11 @@ export class GenerationStore {
         }
         const reconciled = await this.reconcileShards(catalog, state, prefetch, source);
         await this.checkPublicationShard(genRecord);
+        if (genRecord.schemaVersion === 2) {
+          // Admission time follows all shard work. Explicit logical clocks remain a trusted developer seam.
+          genRecord.activatedAt = options.now ?? new Date().toISOString();
+          checkPublicationEligibility(genRecord, genRecord.activatedAt);
+        }
         if (!existingRecord) {
           await stageAndCommit(this.generationsDir(), this.generationFile(catalog.generation), encodeRecord(genRecord), false);
         }
@@ -863,9 +875,10 @@ export class GenerationStore {
           currentGeneration: catalog.generation,
           lastKnownGoodGeneration: state.currentGeneration ?? state.lastKnownGoodGeneration,
           catalogEtag: fetched.etag ?? null,
-          lastSuccessAt: now, lastCheckedAt: now, lastErrorCode: null, stale: false,
+          lastSuccessAt: genRecord.activatedAt, lastCheckedAt: now, lastErrorCode: null, stale: false,
         };
-        await stageAndCommit(this.root, 'state.json', encodeState(next), true);
+        await stageAndCommit(this.root, 'state.json', encodeState(next), true,
+          genRecord.schemaVersion === 2 ? () => checkPublicationEligibility(genRecord, options.now ?? new Date().toISOString()) : undefined);
         return { updated: true, skipped: false, notModified: false, generation: catalog.generation, ...reconciled };
       } catch (error) {
         const safe = error instanceof WinbinError ? error : new WinbinError('INTERNAL', 'Synchronization failed.');

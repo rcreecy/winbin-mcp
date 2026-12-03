@@ -2,6 +2,14 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-009 — review eligibility could expire during generation staging
+
+Requirements: LIC-001, SEC-001, SYN-001, V-LIC-01, V-SYN-01. Escaped source 8188239's local and three-platform 279-test gate (CI 47189114576). The store checked review eligibility and recorded `activatedAt` using the synchronization start time; shard and generation-file staging could outlast the review without preventing activation. Independent integration review reproduced a synthetic review expiring at 12:00:01, staging advancing the clock from 12:00:00 to 12:00:02, and successful activation still recording 12:00:00. No real review, release or production sync was involved.
+
+Correction: revalidate v2 eligibility and record fresh admission time after shard work, then run a synchronous fresh eligibility guard after staged-state byte/parent checks immediately before replacing the active pointer. Expiry rejects activation, retains the prior pointer and exposes stale/error status. Immutable unactivated records can remain for inspection/GC; retry must pass current eligibility again. V1 bytes and historical reads/explicit rollback remain unchanged. Trusted injected `SyncOptions.now` is still a developer logical-clock seam; the native bridge never accepts it.
+
+Observed regression proof: the three new tests `native bridge rejects rights expiry during shard staging before activation`, `native bridge rejects rights expiry during generation staging before activation`, and `native bridge records fresh admission time after delayed but still eligible shard staging` all failed against the pre-repair store (identical to 8188239), with the bridge under development. After repair all three pass. Independent read-only verification passed 51/51 client/store tests, zero failures/skips; full local `npm run check` passed 288/288, zero failures/skips. Hosted closure evidence follows the repaired source push. These synthetic-clock/filesystem proofs establish the defect and repair, not genuine published v2 acceptance.
+
 ESC-003–008 closure: repair 692ca76 passed 211/211 locally and on Windows, Ubuntu and Intel macOS in run 47031430840, zero skips. [Regression proof](evidence/m4-sync-regressions.json) records the 16 baseline failures and repaired passes; [platform proof](evidence/m4-repaired-ci.json) records actual remote counters. These are local/injected-source acceptance results, not live release synchronization coverage.
 
 ## ESC-003 — reader lease publication raced generation collection

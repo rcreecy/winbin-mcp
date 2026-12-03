@@ -16,6 +16,8 @@ import { decodePublicationManifest, validatePublicationCandidate } from './publi
 import type { PublicationManifest, RightsReview } from './publication-manifest.js';
 import { releaseRead } from './release-http.js';
 import { validatePublicationRelease } from './release-policy.js';
+import { GenerationStore } from './sync.js';
+import type { SyncOptions, SyncOutcome } from './sync.js';
 
 const BASE = '/repos/rcreecy/winbin-mcp';
 const PREFIX = 'publication-';
@@ -140,6 +142,44 @@ async function fetchVerifiedPublication(configuration: ReturnType<typeof configu
   const shard = manifest.dataset.shards[0];
   return { manifest, manifestBytes, bundleBytes, receipt, documents,
     fetchShard: () => bytes(`${BASE}/releases/assets/${selected.shardAssetId}`, shard.compressed.size) };
+}
+
+/** Explicit bounded developer operation. Never configured or called automatically by Core/MCP. */
+export async function syncPublishedMetadata(store: GenerationStore, rootBytes: Buffer, scratchRoot: string,
+  options: Pick<SyncOptions, 'force' | 'prefetchShards'> = {}, seam: PublicationClientTestSeam = {}): Promise<SyncOutcome> {
+  if (!(store instanceof GenerationStore) || !record(options) ||
+      Object.keys(options).some(key => !['force', 'prefetchShards'].includes(key)) ||
+      (Object.hasOwn(options, 'force') && typeof options.force !== 'boolean') ||
+      (Object.hasOwn(options, 'prefetchShards') && (!Array.isArray(options.prefetchShards) || options.prefetchShards.length > 16))) {
+    throw new WinbinError('INVALID_INPUT', 'Invalid native publication synchronization options.');
+  }
+  const configured: SyncOptions = { ...options,
+    ...(options.prefetchShards ? { prefetchShards: [...options.prefetchShards] } : {}) };
+  const configuration = configureClient(rootBytes, scratchRoot, seam);
+  let verified: Awaited<ReturnType<typeof fetchVerifiedPublication>> | undefined;
+  try {
+    return await store.syncPublication({
+      fetchPublication: async () => {
+        verified = await fetchVerifiedPublication(configuration, scratchRoot);
+        return { notModified: false, manifestBytes: Buffer.from(verified.manifestBytes), bundleBytes: Buffer.from(verified.bundleBytes),
+          documents: new Map([...verified.documents].map(([file, bytes]) => [file, Buffer.from(bytes)])) };
+      },
+      fetchShard: async shard => {
+        if (!verified || JSON.stringify(shard) !== JSON.stringify(verified.manifest.dataset.shards[0])) {
+          return integrity('Publication shard request differs from the authenticated release binding.');
+        }
+        const bytes = await verified.fetchShard();
+        validatePublicationCandidate(verified.manifestBytes, verified.documents, verified.manifest.documents[4]!.sha256, new Date().toISOString());
+        return bytes;
+      },
+    }, async (manifestBytes, bundleBytes) => {
+      // Reuse only the pinned verifier result established by this operation's private native fetch.
+      if (!verified || !manifestBytes.equals(verified.manifestBytes) || !bundleBytes.equals(verified.bundleBytes)) {
+        return integrity('Publication admission differs from the exact verified envelope and bundle.');
+      }
+      return structuredClone(verified.receipt);
+    }, configured);
+  } finally { configuration.release(); }
 }
 
 /** First-generation read-only developer client. Never activates or persists a GenerationStore generation. */
