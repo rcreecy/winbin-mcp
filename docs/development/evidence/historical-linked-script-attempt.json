@@ -1,0 +1,37 @@
+{
+  "experiment": "HISTORICAL-CATALOG-SCRIPTS",
+  "sourceRevision": "99946b467c9f77e4bea306df13e493027a60b013",
+  "urls": [
+    "https://www.catalog.update.microsoft.com/Script/DownloadDialog.js?7",
+    "https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7"
+  ],
+  "profile": {
+    "maxRequests": 2,
+    "maxResponseBytes": 524288,
+    "maxBytes": 1048576,
+    "maxMilliseconds": 120000,
+    "requestMilliseconds": 30000,
+    "methods": ["GET"],
+    "redirects": false,
+    "retries": 0,
+    "credentials": false,
+    "codeEvaluation": false
+  },
+  "observedAt": "2026-12-04T21:41:12.340Z",
+  "requests": 1,
+  "receivedBytes": 0,
+  "elapsedMs": 347,
+  "stopped": true,
+  "failure": {
+    "url": "https://www.catalog.update.microsoft.com/Script/DownloadDialog.js?7",
+    "code": "UPSTREAM_UNAVAILABLE",
+    "httpStatus": 406,
+    "observedAt": "2026-12-04T21:41:12.339Z"
+  },
+  "secondUrlAttempted": false,
+  "privateCaptureSha256": "DB5E3E5B8DC4D06D73EFBFDDFE905EC56DCDE7A4355BAD8D018E5A37243B4A98",
+  "bodiesPrivate": true,
+  "payloadDownloads": 0,
+  "mutations": 0,
+  "interpretation": "No linked source, constructor, POST body, file inventory, or availability contract was established. No retry or continuation is authorized."
+}

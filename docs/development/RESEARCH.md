@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-07 — linked-script probe stopped at receiver (2026-12-04)
+
+The separately approved two-GET script profile executed once at clean source `99946b4`. The first fixed receiver URL, `DownloadDialog.js?7`, returned sanitized `UPSTREAM_UNAVAILABLE` with observed HTTP 406, zero body bytes, and 347 ms elapsed. The stop rule held: `CommonTypes.js?7` was not attempted, and no retry, redirect, credential, cookie, evaluation, POST, payload download, or mutation occurred. The private journal is hash-bound by [the portable proof](evidence/historical-linked-script-attempt.json); raw bodies remain private and no source was inspected.
+
+This is bounded availability evidence only. It does not establish whether the receiver is missing, access-filtered, transiently unavailable, or otherwise unsupported; the numeric status is retained for this attempt but does not repair the earlier failed attempt. Constructor fields, request serialization, file identities, digest semantics, and package availability remain unresolved. Any repeat, alternate URL, or exact-subject Catalog method/body probe requires a new reviewed authorization.
+
 ## E-HIST-06 — clean dialog proof and linked-source preparation (2026-12-04)
 
 Two clean offline replays atff8f8f1049a67108cf18f662f1194f27a8cffd62 independently bind the same5b7c87e primary capture. Exact projection and parser-bundle hashes match; both dirty flags false, zero network calls, no raw/opaque values disclosed. Independent review matched public embedded objects/report hashes to both private records. Sourceff8f8f1 passed553/553 on three declared platforms (CI47427679355). Capture freshness is not relabelled as the later parser date.

@@ -1,10 +1,10 @@
 # Proposed minimal Catalog contract probe
 
-Status: the exact two-GET proposal below was separately authorized and one execution stopped after its first GET; its authorization is consumed. Supports IDX-001–004 / ADR-021. Existing H0 six-GET and four-GET approvals are also complete and consumed. Do not repeat any of these experiments without new authorization.
+Status: the exact two-GET proposal below was separately authorized and one execution stopped after its first GET; its authorization is consumed. The receiver returned observed HTTP 406 with no body, so no linked source was available for offline inspection. Supports IDX-001–004 / ADR-021. Existing H0 six-GET and four-GET approvals are also complete and consumed. Do not repeat any of these experiments without new authorization.
 
 ## Next proposal — two exact linked scripts, receiver before constructor
 
-Not authorized or executed. The subsequent separately approved dialog GET succeeded; its raw HTML/digest are preserved and the two references below were inspected offline. Its form/rendering declarations do not determine a complete request body. Minimum next primary-source reads, in this order:
+Executed once under separate approval and stopped at the first URL; see [portable proof](evidence/historical-linked-script-attempt.json). The subsequent separately approved dialog GET succeeded; its raw HTML/digest are preserved and the two references below were inspected offline. Its form/rendering declarations do not determine a complete request body. No linked source was captured for inspection. Any repeat or alternate primary-source read needs new authorization. The previously prepared minimum read was:
 
 1. `GET https://www.catalog.update.microsoft.com/Script/DownloadDialog.js?7`
 2. `GET https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7`
