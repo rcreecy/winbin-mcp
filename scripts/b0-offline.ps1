@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)][string]$PackageRoot,
     [Parameter(Mandatory)][string]$Workspace,
-    [Parameter(Mandatory)][string]$Report
+    [Parameter(Mandatory)][string]$Report,
+    [switch]$Structural
 )
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'B0 requires 64-bit Windows PowerShell 7.' }
@@ -66,7 +67,9 @@ if ((Get-Volume -DriveLetter C).SizeRemaining -lt 20GB) { throw 'C: safety floor
 $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
 $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
 $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
-@('--max-old-space-size=128', $worker, '--offline', $packagePath, $workspacePath) | ForEach-Object { $start.ArgumentList.Add($_) }
+$workerArgs = @('--max-old-space-size=128', $worker, '--offline', $packagePath, $workspacePath)
+if ($Structural) { $workerArgs += '--structural' }
+$workerArgs | ForEach-Object { $start.ArgumentList.Add($_) }
 $start.Environment['NODE_OPTIONS'] = ''
 $start.Environment['TEMP'] = $workspacePath; $start.Environment['TMP'] = $workspacePath
 $start.Environment['B0_SOURCE_REVISION'] = (& git -C $repo rev-parse HEAD)

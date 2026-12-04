@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { inspectHistoricalPackage, validateHistoricalPackageDescriptor } from '../src/historical-package.js';
+import { inspectHistoricalPackage, inspectHistoricalPackageMembers, validateHistoricalPackageDescriptor } from '../src/historical-package.js';
 import type { HistoricalPackageDescriptor } from '../src/historical-package.js';
 import { inspectCab } from '../src/cab.js';
+import { admitHistoricalStructuralResult } from '../src/historical-structural.js';
 import { WinbinError } from '../src/errors.js';
 
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
@@ -13,7 +14,10 @@ function pe(plus = true): Buffer {
   const bytes = Buffer.alloc(512); bytes.writeUInt16LE(0x5a4d, 0); bytes.writeUInt32LE(64, 0x3c);
   bytes.writeUInt32LE(0x4550, 64); bytes.writeUInt16LE(plus ? 0x8664 : 0x14c, 68); bytes.writeUInt16LE(1, 70);
   bytes.writeUInt32LE(123, 72); bytes.writeUInt16LE(plus ? 240 : 224, 84); bytes.writeUInt16LE(plus ? 0x20b : 0x10b, 88);
-  bytes.writeUInt32LE(4096, 144); bytes.writeUInt32LE(16, plus ? 196 : 180); return bytes;
+  bytes.writeUInt32LE(4096, 144); bytes.writeUInt32LE(16, plus ? 196 : 180);
+  bytes.write('.text', plus ? 328 : 312, 'ascii'); bytes.writeUInt32LE(16, (plus ? 328 : 312) + 16);
+  bytes.writeUInt32LE(400, (plus ? 328 : 312) + 20); bytes.writeUInt32LE(0x60000020, (plus ? 328 : 312) + 36);
+  bytes.fill(0xa5, 400); return bytes;
 }
 function cab(entries: Array<{ name: string; bytes: Buffer }> = [{ name: 'selected.dll', bytes: pe() }]): Buffer {
   const table = entries.reduce((size, entry) => size + 17 + Buffer.byteLength(entry.name), 0), dataOffset = 44 + table;
@@ -112,4 +116,18 @@ test('unsupported selected content is classified explicitly while malformed PE i
   assert.equal(inspectHistoricalPackage(unsupported, descriptor(unsupported), 'selected.dll').selected.status, 'unsupported-format');
   const malformed = cab([{ name: 'selected.dll', bytes: Buffer.from('MZbroken') }]);
   assert.throws(() => inspectHistoricalPackage(malformed, descriptor(malformed), 'selected.dll'), code('INTEGRITY_FAILURE'));
+});
+
+test('structural profile enumerates eligible members, hashes sections, preserves duplicate membership and classifies malformed input', () => {
+  const artifact = pe(), bytes = cab([{ name: 'a.dll', bytes: artifact }, { name: 'b.exe', bytes: artifact },
+    { name: 'bad.dll', bytes: Buffer.from('MZbroken') }, { name: 'note.txt', bytes: Buffer.from('not eligible') }]);
+  const result = inspectHistoricalPackageMembers(bytes, descriptor(bytes));
+  assert.equal(result.profile.id, 'cab-structural-v1'); assert.equal(result.inventory.files, 4); assert.equal(result.inventory.eligibleMembers, 3);
+  assert.equal(result.inventory.malformedMembers, 1); assert.equal(result.inventory.uniqueContent, 2); assert.equal(result.inventory.coverage, 'partial');
+  assert.equal(result.members[0]!.status, 'observed-pe'); assert.equal(result.members[0]!.pe!.sections[0]!.name, '.text');
+  assert.equal(result.members[0]!.pe!.sections[0]!.rawSize, 16); assert.equal(result.members[0]!.pe!.sections[0]!.rawSha256, digest(Buffer.alloc(16, 0xa5)));
+  assert.equal(result.members[1]!.duplicateOf, 'a.dll'); assert.equal(result.members[2]!.status, 'malformed');
+  assert.ok(result.limitations.includes('imports_exports_debug_version_load_configuration_deferred'));
+  assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).members.length, 3);
+  assert.throws(() => admitHistoricalStructuralResult({ ...result, input: { ...result.input, actualSha256: '0'.repeat(64) } }, descriptor(bytes)), code('INTEGRITY_FAILURE'));
 });

@@ -1,0 +1,35 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import { WinbinError } from './errors.js';
+import { validateHistoricalPackageDescriptor } from './historical-package.js';
+import type { HistoricalPackageDescriptor, HistoricalStructuralResult } from './historical-package.js';
+
+const sha = z.string().regex(/^[a-f0-9]{64}$/);
+const phase = z.object({ wallMs: z.number().min(0).max(1800000), cpuUserMicros: z.number().int().nonnegative().max(1800000000), cpuSystemMicros: z.number().int().nonnegative().max(1800000000) }).strict();
+const section = z.object({ ordinal: z.number().int().nonnegative().max(95), name: z.string().max(8), virtualSize: z.number().int().nonnegative(), virtualAddress: z.number().int().nonnegative(), rawSize: z.number().int().nonnegative(), rawOffset: z.number().int().nonnegative(), characteristics: z.number().int().nonnegative(), rawSha256: sha }).strict();
+const pe = z.object({ schemaVersion: z.literal(1), profile: z.literal('pe-structure-v1'), base: z.object({ sha256: sha, machine: z.number().int().nonnegative().max(65535), timestamp: z.number().int().nonnegative(), sizeOfImage: z.number().int().positive(), format: z.enum(['PE32', 'PE32+']) }).strict(), sections: z.array(section).max(96), fieldGroups: z.object({ sections: z.literal('observed'), imports: z.literal('deferred'), exports: z.literal('deferred'), debug: z.literal('deferred'), version: z.literal('deferred'), loadConfiguration: z.literal('deferred'), signing: z.literal('deferred'), instrumentation: z.literal('deferred') }).strict() }).strict();
+const member = z.object({ filename: z.string().min(1).max(128), inventoryName: z.string().min(1).max(240), folder: z.number().int().nonnegative().max(63), declaredBytes: z.number().int().positive().max(32 * 1024 * 1024), rawSha256: sha, rawBytes: z.number().int().positive().max(32 * 1024 * 1024), status: z.enum(['observed-pe', 'unsupported-format', 'malformed']), duplicateOf: z.string().min(1).max(240).nullable(), pe: pe.nullable(), outcome: z.string().max(64).nullable() }).strict();
+const result = z.object({ schemaVersion: z.literal(1), profile: z.object({ id: z.literal('cab-structural-v1'), version: z.literal(1), configurationSha256: sha }).strict(), extractionKey: sha,
+  input: z.object({ descriptor: z.unknown(), actualSha256: sha, size: z.number().int().positive().max(64 * 1024 * 1024), checks: z.object({ rawSha256: z.literal('verified'), rawSize: z.literal('verified') }).strict() }).strict(),
+  envelope: z.object({ format: z.literal('CAB'), bodyBytes: z.number().int().min(36).max(64 * 1024 * 1024), unresolvedTrailerBytes: z.number().int().nonnegative().max(64 * 1024 * 1024) }).strict(),
+  inventory: z.object({ files: z.number().int().positive().max(512), folders: z.number().int().positive().max(64), declaredExpandedBytes: z.number().int().nonnegative().max(64 * 1024 * 1024), eligibleMembers: z.number().int().nonnegative().max(64), unsupportedMembers: z.number().int().nonnegative().max(64), malformedMembers: z.number().int().nonnegative().max(64), uniqueContent: z.number().int().nonnegative().max(64), coverage: z.literal('partial') }).strict(),
+  members: z.array(member).max(64), metrics: z.object({ validation: phase, inventory: phase, extraction: phase, structure: phase }).strict(), limitations: z.array(z.string().min(1).max(160)).max(32) }).strict();
+const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+function fail(): never { throw new WinbinError('INTEGRITY_FAILURE', 'Historical structural result differs from its bounded input/profile.'); }
+
+export function admitHistoricalStructuralResult(input: unknown, descriptor: HistoricalPackageDescriptor): HistoricalStructuralResult {
+  try {
+    const value = result.parse(input), expected = validateHistoricalPackageDescriptor(descriptor), actual = validateHistoricalPackageDescriptor(value.input.descriptor);
+    if (JSON.stringify(expected) !== JSON.stringify(actual) || value.input.actualSha256 !== expected.sha256 || value.input.size !== expected.size ||
+      value.envelope.bodyBytes + value.envelope.unresolvedTrailerBytes !== expected.size || value.inventory.eligibleMembers !== value.members.length ||
+      value.inventory.unsupportedMembers !== value.members.filter(member => member.status === 'unsupported-format').length ||
+      value.inventory.malformedMembers !== value.members.filter(member => member.status === 'malformed').length || value.inventory.uniqueContent !== new Set(value.members.map(member => member.rawSha256)).size ||
+      value.extractionKey !== digest({ profile: value.profile.id, inputSha256: expected.sha256, configurationSha256: value.profile.configurationSha256 })) return fail();
+    for (const item of value.members) {
+      if (item.status === 'observed-pe' && !item.pe) return fail();
+      if (item.status !== 'observed-pe' && item.pe) return fail();
+      if (item.duplicateOf === item.inventoryName) return fail();
+    }
+    return { ...value, input: { ...value.input, descriptor: actual } } as HistoricalStructuralResult;
+  } catch { return fail(); }
+}

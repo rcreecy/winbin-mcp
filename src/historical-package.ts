@@ -1,12 +1,16 @@
 import { createHash } from 'node:crypto';
-import { inspectCab, extractCabFile } from './cab.js';
+import { inspectCab, extractCabFile, extractCabFiles } from './cab.js';
 import { providerUrl } from './download.js';
 import { WinbinError } from './errors.js';
 import { inspectPe } from './pe.js';
-import type { PeObservation } from './pe.js';
+import { inspectPeStructure } from './pe.js';
+import type { PeObservation, PeStructuralObservation } from './pe.js';
 
 const MAX_PACKAGE = 64 * 1024 * 1024;
 const PROFILE = 'cab-selected-pe-v1';
+const STRUCTURAL_PROFILE = 'cab-structural-v1';
+const MAX_STRUCTURAL_BYTES = 32 * 1024 * 1024;
+const ELIGIBLE_EXTENSIONS = new Set(['.dll', '.exe', '.sys', '.ocx', '.cpl', '.scr']);
 const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 export interface HistoricalPackageDescriptor {
   schemaVersion: 1;
@@ -28,6 +32,30 @@ export interface HistoricalPackageResult {
   selected: { filename: string; inventoryName: string; rawSha256: string; rawBytes: number;
     status: 'observed-pe' | 'unsupported-format'; pe: PeObservation | null; classification: 'observed' };
   metrics: { validation: PhaseMetrics; inventory: PhaseMetrics; extraction: PhaseMetrics; pe: PhaseMetrics };
+  limitations: string[];
+}
+export type HistoricalMemberStatus = 'observed-pe' | 'unsupported-format' | 'malformed';
+export interface HistoricalStructuralMember {
+  filename: string;
+  inventoryName: string;
+  folder: number;
+  declaredBytes: number;
+  rawSha256: string;
+  rawBytes: number;
+  status: HistoricalMemberStatus;
+  duplicateOf: string | null;
+  pe: PeStructuralObservation | null;
+  outcome: string | null;
+}
+export interface HistoricalStructuralResult {
+  schemaVersion: 1;
+  profile: { id: 'cab-structural-v1'; version: 1; configurationSha256: string };
+  extractionKey: string;
+  input: { descriptor: HistoricalPackageDescriptor; actualSha256: string; size: number; checks: { rawSha256: 'verified'; rawSize: 'verified' } };
+  envelope: { format: 'CAB'; bodyBytes: number; unresolvedTrailerBytes: number };
+  inventory: { files: number; folders: number; declaredExpandedBytes: number; eligibleMembers: number; unsupportedMembers: number; malformedMembers: number; uniqueContent: number; coverage: 'partial' };
+  members: HistoricalStructuralMember[];
+  metrics: { validation: PhaseMetrics; inventory: PhaseMetrics; extraction: PhaseMetrics; structure: PhaseMetrics };
   limitations: string[];
 }
 function invalid(): never { throw new WinbinError('INVALID_INPUT', 'Invalid bounded historical package descriptor or selected filename.'); }
@@ -96,4 +124,60 @@ export function inspectHistoricalPackage(bytes: Buffer, descriptor: HistoricalPa
       ...(bytes.length > bodyBytes ? ['trailer_unparsed'] : []), 'unselected_members_not_parsed', 'manifest_semantics_deferred',
       'debug_version_signature_and_intelligence_domains_deferred', 'future_extractors_may_require_reacquisition',
       'extraction_key_requires_matching_implementation_identity_for_reuse', 'metrics_are_attempt_observations_not_content_identity'] };
+}
+
+/** Enumerate eligible package members and capture only bounded PE section structure. Existing v1 remains unchanged. */
+export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: HistoricalPackageDescriptor): HistoricalStructuralResult {
+  const validation = measured(() => {
+    if (!Buffer.isBuffer(bytes)) return invalid();
+    if (bytes.length > MAX_PACKAGE) throw new WinbinError('RESOURCE_LIMIT', 'Historical package exceeds 64 MiB.');
+    const checked = validateHistoricalPackageDescriptor(descriptor);
+    if (bytes.length !== checked.size) return integrity('Historical raw package size differs from its expected size.');
+    const actualSha256 = hash(bytes);
+    if (actualSha256 !== checked.sha256) return integrity('Historical raw package SHA-256 differs from its expected digest.');
+    if (bytes.length < 36 || bytes.toString('ascii', 0, 4) !== 'MSCF') return integrity('Historical package has no bounded CAB header.');
+    const bodyBytes = bytes.readUInt32LE(8);
+    if (bodyBytes < 36 || bodyBytes > bytes.length) return integrity('Historical CAB declaration exceeds its raw package envelope.');
+    return { checked, actualSha256, bodyBytes };
+  });
+  const { checked, actualSha256, bodyBytes } = validation.value;
+  const body = bytes.subarray(0, bodyBytes), inventory = measured(() => inspectCab(body));
+  const eligible = inventory.value.files.filter(file => ELIGIBLE_EXTENSIONS.has(file.name.slice(file.name.lastIndexOf('.')).toLowerCase()));
+  const selectedBytes = eligible.reduce((total, file) => total + file.size, 0);
+  if (selectedBytes > MAX_STRUCTURAL_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'Eligible historical members exceed 32 MiB structural budget.');
+  const extraction = measured(() => extractCabFiles(body, eligible.map(file => file.name)));
+  const seen = new Map<string, string>();
+  const structureStarted = performance.now(), structureCpu = process.cpuUsage();
+  const members: HistoricalStructuralMember[] = eligible.map(file => {
+    const member = extraction.value.get(file.name)!;
+    const rawSha256 = hash(member), duplicateOf = seen.get(rawSha256) ?? null;
+    if (!duplicateOf) seen.set(rawSha256, file.name);
+    if (member.length < 2 || member.toString('ascii', 0, 2) !== 'MZ') return { filename: file.name.split(/[\\/]/).at(-1)!, inventoryName: file.name,
+      folder: file.folder, declaredBytes: file.size, rawSha256, rawBytes: member.length, status: 'unsupported-format', duplicateOf, pe: null, outcome: 'not-a-PE-image' };
+    try {
+      return { filename: file.name.split(/[\\/]/).at(-1)!, inventoryName: file.name, folder: file.folder, declaredBytes: file.size,
+        rawSha256, rawBytes: member.length, status: 'observed-pe', duplicateOf, pe: inspectPeStructure(member), outcome: null };
+    } catch (error) {
+      if (error instanceof WinbinError && error.code === 'UNSUPPORTED') return { filename: file.name.split(/[\\/]/).at(-1)!, inventoryName: file.name,
+        folder: file.folder, declaredBytes: file.size, rawSha256, rawBytes: member.length, status: 'unsupported-format', duplicateOf, pe: null, outcome: error.code };
+      if (error instanceof WinbinError && ['INTEGRITY_FAILURE', 'RESOURCE_LIMIT'].includes(error.code)) return { filename: file.name.split(/[\\/]/).at(-1)!,
+        inventoryName: file.name, folder: file.folder, declaredBytes: file.size, rawSha256, rawBytes: member.length, status: 'malformed', duplicateOf,
+        pe: null, outcome: error.code };
+      throw error;
+    }
+  });
+  const structureUsage = process.cpuUsage(structureCpu);
+  const configurationSha256 = hash(Buffer.from(JSON.stringify({ profile: STRUCTURAL_PROFILE, eligibleExtensions: [...ELIGIBLE_EXTENSIONS].sort(), maxBytes: MAX_STRUCTURAL_BYTES })));
+  return { schemaVersion: 1, profile: { id: STRUCTURAL_PROFILE, version: 1, configurationSha256 },
+    extractionKey: hash(Buffer.from(JSON.stringify({ profile: STRUCTURAL_PROFILE, inputSha256: actualSha256, configurationSha256 }))),
+    input: { descriptor: checked, actualSha256, size: bytes.length, checks: { rawSha256: 'verified', rawSize: 'verified' } },
+    envelope: { format: 'CAB', bodyBytes, unresolvedTrailerBytes: bytes.length - bodyBytes },
+    inventory: { files: inventory.value.files.length, folders: inventory.value.folders, declaredExpandedBytes: inventory.value.expandedBytes,
+      eligibleMembers: members.length, unsupportedMembers: members.filter(member => member.status === 'unsupported-format').length,
+      malformedMembers: members.filter(member => member.status === 'malformed').length, uniqueContent: new Set(members.map(member => member.rawSha256)).size, coverage: 'partial' },
+    members, metrics: { validation: validation.metrics, inventory: inventory.metrics, extraction: extraction.metrics,
+      structure: { wallMs: performance.now() - structureStarted, cpuUserMicros: structureUsage.user, cpuSystemMicros: structureUsage.system } },
+    limitations: ['eligible_extension_filter_is_not_a_complete_file_semantics_classifier', 'sections_only_profile', 'imports_exports_debug_version_load_configuration_deferred',
+      'signing_and_authenticity_not_checked', ...(bytes.length > bodyBytes ? ['trailer_unparsed'] : []), 'content_duplicates_retain_distinct_membership',
+      'metrics_are_attempt_observations_not_content_identity'] };
 }

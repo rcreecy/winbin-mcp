@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { WinbinError } from '../src/errors.js';
-import { inspectPe } from '../src/pe.js';
+import { inspectPe, inspectPeStructure } from '../src/pe.js';
 
 // Synthetic structural fixtures, not Microsoft payloads or loadable programs.
 function fixture(plus = false): Buffer {
@@ -88,4 +88,14 @@ test('rejects impossible data directories, section counts, and zero image size',
 
 test('rejects oversized input before reading headers', () => {
   rejects(Buffer.alloc(32 * 1024 * 1024 + 1), 'RESOURCE_LIMIT');
+});
+
+test('captures bounded section descriptors and raw-section hashes without changing legacy observation', () => {
+  const buffer = fixture(true); buffer.write('.text', 328, 'ascii'); buffer.writeUInt32LE(16, 336); buffer.writeUInt32LE(16, 344); buffer.writeUInt32LE(400, 348);
+  buffer.writeUInt32LE(0x60000020, 364); buffer.fill(0xa5, 400);
+  const result = inspectPeStructure(buffer); assert.equal(result.profile, 'pe-structure-v1'); assert.equal(result.sections.length, 1);
+  assert.deepEqual(result.sections[0], { ordinal: 0, name: '.text', virtualSize: 16, virtualAddress: 0, rawSize: 16, rawOffset: 400,
+    characteristics: 0x60000020, rawSha256: createHash('sha256').update(Buffer.alloc(16, 0xa5)).digest('hex') });
+  assert.equal(result.fieldGroups.imports, 'deferred');
+  const outside = Buffer.from(buffer); outside.writeUInt32LE(500, 348); outside.writeUInt32LE(32, 344); assert.throws(() => inspectPeStructure(outside), WinbinError);
 });

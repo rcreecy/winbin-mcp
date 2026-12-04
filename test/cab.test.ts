@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extractCabFile, inspectCab } from '../src/cab.js';
+import { extractCabFile, extractCabFiles, inspectCab } from '../src/cab.js';
 import { deflateRawSync } from 'node:zlib';
 import { WinbinError } from '../src/errors.js';
 
@@ -134,6 +134,12 @@ test('enforces folder, file, block, and expansion limits', () => {
 test('extracts one exact file in memory and rejects missing selection', () => {
   assert.deepEqual(extractCabFile(fixture(), 'file.dll'), Buffer.alloc(16));
   assert.throws(() => extractCabFile(fixture(), 'File.dll'), (error: unknown) => error instanceof WinbinError && error.code === 'NO_MATCH');
+});
+
+test('extracts multiple members with one parse and deterministic name mapping', () => {
+  const values = extractCabFiles(fixture(['a.dll', 'b.dll']), ['a.dll', 'b.dll']);
+  assert.deepEqual([...values.keys()], ['a.dll', 'b.dll']); assert.deepEqual(values.get('a.dll'), Buffer.alloc(16));
+  assert.throws(() => extractCabFiles(fixture(), ['file.dll', 'file.dll']), (error: unknown) => error instanceof WinbinError && error.code === 'INVALID_INPUT');
 });
 
 test('extracts MSZIP and rejects invalid CK, corrupt deflate, and expanded lengths', () => {

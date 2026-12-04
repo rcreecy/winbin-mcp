@@ -11,6 +11,28 @@ export interface PeObservation {
   format: 'PE32' | 'PE32+';
 }
 
+export interface PeSectionObservation {
+  ordinal: number;
+  name: string;
+  virtualSize: number;
+  virtualAddress: number;
+  rawSize: number;
+  rawOffset: number;
+  characteristics: number;
+  rawSha256: string;
+}
+
+export interface PeStructuralObservation {
+  schemaVersion: 1;
+  profile: 'pe-structure-v1';
+  base: PeObservation;
+  sections: PeSectionObservation[];
+  fieldGroups: {
+    sections: 'observed'; imports: 'deferred'; exports: 'deferred'; debug: 'deferred';
+    version: 'deferred'; loadConfiguration: 'deferred'; signing: 'deferred'; instrumentation: 'deferred';
+  };
+}
+
 /** Observe PE header fields only; this does not validate signing or execution safety. */
 export function inspectPe(buffer: Buffer): PeObservation {
   if (!Buffer.isBuffer(buffer)) {
@@ -69,4 +91,42 @@ export function inspectPe(buffer: Buffer): PeObservation {
     sizeOfImage,
     format: magic === 0x10b ? 'PE32' : 'PE32+',
   };
+}
+
+/** Capture bounded section descriptors and exact raw-section hashes without loading or executing PE content. */
+export function inspectPeStructure(buffer: Buffer): PeStructuralObservation {
+  const base = inspectPe(buffer);
+  const peOffset = buffer.readUInt32LE(0x3c);
+  const coffOffset = peOffset + 4;
+  const sectionCount = buffer.readUInt16LE(coffOffset + 2);
+  const optionalSize = buffer.readUInt16LE(coffOffset + 16);
+  const sectionOffset = coffOffset + 20 + optionalSize;
+  const sections: PeSectionObservation[] = [];
+  for (let ordinal = 0; ordinal < sectionCount; ordinal++) {
+    const offset = sectionOffset + ordinal * 40;
+    const nameBytes = buffer.subarray(offset, offset + 8);
+    if (nameBytes.some(byte => byte !== 0 && (byte < 32 || byte > 126))) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'PE section name contains unsupported bytes.');
+    }
+    const nul = nameBytes.indexOf(0);
+    const name = nameBytes.subarray(0, nul < 0 ? 8 : nul).toString('ascii');
+    const virtualSize = buffer.readUInt32LE(offset + 8);
+    const virtualAddress = buffer.readUInt32LE(offset + 12);
+    const rawSize = buffer.readUInt32LE(offset + 16);
+    const rawOffset = buffer.readUInt32LE(offset + 20);
+    if (rawSize > 0 && (rawOffset > buffer.length || rawSize > buffer.length - rawOffset)) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'PE section raw extent is outside the input.');
+    }
+    const raw = rawSize === 0 ? Buffer.alloc(0) : buffer.subarray(rawOffset, rawOffset + rawSize);
+    sections.push({ ordinal, name, virtualSize, virtualAddress, rawSize, rawOffset,
+      characteristics: buffer.readUInt32LE(offset + 36), rawSha256: createHash('sha256').update(raw).digest('hex') });
+  }
+  const ranges = sections.filter(section => section.rawSize > 0).map(section => ({ start: section.rawOffset, end: section.rawOffset + section.rawSize }))
+    .sort((left, right) => left.start - right.start);
+  for (let index = 1; index < ranges.length; index++) if (ranges[index]!.start < ranges[index - 1]!.end) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'PE section raw extents overlap.');
+  }
+  return { schemaVersion: 1, profile: 'pe-structure-v1', base, sections,
+    fieldGroups: { sections: 'observed', imports: 'deferred', exports: 'deferred', debug: 'deferred',
+      version: 'deferred', loadConfiguration: 'deferred', signing: 'deferred', instrumentation: 'deferred' } };
 }

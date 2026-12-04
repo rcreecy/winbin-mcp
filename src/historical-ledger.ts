@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import { WinbinError } from './errors.js';
 import { z } from 'zod';
+import type { HistoricalStructuralResult } from './historical-package.js';
 
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
 const text = z.string().min(1).max(512);
@@ -17,6 +18,11 @@ const observation = z.object({
   extractorSha256: sha, configurationSha256: sha,
 }).strict();
 export type HistoricalObservation = z.infer<typeof observation>;
+export interface HistoricalStructuralContext {
+  packageSha256: string; packageSize: number; upstreamPackageId: string | null; updateId: string | null; upstreamRevision: string | null;
+  sourceUrl: string; sourceEvidenceSha256: string; product: string; branch: string; architecture: string; build: string | null; kb: string | null;
+  extractorSha256: string; configurationSha256: string;
+}
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const uuid = z.string().uuid();
 const MAX_BYTES = 16 * 1024 * 1024;
@@ -40,8 +46,9 @@ export class HistoricalLedger {
       this.db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
       if (exists) {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
-        if (version !== 1 || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
+        if (![1, 2].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
+        if (Number(version) === 1) this.migrateStructuralSchema();
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
           CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL) STRICT;
@@ -51,8 +58,23 @@ export class HistoricalLedger {
           CREATE TABLE extractions(id TEXT PRIMARY KEY, artifact_sha256 TEXT NOT NULL REFERENCES artifacts, extractor_sha256 TEXT NOT NULL, configuration_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status='observed'), deferred TEXT NOT NULL) STRICT;
           CREATE TABLE attempts(id TEXT PRIMARY KEY, input_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('running','interrupted','complete')), memory_reserved INTEGER NOT NULL, transient_reserved INTEGER NOT NULL, observation_id TEXT REFERENCES observations) STRICT;
           PRAGMA application_id=1463961649; PRAGMA user_version=1; COMMIT;`);
+        this.migrateStructuralSchema();
       }
     } catch (error) { this.db.close(); throw error; }
+  }
+  private migrateStructuralSchema(): void {
+    this.db.exec(`BEGIN IMMEDIATE;
+      CREATE TABLE IF NOT EXISTS structural_members(id TEXT PRIMARY KEY, package_id TEXT NOT NULL REFERENCES packages, artifact_sha256 TEXT REFERENCES artifacts,
+        filename TEXT NOT NULL, inventory_name TEXT NOT NULL, raw_sha256 TEXT NOT NULL, raw_bytes INTEGER NOT NULL,
+        status TEXT NOT NULL CHECK(status IN ('observed-pe','unsupported-format','malformed')), duplicate_of TEXT, outcome TEXT) STRICT;
+      CREATE INDEX IF NOT EXISTS structural_member_lookup ON structural_members(filename, raw_sha256, id);
+      CREATE TABLE IF NOT EXISTS structural_sections(member_id TEXT NOT NULL REFERENCES structural_members, ordinal INTEGER NOT NULL, name TEXT NOT NULL,
+        virtual_size INTEGER NOT NULL, virtual_address INTEGER NOT NULL, raw_size INTEGER NOT NULL, raw_offset INTEGER NOT NULL,
+        characteristics INTEGER NOT NULL, raw_sha256 TEXT NOT NULL, PRIMARY KEY(member_id, ordinal)) STRICT;
+      CREATE TABLE IF NOT EXISTS structural_extractions(id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES structural_members,
+        extractor_sha256 TEXT NOT NULL, configuration_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('complete','partial','absent','unsupported','resource-limited','failed','deferred')),
+        output_sha256 TEXT NOT NULL, field_group TEXT NOT NULL, deferred TEXT NOT NULL) STRICT;
+      PRAGMA user_version=2; COMMIT;`);
   }
   close(): void { this.db.close(); }
   private transaction<T>(work: () => T): T {
@@ -98,6 +120,55 @@ export class HistoricalLedger {
       return observationId;
     });
   }
+  /** Batch structural reduction. One transaction preserves package/context identity and partial member outcomes. */
+  commitStructural(id: string, context: HistoricalStructuralContext, result: HistoricalStructuralResult): number {
+    uuid.parse(id); const value = result;
+    [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256].forEach(value => sha.parse(value));
+    const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256]);
+    if (value.input.actualSha256 !== context.packageSha256 || value.input.size !== context.packageSize) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical structural input changed.');
+    const packageRecord = [packageId, context.packageSha256, context.packageSize, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256] as const;
+    return this.transaction(() => {
+      const attempt = this.db.prepare("SELECT input_sha256 FROM attempts WHERE id=? AND status='running'").get(id);
+      if (attempt?.input_sha256 !== context.packageSha256) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical attempt input changed.');
+      const present = this.db.prepare('SELECT * FROM packages WHERE id=?').get(packageId);
+      if (present && JSON.stringify(Object.values(present)) !== JSON.stringify(packageRecord)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting historical package evidence requires explicit reconciliation.');
+      if (!present) this.db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?)').run(...packageRecord);
+      let observed = 0;
+      for (const member of value.members) {
+        const memberId = hash([packageId, value.profile.id, value.profile.configurationSha256, member.inventoryName, member.rawSha256]);
+        const memberRecord = [memberId, packageId, member.status === 'observed-pe' ? member.rawSha256 : null, member.filename, member.inventoryName,
+          member.rawSha256, member.rawBytes, member.status, member.duplicateOf, member.outcome] as const;
+        if (member.pe) {
+          const base = member.pe.base, artifactRecord = [member.rawSha256, member.rawBytes, base.machine, base.timestamp, base.sizeOfImage, base.format] as const;
+          const artifact = this.db.prepare('SELECT * FROM artifacts WHERE sha256=?').get(member.rawSha256);
+          if (artifact && JSON.stringify(Object.values(artifact)) !== JSON.stringify(artifactRecord)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural artifact evidence requires explicit reconciliation.');
+          if (!artifact) this.db.prepare('INSERT INTO artifacts VALUES(?,?,?,?,?,?)').run(...artifactRecord);
+        }
+        const existing = this.db.prepare('SELECT * FROM structural_members WHERE id=?').get(memberId);
+        if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(memberRecord)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural member evidence requires explicit reconciliation.');
+        if (!existing) this.db.prepare('INSERT INTO structural_members VALUES(?,?,?,?,?,?,?,?,?,?)').run(...memberRecord);
+        if (member.pe) {
+          const base = member.pe.base;
+          const observationValue: HistoricalObservation = { packageSha256: context.packageSha256, packageSize: context.packageSize, upstreamPackageId: context.upstreamPackageId,
+            updateId: context.updateId, upstreamRevision: context.upstreamRevision, sourceUrl: context.sourceUrl, sourceEvidenceSha256: context.sourceEvidenceSha256,
+            product: context.product, branch: context.branch, architecture: context.architecture, build: context.build, kb: context.kb, filename: member.filename,
+            artifactSha256: member.rawSha256, artifactSize: member.rawBytes, machine: base.machine, timestamp: base.timestamp, sizeOfImage: base.sizeOfImage, format: base.format,
+            extractorSha256: context.extractorSha256, configurationSha256: context.configurationSha256 };
+          const observationId = observationKey(observationValue);
+          this.db.prepare('INSERT OR IGNORE INTO observations VALUES(?,?,?,?,?,?,?,?,?,?)').run(observationId, packageId, member.rawSha256, member.filename, context.product, context.branch, context.architecture, context.build, context.kb, 'package-membership'); observed++;
+          for (const section of member.pe.sections) this.db.prepare('INSERT OR IGNORE INTO structural_sections VALUES(?,?,?,?,?,?,?,?,?)').run(memberId, section.ordinal, section.name,
+            section.virtualSize, section.virtualAddress, section.rawSize, section.rawOffset, section.characteristics, section.rawSha256);
+        }
+        const outputSha256 = hash(member.pe ?? { status: member.status, rawSha256: member.rawSha256, outcome: member.outcome });
+        const status = member.status === 'observed-pe' ? 'complete' : member.status === 'unsupported-format' ? 'unsupported' : 'failed';
+        const extractionId = hash([memberId, context.extractorSha256, context.configurationSha256]);
+        this.db.prepare('INSERT OR IGNORE INTO structural_extractions VALUES(?,?,?,?,?,?,?,?)').run(extractionId, memberId, context.extractorSha256, context.configurationSha256, status, outputSha256,
+          member.status === 'observed-pe' ? 'sections' : 'none', member.status === 'observed-pe' ? 'imports;exports;debug;version;load-configuration;signing;instrumentation' : 'sections');
+      }
+      this.db.prepare("UPDATE attempts SET status='complete',observation_id=?,memory_reserved=0,transient_reserved=0 WHERE id=?").run(null, id);
+      return observed;
+    });
+  }
   find(filename: string, branch: string, architecture: string): Array<Record<string, unknown>> {
     text.parse(filename); text.parse(branch); text.parse(architecture);
     return this.db.prepare('SELECT o.*, a.size, a.machine, a.timestamp, a.size_of_image, a.format FROM observations o JOIN artifacts a ON a.sha256=o.artifact_sha256 WHERE filename=? AND branch=? AND architecture=? ORDER BY o.id LIMIT 16').all(filename, branch, architecture);
@@ -114,5 +185,12 @@ export class HistoricalLedger {
   }
   summary(): Record<string, number> {
     return Object.fromEntries(['packages', 'artifacts', 'observations', 'extractions', 'attempts'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
+  }
+  structuralSummary(): Record<string, number> {
+    return Object.fromEntries(['structural_members', 'structural_sections', 'structural_extractions'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
+  }
+  hasStructuralExtraction(packageSha256: string, extractorSha256: string, configurationSha256: string): boolean {
+    [packageSha256, extractorSha256, configurationSha256].forEach(value => sha.parse(value));
+    return !!this.db.prepare("SELECT e.id FROM structural_extractions e JOIN structural_members m ON m.id=e.member_id JOIN packages p ON p.id=m.package_id WHERE p.sha256=? AND e.extractor_sha256=? AND e.configuration_sha256=? AND e.status='complete' LIMIT 1").get(packageSha256, extractorSha256, configurationSha256);
   }
 }
