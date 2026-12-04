@@ -1,0 +1,373 @@
+{
+  "experiment": "E-HIST-DIALOG-01",
+  "captureSource": "5b7c87ef58e52d0e78ffe5ea28e02254e3a27ed0",
+  "offlineSource": "ff8f8f1049a67108cf18f662f1194f27a8cffd62",
+  "first": {
+    "experiment": "E-HIST-DIALOG-01-OFFLINE",
+    "observedAt": "2026-12-04T21:21:09.063Z",
+    "captureSource": "5b7c87ef58e52d0e78ffe5ea28e02254e3a27ed0",
+    "sourceRevision": "ff8f8f1049a67108cf18f662f1194f27a8cffd62",
+    "workingTreeDirty": false,
+    "captureReportSha256": "b30dc67061b4712a9ebbd0a5c7a1f25b50c7ff4f75e6dca2f5fb78242797ba0a",
+    "dispatchSha256": "d497ba5b577a534afa46439661f6fba71f3f4eb1ee271f2e5d79a56b63146b71",
+    "report": {
+      "experiment": "HISTORICAL-CATALOG-DIALOG",
+      "sourceRevision": "5b7c87ef58e52d0e78ffe5ea28e02254e3a27ed0",
+      "urls": [
+        "https://www.catalog.update.microsoft.com/DownloadDialog.aspx"
+      ],
+      "budget": {
+        "maxRequests": 1,
+        "maxResponseBytes": 524288,
+        "maxBytes": 524288,
+        "maxMilliseconds": 60000,
+        "requestMilliseconds": 30000
+      },
+      "methods": [
+        "GET"
+      ],
+      "redirects": false,
+      "retries": 0,
+      "credentials": false,
+      "codeEvaluation": false,
+      "observedAt": "2026-12-04T21:12:15.918Z",
+      "receipts": [
+        {
+          "url": "https://www.catalog.update.microsoft.com/DownloadDialog.aspx",
+          "entity": "0.txt",
+          "httpStatus": 200,
+          "bytes": 34270,
+          "sha256": "36df25e3cb3b44d6dfce6be8d6bff8531e7334d5fe8b0d5852ff5e508d3d7ffa",
+          "contentType": "text/html; charset=utf-8",
+          "retrievedAt": "2026-12-04T21:12:15.901Z"
+        }
+      ],
+      "transfer": {
+        "requests": 1,
+        "receivedBytes": 34270,
+        "stopped": false,
+        "elapsedMs": 716
+      },
+      "failure": null,
+      "failureObservations": [],
+      "bodiesPrivate": true,
+      "payloadDownloads": 0,
+      "mutations": 0,
+      "publicationAuthorized": false,
+      "limitations": [
+        "Primary code is data only; constructor/file-list contract has not been interpreted or verified.",
+        "Empty dialog may not expose the required contract; no continuation is authorized.",
+        "Counts are application request/body accounting, not packet or account-wide audit.",
+        "No H0 replay, package inventory/availability, download, execution or publication is established."
+      ]
+    },
+    "projector": {
+      "node": "v24.15.0",
+      "lockSha256": "e7a8c3f7c08fdf01481bb39b1e1336a69d8ea22428c3a7ea56699a18e4e8d2f6",
+      "modules": [
+        {
+          "module": "./collect-historical-dialog.js",
+          "sha256": "0f53a0f80bddd4a672bc0404d0da46b1bad70e4b03d50be125b9ddb2ddc708b1"
+        },
+        {
+          "module": "../src/catalog-dialog.js",
+          "sha256": "db5096271b417eb5238840195213d301a28dd32f703c16f9b7f3cce5af33dfc3"
+        },
+        {
+          "module": "../src/preview-files.js",
+          "sha256": "640c84b099973c6497e52a5d207f202dacfba0297ed22b7935f016cf0d6c2708"
+        },
+        {
+          "module": "../src/acquisition.js",
+          "sha256": "a2c6a38b0e439d695275cbf33e1a6880742d250c83e9f8aa27534acbc34d9660"
+        },
+        {
+          "module": "../src/errors.js",
+          "sha256": "4a41cc2240fb3cc052d3c2788a97100b34a59a7e62051ace23cd7172f31bb48c"
+        }
+      ],
+      "bundleSha256": "33de0ebcc5b9c22b47d28f84457494c4e800a40dc6d5fa1ffcf56af4f73cc00b"
+    },
+    "projection": {
+      "schemaVersion": 1,
+      "sourceSha256": "36df25e3cb3b44d6dfce6be8d6bff8531e7334d5fe8b0d5852ff5e508d3d7ffa",
+      "page": "https://www.catalog.update.microsoft.com/DownloadDialog.aspx",
+      "forms": [
+        {
+          "id": "basketForm",
+          "method": "post",
+          "action": null,
+          "hiddenFieldNames": [
+            "updateIDs",
+            "updateIDsBlockedForImport",
+            "wsusApiPresent",
+            "contentImport",
+            "sku",
+            "serverName",
+            "ssl",
+            "portNumber",
+            "version"
+          ]
+        },
+        {
+          "id": "dialogForm",
+          "method": "post",
+          "action": "https://www.catalog.update.microsoft.com/DownloadDialog.aspx",
+          "hiddenFieldNames": [
+            "__VIEWSTATE",
+            "__VIEWSTATEGENERATOR"
+          ]
+        }
+      ],
+      "externalScripts": [
+        {
+          "pathname": "/ScriptResource.axd",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/SiteConstants.aspx",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/CommonTypes.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/Reporting.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/DownloadBasket.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/MasterComponents.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/DownloadDialog.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/HelperMethods.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/ReportingWSProxy.asmx/js",
+          "queryPresent": false
+        }
+      ],
+      "rendering": {
+        "fields": [
+          "fileName",
+          "url",
+          "digest",
+          "sha256"
+        ],
+        "digestLabel": "SHA1",
+        "sha256Label": "SHA256",
+        "classification": "declared"
+      },
+      "literalIndexedAssignmentCount": 0,
+      "fileRecords": "not-extracted",
+      "constructorContract": "unresolved",
+      "postBodyContract": "unresolved",
+      "upstreamCodeEvaluated": false
+    },
+    "networkRequests": 0,
+    "payloadDownloads": 0,
+    "publicationAuthorized": false,
+    "limitations": [
+      "Raw HTML and opaque query/form values remain private; upstream code was not evaluated.",
+      "Primary UI declarations do not establish a submitted request body, actual package files, file digest semantics, availability or authenticity.",
+      "Source/field rights and public dataset acceptance remain separate.",
+      "Offline source cleanliness is reported independently from the earlier clean capture."
+    ]
+  },
+  "repeat": {
+    "experiment": "E-HIST-DIALOG-01-OFFLINE",
+    "observedAt": "2026-12-04T21:21:09.384Z",
+    "captureSource": "5b7c87ef58e52d0e78ffe5ea28e02254e3a27ed0",
+    "sourceRevision": "ff8f8f1049a67108cf18f662f1194f27a8cffd62",
+    "workingTreeDirty": false,
+    "captureReportSha256": "b30dc67061b4712a9ebbd0a5c7a1f25b50c7ff4f75e6dca2f5fb78242797ba0a",
+    "dispatchSha256": "d497ba5b577a534afa46439661f6fba71f3f4eb1ee271f2e5d79a56b63146b71",
+    "report": {
+      "experiment": "HISTORICAL-CATALOG-DIALOG",
+      "sourceRevision": "5b7c87ef58e52d0e78ffe5ea28e02254e3a27ed0",
+      "urls": [
+        "https://www.catalog.update.microsoft.com/DownloadDialog.aspx"
+      ],
+      "budget": {
+        "maxRequests": 1,
+        "maxResponseBytes": 524288,
+        "maxBytes": 524288,
+        "maxMilliseconds": 60000,
+        "requestMilliseconds": 30000
+      },
+      "methods": [
+        "GET"
+      ],
+      "redirects": false,
+      "retries": 0,
+      "credentials": false,
+      "codeEvaluation": false,
+      "observedAt": "2026-12-04T21:12:15.918Z",
+      "receipts": [
+        {
+          "url": "https://www.catalog.update.microsoft.com/DownloadDialog.aspx",
+          "entity": "0.txt",
+          "httpStatus": 200,
+          "bytes": 34270,
+          "sha256": "36df25e3cb3b44d6dfce6be8d6bff8531e7334d5fe8b0d5852ff5e508d3d7ffa",
+          "contentType": "text/html; charset=utf-8",
+          "retrievedAt": "2026-12-04T21:12:15.901Z"
+        }
+      ],
+      "transfer": {
+        "requests": 1,
+        "receivedBytes": 34270,
+        "stopped": false,
+        "elapsedMs": 716
+      },
+      "failure": null,
+      "failureObservations": [],
+      "bodiesPrivate": true,
+      "payloadDownloads": 0,
+      "mutations": 0,
+      "publicationAuthorized": false,
+      "limitations": [
+        "Primary code is data only; constructor/file-list contract has not been interpreted or verified.",
+        "Empty dialog may not expose the required contract; no continuation is authorized.",
+        "Counts are application request/body accounting, not packet or account-wide audit.",
+        "No H0 replay, package inventory/availability, download, execution or publication is established."
+      ]
+    },
+    "projector": {
+      "node": "v24.15.0",
+      "lockSha256": "e7a8c3f7c08fdf01481bb39b1e1336a69d8ea22428c3a7ea56699a18e4e8d2f6",
+      "modules": [
+        {
+          "module": "./collect-historical-dialog.js",
+          "sha256": "0f53a0f80bddd4a672bc0404d0da46b1bad70e4b03d50be125b9ddb2ddc708b1"
+        },
+        {
+          "module": "../src/catalog-dialog.js",
+          "sha256": "db5096271b417eb5238840195213d301a28dd32f703c16f9b7f3cce5af33dfc3"
+        },
+        {
+          "module": "../src/preview-files.js",
+          "sha256": "640c84b099973c6497e52a5d207f202dacfba0297ed22b7935f016cf0d6c2708"
+        },
+        {
+          "module": "../src/acquisition.js",
+          "sha256": "a2c6a38b0e439d695275cbf33e1a6880742d250c83e9f8aa27534acbc34d9660"
+        },
+        {
+          "module": "../src/errors.js",
+          "sha256": "4a41cc2240fb3cc052d3c2788a97100b34a59a7e62051ace23cd7172f31bb48c"
+        }
+      ],
+      "bundleSha256": "33de0ebcc5b9c22b47d28f84457494c4e800a40dc6d5fa1ffcf56af4f73cc00b"
+    },
+    "projection": {
+      "schemaVersion": 1,
+      "sourceSha256": "36df25e3cb3b44d6dfce6be8d6bff8531e7334d5fe8b0d5852ff5e508d3d7ffa",
+      "page": "https://www.catalog.update.microsoft.com/DownloadDialog.aspx",
+      "forms": [
+        {
+          "id": "basketForm",
+          "method": "post",
+          "action": null,
+          "hiddenFieldNames": [
+            "updateIDs",
+            "updateIDsBlockedForImport",
+            "wsusApiPresent",
+            "contentImport",
+            "sku",
+            "serverName",
+            "ssl",
+            "portNumber",
+            "version"
+          ]
+        },
+        {
+          "id": "dialogForm",
+          "method": "post",
+          "action": "https://www.catalog.update.microsoft.com/DownloadDialog.aspx",
+          "hiddenFieldNames": [
+            "__VIEWSTATE",
+            "__VIEWSTATEGENERATOR"
+          ]
+        }
+      ],
+      "externalScripts": [
+        {
+          "pathname": "/ScriptResource.axd",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/SiteConstants.aspx",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/CommonTypes.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/Reporting.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/DownloadBasket.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/MasterComponents.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/DownloadDialog.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/Script/HelperMethods.js",
+          "queryPresent": true
+        },
+        {
+          "pathname": "/ReportingWSProxy.asmx/js",
+          "queryPresent": false
+        }
+      ],
+      "rendering": {
+        "fields": [
+          "fileName",
+          "url",
+          "digest",
+          "sha256"
+        ],
+        "digestLabel": "SHA1",
+        "sha256Label": "SHA256",
+        "classification": "declared"
+      },
+      "literalIndexedAssignmentCount": 0,
+      "fileRecords": "not-extracted",
+      "constructorContract": "unresolved",
+      "postBodyContract": "unresolved",
+      "upstreamCodeEvaluated": false
+    },
+    "networkRequests": 0,
+    "payloadDownloads": 0,
+    "publicationAuthorized": false,
+    "limitations": [
+      "Raw HTML and opaque query/form values remain private; upstream code was not evaluated.",
+      "Primary UI declarations do not establish a submitted request body, actual package files, file digest semantics, availability or authenticity.",
+      "Source/field rights and public dataset acceptance remain separate.",
+      "Offline source cleanliness is reported independently from the earlier clean capture."
+    ]
+  },
+  "exactProjectionMatch": true,
+  "projectorBundleMatch": true,
+  "firstReportSha256": "39c2cc33d4c15754c4dd25e706ca70dfbb96b6dbb8b5c885ae821e5016b8943a",
+  "repeatReportSha256": "53133978fa50f83f081928042f314528254cb460c5b708077bf6ab094a844cd4"
+}

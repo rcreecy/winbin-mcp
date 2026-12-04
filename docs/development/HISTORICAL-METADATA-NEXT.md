@@ -2,6 +2,21 @@
 
 Status: the exact two-GET proposal below was separately authorized and one execution stopped after its first GET; its authorization is consumed. Supports IDX-001–004 / ADR-021. Existing H0 six-GET and four-GET approvals are also complete and consumed. Do not repeat any of these experiments without new authorization.
 
+## Next proposal — two exact linked scripts, receiver before constructor
+
+Not authorized or executed. The subsequent separately approved dialog GET succeeded; its raw HTML/digest are preserved and the two references below were inspected offline. Its form/rendering declarations do not determine a complete request body. Minimum next primary-source reads, in this order:
+
+1. `GET https://www.catalog.update.microsoft.com/Script/DownloadDialog.js?7`
+2. `GET https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7`
+
+Both are exact version7 references in the captured primary HTML, not guessed URLs. The receiver is previously unattempted. The constructor is a proposed, explicitly new retry of the original failed location; its failure cause/status remain unknown. The successful dialog page is not fetched again. No original authorization, unused request slot or private attempt is reused/reset.
+
+Envelope: two serial HTTPS starts at most;512KiB per response/1MiB aggregate;30seconds per request including DNS;120seconds overall from capture construction before CLI preconditions. Fixed public IPv4/TLS policy. Only application/javascript, text/javascript or text/plain source bytes; no credentials, cookies, redirects, retries, linked requests, evaluation, POST or payload downloads. Any failure/unsupported response stops this execution without automatic continuation or fallback. Future numeric status evidence does not backfill the failed attempt. Retain raw bytes and receipts privately; inspect them only offline.
+
+Prepared entry point: `node dist/scripts/historical-contract-capture.js --live-script-contract`. Exact fixed flag selects both URLs/budget/factory, requires clean committed source and a new `.local/historical-script-contract/<source>` journal, and cannot accept caller URLs. Existing profiles stay separate. Expected evidence, if exposed: receiver form/submission requirements and Update constructor fields. Source inspection is not server acceptance, a stable documented API, file inventory, digest semantics, authentication or permission to submit any POST. If either source cannot be captured/interpreted under bounds, record that gap. Any later exact-subject file-list request needs its own method/body/identity/budget review and approval.
+
+Preparation validation: original50 source tests passed before the private MIME-selector change; expanded62/62 passed afterward. Independent review found a new-profile receipt allowlist mismatch before checkpoint: the receiver URL's failure would throw while journaling. A regression failed before repair; the helper now admits only the exact fixed URL union and still rejects foreign URLs. Combined focused source/receipt/CLI checks pass66/66; full local check566/566, zero failures/skips, with lint/typecheck/build. The review finding was repaired before this new profile's acceptance; it is not a new escaped defect. No linked source was fetched.
+
 ## Subsequent one-GET dialog scope — authorized capture complete
 
 The maintainer separately authorized this scope and it executed once at clean5b7c87e: HTTP200,34,270 bytes,716ms, one request and zero failures. [Capture/projection details](HISTORICAL-DIALOG.md). The failed first request still supplies no constructor bytes or exact HTTP status. This was an independently scoped receiver-document read, not continuation of unused budget:

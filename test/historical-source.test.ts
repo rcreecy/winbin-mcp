@@ -9,7 +9,8 @@ import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
 import { createH0Capture, createH0FollowupCapture, createHistoricalContractCapture, historicalContractUrls, historicalContractBudget,
-  createHistoricalDialogCapture, historicalDialogUrls, historicalDialogBudget, h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
+  createHistoricalDialogCapture, historicalDialogUrls, historicalDialogBudget, createHistoricalScriptCapture, historicalScriptUrls,
+  historicalScriptBudget, h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
 const code = (value: string) => (error: unknown) => error instanceof WinbinError && error.code === value;
@@ -292,4 +293,60 @@ test('dialog session stops at 60 seconds before DNS', async t => {
   const network = transport(t); let clock = 0; t.mock.method(performance, 'now', () => clock);
   const capture = createHistoricalDialogCapture(); clock = 60000;
   await assert.rejects(capture.get(historicalDialogUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 0);
+});
+
+test('script proposal freezes receiver-first URLs and budget and rejects wider scope before DNS', async t => {
+  const network = transport(t), capture = createHistoricalScriptCapture();
+  assert.deepEqual(historicalScriptUrls, ['https://www.catalog.update.microsoft.com/Script/DownloadDialog.js?7', historicalContractUrls[0]]);
+  assert.equal(Object.isFrozen(historicalScriptUrls), true); assert.equal(Object.isFrozen(historicalScriptBudget), true);
+  assert.deepEqual(historicalScriptBudget, { maxRequests: 2, maxResponseBytes: 524288, maxBytes: 1048576, maxMilliseconds: 120000, requestMilliseconds: 30000 });
+  t.mock.method(dns, 'lookup', async () => { assert.fail('Disallowed script locations must not resolve DNS.'); }); syncBuiltinESMExports();
+  for (const url of [...h0Urls, ...h0FollowupUrls, ...historicalDialogUrls, historicalScriptUrls[0]!.replace('?7', '?8'),
+    historicalScriptUrls[0]! + '#fragment', historicalScriptUrls[1]!.replace('https:', 'http:')]) await assert.rejects(capture.get(url), code('INVALID_INPUT'));
+  assert.equal(network.calls(), 0); assert.equal(capture.summary().requests, 0);
+});
+for (const mime of ['application/javascript', 'text/javascript', 'text/plain; charset=utf-8']) {
+  test(`both script locations admit ${mime} as inert bounded credential-free GET bytes`, async t => {
+    const network = transport(t, { headers: { 'content-type': mime }, chunks: [Buffer.alloc(524288)] }), capture = createHistoricalScriptCapture();
+    const pending = capture.get(historicalScriptUrls[0]!);
+    await assert.rejects(capture.get(historicalScriptUrls[1]!), code('RESOURCE_LIMIT')); await pending;
+    await capture.get(historicalScriptUrls[1]!);
+    assert.equal(network.calls(), 2); assert.equal(capture.summary().receivedBytes, 1048576);
+    const options = network.seen()!; assert.equal(options.method, 'GET');
+    const headers = options.headers as Record<string, string>;
+    assert.equal(headers.Accept, 'application/javascript, text/javascript, text/plain'); assert.equal(headers['Accept-Encoding'], 'identity');
+    assert.equal(headers.Authorization, undefined); assert.equal(headers.Cookie, undefined);
+    await assert.rejects(capture.get(historicalScriptUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 2);
+    assert.equal(createHistoricalScriptCapture().summary().requests, 0);
+  });
+}
+for (const status of [302, 429, 503]) test(`script HTTP ${status} stops entire proposal with sanitized status and no retry`, async t => {
+  const network = transport(t, { status, headers: { location: 'https://foreign.invalid/private-secret' } }), capture = createHistoricalScriptCapture();
+  await assert.rejects(capture.get(historicalScriptUrls[0]!), error => {
+    assert.ok(error instanceof WinbinError); assert.deepEqual(error.details, { httpStatus: status });
+    assert.doesNotMatch(JSON.stringify(error), /private-secret|foreign/); return true;
+  });
+  await assert.rejects(capture.get(historicalScriptUrls[1]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 1);
+});
+for (const options of [{ headers: { 'content-type': 'text/html' } },
+  { headers: { 'content-type': 'text/javascript', 'content-length': '524289' } },
+  { headers: { 'content-type': 'text/javascript' }, chunks: [Buffer.alloc(524289)] }]) {
+  test('script MIME and declared/streamed per-response caps fail closed with numeric status', async t => {
+    const network = transport(t, options), capture = createHistoricalScriptCapture();
+    await assert.rejects(capture.get(historicalScriptUrls[0]!), error => error instanceof WinbinError && error.details?.httpStatus === 200);
+    await assert.rejects(capture.get(historicalScriptUrls[1]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 1);
+  });
+}
+test('script DNS deadline is bounded to 30 seconds and failure prevents second request', async t => {
+  const network = transport(t), controller = new AbortController();
+  t.mock.method(AbortSignal, 'timeout', (milliseconds: number) => { assert.ok(milliseconds <= 30000); return controller.signal; });
+  t.mock.method(dns, 'lookup', async () => new Promise<never>(() => {})); syncBuiltinESMExports();
+  const capture = createHistoricalScriptCapture(), pending = capture.get(historicalScriptUrls[0]!); controller.abort();
+  await assert.rejects(pending, error => code('NETWORK_FAILURE')(error) && (error as WinbinError).details === undefined);
+  await assert.rejects(capture.get(historicalScriptUrls[1]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 0);
+});
+test('script overall clock expires at 120 seconds before DNS', async t => {
+  const network = transport(t); let clock = 0; t.mock.method(performance, 'now', () => clock);
+  const capture = createHistoricalScriptCapture(); clock = 120000;
+  await assert.rejects(capture.get(historicalScriptUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 0);
 });

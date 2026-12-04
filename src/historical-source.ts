@@ -30,17 +30,25 @@ export const historicalContractBudget = Object.freeze({ maxRequests: 2, maxRespo
 export const historicalDialogUrls = Object.freeze([historicalContractUrls[1]!]);
 export const historicalDialogBudget = Object.freeze({ maxRequests: 1, maxResponseBytes: 524288,
   maxBytes: 524288, maxMilliseconds: 60000, requestMilliseconds: 30000 });
+export const historicalScriptUrls = Object.freeze([
+  'https://www.catalog.update.microsoft.com/Script/DownloadDialog.js?7',
+  'https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7',
+]);
+export const historicalScriptBudget = Object.freeze({ maxRequests: 2, maxResponseBytes: 524288,
+  maxBytes: 1048576, maxMilliseconds: 120000, requestMilliseconds: 30000 });
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
 /** Separately authorized, fixed four-GET metadata profile. No URL inputs or discovery. */
 export function createH0FollowupCapture() { return createCapture(h0FollowupUrls, h0FollowupBudget); }
 /** Separate two-GET contract preparation. Captured JavaScript is inert bytes, never evaluated or constructed. */
-export function createHistoricalContractCapture() { return createCapture(historicalContractUrls, historicalContractBudget, historicalContractUrls[0], true); }
+export function createHistoricalContractCapture() { return createCapture(historicalContractUrls, historicalContractBudget, [historicalContractUrls[0]!], true); }
 /** Separately proposed single-GET dialog profile; no prior authorization or failed-attempt budget is reused. */
-export function createHistoricalDialogCapture() { return createCapture(historicalDialogUrls, historicalDialogBudget, undefined, true); }
+export function createHistoricalDialogCapture() { return createCapture(historicalDialogUrls, historicalDialogBudget, [], true); }
+/** Separate proposal, including an explicit new attempt of CommonTypes; no upstream code is evaluated. */
+export function createHistoricalScriptCapture() { return createCapture(historicalScriptUrls, historicalScriptBudget, historicalScriptUrls, true); }
 type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
-function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl?: string, statusEvidence = false) {
+function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrls: readonly string[] = [], statusEvidence = false) {
   const started = performance.now();
   const attempted = new Set<string>();
   let requests = 0;
@@ -63,7 +71,7 @@ function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl
     let removeAbort = () => {};
     try {
       const url = new URL(value);
-      const script = value === scriptUrl;
+      const script = scriptUrls.includes(value);
       const address = await Promise.race([
         lookup(url.hostname, { family: 4 }),
         new Promise<never>((_, reject) => {

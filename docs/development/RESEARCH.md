@@ -1,5 +1,13 @@
 # Research backlog
 
+## E-HIST-06 — clean dialog proof and linked-source preparation (2026-12-04)
+
+Two clean offline replays atff8f8f1049a67108cf18f662f1194f27a8cffd62 independently bind the same5b7c87e primary capture. Exact projection and parser-bundle hashes match; both dirty flags false, zero network calls, no raw/opaque values disclosed. Independent review matched public embedded objects/report hashes to both private records. Sourceff8f8f1 passed553/553 on three declared platforms (CI47427679355). Capture freshness is not relabelled as the later parser date.
+
+The minimum next proposal follows only two literal version7 links observed in that private HTML: DownloadDialog.js first (new receiver source), CommonTypes.js second (explicitly new attempt of the originally failed constructor location). Both remain unrequested by this proposal. A private readonly script-selector list preserves all older profiles while enabling only the two new fixed JS MIME routes,512KiB each/1MiB total/120seconds/30seconds per request. No credentials, cookies, redirects, retries, linked continuation, evaluation, POST or payload download. CLI uses a separate exact flag and create-new private journal. Prior approvals remain consumed.
+
+Source baseline50/50 and expanded62/62 pass. Independent review found a pre-checkpoint diagnostics helper allowlist regression for the new receiver URL; a new regression failed1/1 before the exact fixed-URL union repair. Combined source/receipt/CLI66/66 and full local566/566 now pass, zero failures/skips, plus lint/typecheck/build. The same reviewer confirmed foreign URLs still denied and no wider network authority. This was repaired before new-profile acceptance, not an ESCAPES entry. Constructor/body/file inventory and server acceptance remain unknown; the next gate is explicit approval of this concrete two-GET scope, not speculative POST implementation or package acquisition.
+
 ## E-HIST-05 — successful primary dialog capture and static projection (2026-12-04)
 
 Explicit approval for the reviewed one-GET scope led to one clean5b7c87e execution: HTTP200/text-html,34,270 bytes/SHA25636df25e3cb3b44d6dfce6be8d6bff8531e7334d5fe8b0d5852ff5e508d3d7ffa, retrieved21:12:15.901Z,716ms application elapsed. No redirect/retry/linked fetch/evaluation/form submission/payload acquisition occurred. Raw body and opaque values remain private. The earlier failed CommonTypes status stays unknown; success here does not imply its cause or availability.

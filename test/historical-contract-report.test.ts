@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WinbinError } from '../src/errors.js';
 import { contractFailureObservation } from '../src/historical-contract-report.js';
-import { historicalContractUrls } from '../src/historical-source.js';
+import { historicalContractUrls, historicalScriptUrls } from '../src/historical-source.js';
 
 test('contract failure receipt retains only numeric observed status and local typed code', () => {
   const value = contractFailureObservation(new WinbinError('UPSTREAM_UNAVAILABLE', 'private upstream body/path/token', {
@@ -21,4 +21,11 @@ test('contract failure receipt leaves unobserved or malformed status unknown wit
   assert.equal(contractFailureObservation(new Error('HTTP 404 private'), historicalContractUrls[0]!).httpStatus, null);
   assert.equal(contractFailureObservation(new Error('private'), historicalContractUrls[0]!).code, 'INTERNAL');
   assert.throws(() => contractFailureObservation(new Error(), 'https://foreign.invalid/private'), { code: 'INVALID_INPUT' });
+});
+
+test('new fixed script profile failures retain status without losing the capture report', () => {
+  for (const url of historicalScriptUrls) {
+    const value = contractFailureObservation(new WinbinError('UPSTREAM_UNAVAILABLE', 'private', { httpStatus: 503 }), url);
+    assert.equal(value.url, url); assert.equal(value.code, 'UPSTREAM_UNAVAILABLE'); assert.equal(value.httpStatus, 503);
+  }
 });
