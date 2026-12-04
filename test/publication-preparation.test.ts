@@ -27,6 +27,10 @@ import type { PublicationControl, PublicationControlHead, PublicationControlStor
 import { LocalPublicationGit } from './helpers/publication-git-store.js';
 import { createPublicationPreflightSource } from '../src/publication-preflight-source.js';
 import type { PublicationIntent, PublishedPublicationEvidence } from '../src/publication-preflight.js';
+import { prepareStagingPlan, sealStagingCandidate, snapshotStagingPlan } from '../src/staging-plan.js';
+import { decodeStagingIntent, encodeStagingIntent } from '../src/staging-intent.js';
+import { StagingJournal, decodeStagingControl } from '../src/staging-journal.js';
+import { snapshotStagingHandoff, stagingOwnerMarker, verifyStagingHandoff } from '../src/staging-handoff.js';
 
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 const code = (expected: string) => (error: unknown) => error instanceof WinbinError && error.code === expected;
@@ -291,6 +295,210 @@ function publisher(candidate: PreparedPublication) {
 function preflightOptions(root: string, approval: string): PublicationPreflightOptions {
   return { rootBytes: roots, bundleBytes: Buffer.from('{}\n'), scratchRoot: join(root, 'preflight'), approvedReviewSha256: approval };
 }
+
+// In-memory exact-CAS fixtures only. Actual remote staging storage and HTTP writes are not exercised.
+class BoundaryStore extends MemoryPublicationStore {
+  beforeAppend?: (bytes: Buffer) => Promise<void>;
+  beforeRead?: () => void;
+  dropPhase?: string;
+  override async read(): Promise<PublicationControlHead | null> { this.beforeRead?.(); return super.read(); }
+  override async append(expected: { commit: string; digest: string } | null, bytes: Buffer): Promise<PublicationControlHead> {
+    await this.beforeAppend?.(bytes);
+    if ((this.value?.commit ?? null) !== (expected?.commit ?? null) || (this.value && digest(this.value.bytes) !== expected?.digest)) {
+      throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Synthetic exact-CAS predecessor changed.');
+    }
+    const result = await super.append(expected, bytes);
+    if (JSON.parse(bytes.toString()).phase === this.dropPhase) { delete this.dropPhase; throw new WinbinError('NETWORK_FAILURE', 'Synthetic acknowledgement lost after write.'); }
+    return result;
+  }
+}
+async function stagingFixture(t: TestContext) {
+  const f = await fixture(t), approval = f.approval();
+  const plan = await prepareStagingPlan(f.bundle, f.documents, join(f.root, 'stage'), approval);
+  const store = new BoundaryStore(), staging = new StagingJournal(store); await staging.initialize();
+  const reservation = await staging.reserve(plan, owner), attempt = await staging.arm(reservation);
+  const candidate = await sealStagingCandidate(plan, proposed, join(f.root, 'seal')), p = publisher(candidate);
+  Object.assign(p.draft, { body: stagingOwnerMarker(reservation.claimId) });
+  const finalStore = new BoundaryStore(), final = new PublicationJournal(finalStore); await final.initialize();
+  const fresh = () => verifyStagingHandoff(plan, candidate, reservation.claimId, p.source, preflightOptions(f.root, approval), p.execute);
+  return { ...f, plan, store, staging, reservation, attempt, candidate, p, finalStore, final, fresh };
+}
+
+test('pre-ID staging plan captures a reviewed local origin without inventing release or asset IDs', async t => {
+  const f = await fixture(t), approval = f.approval();
+  const plan = await prepareStagingPlan(f.bundle, f.documents, join(f.root, 'stage'), approval), intent = snapshotStagingPlan(plan);
+  assert.equal(intent.reviewSha256, approval); assert.equal(intent.dataGeneration, 1); assert.equal(plan.publicationAuthorized, false);
+  assert.equal(intent.localCatalogSha256, digest(f.bundle.catalogBytes)); assert.equal(intent.shard.uncompressed.sha256, digest(f.bundle.sqliteBytes));
+  assert.ok(!JSON.stringify(intent).includes('releaseId')); assert.ok(!JSON.stringify(intent).includes('assetId'));
+  assert.deepEqual(decodeStagingIntent(encodeStagingIntent(intent)), intent);
+  // Caller changes cannot modify the privately captured local bytes, review or legal documents.
+  f.bundle.catalogBytes.fill(0); f.bundle.sqliteBytes.fill(0); f.bundle.shardBytes.fill(0); f.documents.get('NOTICE.txt')!.fill(0);
+  assert.deepEqual(snapshotStagingPlan(plan), intent);
+  const sealed = await sealStagingCandidate(plan, proposed, join(f.root, 'seal'));
+  assert.equal(sealed.publicationAuthorized, false); assert.equal(sealed.attested, false); assert.equal(sealed.assets.size, 7);
+  await assert.rejects(sealStagingCandidate({ ...plan }, proposed, join(f.root, 'copy')), code('UNSUPPORTED'));
+  Object.assign(plan.intent, { sourceRevision: 'b'.repeat(40) }); assert.throws(() => snapshotStagingPlan(plan), code('INTEGRITY_FAILURE'));
+});
+
+test('pre-ID staging denies missing approval, unresolved rights, forged origin and unbounded bytes', async t => {
+  const f = await fixture(t);
+  await assert.rejects(prepareStagingPlan(f.bundle, f.documents, join(f.root, 'stage')), code('UNSUPPORTED'));
+  await assert.rejects(prepareStagingPlan({ ...f.bundle }, f.documents, join(f.root, 'stage'), f.approval()), code('UNSUPPORTED'));
+  const original = f.documents.get('NOTICE.txt')!; f.documents.set('NOTICE.txt', Buffer.alloc(65537));
+  await assert.rejects(prepareStagingPlan(f.bundle, f.documents, join(f.root, 'stage'), f.approval()), code('RESOURCE_LIMIT'));
+  f.documents.set('NOTICE.txt', original);
+  f.review.fields[0].decision = 'unresolved'; f.documents.set('rights-review.json', Buffer.from(JSON.stringify(f.review)));
+  await assert.rejects(prepareStagingPlan(f.bundle, f.documents, join(f.root, 'stage'), f.approval()), code('INTEGRITY_FAILURE'));
+});
+
+test('pre-ID review stays bound to canonical legal bytes and the actual indexed source record', async t => {
+  const f = await fixture(t), legal = f.documents.get('LICENSE-DATABASE.txt')!;
+  f.documents.set('LICENSE-DATABASE.txt', Buffer.from('Changed license'));
+  await assert.rejects(prepareStagingPlan(f.bundle, f.documents, join(f.root, 'legal'), f.approval()), code('INTEGRITY_FAILURE'));
+  f.documents.set('LICENSE-DATABASE.txt', legal);
+  for (const field of f.review.fields) field.sourceId = 'https://www.catalog.update.microsoft.com/foreign';
+  f.documents.set('rights-review.json', Buffer.from(JSON.stringify(f.review)));
+  await assert.rejects(prepareStagingPlan(f.bundle, f.documents, join(f.root, 'source'), f.approval()), code('INTEGRITY_FAILURE'));
+});
+
+test('pre-ID reservations serialize competing owners without changing final control state', async t => {
+  const f = await fixture(t), plan = await prepareStagingPlan(f.bundle, f.documents, join(f.root, 'stage'), f.approval());
+  const store = new BoundaryStore(), first = new StagingJournal(store), second = new StagingJournal(store); await first.initialize();
+  const wait = twoWriters(), operations: string[] = [];
+  store.beforeAppend = async bytes => { const value = decodeStagingControl(bytes); if (value.phase === 'reserved') { operations.push(value.operationId); await wait(); } };
+  const outcomes = await Promise.allSettled([first.reserve(plan, owner), second.reserve(plan, { ...owner, attempt: 2 })]);
+  assert.equal(new Set(operations).size, 2); assert.equal(outcomes.filter(value => value.status === 'fulfilled').length, 1);
+  assert.ok(code('SNAPSHOT_UNAVAILABLE')((outcomes.find(value => value.status === 'rejected') as PromiseRejectedResult).reason));
+  const index = outcomes.findIndex(value => value.status === 'fulfilled');
+  const handle = (outcomes[index] as PromiseFulfilledResult<Awaited<ReturnType<StagingJournal['reserve']>>>).value;
+  const winning = index === 0 ? first : second, losing = index === 0 ? second : first;
+  await assert.rejects(losing.cancel(handle), code('UNSUPPORTED')); delete store.beforeAppend;
+  assert.equal((await winning.cancel(handle)).record.phase, 'idle'); assert.equal(store.writes, 3);
+});
+
+test('reserved staging cancellation and duplicate arming race on the exact predecessor', async t => {
+  for (const cancellation of [false, true]) await t.test(String(cancellation), async child => {
+    const f = await fixture(child), plan = await prepareStagingPlan(f.bundle, f.documents, join(f.root, 'stage'), f.approval());
+    const store = new BoundaryStore(), journal = new StagingJournal(store); await journal.initialize(); const handle = await journal.reserve(plan, owner);
+    const wait = twoWriters(), operations: string[] = [];
+    store.beforeAppend = async bytes => { const record = decodeStagingControl(bytes); if (record.controlRevision === 2) { operations.push(record.operationId); await wait(); } };
+    const results = await Promise.allSettled([journal.arm(handle), cancellation ? journal.cancel(handle) : journal.arm(handle)]);
+    assert.equal(new Set(operations).size, 2); assert.equal(results.filter(value => value.status === 'fulfilled').length, 1);
+    assert.ok(code('SNAPSHOT_UNAVAILABLE')((results.find(value => value.status === 'rejected') as PromiseRejectedResult).reason));
+    assert.equal(store.writes, 3);
+  });
+});
+
+test('owned staged preflight hands off exact local inputs to the unchanged final journal', async t => {
+  const f = await stagingFixture(t); nativePublisher(t, f.p);
+  const native = createPublicationPreflightSource(f.candidate, 'synthetic-publisher-token');
+  const fresh = () => verifyStagingHandoff(f.plan, f.candidate, f.reservation.claimId, native, preflightOptions(f.root, f.approval()), f.p.execute);
+  const finalHandle = await f.staging.handoff(f.attempt, f.final, fresh);
+  const staged = await f.staging.status(), published = await f.final.status();
+  assert.equal(staged!.record.phase, 'handed-off'); assert.equal(staged!.record.finalClaim!.commit, published!.commit);
+  assert.equal(staged!.record.finalClaim!.claimId, finalHandle.claimId); assert.equal(published!.record.phase, 'claimed');
+  assert.equal(published!.record.publishedGeneration, 0);
+  const armed = await f.final.arm(finalHandle, () => preflightPublication(f.candidate, native, preflightOptions(f.root, f.approval()), f.p.execute));
+  assert.equal(armed.publicationAuthorized, false); assert.equal((await f.final.status())!.record.phase, 'armed');
+  await assert.rejects(f.staging.reserve(f.plan, owner), code('RESOURCE_LIMIT'));
+});
+
+test('staging handoff rejects copied/stale proofs, foreign candidates and unowned draft markers before cross-store writes', async t => {
+  const f = await stagingFixture(t), proof = await f.fresh();
+  await assert.rejects(f.staging.handoff(f.attempt, f.final, async () => ({ ...proof })), code('UNSUPPORTED'));
+  await assert.rejects(f.staging.handoff(f.attempt, f.final, async () => proof), code('SNAPSHOT_UNAVAILABLE'));
+  Object.assign(f.p.draft, { body: 'unowned-draft' }); f.p.calls.length = 0;
+  await assert.rejects(f.staging.handoff(f.attempt, f.final, f.fresh), code('INTEGRITY_FAILURE'));
+  assert.equal(f.p.calls.filter(value => value.startsWith('asset:')).length, 0);
+  const otherClaim = '00000000-0000-4000-8000-000000000001';
+  Object.assign(f.p.draft, { body: stagingOwnerMarker(otherClaim) });
+  await assert.rejects(f.staging.handoff(f.attempt, f.final, () => verifyStagingHandoff(f.plan, f.candidate, otherClaim,
+    f.p.source, preflightOptions(f.root, f.approval()), f.p.execute)), code('INTEGRITY_FAILURE'));
+  const foreign = await f.prepare();
+  await assert.rejects(verifyStagingHandoff(f.plan, foreign, f.reservation.claimId, f.p.source, preflightOptions(f.root, f.approval()), f.p.execute), code('UNSUPPORTED'));
+  await assert.rejects(f.staging.handoff({ ...f.attempt }, f.final, f.fresh), code('UNSUPPORTED'));
+  assert.equal((await f.staging.status())!.record.phase, 'armed'); assert.equal((await f.final.status())!.record.phase, 'idle');
+});
+
+test('staging handoff refuses ownership-marker loss at the final draft recheck', async t => {
+  const f = await stagingFixture(t), read = f.p.source.readDraft; let reads = 0;
+  f.p.source.readDraft = async id => { if (++reads === 2) Object.assign(f.p.draft, { body: 'changed-owner' }); return read(id); };
+  await assert.rejects(f.staging.handoff(f.attempt, f.final, f.fresh), code('INTEGRITY_FAILURE'));
+  assert.equal(reads, 2); assert.equal(f.p.calls.filter(value => value.startsWith('asset:')).length, 7);
+  assert.equal((await f.staging.status())!.record.phase, 'armed'); assert.equal((await f.final.status())!.record.phase, 'idle');
+});
+
+test('armed and cross-store uncertain acknowledgements never reissue a mutation or resurrect a handle', async t => {
+  for (const boundary of ['arm', 'handoff-armed', 'final-claim', 'handed-off']) await t.test(boundary, async child => {
+    const f = await stagingFixture(child);
+    if (boundary === 'arm') {
+      // Use a fresh control history to lose the acknowledgement before an attempt token can escape.
+      const store = new BoundaryStore(), journal = new StagingJournal(store); await journal.initialize();
+      const handle = await journal.reserve(f.plan, owner); store.dropPhase = 'armed';
+      await assert.rejects(journal.arm(handle), code('NETWORK_FAILURE'));
+      await assert.rejects(journal.arm(handle), code('SNAPSHOT_UNAVAILABLE'));
+      await assert.rejects(journal.cancel(handle), code('SNAPSHOT_UNAVAILABLE'));
+      const restarted = new StagingJournal(store);
+      await assert.rejects(restarted.reserve(f.plan, owner), code('RESOURCE_LIMIT'));
+      assert.equal((await restarted.initialize()).record.phase, 'armed'); assert.equal(store.writes, 3); return;
+    }
+    if (boundary === 'final-claim') f.finalStore.dropPhase = 'claimed'; else f.store.dropPhase = boundary;
+    await assert.rejects(f.staging.handoff(f.attempt, f.final, f.fresh), code('NETWORK_FAILURE'));
+    assert.equal((await f.staging.status())!.record.phase, boundary === 'handed-off' ? 'handed-off' : 'handoff-armed');
+    assert.equal((await f.final.status())!.record.phase, boundary === 'handoff-armed' ? 'idle' : 'claimed');
+    const writes = f.finalStore.writes;
+    await assert.rejects(f.staging.handoff(f.attempt, f.final, () => { assert.fail('a consumed attempt must not verify or claim again'); }), code('SNAPSHOT_UNAVAILABLE'));
+    assert.equal(f.finalStore.writes, writes);
+  });
+});
+
+test('a conflicting final owner leaves the staging handoff marker intact', async t => {
+  const f = await stagingFixture(t), proof = snapshotStagingHandoff(await f.fresh(), 0);
+  await f.final.claim(proof.finalIntent, { ...owner, attempt: 2 });
+  await assert.rejects(f.staging.handoff(f.attempt, f.final, f.fresh), code('RESOURCE_LIMIT'));
+  assert.equal((await f.staging.status())!.record.phase, 'handoff-armed'); assert.equal((await f.final.status())!.record.claim!.owner.attempt, 2);
+});
+
+test('staging cannot reinterpret or reset an existing final-control root', async () => {
+  const store = new BoundaryStore(), final = new PublicationJournal(store), original = await final.initialize();
+  await assert.rejects(new StagingJournal(store).initialize(), code('INTEGRITY_FAILURE'));
+  assert.deepEqual(await final.status(), original); assert.equal(store.writes, 1);
+});
+
+test('reservation rechecks review after backend reads and after its CAS acknowledgement', async t => {
+  for (const boundary of ['read', 'cas']) await t.test(boundary, async child => {
+    child.mock.timers.enable({ apis: ['Date'], now: new Date(now).getTime() });
+    const f = await fixture(child); f.review.ownership.validUntil = '2026-12-03T12:00:01.000Z'; f.documents.set('rights-review.json', Buffer.from(JSON.stringify(f.review)));
+    const plan = await prepareStagingPlan(f.bundle, f.documents, join(f.root, 'stage'), f.approval());
+    const store = new BoundaryStore(), journal = new StagingJournal(store); await journal.initialize();
+    if (boundary === 'read') store.beforeRead = () => { delete store.beforeRead; child.mock.timers.tick(2000); };
+    else store.beforeAppend = async bytes => { if (decodeStagingControl(bytes).phase === 'reserved') child.mock.timers.tick(2000); };
+    await assert.rejects(journal.reserve(plan, owner), code('INTEGRITY_FAILURE'));
+    assert.equal((await journal.status())!.record.phase, boundary === 'read' ? 'idle' : 'reserved');
+  });
+});
+
+test('review expiry at arm and cross-store boundaries returns no usable final handle', async t => {
+  for (const boundary of ['arm', 'handoff-armed', 'final-claim', 'final-read']) await t.test(boundary, async child => {
+    child.mock.timers.enable({ apis: ['Date'], now: new Date(now).getTime() });
+    const f = await fixture(child); f.review.ownership.validUntil = '2026-12-03T12:00:01.000Z'; f.documents.set('rights-review.json', Buffer.from(JSON.stringify(f.review)));
+    const plan = await prepareStagingPlan(f.bundle, f.documents, join(f.root, 'stage'), f.approval());
+    const store = new BoundaryStore(), journal = new StagingJournal(store); await journal.initialize(); const handle = await journal.reserve(plan, owner);
+    if (boundary === 'arm') store.beforeAppend = async bytes => { if (decodeStagingControl(bytes).phase === 'armed') child.mock.timers.tick(2000); };
+    if (boundary === 'arm') { await assert.rejects(journal.arm(handle), code('INTEGRITY_FAILURE')); assert.equal((await journal.status())!.record.phase, 'armed'); return; }
+    const attempt = await journal.arm(handle), candidate = await sealStagingCandidate(plan, proposed, join(f.root, 'seal')), p = publisher(candidate);
+    Object.assign(p.draft, { body: stagingOwnerMarker(handle.claimId) });
+    const finalStore = new BoundaryStore(), final = new PublicationJournal(finalStore); await final.initialize();
+    if (boundary === 'handoff-armed') store.beforeAppend = async bytes => { if (decodeStagingControl(bytes).phase === 'handoff-armed') child.mock.timers.tick(2000); };
+    if (boundary === 'final-claim') finalStore.beforeAppend = async bytes => { if (JSON.parse(bytes.toString()).phase === 'claimed') child.mock.timers.tick(2000); };
+    if (boundary === 'final-read') {
+      let count = 0; finalStore.beforeRead = () => { if (finalStore.value && JSON.parse(finalStore.value.bytes.toString()).phase === 'claimed' && ++count === 2) child.mock.timers.tick(2000); };
+    }
+    await assert.rejects(journal.handoff(attempt, final, () => verifyStagingHandoff(plan, candidate, handle.claimId, p.source, preflightOptions(f.root, f.approval()), p.execute)), code('INTEGRITY_FAILURE'));
+    assert.equal((await final.status())!.record.phase, boundary === 'handoff-armed' ? 'idle' : 'claimed');
+    assert.equal((await journal.status())!.record.phase, boundary === 'final-read' ? 'handed-off' : 'handoff-armed');
+  });
+});
 
 interface NativeReply { status?: number; headers?: Record<string, string>; bytes?: Buffer[] }
 function nativePublisher(t: TestContext, p: ReturnType<typeof publisher>) {

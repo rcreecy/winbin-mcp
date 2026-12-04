@@ -99,6 +99,17 @@ export async function preparePublication(bundle: LocalBundle, documents: Readonl
   };
   const manifestBytes = encodePublicationManifest(manifest);
   validatePublicationCandidate(manifestBytes, inputs, approvedReviewSha256, now ?? new Date().toISOString());
+  await verifyPublicationLocalSource(bundle, inputs, scratchRoot);
+  validatePublicationCandidate(manifestBytes, inputs, approvedReviewSha256, now ?? new Date().toISOString());
+  const prepared: PreparedPublication = { phase: 'candidate-only', publicationAuthorized: false, attested: false, releaseVerified: false,
+    assets: new Map([['catalog.json', manifestBytes], [dataset.shards[0].file, shardBytes], ...inputs]),
+    signingSubject: { name: 'catalog.json', sha256: digest(manifestBytes), size: manifestBytes.length } };
+  preparedOrigins.set(prepared, new Map([...prepared.assets].map(([file, bytes]) => [file, { size: bytes.length, sha256: digest(bytes) }])));
+  return prepared;
+}
+
+/** Shared local-origin/record proof; callers validate current document/review policy before opening. */
+export async function verifyPublicationLocalSource(bundle: LocalBundle, inputs: ReadonlyMap<string, Buffer>, scratchRoot: string): Promise<void> {
   // Only a same-runtime locally generated bundle may reach SQLite; hashes are not an import capability.
   let reader: Awaited<ReturnType<typeof openLocalBundle>>;
   try { reader = await openLocalBundle(bundle, scratchRoot); }
@@ -123,10 +134,4 @@ export async function preparePublication(bundle: LocalBundle, documents: Readonl
     throw primary;
   }
   if (cleanupFailed) throw new WinbinError('INTEGRITY_FAILURE', 'Preparation temporary cleanup requires manual inspection.');
-  validatePublicationCandidate(manifestBytes, inputs, approvedReviewSha256, now ?? new Date().toISOString());
-  const prepared: PreparedPublication = { phase: 'candidate-only', publicationAuthorized: false, attested: false, releaseVerified: false,
-    assets: new Map([['catalog.json', manifestBytes], [dataset.shards[0].file, shardBytes], ...inputs]),
-    signingSubject: { name: 'catalog.json', sha256: digest(manifestBytes), size: manifestBytes.length } };
-  preparedOrigins.set(prepared, new Map([...prepared.assets].map(([file, bytes]) => [file, { size: bytes.length, sha256: digest(bytes) }])));
-  return prepared;
 }

@@ -29,6 +29,20 @@ interface LocalOrigin {
 // This local runtime capability is deliberately not serializable publication trust.
 const origins = new WeakMap<LocalBundle, LocalOrigin>();
 
+/** Transfer a same-runtime origin into private bounded copies; hashes/JSON alone never create this capability. */
+export function captureLocalBundle(bundle: LocalBundle): LocalBundle {
+  const origin = bundle && origins.get(bundle);
+  if (!origin) throw new WinbinError('UNSUPPORTED', 'A same-runtime local bundle origin is required.');
+  const catalog = bundle.catalogBytes, sqlite = bundle.sqliteBytes, shard = bundle.shardBytes;
+  if (![catalog, sqlite, shard].every(Buffer.isBuffer)) throw new WinbinError('INTEGRITY_FAILURE', 'Invalid local bundle buffers.');
+  if (catalog.length > MAX_CATALOG_BYTES || sqlite.length > MAX_SQLITE_BYTES || shard.length > MAX_SHARD_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'Local bundle capture exceeds byte limits.');
+  const copy = Object.freeze({ catalogBytes: Buffer.from(catalog), sqliteBytes: Buffer.from(sqlite), shardBytes: Buffer.from(shard) });
+  if (sha256(copy.catalogBytes) !== origin.catalog || sha256(copy.sqliteBytes) !== origin.sqlite || sha256(copy.shardBytes) !== origin.shard) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'Captured bytes differ from their generated local origin.');
+  }
+  origins.set(copy, { ...origin }); return copy;
+}
+
 function sha256(bytes: Buffer): string { return createHash('sha256').update(bytes).digest('hex'); }
 function integrity(message: string): never { throw new WinbinError('INTEGRITY_FAILURE', message); }
 function limit(): never { throw new WinbinError('RESOURCE_LIMIT', 'Local shard exceeds its resource limits'); }

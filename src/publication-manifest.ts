@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { encodeCatalog, requirePublishedCatalog } from './catalog.js';
+import { decodeCatalog, encodeCatalog, requirePublishedCatalog } from './catalog.js';
 import type { Catalog } from './catalog.js';
 import { WinbinError } from './errors.js';
 
@@ -131,9 +131,9 @@ export function decodePublicationManifest(bytes: Buffer): PublicationManifest {
 }
 export function publicationManifestDigest(value: unknown): string { return digest(encodePublicationManifest(value)); }
 
-function checkReview(value: unknown, manifest: PublicationManifest, now: string): void {
+function checkReview(value: unknown, revision: string, shardSha256: string, noticesSha256: string, now: string): void {
   if (!keys(value, ['policyVersion', 'indexerRevision', 'shardSha256', 'ownership', 'fields']) || value.policyVersion !== 1 ||
-      value.indexerRevision !== manifest.dataset.generator.revision || value.shardSha256 !== manifest.dataset.shards[0].uncompressed.sha256) {
+      value.indexerRevision !== revision || value.shardSha256 !== shardSha256) {
     return integrity('Publication rights review does not match the dataset or policy.');
   }
   const ownership = value.ownership;
@@ -143,26 +143,25 @@ function checkReview(value: unknown, manifest: PublicationManifest, now: string)
       !utc(ownership.reviewedAt) || !utc(ownership.validUntil) || ownership.reviewedAt > now || ownership.validUntil < now ||
       ownership.validUntil < ownership.reviewedAt) return integrity('Publication ownership review is missing, expired or invalid.');
   if (!Array.isArray(value.fields) || value.fields.length !== publicationReviewFields.length) return integrity('Publication rights review must cover all twelve fields.');
-  const notice = manifest.documents[2]!;
   for (const [index, item] of value.fields.entries()) {
     if (!keys(item, ['field', 'decision', 'sourceId', 'recordId', 'method', 'termsUrl', 'termsSha256', 'rightsHolder', 'contentsTerms', 'noticesSha256']) ||
         item.field !== publicationReviewFields[index] || item.decision !== 'approved' || !httpsUrl(item.sourceId, true) ||
         item.recordId !== 'compatctrl.dll' || !['declared', 'observed', 'computed', 'inferred'].includes(item.method as string) ||
         !httpsUrl(item.termsUrl, false) || !hash(item.termsSha256) || !text(item.rightsHolder) || item.rightsHolder.toLowerCase() === 'unknown' ||
-        !text(item.contentsTerms) || item.contentsTerms.toLowerCase() === 'unresolved' || item.noticesSha256 !== notice.sha256) {
+        !text(item.contentsTerms) || item.contentsTerms.toLowerCase() === 'unresolved' || item.noticesSha256 !== noticesSha256) {
       return integrity('Publication field rights review is incomplete, unresolved or inconsistent.');
     }
   }
 }
 
-function checkCitation(bytes: Buffer, manifest: PublicationManifest): void {
+function checkCitation(bytes: Buffer, softwareVersion: string): void {
   let citation: unknown;
   try { citation = JSON.parse(bytes.toString('utf8')); }
   catch { throw new WinbinError('UNSUPPORTED', 'Publication citation must use the supported JSON CFF subset.'); }
   if (!record(citation) || citation['cff-version'] !== '1.2.0' || citation.type !== 'software' ||
       citation['repository-code'] !== REPOSITORY || citation.license !== 'Apache-2.0' || !text(citation.title, 512) ||
       (Object.hasOwn(citation, 'url') && citation.url !== REPOSITORY) ||
-      (Object.hasOwn(citation, 'version') && citation.version !== manifest.citation.softwareVersion) ||
+      (Object.hasOwn(citation, 'version') && citation.version !== softwareVersion) ||
       ['doi', 'identifiers', 'date-released'].some(key => Object.hasOwn(citation, key)) ||
       !Array.isArray(citation.authors) || citation.authors.length === 0 || citation.authors.length > 16 ||
       citation.authors.some(author => !record(author) || !text(author['family-names'], 128) || !text(author['given-names'], 128))) {
@@ -170,16 +169,8 @@ function checkCitation(bytes: Buffer, manifest: PublicationManifest): void {
   }
 }
 
-/**
- * Structural LIC-001 consistency only. An operator supplies the approved review digest out of band.
- * This neither determines legal rights nor authenticates signatures/API responses or authorizes publication/sync.
- * The caller owns safe filesystem loading; this boundary accepts bytes only, never paths or links.
- */
-export function validatePublicationCandidate(bytes: Buffer, documents: ReadonlyMap<string, Buffer>,
-  approvedReviewSha256: string | null = null, now: string): PublicationManifest {
-  if (approvedReviewSha256 === null) throw new WinbinError('UNSUPPORTED', 'Publication requires an operator-approved rights-review digest.');
-  if (!hash(approvedReviewSha256) || !utc(now)) return invalid('Invalid operator approval digest or review validation time.');
-  const manifest = decodePublicationManifest(bytes);
+/** Capture the five bounded byte inputs once; this supplies no rights approval or path-loading authority. */
+export function capturePublicationDocuments(documents: ReadonlyMap<string, Buffer>): Map<string, Buffer> {
   if (!(documents instanceof Map) || documents.size !== DOCUMENTS.length) return invalid('Publication document map has missing or unexpected files.');
   let total = 0;
   const checked = new Map<string, Buffer>();
@@ -192,7 +183,16 @@ export function validatePublicationCandidate(bytes: Buffer, documents: ReadonlyM
   }
   if (total > MAX_DOCUMENTS) throw new WinbinError('RESOURCE_LIMIT', 'Publication documents exceed 128 KiB in total.');
   // Keep the exact bounded values, rather than re-reading a caller-owned map after checking them.
-  const inputs = new Map([...checked].map(([file, document]) => [file, Buffer.from(document)]));
+  return new Map([...checked].map(([file, document]) => [file, Buffer.from(document)]));
+}
+
+/** Structural LIC-001 consistency only. The separately supplied digest is not a legal decision or publication permission. */
+export function validatePublicationCandidate(bytes: Buffer, documents: ReadonlyMap<string, Buffer>,
+  approvedReviewSha256: string | null = null, now: string): PublicationManifest {
+  if (approvedReviewSha256 === null) throw new WinbinError('UNSUPPORTED', 'Publication requires an operator-approved rights-review digest.');
+  if (!hash(approvedReviewSha256) || !utc(now)) return invalid('Invalid operator approval digest or review validation time.');
+  const manifest = decodePublicationManifest(bytes);
+  const inputs = capturePublicationDocuments(documents);
   const reviewBytes = inputs.get('rights-review.json')!;
   const reviewDescriptor = manifest.documents[4]!;
   if (reviewBytes.length !== reviewDescriptor.size || digest(reviewBytes) !== approvedReviewSha256 || reviewDescriptor.sha256 !== approvedReviewSha256) {
@@ -200,13 +200,30 @@ export function validatePublicationCandidate(bytes: Buffer, documents: ReadonlyM
   }
   let review: unknown;
   try { review = JSON.parse(reviewBytes.toString('utf8')); } catch { return integrity('Publication rights-review JSON is malformed.'); }
-  checkReview(review, manifest, now);
+  checkReview(review, manifest.dataset.generator.revision, manifest.dataset.shards[0].uncompressed.sha256, manifest.documents[2]!.sha256, now);
   const verifyDocument = (descriptor: PublicationDocument): void => {
     const document = inputs.get(descriptor.file)!;
     if (document.length !== descriptor.size || digest(document) !== descriptor.sha256) return integrity('Publication document bytes differ from their bound descriptor.');
   };
   for (const descriptor of manifest.documents.slice(2)) verifyDocument(descriptor);
-  checkCitation(inputs.get('CITATION.cff')!, manifest);
+  checkCitation(inputs.get('CITATION.cff')!, manifest.citation.softwareVersion);
   for (const descriptor of manifest.documents.slice(0, 2)) verifyDocument(descriptor);
   return manifest;
+}
+
+/** Identical LIC-001 decisions against a local unpublished dataset: no invented release/asset identity. */
+export function validateStagingInputs(catalogBytes: Buffer, documents: ReadonlyMap<string, Buffer>, approvedReviewSha256: string | null,
+  now: string): { dataset: Catalog; documents: PublicationDocument[]; review: RightsReview } {
+  if (approvedReviewSha256 === null) throw new WinbinError('UNSUPPORTED', 'Staging requires an operator-approved rights-review digest.');
+  if (!hash(approvedReviewSha256) || !utc(now)) return invalid('Invalid staging review digest or validation time.');
+  const dataset = decodeCatalog(catalogBytes);
+  if (dataset.generation !== 1 || dataset.publication.state !== 'unpublished') throw new WinbinError('UNSUPPORTED', 'Staging inputs require the unpublished local data-1 dataset.');
+  const inputs = capturePublicationDocuments(documents), reviewBytes = inputs.get('rights-review.json')!;
+  if (digest(reviewBytes) !== approvedReviewSha256) return integrity('Staging review does not match its approved digest.');
+  let review: unknown; try { review = JSON.parse(reviewBytes.toString('utf8')); } catch { return integrity('Staging review JSON is malformed.'); }
+  const descriptors: PublicationDocument[] = DOCUMENTS.map(([role, file]) => ({ role, file, sha256: digest(inputs.get(file)!), size: inputs.get(file)!.length }));
+  if (descriptors[0]!.sha256 !== LEGAL_PINS['database-license'] || descriptors[1]!.sha256 !== LEGAL_PINS['documentation-license']) return integrity('Staging legal bytes differ from canonical pins.');
+  checkReview(review, dataset.generator.revision, dataset.shards[0].uncompressed.sha256, descriptors[2]!.sha256, now);
+  checkCitation(inputs.get('CITATION.cff')!, '0.0.0');
+  return { dataset, documents: descriptors, review: review as RightsReview };
 }

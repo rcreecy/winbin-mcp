@@ -1,14 +1,14 @@
 # M4 staging ownership decision brief
 
-Status: reviewed proposal, not an accepted ADR, implemented staging protocol or live authorization. Requirements: DAT-001–003, LIC-001, SEC-001–002, SYN-001–003, ADR-016, V-DAT-01 and V-LIC-01. Applies only to the current one-observation/12-field profile; no intelligence-plan schema expansion.
+Status: architectural direction accepted by maintainer “Approved, proceed” on 2026-12-04; formalized in [ADR-020](../decisions/ADR-020.md). The [local staging core](M4-STAGING-CORE.md) implements preparation/reservation/handoff, not an HTTP mutator or live authority. Requirements: DAT-001–003, LIC-001, SEC-001–002, SYN-001–003, ADR-016, V-DAT-01 and V-LIC-01. Applies only to the current one-observation/12-field profile; no intelligence-plan schema expansion.
 
 ## Material boundary to resolve before a mutator
 
 DATA-DISTRIBUTION requires serialized publication against the prior data generation. The accepted final-data-1 journal can claim only an **already staged** exact release/asset set. Its intent includes actual release ID and the seven-asset identity/size/hash set. Neither draft creation nor uploads can be owned by that claim before those IDs exist. A successful read preflight, GitHub workflow concurrency group or initialized idle root does not resolve this gap or atomically fence release PATCH.
 
-Do not extend the accepted final-control schema/root silently, invent IDs to obtain a claim, put synthetic review approvals into production, or reuse M3 maintenance state. The recommended next decision is a **separate versioned staging-intent/ownership protocol** with an explicit handoff to the existing final journal. Its schema, bounded storage, authentication, CAS, recovery and tests must be reviewed before implementing a draft/upload mutator. This proposal does not allocate a new control branch or authorize creating one.
+Do not extend the accepted final-control schema/root silently, invent IDs to obtain a claim, put synthetic review approvals into production, or reuse M3 maintenance state. The approved direction is a **separate versioned staging-intent/ownership protocol** with an explicit handoff to the existing final journal. Local schema/logic are now implemented; authenticated durable storage, operation observation, recovery and mutator integration still require review/evidence. This decision does not allocate a new control branch or authorize creating one.
 
-## Proposed sequence and identity boundary
+## Approved sequence and identity boundary
 
 | Step | Required binding/evidence | Authority limit |
 |---|---|---|
@@ -25,6 +25,6 @@ The [upload contract](https://docs.github.com/en/rest/releases/assets#upload-a-r
 
 ## Next genuine gate
 
-Review/accept the staging ownership, recovery and final-handoff design before implementing mutators or changing control schemas. Actual source/field decisions are still unresolved; the maintainer's existing independent-work statement does not need repeating and is not a substitute. Real signing/staging/publication and any live proof need their own concrete bounded authorization. Current native adapter acceptance is fixture-only; H0 partial inventory is not a prerequisite or blocker for this slice.
+The architecture decision is accepted; next review the bounded staging-store/operation-observation adapter and uncertainty recovery before a mutator or any remote staging-state allocation. Actual source/field decisions are still unresolved; the maintainer's existing independent-work statement does not need repeating and is not a substitute. Real signing/staging/publication and any live proof need their own concrete bounded authorization. Current core/native adapter acceptance is fixture-only; H0 partial inventory is not a prerequisite or blocker for this slice.
 
-Independent read-only review recommended the separate pre-ID intent boundary and found no conflict requiring weakening an accepted gate. The final initialized root, disabled Core/MCP sync and all current licensing/provenance conditions remain unchanged.
+Independent read-only review recommended the separate pre-ID intent boundary and found no conflict requiring weakening an accepted gate. Maintainer approval resolves this architecture decision only. The final initialized root, disabled Core/MCP sync and all current licensing/provenance conditions remain unchanged.
