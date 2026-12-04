@@ -1,0 +1,45 @@
+{
+  "experiment": "E-HIST-B0-STRUCTURAL",
+  "observedAt": "2026-12-04T23:33:08.5456676Z",
+  "sourceRevision": "c03992d38ae5ca894d4b78516af9e1914fa633c1",
+  "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+  "extractorSha256": "b139b6457186af80e494b62c7b008c678bec8d3816c52463e11cdbe0f434cdf6",
+  "mode": "structural-version",
+  "profile": {
+    "id": "cab-structural-v4",
+    "version": 1,
+    "configurationSha256": "20fcca59fce6fa6eb82be8f5c5afe5c6b939b473b43897265474824f119c6d2f"
+  },
+  "inventory": {
+    "files": 57,
+    "eligibleMembers": 11,
+    "observedPe": 11,
+    "unsupported": 0,
+    "malformed": 0,
+    "uniqueContent": 11,
+    "coverage": "partial"
+  },
+  "structuralCounts": {
+    "structural_members": 11,
+    "structural_sections": 89,
+    "structural_imports": 3265,
+    "structural_delay_imports": 356,
+    "structural_exports": 81,
+    "structural_debug": 0,
+    "structural_versions": 11,
+    "structural_extractions": 11
+  },
+  "reports": {
+    "cFirst": { "sha256": "4dd569fd25738ab25c012bb5d62a2d332377ff2d1a9e54dfb8467b3d4b1e454f", "reused": false, "workerRuns": 1, "wallMs": 929.5224, "databaseBytes": 925696, "familyPeakCommittedBytes": 194129920, "structureWallMs": 167.5416 },
+    "cRepeat": { "sha256": "429c4b78afa4ae87bd9019cc7aa1b5a59e70f86c1ab5d6680924769aa03bad14", "reused": true, "workerRuns": 0, "wallMs": 257.951, "databaseBytes": 925696, "familyPeakCommittedBytes": 92131328, "structureWallMs": null },
+    "kFirst": { "sha256": "0ec2a53d6eec8b23d881c8f081a5b74e7c436b4691b86bf1cb2ca1a36dd31796", "reused": false, "workerRuns": 1, "wallMs": 894.8815, "databaseBytes": 925696, "familyPeakCommittedBytes": 197632000, "structureWallMs": 160.573 },
+    "kRepeat": { "sha256": "dcc8e23d8c1752b4ab4dddcbb4d2bc0eb63a54dc62ac0cbc6aed5f39e0ec17de", "reused": true, "workerRuns": 0, "wallMs": 243.9438, "databaseBytes": 925696, "familyPeakCommittedBytes": 90968064, "structureWallMs": null }
+  },
+  "actualCoverage": { "packages": 1, "selectedArtifacts": 11, "historicalPairs": 0, "newPayloadDownloads": 0 },
+  "limitations": [
+    "One existing Setup Dynamic Update only; not a historical pair or representative corpus.",
+    "Portable evidence intentionally omits member names, version values and raw hashes beyond the package/extractor/report identities.",
+    "Version rows capture fixed VS_FIXEDFILEINFO fields only; string tables, load configuration, signing and ETW remain deferred.",
+    "No package payload download, acquired-code execution, publication, historical pair or V-HIST-01 acceptance."
+  ]
+}

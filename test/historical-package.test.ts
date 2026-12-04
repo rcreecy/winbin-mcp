@@ -165,4 +165,7 @@ test('versioned fixed metadata profile preserves absent version groups and v3 co
   assert.equal(result.profile.id, 'cab-structural-v4'); assert.equal(result.members[0]!.pe!.profile, 'pe-structure-v4');
   assert.equal(result.members[0]!.pe!.version.status, 'absent');
   assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v4');
+  const inconsistent = structuredClone(result), observed = inconsistent.members[0]!.pe;
+  if (observed?.profile === 'pe-structure-v4') observed.fieldGroups.debug = 'observed';
+  assert.throws(() => admitHistoricalStructuralResult(inconsistent, descriptor(bytes)), code('INTEGRITY_FAILURE'));
 });

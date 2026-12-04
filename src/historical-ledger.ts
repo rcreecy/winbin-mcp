@@ -191,13 +191,13 @@ export class HistoricalLedger {
             compareRows('structural_imports', 'member_id, ordinal, library, name, hint, ordinal_value', importRows);
             compareRows('structural_delay_imports', 'member_id, ordinal, library, name, hint, ordinal_value', delayRows);
             compareRows('structural_exports', 'member_id, ordinal, name, ordinal_value, rva, forwarder', exportRows);
-            if (member.pe.profile === 'pe-structure-v3') {
+            if (member.pe.profile === 'pe-structure-v3' || member.pe.profile === 'pe-structure-v4') {
               const debugRows = member.pe.debug.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, type: entry.type, timestamp: entry.timestamp,
                 major_version: entry.majorVersion, minor_version: entry.minorVersion, size_of_data: entry.sizeOfData, data_sha256: entry.dataSha256,
                 codeview_guid: entry.codeView?.guid ?? null, codeview_age: entry.codeView?.age ?? null, codeview_path_sha256: entry.codeView?.pathSha256 ?? null,
                 codeview_path_bytes: entry.codeView?.pathBytes ?? null }));
               compareRows('structural_debug', 'member_id, ordinal, type, timestamp, major_version, minor_version, size_of_data, data_sha256, codeview_guid, codeview_age, codeview_path_sha256, codeview_path_bytes', debugRows);
-            } else if (member.pe.profile !== 'pe-structure-v4' && this.db.prepare('SELECT 1 FROM structural_debug WHERE member_id=? LIMIT 1').get(memberId)) {
+            } else if (this.db.prepare('SELECT 1 FROM structural_debug WHERE member_id=? LIMIT 1').get(memberId)) {
               throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural debug evidence requires explicit reconciliation.');
             }
             if (member.pe.profile === 'pe-structure-v4') {

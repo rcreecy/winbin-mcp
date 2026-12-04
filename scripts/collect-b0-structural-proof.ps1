@@ -85,7 +85,7 @@ foreach ($entry in $rawReports.Values) {
     if (($Intelligence -or $DebugIntelligence -or $VersionIntelligence) -and ($entry.structuralCounts.structural_imports -ne $referenceEntry.structuralCounts.structural_imports -or
         $entry.structuralCounts.structural_delay_imports -ne $referenceEntry.structuralCounts.structural_delay_imports -or
         $entry.structuralCounts.structural_exports -ne $referenceEntry.structuralCounts.structural_exports)) { throw 'Structural intelligence projections differ across placements/reuse.' }
-    if ($DebugIntelligence -and $entry.structuralCounts.structural_debug -ne $referenceEntry.structuralCounts.structural_debug) { throw 'Structural debug projections differ across placements/reuse.' }
+    if (($DebugIntelligence -or $VersionIntelligence) -and $entry.structuralCounts.structural_debug -ne $referenceEntry.structuralCounts.structural_debug) { throw 'Structural debug projections differ across placements/reuse.' }
     if ($VersionIntelligence -and $entry.structuralCounts.structural_versions -ne $referenceEntry.structuralCounts.structural_versions) { throw 'Structural version projections differ across placements/reuse.' }
 }
 if ($rawReports.cFirst.reused -ne $false -or $rawReports.kFirst.reused -ne $false -or
