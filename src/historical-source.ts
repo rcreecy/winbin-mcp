@@ -50,6 +50,10 @@ export const historicalResearchUrls = Object.freeze([
 ]);
 export const historicalResearchBudget = Object.freeze({ maxRequests: 12, maxResponseBytes: 2 * 1024 * 1024,
   maxBytes: 12 * 1024 * 1024, maxMilliseconds: 15 * 60 * 1000, requestMilliseconds: 30000 });
+// First attempt reached entries 0, 1, then stopped before a durable failure report at entry 2.
+// Tail excludes all three locations; it is not a retry or continuation of an uncertain URL.
+export const historicalResearchTailUrls = Object.freeze(historicalResearchUrls.slice(3));
+export const historicalResearchTailBudget = Object.freeze({ ...historicalResearchBudget, maxRequests: historicalResearchTailUrls.length });
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
@@ -63,6 +67,8 @@ export function createHistoricalDialogCapture() { return createCapture(historica
 export function createHistoricalScriptCapture() { return createCapture(historicalScriptUrls, historicalScriptBudget, historicalScriptUrls, true); }
 /** Fixed Microsoft documentation campaign. Bodies are inert evidence; no Catalog script or payload URL is included. */
 export function createHistoricalResearchCapture() { return createCapture(historicalResearchUrls, historicalResearchBudget, [], true, true); }
+/** Fixed tail after the pre-acceptance report-writer defect; excludes all previously attempted locations. */
+export function createHistoricalResearchTailCapture() { return createCapture(historicalResearchTailUrls, historicalResearchTailBudget, [], true, true); }
 type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
 function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrls: readonly string[] = [], statusEvidence = false, research = false) {
   const started = performance.now();

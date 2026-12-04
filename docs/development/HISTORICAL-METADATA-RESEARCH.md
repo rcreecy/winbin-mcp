@@ -1,6 +1,6 @@
 # Bounded Microsoft metadata research campaign
 
-Status: prepared before execution at source `f17fb98`. This campaign is a finite Microsoft-origin documentation read, not a Catalog script retry, payload download, or package acquisition.
+Status: prepared before execution at source `f17fb98`; source preparation committed at `fa1c0a1`. This campaign is a finite Microsoft-origin documentation read, not a Catalog script retry, payload download, or package acquisition.
 
 ## Envelope
 
@@ -26,6 +26,8 @@ Status: prepared before execution at source `f17fb98`. This campaign is a finite
 | `https://learn.microsoft.com/en-us/windows/deployment/update/how-windows-update-works` | Microsoft servicing documentation | Where update metadata is used and what it does not establish about file identity |
 
 These sources can establish supported metadata semantics. They are not assumed to expose historical Catalog records, exact file digests, or a permitted file-list request. Any unresolved package identity remains unresolved after the campaign.
+
+The first execution at `fa1c0a1` wrote the first two bodies, then stopped before durable failure reporting at the third location because the new research URL was absent from the existing sanitized receipt allowlist. No body was written for that location; the private lock and partial files are preserved. The allowlist/reporting defect is repaired at the next source checkpoint. A fixed tail profile excludes all three reached locations and is the only remaining campaign execution planned; it is not a retry or continuation of an uncertain URL.
 
 ## Explicit exclusions
 

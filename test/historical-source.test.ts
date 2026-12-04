@@ -11,6 +11,7 @@ import type { TestContext } from 'node:test';
 import { createH0Capture, createH0FollowupCapture, createHistoricalContractCapture, historicalContractUrls, historicalContractBudget,
   createHistoricalDialogCapture, historicalDialogUrls, historicalDialogBudget, createHistoricalScriptCapture, historicalScriptUrls,
   historicalScriptBudget, createHistoricalResearchCapture, historicalResearchUrls, historicalResearchBudget,
+  createHistoricalResearchTailCapture, historicalResearchTailUrls, historicalResearchTailBudget,
   h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
@@ -361,4 +362,12 @@ test('research campaign freezes ten Microsoft documentation URLs and its bounded
   const headers = network.seen()!.headers as Record<string, string>; assert.equal(network.seen()!.method, 'GET');
   assert.equal(headers.Accept, 'text/html'); assert.equal(headers.Authorization, undefined); assert.equal(headers.Cookie, undefined);
   await assert.rejects(capture.get(historicalResearchUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(capture.summary().requests, 1);
+});
+
+test('research tail excludes every location reached by the first pre-acceptance attempt', async t => {
+  const network = transport(t), capture = createHistoricalResearchTailCapture();
+  assert.deepEqual(historicalResearchTailUrls, historicalResearchUrls.slice(3));
+  assert.equal(historicalResearchTailBudget.maxRequests, 7);
+  for (const url of historicalResearchUrls.slice(0, 3)) await assert.rejects(capture.get(url), code('INVALID_INPUT'));
+  await capture.get(historicalResearchTailUrls[0]!); assert.equal(network.calls(), 1);
 });
