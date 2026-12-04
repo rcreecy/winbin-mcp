@@ -203,3 +203,33 @@ test('contract session deadline stops new requests at 120 seconds before DNS', a
   const capture = createHistoricalContractCapture(); elapsed = 120000;
   await assert.rejects(capture.get(historicalContractUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 0);
 });
+
+test('contract failures retain only the observed numeric HTTP status while H0 error shapes stay unchanged', async t => {
+  for (const profile of ['contract', 'h0', 'followup'] as const) await t.test(profile, async child => {
+    const network = transport(child, { status: 503, headers: { location: 'https://foreign.invalid/private-path-secret',
+      'x-private': 'private-path-secret' }, chunks: [Buffer.from('private-path-secret')] });
+    const capture = profile === 'contract' ? createHistoricalContractCapture() : profile === 'h0' ? createH0Capture() : createH0FollowupCapture();
+    const url = profile === 'contract' ? historicalContractUrls[0]! : profile === 'h0' ? h0Urls[0]! : h0FollowupUrls[0]!;
+    await assert.rejects(capture.get(url), error => {
+      assert.ok(code('UPSTREAM_UNAVAILABLE')(error));
+      const failure = error as WinbinError;
+      assert.deepEqual(failure.details, profile === 'contract' ? { httpStatus: 503 } : undefined);
+      assert.equal(JSON.stringify(failure.toJSON()).includes('private-path-secret'), false); return true;
+    });
+    await assert.rejects(capture.get(url), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 1);
+  });
+});
+
+test('contract MIME, byte-bound and interrupted errors retain their observed HTTP 200 status only', async t => {
+  for (const [label, options, expected] of [
+    ['mime', { headers: { 'content-type': 'application/octet-stream' } }, 'UNSUPPORTED'],
+    ['size', { headers: { 'content-type': 'application/javascript', 'content-length': '524289' } }, 'RESOURCE_LIMIT'],
+    ['interrupted', { headers: { 'content-type': 'application/javascript' }, interrupt: true }, 'NETWORK_FAILURE'],
+  ] as const) await t.test(label, async child => {
+    transport(child, options);
+    await assert.rejects(createHistoricalContractCapture().get(historicalContractUrls[0]!), error => {
+      assert.ok(code(expected)(error)); assert.deepEqual((error as WinbinError).details, { httpStatus: 200 });
+      assert.equal(JSON.stringify((error as WinbinError).toJSON()).includes('private-path-secret'), false); return true;
+    });
+  });
+});

@@ -1,0 +1,67 @@
+{
+  "experiment": "E-HIST-CONTRACT-01",
+  "sourceRevision": "d02ea29e619b3926acb2598f79cbefb83b21cd5b",
+  "collectedAt": "2026-12-04T21:04:49.848Z",
+  "captureReportSha256": "b9cbb059e00e98b51d6b5fe363537df6f9e3420e5392c4256d5a5fbbf6aaa23f",
+  "dispatchSha256": "f8ce1bda6bdaa4a7161aa7041cef62fed94c2e1d399779a11687ed37cf688943",
+  "report": {
+    "experiment": "HISTORICAL-CATALOG-CONTRACT",
+    "sourceRevision": "d02ea29e619b3926acb2598f79cbefb83b21cd5b",
+    "urls": [
+      "https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7",
+      "https://www.catalog.update.microsoft.com/DownloadDialog.aspx"
+    ],
+    "budget": {
+      "maxRequests": 2,
+      "maxResponseBytes": 524288,
+      "maxBytes": 1048576,
+      "maxMilliseconds": 120000,
+      "requestMilliseconds": 30000
+    },
+    "methods": [
+      "GET"
+    ],
+    "redirects": false,
+    "retries": 0,
+    "credentials": false,
+    "codeEvaluation": false,
+    "observedAt": "2026-12-04T21:00:15.506Z",
+    "receipts": [],
+    "transfer": {
+      "requests": 1,
+      "receivedBytes": 0,
+      "stopped": true,
+      "elapsedMs": 515
+    },
+    "failure": "UPSTREAM_UNAVAILABLE",
+    "bodiesPrivate": true,
+    "payloadDownloads": 0,
+    "mutations": 0,
+    "publicationAuthorized": false,
+    "limitations": [
+      "Primary code is data only; constructor/file-list contract has not been interpreted or verified.",
+      "Empty dialog may not expose the required contract; no continuation is authorized.",
+      "Counts are application request/body accounting, not packet or account-wide audit.",
+      "No H0 replay, package inventory/availability, download, execution or publication is established."
+    ]
+  },
+  "outcome": {
+    "attemptedUrls": [
+      "https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7"
+    ],
+    "unattemptedUrls": [
+      "https://www.catalog.update.microsoft.com/DownloadDialog.aspx"
+    ],
+    "httpStatus": null,
+    "statusEvidence": "not-retained-by-original-entry-point",
+    "contractEstablished": false,
+    "automaticContinuationAllowed": false
+  },
+  "limitations": [
+    "Original report and dispatch are preserved, not backfilled or rewritten.",
+    "Unknown HTTP status is not evidence of 404, access blocking, missing resource or transient outage.",
+    "Application HTTPS-start/body accounting is not a packet/account-wide audit.",
+    "Zero captured response bytes does not imply zero protocol/header traffic.",
+    "Authorization ended at the failed first GET; no retry or use of unused request budget occurred."
+  ]
+}

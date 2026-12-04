@@ -33,9 +33,9 @@ export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
 /** Separately authorized, fixed four-GET metadata profile. No URL inputs or discovery. */
 export function createH0FollowupCapture() { return createCapture(h0FollowupUrls, h0FollowupBudget); }
 /** Separate two-GET contract preparation. Captured JavaScript is inert bytes, never evaluated or constructed. */
-export function createHistoricalContractCapture() { return createCapture(historicalContractUrls, historicalContractBudget, historicalContractUrls[0]); }
+export function createHistoricalContractCapture() { return createCapture(historicalContractUrls, historicalContractBudget, historicalContractUrls[0], true); }
 type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
-function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl?: string) {
+function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl?: string, statusEvidence = false) {
   const started = performance.now();
   const attempted = new Set<string>();
   let requests = 0;
@@ -71,15 +71,18 @@ function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl
       // Count actual request starts, including errors/redirects; there is no automatic retry.
       requests++;
       const result = await new Promise<{ bytes: Buffer; contentType: string; retrievedAt: string }>((resolve, reject) => {
+        let observedStatus: number | undefined;
+        const details = () => statusEvidence && observedStatus !== undefined ? { httpStatus: observedStatus } : undefined;
         const req = request(url, { method: 'GET', signal, family: 4, agent: false,
           headers: { 'User-Agent': 'winbin-mcp/0.0.0 bounded-metadata-research',
             Accept: script ? 'application/javascript, text/javascript, text/plain' : 'text/html', 'Accept-Encoding': 'identity' },
           lookup: (_hostname, _options, done) => done(null, address.address, 4),
         }, response => {
-          const fail = (code: 'RESOURCE_LIMIT' | 'UNSUPPORTED' | 'UPSTREAM_UNAVAILABLE' | 'RATE_LIMITED' | 'INTEGRITY_FAILURE', message: string) => {
-            reject(new WinbinError(code, message)); response.destroy();
-          };
           const status = response.statusCode ?? 0;
+          if (Number.isInteger(status) && status >= 100 && status <= 599) observedStatus = status;
+          const fail = (code: 'RESOURCE_LIMIT' | 'UNSUPPORTED' | 'UPSTREAM_UNAVAILABLE' | 'RATE_LIMITED' | 'INTEGRITY_FAILURE', message: string) => {
+            reject(new WinbinError(code, message, details())); response.destroy();
+          };
           if (status !== 200) {
             fail(status === 429 ? 'RATE_LIMITED' : 'UPSTREAM_UNAVAILABLE', `Metadata returned HTTP ${status}; no redirect or retry.`); return;
           }
@@ -103,7 +106,7 @@ function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl
               failed = true; fail('RESOURCE_LIMIT', 'Metadata streamed response exceeds byte budget.');
             } else if (!failed) chunks.push(chunk);
           });
-          response.on('error', () => reject(new WinbinError('NETWORK_FAILURE', 'Metadata response interrupted.')));
+          response.on('error', () => reject(new WinbinError('NETWORK_FAILURE', 'Metadata response interrupted.', details())));
           response.on('end', () => {
             if (failed) return;
             if (length !== undefined && total !== Number(length)) {
@@ -112,7 +115,7 @@ function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl
             resolve({ bytes: Buffer.concat(chunks, total), contentType, retrievedAt: new Date().toISOString() });
           });
         });
-        req.on('error', () => reject(new WinbinError('NETWORK_FAILURE', 'Metadata request failed safely.')));
+        req.on('error', () => reject(new WinbinError('NETWORK_FAILURE', 'Metadata request failed safely.', details())));
         req.end();
       });
       return result;

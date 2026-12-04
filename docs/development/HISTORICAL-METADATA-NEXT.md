@@ -1,6 +1,6 @@
 # Proposed minimal Catalog contract probe
 
-Status: reviewable proposal only, not executed or authorized. Supports IDX-001–004 / ADR-021. Existing H0 six-GET and four-GET approvals are complete and consumed. Do not rerun them.
+Status: the exact two-GET proposal below was separately authorized and one execution stopped after its first GET; its authorization is consumed. Supports IDX-001–004 / ADR-021. Existing H0 six-GET and four-GET approvals are also complete and consumed. Do not repeat any of these experiments without new authorization.
 
 Offline inspection on2026-12-04 verified all ten existing entities against capture hashes/lengths and replayed existing reconciliation. There are44 distinct update identities, zero package-file assertions, unknown file revisions/digests/availability and unresolved prerequisites. The two captured x64-title subjects8cea1349-3ff8-4482-af64-9db80cb71ffb (KB5043080) and4e985229-0105-412d-b51f-375761b88d42 (KB5048667) remain candidate checkpoint roles; displayed509/1018MB are not file sizes or reservations. They are not yet an approved historical pair or payload dispatch.
 
@@ -20,3 +20,7 @@ Prepared entry point: after build, `node dist/scripts/historical-contract-captur
 B1 stays at most four exact packages,4GiB new downloads,2GiB each,20GiB transient,8GiB dependency cache,8GiB processing memory,two hours,serial. B2 remains separately approved and bounded as specified in the recovery mission. Missing package identity/prerequisite evidence blocks payload selection, not unrelated local implementation. Neither proposal authorizes broad discovery, backfill, acquired-code execution or proprietary redistribution.
 
 Implementation1702d741d57794ada6c995c98ff1dbf7f1e2e8c2 passed [CI47404271455](https://github.com/rcreecy/winbin-mcp/actions/runs/47404271455):525/525 on Windows, Ubuntu and Intel macOS, zero failures/skips ([counters](evidence/historical-contract-ci.json)). Separate probe approval was requested after this concrete code/test checkpoint; no execution is recorded. Expanded ARM64/action-runtime limitations remain unchanged.
+
+## Actual authorized execution and remaining gap
+
+Maintainer “Proceed” approved this exact scope. Runtime-identical clean d02ea29 executed once at2026-12-04T21:00:15.506Z: first URL returned UPSTREAM_UNAVAILABLE, one HTTPS start/zero captured body bytes/515ms, no entity files or successful receipts. The second URL was not attempted. [Portable stopped-attempt proof](evidence/historical-contract-first-attempt.json) binds the preserved private report/dispatch; no status, file-list success or availability conclusion is invented. Original HTTP status was lost by the CLI and remains unknown (ESC-012). Future contract errors now retain only observed numeric status and sanitized fixed-URL/local-code/time facts. Combined focused tests43/43 and full check535/535 pass. Independent source/evidence review found no additional confirmed defect. No live retry occurred; no continuation from the unused request budget is authorized. Further primary contract evidence needs its own reviewed bounded dispatch.

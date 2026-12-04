@@ -2,6 +2,14 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-012 — contract capture discarded observed HTTP status
+
+Requirements: IDX-002–004, COV-001, VER-001. Prepared source1702d74 passed525 tests locally and on three platforms (CI47404271455); runtime-identical d02ea29 executed the separately approved two-GET contract probe once. It stopped after its first HTTPS request with UPSTREAM_UNAVAILABLE, zero captured body bytes and no second request. The transport's safe error message contained the numeric status but the CLI persisted only error.code. Exact status was lost; no404, access-blocking, missing-resource or transient-outage conclusion is supported. Bounds and stop/no-retry behavior held; this is an evidence-observability defect, not an acceptance bypass.
+
+Regression proof before repair: eight focused tests/subtests gave two passes/six failures because contract HTTP503 and HTTP200 MIME/size/interruption errors lacked numeric details. H0/followup compatibility cases passed. The separate contract profile now attaches only an observed integer100–599 status to typed errors; legacy H0/followup shapes are unchanged. Its CLI retains sanitized failure observations (fixed URL, local code, numeric status or null, observation time), never upstream text/headers/body/other details. Successful receipts explicitly record200. The capture clock also starts before CLI Git/filesystem preconditions. Forty source tests and43 combined source/receipt/entry-point tests pass, zero failures/skips. Full-gate acceptance is recorded in STATE after completion.
+
+The original dispatch/report are preserved and hash-bound in evidence/historical-contract-first-attempt.json. Status remains null there, not backfilled. No live retry, unused-budget continuation, payload acquisition or new contract success was claimed. Root cause: tests checked typed code and stop policy but did not require status to survive transport-to-journal admission. Numeric-only transport and receipt regressions now cover that seam.
+
 ## ESC-011 — raw control transport did not constrain ref bodies
 
 Requirements: SEC-001–002, DAT-003, V-SEC-01. Accepted publication transport at c04f605 passed the 440-test gate but checked the route without constraining the ref in POST /git/refs or forbidding force:true on PATCH. PublicationGitStore itself generated the correct fixed ref and force:false; no wrong-ref write or live incident was observed. The raw internal control-write transport was the incomplete namespace boundary.
