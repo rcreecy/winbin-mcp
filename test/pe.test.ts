@@ -210,6 +210,8 @@ test('keeps unsupported and malformed version resources fail closed', () => {
   assert.deepEqual(inspectPeVersionIntelligence(unsupported).version, { status: 'unsupported', entries: [], outcome: 'fixed-version-information-required' });
   const absentValue = versionFixture(); absentValue.writeUInt16LE(0, 0xa00 + 2);
   assert.deepEqual(inspectPeVersionIntelligence(absentValue).version, { status: 'unsupported', entries: [], outcome: 'fixed-version-information-required' });
+  const textValue = versionFixture(); textValue.writeUInt16LE(1, 0xa00 + 4); textValue.writeUInt16LE(26, 0xa00 + 2);
+  assert.deepEqual(inspectPeVersionIntelligence(textValue).version, { status: 'unsupported', entries: [], outcome: 'fixed-version-information-required' });
   const malformed = versionFixture(); malformed.writeUInt16LE(100, 0xa00 + 2);
   assert.throws(() => inspectPeVersionIntelligence(malformed), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
 });
