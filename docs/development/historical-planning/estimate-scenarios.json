@@ -1,0 +1,314 @@
+{
+  "modelVersion": 1,
+  "packageCount": 1000,
+  "status": "Illustrative per-1000-package scenarios; not predictions of Windows history",
+  "scenarios": [
+    {
+      "scenario": "optimistic",
+      "assumptions": {
+        "name": "optimistic",
+        "packageGiB": 0.5,
+        "expansion": 2,
+        "networkMbps": 100,
+        "reconstructionFraction": 0.1,
+        "cacheHit": 0.8,
+        "baseCpuSecondsPerGiB": 60,
+        "reconstructionCpuSecondsPerGiB": 300,
+        "effectiveCores": 5,
+        "failureFraction": 0.01,
+        "observationsPerPackage": 1000,
+        "uniqueRatio": 0.2,
+        "compressedObservationBytes": 200,
+        "compressedArtifactBytes": 150,
+        "activePackages": 1,
+        "dependencyCacheGiB": 8,
+        "diskGiBPerHour": 300,
+        "dutyFraction": 0.75
+      },
+      "estimates": {
+        "inputGiB": 500,
+        "dependencyGiB": 9.999999999999998,
+        "transferGiB": 515.1515151515152,
+        "expandedGiB": 1000,
+        "cpuHours": 10.101010101010102,
+        "networkHours": 12.291993944781145,
+        "cpuWallHours": 2.0202020202020203,
+        "diskHours": 8.451178451178452,
+        "overlapLowerWallHours": 12.291993944781145,
+        "sequentialComparisonWallHours": 22.763374416161618,
+        "calendarDayComparisons": {
+          "idealOverlap": 0.6828885524878414,
+          "sequential": 1.2646319120089788
+        },
+        "peakWorkingGiB": 2.5,
+        "dependencyCacheGiB": 8,
+        "observations": 1000000,
+        "uniqueArtifacts": 200000,
+        "compressedMetadataGiB": 0.21420419216156006,
+        "shardsAt8MiB": 28,
+        "metadataBudgetIncludesProvenance": false
+      }
+    },
+    {
+      "scenario": "expected",
+      "assumptions": {
+        "name": "expected",
+        "packageGiB": 1,
+        "expansion": 4,
+        "networkMbps": 50,
+        "reconstructionFraction": 0.4,
+        "cacheHit": 0.5,
+        "baseCpuSecondsPerGiB": 180,
+        "reconstructionCpuSecondsPerGiB": 900,
+        "effectiveCores": 4,
+        "failureFraction": 0.05,
+        "observationsPerPackage": 5000,
+        "uniqueRatio": 0.4,
+        "compressedObservationBytes": 350,
+        "compressedArtifactBytes": 250,
+        "activePackages": 2,
+        "dependencyCacheGiB": 16,
+        "diskGiBPerHour": 200,
+        "dutyFraction": 0.5
+      },
+      "estimates": {
+        "inputGiB": 1000,
+        "dependencyGiB": 200,
+        "transferGiB": 1263.157894736842,
+        "expandedGiB": 4000,
+        "cpuHours": 263.1578947368421,
+        "networkHours": 60.28024275087719,
+        "cpuWallHours": 65.78947368421052,
+        "diskHours": 48.42105263157894,
+        "overlapLowerWallHours": 65.78947368421052,
+        "sequentialComparisonWallHours": 174.49076906666664,
+        "calendarDayComparisons": {
+          "idealOverlap": 5.482456140350877,
+          "sequential": 14.540897422222221
+        },
+        "peakWorkingGiB": 18,
+        "dependencyCacheGiB": 16,
+        "observations": 5000000,
+        "uniqueArtifacts": 2000000,
+        "compressedMetadataGiB": 2.0954757928848267,
+        "shardsAt8MiB": 269,
+        "metadataBudgetIncludesProvenance": false
+      }
+    },
+    {
+      "scenario": "pessimistic",
+      "assumptions": {
+        "name": "pessimistic",
+        "packageGiB": 2,
+        "expansion": 8,
+        "networkMbps": 10,
+        "reconstructionFraction": 0.8,
+        "cacheHit": 0.2,
+        "baseCpuSecondsPerGiB": 600,
+        "reconstructionCpuSecondsPerGiB": 2400,
+        "effectiveCores": 2,
+        "failureFraction": 0.15,
+        "observationsPerPackage": 15000,
+        "uniqueRatio": 0.7,
+        "compressedObservationBytes": 600,
+        "compressedArtifactBytes": 400,
+        "activePackages": 2,
+        "dependencyCacheGiB": 32,
+        "diskGiBPerHour": 100,
+        "dutyFraction": 0.25
+      },
+      "estimates": {
+        "inputGiB": 2000,
+        "dependencyGiB": 1280,
+        "transferGiB": 3858.823529411765,
+        "expandedGiB": 16000,
+        "cpuHours": 8423.529411764706,
+        "networkHours": 920.7511588810459,
+        "cpuWallHours": 4211.764705882353,
+        "diskHours": 415.05882352941177,
+        "overlapLowerWallHours": 4211.764705882353,
+        "sequentialComparisonWallHours": 5547.574688292811,
+        "calendarDayComparisons": {
+          "idealOverlap": 701.9607843137255,
+          "sequential": 924.5957813821351
+        },
+        "peakWorkingGiB": 68,
+        "dependencyCacheGiB": 32,
+        "observations": 15000000,
+        "uniqueArtifacts": 10500000,
+        "compressedMetadataGiB": 12.293457984924316,
+        "shardsAt8MiB": 1574,
+        "metadataBudgetIncludesProvenance": false
+      }
+    }
+  ],
+  "sensitivities": [
+    {
+      "parameter": "networkMbps",
+      "cases": [
+        {
+          "value": 10,
+          "lowerWallHours": 301.40121375438594,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 50,
+          "lowerWallHours": 65.78947368421052,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 100,
+          "lowerWallHours": 65.78947368421052,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        }
+      ]
+    },
+    {
+      "parameter": "packageGiB",
+      "cases": [
+        {
+          "value": 0.5,
+          "lowerWallHours": 32.89473684210526,
+          "transferGiB": 631.578947368421,
+          "peakWorkingGiB": 9
+        },
+        {
+          "value": 1,
+          "lowerWallHours": 65.78947368421052,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 2,
+          "lowerWallHours": 131.57894736842104,
+          "transferGiB": 2526.315789473684,
+          "peakWorkingGiB": 36
+        }
+      ]
+    },
+    {
+      "parameter": "reconstructionFraction",
+      "cases": [
+        {
+          "value": 0,
+          "lowerWallHours": 50.23353562573099,
+          "transferGiB": 1052.6315789473683,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 0.4,
+          "lowerWallHours": 65.78947368421052,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 0.8,
+          "lowerWallHours": 118.42105263157895,
+          "transferGiB": 1473.6842105263156,
+          "peakWorkingGiB": 18
+        }
+      ]
+    },
+    {
+      "parameter": "cacheHit",
+      "cases": [
+        {
+          "value": 0,
+          "lowerWallHours": 118.42105263157895,
+          "transferGiB": 1473.6842105263156,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 0.5,
+          "lowerWallHours": 65.78947368421052,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 0.9,
+          "lowerWallHours": 52.242877050760235,
+          "transferGiB": 1094.7368421052631,
+          "peakWorkingGiB": 18
+        }
+      ]
+    },
+    {
+      "parameter": "effectiveCores",
+      "cases": [
+        {
+          "value": 1,
+          "lowerWallHours": 263.1578947368421,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 2,
+          "lowerWallHours": 131.57894736842104,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 4,
+          "lowerWallHours": 65.78947368421052,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 8,
+          "lowerWallHours": 60.28024275087719,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        }
+      ]
+    },
+    {
+      "parameter": "failureFraction",
+      "cases": [
+        {
+          "value": 0,
+          "lowerWallHours": 62.5,
+          "transferGiB": 1200,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 0.05,
+          "lowerWallHours": 65.78947368421052,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 0.2,
+          "lowerWallHours": 78.125,
+          "transferGiB": 1500,
+          "peakWorkingGiB": 18
+        }
+      ]
+    },
+    {
+      "parameter": "activePackages",
+      "cases": [
+        {
+          "value": 1,
+          "lowerWallHours": 65.78947368421052,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 9
+        },
+        {
+          "value": 2,
+          "lowerWallHours": 65.78947368421052,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 18
+        },
+        {
+          "value": 4,
+          "lowerWallHours": 65.78947368421052,
+          "transferGiB": 1263.157894736842,
+          "peakWorkingGiB": 36
+        }
+      ]
+    }
+  ]
+}

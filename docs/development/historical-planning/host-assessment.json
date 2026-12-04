@@ -1,0 +1,586 @@
+{
+  "schemaVersion": 1,
+  "scope": "Read-only host snapshot, not ingestion benchmark; PATH absence is not installation absence",
+  "observedAt": "2026-12-04T01:24:57.4759985Z",
+  "sourceRevision": "96a8d3e8c4ddd542b26511a18219520349f04fbb",
+  "cpu": [
+    {
+      "Name": "Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz",
+      "NumberOfCores": 8,
+      "NumberOfLogicalProcessors": 16,
+      "MaxClockSpeed": 2904,
+      "Architecture": 9,
+      "AddressWidth": 64,
+      "VirtualizationFirmwareEnabled": false,
+      "SecondLevelAddressTranslationExtensions": false,
+      "VMMonitorModeExtensions": false
+    }
+  ],
+  "runtimeInstructionSupport": {
+    "Sse2": true,
+    "Sse42": true,
+    "Avx": true,
+    "Avx2": true,
+    "Aes": true,
+    "Bmi2": true,
+    "Avx512F": false
+  },
+  "os": {
+    "Caption": "Microsoft Windows 11 Pro",
+    "Version": "10.0.26200",
+    "BuildNumber": "26200",
+    "TotalVisibleMemorySize": 133944388,
+    "FreePhysicalMemory": 69060100
+  },
+  "memory": [
+    {
+      "Capacity": 34359738368,
+      "Speed": 2667,
+      "ConfiguredClockSpeed": 2400,
+      "SMBIOSMemoryType": 26
+    },
+    {
+      "Capacity": 34359738368,
+      "Speed": 2667,
+      "ConfiguredClockSpeed": 2400,
+      "SMBIOSMemoryType": 26
+    },
+    {
+      "Capacity": 34359738368,
+      "Speed": 2667,
+      "ConfiguredClockSpeed": 2400,
+      "SMBIOSMemoryType": 26
+    },
+    {
+      "Capacity": 34359738368,
+      "Speed": 2667,
+      "ConfiguredClockSpeed": 2400,
+      "SMBIOSMemoryType": 26
+    }
+  ],
+  "disks": [
+    {
+      "Number": 0,
+      "BusType": "SATA",
+      "Size": 240057409536,
+      "PartitionStyle": "GPT"
+    },
+    {
+      "Number": 1,
+      "BusType": "NVMe",
+      "Size": 1000204886016,
+      "PartitionStyle": "GPT"
+    },
+    {
+      "Number": 2,
+      "BusType": "NVMe",
+      "Size": 1000204886016,
+      "PartitionStyle": "GPT"
+    }
+  ],
+  "physicalMedia": [
+    {
+      "MediaType": "SSD",
+      "BusType": "SATA",
+      "Size": 240057409536,
+      "HealthStatus": "Healthy"
+    },
+    {
+      "MediaType": "SSD",
+      "BusType": "NVMe",
+      "Size": 1000204886016,
+      "HealthStatus": "Healthy"
+    },
+    {
+      "MediaType": "SSD",
+      "BusType": "NVMe",
+      "Size": 1000204886016,
+      "HealthStatus": "Healthy"
+    }
+  ],
+  "partitions": [
+    {
+      "DriveLetter": "A",
+      "DiskNumber": 0,
+      "Type": "Basic",
+      "Size": 240055746560
+    },
+    {
+      "DriveLetter": "K",
+      "DiskNumber": 1,
+      "Type": "Basic",
+      "Size": 1000203091968
+    },
+    {
+      "DriveLetter": "C",
+      "DiskNumber": 2,
+      "Type": "Basic",
+      "Size": 999109427200
+    }
+  ],
+  "volumes": [
+    {
+      "DriveLetter": "C",
+      "FileSystem": "NTFS",
+      "Size": 999109423104,
+      "SizeRemaining": 10711506944,
+      "HealthStatus": "Healthy"
+    },
+    {
+      "DriveLetter": "A",
+      "FileSystem": "NTFS",
+      "Size": 240055742464,
+      "SizeRemaining": 81844781056,
+      "HealthStatus": "Healthy"
+    },
+    {
+      "DriveLetter": "K",
+      "FileSystem": "NTFS",
+      "Size": 1000203087872,
+      "SizeRemaining": 153240899584,
+      "HealthStatus": "Healthy"
+    }
+  ],
+  "interfaces": [
+    {
+      "InterfaceDescription": "Hyper-V Virtual Ethernet Adapter",
+      "Status": "Up",
+      "LinkSpeed": "10 Gbps",
+      "MediaType": "802.3",
+      "PhysicalMediaType": "Unspecified"
+    },
+    {
+      "InterfaceDescription": "Hyper-V Virtual Ethernet Adapter #5",
+      "Status": "Up",
+      "LinkSpeed": "10 Gbps",
+      "MediaType": "802.3",
+      "PhysicalMediaType": "Unspecified"
+    },
+    {
+      "InterfaceDescription": "Intel(R) Ethernet Connection (14) I219-LM",
+      "Status": "Up",
+      "LinkSpeed": "1 Gbps",
+      "MediaType": "802.3",
+      "PhysicalMediaType": "802.3"
+    },
+    {
+      "InterfaceDescription": "Hyper-V Virtual Ethernet Adapter #3",
+      "Status": "Up",
+      "LinkSpeed": "1 Gbps",
+      "MediaType": "802.3",
+      "PhysicalMediaType": "Unspecified"
+    },
+    {
+      "InterfaceDescription": "Hyper-V Virtual Ethernet Adapter #2",
+      "Status": "Up",
+      "LinkSpeed": "10 Gbps",
+      "MediaType": "802.3",
+      "PhysicalMediaType": "Unspecified"
+    },
+    {
+      "InterfaceDescription": "Tailscale Tunnel",
+      "Status": "Up",
+      "LinkSpeed": "100 Gbps",
+      "MediaType": "IP",
+      "PhysicalMediaType": "Unspecified"
+    },
+    {
+      "InterfaceDescription": "ASIX USB to Gigabit Ethernet Family Adapter",
+      "Status": "Up",
+      "LinkSpeed": "1 Gbps",
+      "MediaType": "802.3",
+      "PhysicalMediaType": "802.3"
+    },
+    {
+      "InterfaceDescription": "Hyper-V Virtual Ethernet Adapter #4",
+      "Status": "Up",
+      "LinkSpeed": "10 Gbps",
+      "MediaType": "802.3",
+      "PhysicalMediaType": "Unspecified"
+    }
+  ],
+  "connectedIpInterfaces": [
+    {
+      "AddressFamily": 23,
+      "NlMtu": 1500,
+      "InterfaceMetric": 5000,
+      "Dhcp": 1
+    },
+    {
+      "AddressFamily": 23,
+      "NlMtu": 1500,
+      "InterfaceMetric": 15,
+      "Dhcp": 1
+    },
+    {
+      "AddressFamily": 23,
+      "NlMtu": 1500,
+      "InterfaceMetric": 25,
+      "Dhcp": 1
+    },
+    {
+      "AddressFamily": 23,
+      "NlMtu": 1500,
+      "InterfaceMetric": 15,
+      "Dhcp": 1
+    },
+    {
+      "AddressFamily": 23,
+      "NlMtu": 1500,
+      "InterfaceMetric": 5000,
+      "Dhcp": 1
+    },
+    {
+      "AddressFamily": 23,
+      "NlMtu": 1280,
+      "InterfaceMetric": 5,
+      "Dhcp": 0
+    },
+    {
+      "AddressFamily": 23,
+      "NlMtu": 4294967295,
+      "InterfaceMetric": 75,
+      "Dhcp": 0
+    },
+    {
+      "AddressFamily": 2,
+      "NlMtu": 1500,
+      "InterfaceMetric": 5000,
+      "Dhcp": 0
+    },
+    {
+      "AddressFamily": 2,
+      "NlMtu": 1500,
+      "InterfaceMetric": 15,
+      "Dhcp": 0
+    },
+    {
+      "AddressFamily": 2,
+      "NlMtu": 1500,
+      "InterfaceMetric": 25,
+      "Dhcp": 1
+    },
+    {
+      "AddressFamily": 2,
+      "NlMtu": 1500,
+      "InterfaceMetric": 15,
+      "Dhcp": 0
+    },
+    {
+      "AddressFamily": 2,
+      "NlMtu": 1500,
+      "InterfaceMetric": 5000,
+      "Dhcp": 0
+    },
+    {
+      "AddressFamily": 2,
+      "NlMtu": 1500,
+      "InterfaceMetric": 25,
+      "Dhcp": 0
+    },
+    {
+      "AddressFamily": 2,
+      "NlMtu": 1280,
+      "InterfaceMetric": 5,
+      "Dhcp": 0
+    },
+    {
+      "AddressFamily": 2,
+      "NlMtu": 4294967295,
+      "InterfaceMetric": 75,
+      "Dhcp": 0
+    }
+  ],
+  "defaultIpv4RouteCount": 3,
+  "userProxyEnabled": false,
+  "services": [
+    {
+      "Name": "hns",
+      "Status": 4
+    },
+    {
+      "Name": "vmcompute",
+      "Status": 4
+    },
+    {
+      "Name": "vmms",
+      "Status": 4
+    },
+    {
+      "Name": "WslService",
+      "Status": 4
+    }
+  ],
+  "samples": [
+    {
+      "at": "2026-12-04T01:24:43.8290168Z",
+      "cpuPercent": 61,
+      "availableMiB": 67467,
+      "committedPercent": 47,
+      "pagesPerSecond": 0,
+      "disk": [
+        {
+          "Name": "A:",
+          "DiskBytesPersec": 134547517,
+          "CurrentDiskQueueLength": 8
+        },
+        {
+          "Name": "C:",
+          "DiskBytesPersec": 356476,
+          "CurrentDiskQueueLength": 0
+        },
+        {
+          "Name": "K:",
+          "DiskBytesPersec": 8636448,
+          "CurrentDiskQueueLength": 0
+        }
+      ]
+    },
+    {
+      "at": "2026-12-04T01:24:46.7511058Z",
+      "cpuPercent": 67,
+      "availableMiB": 67464,
+      "committedPercent": 47,
+      "pagesPerSecond": 0,
+      "disk": [
+        {
+          "Name": "A:",
+          "DiskBytesPersec": 4116490,
+          "CurrentDiskQueueLength": 0
+        },
+        {
+          "Name": "C:",
+          "DiskBytesPersec": 0,
+          "CurrentDiskQueueLength": 0
+        },
+        {
+          "Name": "K:",
+          "DiskBytesPersec": 86948697,
+          "CurrentDiskQueueLength": 1
+        }
+      ]
+    },
+    {
+      "at": "2026-12-04T01:24:49.6121322Z",
+      "cpuPercent": 64,
+      "availableMiB": 67676,
+      "committedPercent": 47,
+      "pagesPerSecond": 0,
+      "disk": [
+        {
+          "Name": "A:",
+          "DiskBytesPersec": 3752262,
+          "CurrentDiskQueueLength": 0
+        },
+        {
+          "Name": "C:",
+          "DiskBytesPersec": 158658,
+          "CurrentDiskQueueLength": 0
+        },
+        {
+          "Name": "K:",
+          "DiskBytesPersec": 21276042,
+          "CurrentDiskQueueLength": 0
+        }
+      ]
+    },
+    {
+      "at": "2026-12-04T01:24:52.4555516Z",
+      "cpuPercent": 55,
+      "availableMiB": 67691,
+      "committedPercent": 47,
+      "pagesPerSecond": 0,
+      "disk": [
+        {
+          "Name": "A:",
+          "DiskBytesPersec": 4519406,
+          "CurrentDiskQueueLength": 0
+        },
+        {
+          "Name": "C:",
+          "DiskBytesPersec": 956066,
+          "CurrentDiskQueueLength": 0
+        },
+        {
+          "Name": "K:",
+          "DiskBytesPersec": 26530850,
+          "CurrentDiskQueueLength": 2
+        }
+      ]
+    },
+    {
+      "at": "2026-12-04T01:24:55.3155817Z",
+      "cpuPercent": 62,
+      "availableMiB": 67619,
+      "committedPercent": 47,
+      "pagesPerSecond": 0,
+      "disk": [
+        {
+          "Name": "A:",
+          "DiskBytesPersec": 11582652,
+          "CurrentDiskQueueLength": 0
+        },
+        {
+          "Name": "C:",
+          "DiskBytesPersec": 1862457,
+          "CurrentDiskQueueLength": 0
+        },
+        {
+          "Name": "K:",
+          "DiskBytesPersec": 17287422,
+          "CurrentDiskQueueLength": 0
+        }
+      ]
+    }
+  ],
+  "processes": [
+    {
+      "name": "ChatGPT",
+      "count": 16,
+      "summedWorkingSetBytes": 2450124800.0,
+      "summedPrivateBytes": 2400927744.0
+    },
+    {
+      "name": "svchost",
+      "count": 96,
+      "summedWorkingSetBytes": 2346954752.0,
+      "summedPrivateBytes": 1201360896.0
+    },
+    {
+      "name": "firefox",
+      "count": 15,
+      "summedWorkingSetBytes": 2058457088.0,
+      "summedPrivateBytes": 2518368256.0
+    },
+    {
+      "name": "Memory Compression",
+      "count": 1,
+      "summedWorkingSetBytes": 1634287616.0,
+      "summedPrivateBytes": 4071424.0
+    },
+    {
+      "name": "Antigravity",
+      "count": 10,
+      "summedWorkingSetBytes": 1233743872.0,
+      "summedPrivateBytes": 638935040.0
+    },
+    {
+      "name": "claude",
+      "count": 7,
+      "summedWorkingSetBytes": 1146884096.0,
+      "summedPrivateBytes": 622268416.0
+    },
+    {
+      "name": "node",
+      "count": 16,
+      "summedWorkingSetBytes": 1141633024.0,
+      "summedPrivateBytes": 1783644160.0
+    },
+    {
+      "name": "ChatGPT Classic",
+      "count": 6,
+      "summedWorkingSetBytes": 818438144.0,
+      "summedPrivateBytes": 744366080.0
+    },
+    {
+      "name": "vmmemWSL",
+      "count": 1,
+      "summedWorkingSetBytes": 788660224.0,
+      "summedPrivateBytes": 3129421824.0
+    },
+    {
+      "name": "codex",
+      "count": 2,
+      "summedWorkingSetBytes": 666583040.0,
+      "summedPrivateBytes": 644775936.0
+    }
+  ],
+  "tools": [
+    {
+      "name": "node",
+      "onPath": true
+    },
+    {
+      "name": "npm",
+      "onPath": true
+    },
+    {
+      "name": "git",
+      "onPath": true
+    },
+    {
+      "name": "gh",
+      "onPath": true
+    },
+    {
+      "name": "expand.exe",
+      "onPath": true
+    },
+    {
+      "name": "dism.exe",
+      "onPath": true
+    },
+    {
+      "name": "tar.exe",
+      "onPath": true
+    },
+    {
+      "name": "makecab.exe",
+      "onPath": true
+    },
+    {
+      "name": "7z.exe",
+      "onPath": false
+    },
+    {
+      "name": "signtool.exe",
+      "onPath": false
+    },
+    {
+      "name": "dumpbin.exe",
+      "onPath": false
+    },
+    {
+      "name": "coreinfo.exe",
+      "onPath": false
+    },
+    {
+      "name": "wsl.exe",
+      "onPath": true
+    }
+  ],
+  "windowsToolVersions": [
+    {
+      "name": "expand.exe",
+      "version": "5.00 (WinBuild.160101.0800)"
+    },
+    {
+      "name": "dism.exe",
+      "version": "10.0.26100.8457 (WinBuild.160101.0800)"
+    },
+    {
+      "name": "tar.exe",
+      "version": "3.8.9 (WinBuild.160101.0800)"
+    },
+    {
+      "name": "makecab.exe",
+      "version": "5.00 (WinBuild.160101.0800)"
+    },
+    {
+      "name": "msdelta.dll",
+      "version": "5.00 (WinBuild.160101.0800)"
+    },
+    {
+      "name": "cabinet.dll",
+      "version": "5.00 (WinBuild.160101.0800)"
+    }
+  ],
+  "limitations": [
+    "No throughput workload",
+    "No external network probe",
+    "No isolation enforcement trial",
+    "Instruction subset reported through runtime, not exhaustive CPUID",
+    "Summed working sets can double-count shared pages",
+    "No drive ownership or write suitability inferred"
+  ]
+}

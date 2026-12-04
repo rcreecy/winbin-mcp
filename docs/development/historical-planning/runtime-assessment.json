@@ -1,0 +1,17 @@
+{
+  "observedAt": "2026-12-04T01:32:45.0700692Z",
+  "sourceRevision": "689576f65984e06303f7bb218a69d5ac3d0f4011",
+  "powershell": "7.6.9",
+  "node": "v24.15.0",
+  "npm": "11.12.1",
+  "git": "git version 2.52.0.windows.1",
+  "gh": "gh version 2.101.0 (2026-09-15)",
+  "sqlite": {
+    "version": "3.51.3",
+    "journalMode": "memory"
+  },
+  "limitations": [
+    "Capability only; no ingestion throughput measured",
+    "No package or network operations"
+  ]
+}
