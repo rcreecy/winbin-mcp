@@ -118,6 +118,18 @@ function head(value: PublicationControlHead): CheckedHead {
 }
 function status(value: CheckedHead): PublicationControlStatus { return { commit: value.commit, record: decodePublicationControl(value.bytes) }; }
 
+/** Bounded defensive validation for trusted backend implementations; no state or permission is created. */
+export function validatePublicationControlHead(value: PublicationControlHead): PublicationControlHead {
+  const checked = head(value);
+  return { commit: checked.commit, bytes: checked.bytes, parent: checked.parent };
+}
+export function validatePublicationControlAppend(previous: PublicationControlHead | null, bytes: Buffer): Buffer {
+  const next = decodePublicationControl(bytes);
+  if (previous) transition(head(previous).record, next);
+  else if (next.controlRevision !== 0) return integrity('Publication control must start with the initial idle record.');
+  return encodePublicationControl(next);
+}
+
 /** Cooperating-writer serialization for final publication only. No release mutation or permission is implemented. */
 export class PublicationJournal {
   private readonly handles = new WeakMap<PublicationClaim, CheckedHead>();
