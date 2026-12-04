@@ -2,6 +2,18 @@
 
 Status: the exact two-GET proposal below was separately authorized and one execution stopped after its first GET; its authorization is consumed. Supports IDX-001–004 / ADR-021. Existing H0 six-GET and four-GET approvals are also complete and consumed. Do not repeat any of these experiments without new authorization.
 
+## Next proposal — one previously unattempted dialog GET
+
+Not authorized or executed. The failed first request supplies no constructor bytes or exact HTTP status. Rather than guessing that failure's cause or silently continuing its unused budget, propose one independently scoped receiver-document read:
+
+`GET https://www.catalog.update.microsoft.com/DownloadDialog.aspx`
+
+Fixed HTML-only profile: one HTTPS start at most,512KiB response/aggregate body cap,30seconds per request including DNS,60seconds overall from capture construction before CLI Git/filesystem preconditions. No credentials, cookies, redirects, retries, linked requests, upstream code evaluation, POST or payload download. Fixed public IPv4/TLS policy is preserved. Any failure or unsupported content stops this experiment; there is no automatic next endpoint or continuation. Numeric observed HTTP status is retained; status before response headers stays null. An empty dialog may not expose any file-list contract, and no package inventory success is promised.
+
+Prepared separate entry point: `node dist/scripts/historical-contract-capture.js --live-dialog`. It requires clean committed source and a new private `.local/historical-dialog/<source>` journal. The original failed `.local/historical-contract/d02ea29...` state is preserved. This profile cannot request the failed JavaScript URL. It is a new approval boundary, not a retry or authorization transferred from the unused original request slot. Before execution, obtain explicit authorization for this one fixed GET; after capture, inspect bytes only offline and propose any necessary further method/body/subject scope separately.
+
+## Original two-GET proposal and preserved history
+
 Offline inspection on2026-12-04 verified all ten existing entities against capture hashes/lengths and replayed existing reconciliation. There are44 distinct update identities, zero package-file assertions, unknown file revisions/digests/availability and unresolved prerequisites. The two captured x64-title subjects8cea1349-3ff8-4482-af64-9db80cb71ffb (KB5043080) and4e985229-0105-412d-b51f-375761b88d42 (KB5048667) remain candidate checkpoint roles; displayed509/1018MB are not file sizes or reservations. They are not yet an approved historical pair or payload dispatch.
 
 Captured search HTML directly references Script/CommonTypes.js?7 and populates opener basketForm.updateIDs with a serialized new Microsoft.UpdateServices.Catalog.Update(updates), then opens DownloadDialog. Constructor/receiver behavior is unknown. Do not guess request bodies or execute upstream JavaScript. Read those primary response bytes as data first.
@@ -15,11 +27,11 @@ Bounds: at most512KiB each/1MiB total response bytes,30seconds per request inclu
 
 Expected evidence: constructor property names and popup's form/file-list receiver contract if present. An empty dialog may be unsupported; record that honestly rather than adding requests. This probe does not itself promise package-file identities. Only after review of returned primary bytes may a separate exact-subject file-list read proposal freeze method/body/subjects/bounds. That proposal must distinguish aggregate update size, actual file size/digest semantics, source locator and availability.
 
-Prepared entry point: after build, `node dist/scripts/historical-contract-capture.js --live-contract`. It requires clean committed source, creates a new private `.local/historical-contract/<source>` journal before requests and refuses existing/uncertain state. Raw JavaScript/HTML is inert `.txt` data. Separate createHistoricalContractCapture leaves H0 defaults unchanged: baseline15/15 source tests passed before edit; expanded32/32 source tests and full525/525 local check passed, zero failures/skips. CLI tests deny absent, legacy-profile or widened opt-ins. Independent source review found no confirmed defect. This is reviewed preparation, not execution permission; no two-GET run has occurred.
+Original prepared entry point: after build, `node dist/scripts/historical-contract-capture.js --live-contract`. It requires clean committed source, creates a new private `.local/historical-contract/<source>` journal before requests and refuses existing/uncertain state. Raw JavaScript/HTML is inert `.txt` data. Separate createHistoricalContractCapture left H0 defaults unchanged: baseline15/15 source tests passed before edit; expanded32/32 source tests and full525/525 local check passed, zero failures/skips. CLI tests denied absent, legacy-profile or widened opt-ins. Independent source review found no confirmed defect at that preparation gate. This records the pre-dispatch checkpoint; the actual stopped attempt and subsequent diagnostics defect/repair are recorded below.
 
 B1 stays at most four exact packages,4GiB new downloads,2GiB each,20GiB transient,8GiB dependency cache,8GiB processing memory,two hours,serial. B2 remains separately approved and bounded as specified in the recovery mission. Missing package identity/prerequisite evidence blocks payload selection, not unrelated local implementation. Neither proposal authorizes broad discovery, backfill, acquired-code execution or proprietary redistribution.
 
-Implementation1702d741d57794ada6c995c98ff1dbf7f1e2e8c2 passed [CI47404271455](https://github.com/rcreecy/winbin-mcp/actions/runs/47404271455):525/525 on Windows, Ubuntu and Intel macOS, zero failures/skips ([counters](evidence/historical-contract-ci.json)). Separate probe approval was requested after this concrete code/test checkpoint; no execution is recorded. Expanded ARM64/action-runtime limitations remain unchanged.
+Implementation1702d741d57794ada6c995c98ff1dbf7f1e2e8c2 passed [CI47404271455](https://github.com/rcreecy/winbin-mcp/actions/runs/47404271455):525/525 on Windows, Ubuntu and Intel macOS, zero failures/skips ([counters](evidence/historical-contract-ci.json)). Separate probe approval was requested after this concrete code/test checkpoint; the later authorized execution is recorded below. Expanded ARM64/action-runtime limitations remain unchanged.
 
 ## Actual authorized execution and remaining gap
 

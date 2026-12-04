@@ -1,4 +1,4 @@
-// Separately authorized two-GET primary contract probe only. Never evaluate captured JavaScript.
+// Fixed primary-contract profiles; each needs separate authorization. Never evaluate captured JavaScript.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, open, writeFile } from 'node:fs/promises';
@@ -6,33 +6,37 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { safeRoot } from '../src/acquisition.js';
 import { WinbinError } from '../src/errors.js';
-import { createHistoricalContractCapture, historicalContractUrls, historicalContractBudget } from '../src/historical-source.js';
+import { createHistoricalContractCapture, historicalContractUrls, historicalContractBudget,
+  createHistoricalDialogCapture, historicalDialogUrls, historicalDialogBudget } from '../src/historical-source.js';
 import { contractFailureObservation } from '../src/historical-contract-report.js';
 import type { ContractFailureObservation } from '../src/historical-contract-report.js';
 
-if (process.argv.length !== 3 || process.argv[2] !== '--live-contract') {
-  console.error('Opt-in required: historical-contract-capture.js --live-contract; separate authorization required for two fixed GETs.');
+if (process.argv.length !== 3 || !['--live-contract', '--live-dialog'].includes(process.argv[2]!)) {
+  console.error('Opt-in required: historical-contract-capture.js --live-contract or --live-dialog; separate authorization required for each fixed profile.');
   process.exitCode = 2;
 } else {
   try {
     const run = promisify(execFile);
-    const capture = createHistoricalContractCapture();
+    const dialog = process.argv[2] === '--live-dialog';
+    const urls = dialog ? historicalDialogUrls : historicalContractUrls;
+    const budget = dialog ? historicalDialogBudget : historicalContractBudget;
+    const capture = dialog ? createHistoricalDialogCapture() : createHistoricalContractCapture();
     const revision = (await run('git', ['rev-parse', 'HEAD'], { timeout: 5000, maxBuffer: 4096, windowsHide: true })).stdout.trim();
     const dirty = (await run('git', ['status', '--porcelain'], { timeout: 5000, maxBuffer: 16384, windowsHide: true })).stdout.length > 0;
     if (!/^[a-f0-9]{40}$/.test(revision) || dirty) throw new WinbinError('UNSUPPORTED', 'Clean committed source required.');
-    const parent = await safeRoot('.local/historical-contract');
+    const parent = await safeRoot(dialog ? '.local/historical-dialog' : '.local/historical-contract');
     const root = join(parent, revision);
     await mkdir(root, { mode: 0o700 }); // Existing/uncertain attempts never replay, reset or overwrite.
     await safeRoot(root);
     const lock = await open(join(root, 'capture.lock'), 'wx', 0o600);
     try {
-      const plan = { experiment: 'HISTORICAL-CATALOG-CONTRACT', sourceRevision: revision, urls: historicalContractUrls,
-        budget: historicalContractBudget, methods: ['GET'], redirects: false, retries: 0, credentials: false, codeEvaluation: false };
+      const plan = { experiment: dialog ? 'HISTORICAL-CATALOG-DIALOG' : 'HISTORICAL-CATALOG-CONTRACT', sourceRevision: revision, urls,
+        budget, methods: ['GET'], redirects: false, retries: 0, credentials: false, codeEvaluation: false };
       await writeFile(join(root, 'dispatch.json'), JSON.stringify(plan, null, 2), { flag: 'wx', mode: 0o600 });
       const receipts: object[] = [];
       const failureObservations: ContractFailureObservation[] = [];
       let failure: string | null = null;
-      for (const [index, url] of historicalContractUrls.entries()) {
+      for (const [index, url] of urls.entries()) {
         try {
           const result = await capture.get(url);
           const entity = `${index}.txt`;

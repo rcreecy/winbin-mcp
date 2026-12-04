@@ -9,7 +9,7 @@ import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
 import { createH0Capture, createH0FollowupCapture, createHistoricalContractCapture, historicalContractUrls, historicalContractBudget,
-  h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
+  createHistoricalDialogCapture, historicalDialogUrls, historicalDialogBudget, h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
 const code = (value: string) => (error: unknown) => error instanceof WinbinError && error.code === value;
@@ -232,4 +232,64 @@ test('contract MIME, byte-bound and interrupted errors retain their observed HTT
       assert.equal(JSON.stringify((error as WinbinError).toJSON()).includes('private-path-secret'), false); return true;
     });
   });
+});
+
+test('dialog profile permits only the exact previously unattempted dialog location before DNS', async t => {
+  const network = transport(t), capture = createHistoricalDialogCapture();
+  assert.deepEqual(historicalDialogUrls, [historicalContractUrls[1]]); assert.equal(Object.isFrozen(historicalDialogUrls), true);
+  const lookup = t.mock.method(dns, 'lookup', async () => { assert.fail('Disallowed dialog locations must not resolve DNS.'); }); syncBuiltinESMExports();
+  for (const url of [...h0Urls, ...h0FollowupUrls, historicalContractUrls[0]!, historicalDialogUrls[0]! + '?updateid=123',
+    historicalDialogUrls[0]! + '#fragment', historicalDialogUrls[0]!.replace('https:', 'http:')]) await assert.rejects(capture.get(url), code('INVALID_INPUT'));
+  assert.equal(lookup.mock.callCount(), 0); assert.equal(network.calls(), 0);
+});
+
+test('dialog capture is a fresh HTML-only credential-free GET with a single response budget', async t => {
+  const network = transport(t, { chunks: [Buffer.alloc(524288)] }), capture = createHistoricalDialogCapture();
+  assert.deepEqual(historicalDialogBudget, { maxRequests: 1, maxResponseBytes: 524288, maxBytes: 524288, maxMilliseconds: 60000, requestMilliseconds: 30000 });
+  const pending = capture.get(historicalDialogUrls[0]!);
+  await assert.rejects(capture.get(historicalDialogUrls[0]!), code('RESOURCE_LIMIT')); await pending;
+  const settings = network.seen()!, headers = settings.headers as Record<string, string>;
+  assert.equal(settings.method, 'GET'); assert.equal(settings.agent, false); assert.equal(headers.Accept, 'text/html');
+  assert.equal(headers.Authorization, undefined); assert.equal(headers.Cookie, undefined); assert.equal(headers['Accept-Encoding'], 'identity');
+  assert.equal(capture.summary().requests, 1); assert.equal(capture.summary().receivedBytes, 524288);
+  await assert.rejects(capture.get(historicalDialogUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 1);
+  assert.equal(createHistoricalDialogCapture().summary().requests, 0);
+});
+
+for (const [status, expected] of [[302, 'UPSTREAM_UNAVAILABLE'], [429, 'RATE_LIMITED'], [503, 'UPSTREAM_UNAVAILABLE']] as const) {
+  test(`dialog HTTP ${status} preserves only numeric status and never redirects or retries`, async t => {
+    const network = transport(t, { status, headers: { location: 'https://foreign.invalid/private-path-secret' } }), capture = createHistoricalDialogCapture();
+    await assert.rejects(capture.get(historicalDialogUrls[0]!), error => {
+      assert.ok(code(expected)(error)); assert.deepEqual((error as WinbinError).details, { httpStatus: status });
+      assert.equal(JSON.stringify((error as WinbinError).toJSON()).includes('private-path-secret'), false); return true;
+    });
+    assert.equal(capture.summary().stopped, true); await assert.rejects(capture.get(historicalDialogUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 1);
+  });
+}
+
+for (const [label, options, expected] of [
+  ['script MIME', { headers: { 'content-type': 'application/javascript' } }, 'UNSUPPORTED'],
+  ['declared bytes', { headers: { 'content-type': 'text/html', 'content-length': '524289' } }, 'RESOURCE_LIMIT'],
+  ['streamed bytes', { chunks: [Buffer.alloc(524288), Buffer.from('x')] }, 'RESOURCE_LIMIT'],
+] as const) test(`dialog rejects ${label} with observed HTTP 200 evidence`, async t => {
+  const network = transport(t, options), capture = createHistoricalDialogCapture();
+  await assert.rejects(capture.get(historicalDialogUrls[0]!), error => {
+    assert.ok(code(expected)(error)); assert.deepEqual((error as WinbinError).details, { httpStatus: 200 }); return true;
+  });
+  await assert.rejects(capture.get(historicalDialogUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 1);
+});
+
+test('dialog request has a 30-second deadline and stops without a known response status on DNS failure', async t => {
+  const network = transport(t), controller = new AbortController();
+  t.mock.method(AbortSignal, 'timeout', (milliseconds: number) => { assert.ok(milliseconds <= 30000); return controller.signal; });
+  t.mock.method(dns, 'lookup', async () => new Promise<never>(() => {})); syncBuiltinESMExports();
+  const capture = createHistoricalDialogCapture(), pending = capture.get(historicalDialogUrls[0]!); controller.abort();
+  await assert.rejects(pending, error => code('NETWORK_FAILURE')(error) && (error as WinbinError).details === undefined);
+  assert.equal(network.calls(), 0); assert.equal(capture.summary().stopped, true);
+});
+
+test('dialog session stops at 60 seconds before DNS', async t => {
+  const network = transport(t); let clock = 0; t.mock.method(performance, 'now', () => clock);
+  const capture = createHistoricalDialogCapture(); clock = 60000;
+  await assert.rejects(capture.get(historicalDialogUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 0);
 });

@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-04 — narrower dialog-only preparation (2026-12-04)
+
+The original first-URL failure supplies no constructor bytes and no recoverable HTTP status. Its stop rule prohibits automatic continuation. A separate, still-unapproved proposal targets only the previously unattempted DownloadDialog.aspx primary document, not the failed JavaScript resource. Fixed native profile: one HTTPS start,512KiB response/aggregate,30seconds per request including DNS,60seconds overall; HTML-only, no credentials/cookies/redirect/retry/linked calls/code evaluation/POST/payload acquisition. The fixed CLI flag selects URL/budget/capture together and persists a new separate private journal; no caller URI or fallback is exposed. An empty document might not resolve any file-list contract; no success is promised.
+
+Existing40 source tests passed before the additive profile; expanded50/50 passed after, zero failures/skips. Independent review found no confirmed CLI/security defect; two stale historical pre-dispatch statements were corrected. No live request was made for this proposal. Prior diagnostics repair755d406 passed535/535 on three platforms (CI47425348935); counters are preserved separately. New profile full-gate acceptance is recorded in STATE after completion. All metadata/file/reconstruction/representative historical-pair gaps remain explicit.
+
 ## E-HIST-03 — approved contract probe stopped; diagnostics repaired (2026-12-04)
 
 Maintainer “Proceed” authorized the exact reviewed two-GET envelope after the d02ea29 checkpoint; no runtime source/test/config difference from reviewed1702d74 existed. One execution at clean d02ea29e619b3926acb2598f79cbefb83b21cd5b stopped at2026-12-04T21:00:15.506Z after the first URL. Application accounting: one HTTPS start, zero captured body bytes,515ms capture elapsed, UPSTREAM_UNAVAILABLE, empty receipts. DownloadDialog was not attempted. The stop rule consumed this execution; no retry or use of remaining budget occurred. This is failed primary-contract evidence, not completed constructor/file-list discovery. Existing44 update identities still have zero package-file assertions.

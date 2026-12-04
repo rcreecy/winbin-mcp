@@ -27,6 +27,9 @@ export const historicalContractUrls = Object.freeze([
 ]);
 export const historicalContractBudget = Object.freeze({ maxRequests: 2, maxResponseBytes: 512 * 1024,
   maxBytes: 1024 * 1024, maxMilliseconds: 120000, requestMilliseconds: 30000 });
+export const historicalDialogUrls = Object.freeze([historicalContractUrls[1]!]);
+export const historicalDialogBudget = Object.freeze({ maxRequests: 1, maxResponseBytes: 524288,
+  maxBytes: 524288, maxMilliseconds: 60000, requestMilliseconds: 30000 });
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
@@ -34,6 +37,8 @@ export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
 export function createH0FollowupCapture() { return createCapture(h0FollowupUrls, h0FollowupBudget); }
 /** Separate two-GET contract preparation. Captured JavaScript is inert bytes, never evaluated or constructed. */
 export function createHistoricalContractCapture() { return createCapture(historicalContractUrls, historicalContractBudget, historicalContractUrls[0], true); }
+/** Separately proposed single-GET dialog profile; no prior authorization or failed-attempt budget is reused. */
+export function createHistoricalDialogCapture() { return createCapture(historicalDialogUrls, historicalDialogBudget, undefined, true); }
 type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
 function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl?: string, statusEvidence = false) {
   const started = performance.now();
