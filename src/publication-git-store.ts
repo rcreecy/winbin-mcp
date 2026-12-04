@@ -19,6 +19,14 @@ function failure(status: number): never {
     'Publication Git request was rejected or unavailable.');
 }
 
+/** Shared publication-only route policy for the store and authenticated transport boundary. */
+export function publicationGitRoute(method: string, path: string): boolean {
+  if (!path.startsWith(BASE)) return false;
+  const suffix = path.slice(BASE.length);
+  return method === 'GET' ? suffix === '' || suffix === '/git/ref/heads/publication-state' || /^\/git\/(commits|trees|blobs)\/[a-f0-9]{40}$/.test(suffix) :
+    method === 'POST' ? ['/git/blobs', '/git/trees', '/git/commits', '/git/refs'].includes(suffix) : method === 'PATCH' && suffix === '/git/refs/heads/publication-state';
+}
+
 /** Injected authenticated, bounded JSON transport only. No default network adapter, release mutation or publication authority.
  * The transport must bound wire bytes/time before decoding; this adapter additionally bounds JSON request/response values.
  * Cooperating forward writers only: neither hosted durability nor administrator rollback resistance is established here. */
@@ -27,13 +35,11 @@ export class PublicationGitStore implements PublicationControlStore {
     if (typeof request !== 'function') throw new WinbinError('INVALID_INPUT', 'An authenticated publication Git request seam is required.');
   }
   private async send(method: 'GET' | 'POST' | 'PATCH', suffix: string, body?: unknown) {
-    const allowed = method === 'GET' ? suffix === '' || suffix === '/git/ref/heads/publication-state' || /^\/git\/(commits|trees|blobs)\/[a-f0-9]{40}$/.test(suffix) :
-      method === 'POST' ? ['/git/blobs', '/git/trees', '/git/commits', '/git/refs'].includes(suffix) : suffix === '/git/refs/heads/publication-state';
-    if (!allowed) throw new WinbinError('INVALID_INPUT', 'Unsupported publication control route.');
+    if (!publicationGitRoute(method, `${BASE}${suffix}`)) throw new WinbinError('INVALID_INPUT', 'Unsupported publication control route.');
     if (body !== undefined && Buffer.byteLength(JSON.stringify(body)) > 32768) throw new WinbinError('RESOURCE_LIMIT', 'Publication Git request exceeds 32 KiB.');
     let result;
     try { result = await this.request(method, `${BASE}${suffix}`, body); }
-    catch { throw new WinbinError('NETWORK_FAILURE', 'Publication Git request failed safely.'); }
+    catch (error) { throw new WinbinError(error instanceof WinbinError ? error.code : 'NETWORK_FAILURE', 'Publication Git request failed safely.'); }
     if (!result || !Number.isInteger(result.status) || result.status < 100 || result.status > 599) return integrity();
     // Discard upstream error bodies without exposing them or allocating copies of them.
     if (result.status !== 200 && result.status !== 201) return { status: result.status, body: null };

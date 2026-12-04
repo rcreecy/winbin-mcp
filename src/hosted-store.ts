@@ -32,13 +32,14 @@ function allowedRoute(method: string, path: string): boolean {
   return method === 'PATCH' && suffix === '/git/refs/heads/maintenance-state';
 }
 
-/** Fixed GitHub API transport. No caller-supplied host, redirect, token, or arbitrary path. */
-const githubRequest: HostedRequest = async (method, path, body) => {
+/** Internal fixed-host transport. Store/wrapper callers must enforce their own route and request policy. */
+export const githubControlRequest = async (method: Parameters<HostedRequest>[0], path: string, body?: unknown,
+  credential = process.env.GH_TOKEN): Promise<HostedResponse> => {
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10',
     'User-Agent': 'winbin-mcp/0.0.0 bounded-maintenance', 'Accept-Encoding': 'identity',
   };
-  if (process.env.GH_TOKEN) headers.Authorization = `Bearer ${process.env.GH_TOKEN}`;
+  if (credential) headers.Authorization = `Bearer ${credential}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const signal = AbortSignal.timeout(15000);
   let abort: () => void = () => {};
@@ -94,7 +95,7 @@ function rootState(checkpoint: Checkpoint, parents: string[]): void {
 
 /** Internal Git control records only; this is not the M4 catalog trust mechanism. */
 export class HostedStore {
-  constructor(private readonly request: HostedRequest = githubRequest) {}
+  constructor(private readonly request: HostedRequest = githubControlRequest) {}
 
   private async send(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<HostedResponse> {
     if (!allowedRoute(method, path)) throw new WinbinError('INVALID_INPUT', 'Unsupported hosted state route.');

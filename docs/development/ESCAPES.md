@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-010 — control adapter erased typed transport failures
+
+Requirements: SEC-001–002, DAT-001–003, V-SEC-01. Escaped adapter971a5ee's local and three-platform332-test gate (CI47237166864). The injected-request catch converted every exception to NETWORK_FAILURE, including an actual bounded transport's RESOURCE_LIMIT and INTEGRITY_FAILURE. Limits still rejected bytes; this was incorrect error classification, not an acceptance bypass or observed live publication incident.
+
+The new native transport integration regression streamed two40000-byte chunks and expected RESOURCE_LIMIT through PublicationGitStore.read(). Before repair, the focused run passed13/14 and failed that assertion with NETWORK_FAILURE. Correction preserves a WinbinError's stable code while replacing its message with the static adapter diagnostic; generic exceptions remain NETWORK_FAILURE. Resource-limit and malformed-JSON regressions ensure classification survives without credential/body details. Earlier API fixtures exercised generic exceptions and oversized returned values, but not typed failures thrown by a real bounded transport. Native transport integration is now part of normal CI; actual live control writes remain disabled/unverified.
+
 ## ESC-009 — review eligibility could expire during generation staging
 
 Requirements: LIC-001, SEC-001, SYN-001, V-LIC-01, V-SYN-01. Escaped source 8188239's local and three-platform 279-test gate (CI 47189114576). The store checked review eligibility and recorded `activatedAt` using the synchronization start time; shard and generation-file staging could outlast the review without preventing activation. Independent integration review reproduced a synthetic review expiring at 12:00:01, staging advancing the clock from 12:00:00 to 12:00:02, and successful activation still recording 12:00:00. No real review, release or production sync was involved.
