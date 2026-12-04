@@ -17,6 +17,7 @@ High confidence: measured host inventory and identified source-code limits. Medi
 | Document | Review scope |
 |---|---|
 | [ARCHITECTURE](ARCHITECTURE.md) | Current implementation audit, Stage A/B field matrix, dependency graph, worker/reducer contract, storage lifecycle, durable ledger, hybrid processing, all eight requested Mermaid diagrams |
+| [Proposed intelligence amendment](ARCHITECTURE.md#proposed-intelligence-amendment-one-requirement-and-one-adr-candidate) | One draft requirement/ADR candidate, ten-capability traceability, capture/defer inventory, production schema delta, reuse/context and coherent independent domains |
 | [SOURCES](SOURCES.md) | Microsoft-origin inventory hierarchy and methodology, servicing generations/types, checkpoints, media/availability gaps, GitHub documentation/terms, primary source links |
 | [RESOURCES-BENCHMARKS](RESOURCES-BENCHMARKS.md) | Direct host assessment, configurable resource profiles, memory/I/O choices, measurement protocol, bounded B0/B1/B2 dispatch proposals |
 | [FEASIBILITY](FEASIBILITY.md) | Transparent cost equations, three illustrative scenarios, sensitivity, unknown totals and incremental hosted budget |
@@ -84,6 +85,8 @@ Every stage requires a pinned revision, commands, actual outcomes, resource high
 - Limits/security: B0/B1/B2 separate opt-ins, aggregate download/runtime ceilings; no expanded benchmark merely to fill missing strata.
 - Deliverables: benchmark receipts, model parameter revisions, feasibility decision and explicit unsupported populations. Fail/stop: serial job cannot fit, correctness changes with concurrency, isolation/accounting incomplete or any ceiling exceeded. Stop after bounded report and review; not automatic backfill.
 
+- Proposed intelligence extension: the single [V-HIST-01 gate](RESOURCES-BENCHMARKS.md#proposed-v-hist-01-integrated-intelligence-preservation-gate) adds relationship correctness, extraction reuse, marginal capture/storage costs, interruption recovery, domain versions and bounded query evidence to these same samples. It must select a capture profile before broad backfill; no parallel benchmark campaign or downstream query implementation.
+
 ### H4 — resource-aware local engine
 
 - Objective/capabilities: single supervisor, one durable writer, bounded queues/reservations, finite windows, dependency cache, deterministic reconciliation and cleanup.
@@ -146,6 +149,30 @@ Implement H0's versioned **offline inventory record/schema and reconciliation te
 Subsequent live authorization should identify (a) H0's exact metadata URL/query list within its 40-request/10 MiB/15-minute cap; (b) B0's one existing digest-verified local package and finite path/resource scope; then (c) B1's exact package file identities, prerequisite closure, expected transfer sum and workspace. B2 requires a separate request after screening. Current C: capacity fails the proposed ingestion precondition; storage must be resolved by the operator before payload experiments. This planning request supplies no such authorization.
 
 The approval sequence is intentionally staged because package sizes/availability and reconstruction closure remain unresolved. No unidentified bulk batch can receive a reliable cost estimate yet. Source pushes, control initialization, schedules, signing and release publication remain separate from all benchmark permissions.
+
+## Intelligence scope amendment: minimum now and deferred roadmap
+
+The maintainer authorized compatibility planning for historical lineage/pairing, Microsoft CVE mapping, PE structure, endpoint batch enrichment, signatures/integrity, historical APIs/dependencies, ETW, similarity, symbols/types and on-demand external function research. [ARCHITECTURE](ARCHITECTURE.md#proposed-intelligence-amendment-one-requirement-and-one-adr-candidate) consolidates the amendment into proposed IDX-004 and one unnumbered ADR candidate. Neither is entered as accepted in REQUIREMENTS or decisions/INDEX. Existing relationship/evidence, worker/receipt, SQLite, immutable shard and snapshot contracts are extended; no generic payload table or extractor framework is introduced.
+
+Before broad historical backfill, preserve the full relationship context; define an exact extraction reuse/checkpoint key; implement only the benchmark-qualified compact capture profile and typed projections; bind independently versioned domains to a coherent core/context snapshot; pass V-HIST-01 within H3. Raw identity, size, provenance, relationships and explicit outcomes are mandatory. Headers/versions, section descriptors/hashes, import/export interfaces, debug identity, load configuration, signature/catalog summaries, one supported fingerprint and static ETW metadata are lightweight candidates whose default inclusion requires measured marginal cost. Skipped groups retain explicit scope and future reacquisition consequences.
+
+Safe to defer: pairing/CVE queries and advisory ingestion; endpoint batch APIs; effective runtime dependency/mitigation decisions; trust/revocation services; similarity search/ranking; full PDB/symbol/type processing; dynamic/deep ETW analysis; disassembly/decompilation and all external engine orchestration. These may need targeted bytes later. No metadata plan can recover deleted instructions/resources/PDBs or produce a new content-dependent algorithm from SHA-256 alone. Do not promise acquisition-free universal future analysis.
+
+Roadmap compatibility, proposed only:
+
+| Existing stage | Amendment delta / deferred downstream boundary |
+|---|---|
+| H0 | Inventory retains distinct product/build/update/package identities, uncertainty and source revisions. No intelligence extractor or new endpoint is needed. |
+| H1/H2 | Reuse existing worker result envelope; capture profile/outcomes and typed projections when actual bytes are available; relationships distinguish reconstruction/installed state. No CVE attribution logic. |
+| H3 | One V-HIST-01 gate on the same campaign, including capture marginal cost and database/query sizing. No increase to authorized download/runtime ceilings. |
+| H4 | Durable per-extraction keys/checkpoints, one writer, batched typed results, dependency leases and cleanup guard; identical content does not repeat extraction per package. |
+| H5/H6 | Demonstrate lineage/patch-pair evidence and expose capture coverage; expand only with a validated profile. Component priority is sequencing, not an undocumented scope restriction. |
+| H7 / broader M3 | Hosted/local worker semantics and independent domain validation align; updated source/advisory context does not force raw re-extraction. No new schedule enabled. |
+| M4 | Later versioned catalog composition/rights review for independent domains, authenticated lazy/selective install and coherent rollback; preserve all existing signed profiles. No publication performed. |
+| M5 | Add downstream workflows incrementally against preserved projections; targeted symbols/types, ETW and external research remain separately authorized capabilities. API and disassembly boundaries must be reconciled before new execution surfaces. |
+| M6 | Extend existing provenance, compatibility, dependency/privacy/licensing and bounded-resource audits to implemented domains only. Planning compatibility is not capability acceptance. |
+
+External defensive aggregation (LOLBAS, LOLDrivers and detection-rule overlays) remains excluded. No GPU, paid service, mandatory commercial API, new system configuration or proprietary redistribution is proposed. The in-progress H0 preparation remains a separate narrow slice; this amendment does not run its live capture or claim H0 completion.
 
 ## Independent review and validation
 

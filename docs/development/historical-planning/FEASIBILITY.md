@@ -90,3 +90,26 @@ Current incremental workload is unknown until a branch inventory and at least tw
 Proposed per-ingestion hosted ceiling: one package, one worker, 30 minutes, no more than 1 GiB transfer and 4 GiB measured working space, with actual remaining disk checked first. Larger cumulative/checkpoint closures route locally. Metadata-only validation/build ceiling: 15 minutes/1 GiB inputs initially. These are hypotheses for future authorized trials, not modifications to the fixed current workflow. Batch count and shard build cost grow with observed changes; publish only changed immutable shards and bounded generation manifests. Avoid full-dataset rebuilds and full Git ledger commits. If a validation batch cannot meet limits, partition it or pause; never hide partial validation behind a success attestation.
 
 Confidence: high in directly observed CPU/RAM/storage facts at collection time; medium in architectural fit; low in all throughput/yield assumptions; no credible total-history time or byte forecast until H0 and H3.
+
+## Intelligence amendment: cost accounting delta
+
+Existing scenario values are unchanged and still illustrative. They do not include the proposed PE interface/section, signature, ETW, fingerprint or future symbol/type domain costs. Do not quote their metadata GiB/shard counts as a budget for those fields.
+
+Extend the same H3 measurements, not the package-count assumptions:
+
+```text
+content extraction CPU = sum over distinct (raw artifact, extractor/config/input key)
+                         of measured CPU for required capture groups
+identity verification CPU = hashing/checks for all newly encountered byte streams
+                            and required cache revalidation, including duplicates
+context extraction CPU = sum over distinct contextual work keys of measured CPU
+membership persistence = all retained package/component/build observations
+domain storage = typed distinct result rows + shared sets/dictionaries + links
+                 + measured indexes + receipts/coverage + shard overhead
+peak working storage = original input/dependency reservation + bounded extraction
+                       staging + domain result spool + measured WAL/atomic overlap
+```
+
+Deduplication reduces content extraction and shared set duplication, not historical memberships or evidence. Do not multiply every capture cost by every observation; do not assume every artifact is unique either. Measure results by domain and artifact size/type, including large import/export sets, debug/signature variants and absence/unsupported outcomes. Signature evaluation, pairing, CVE and loader context may create many contextual records for one unchanged artifact; scope and checkpoint those independently.
+
+V-HIST-01 selects compact schema and shard limits from actual row/index/dictionary/WAL/compression/query measurements. A rejected capture group has a measurable future cost: number of affected unique artifacts and dependency closures needing reacquisition, times measured retrieval/reconstruction/extraction cost where available; disappearance risk remains qualitative/unknown. Report that tradeoff before broad backfill. No quantitative cost improvement or extraction rate is claimed by this amendment.
