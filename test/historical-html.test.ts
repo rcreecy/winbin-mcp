@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { parseH0Html, combineH0Inventory } from '../src/historical-html.js';
 import { reconcileHistoricalInventory } from '../src/historical-inventory.js';
-import { h0Urls } from '../src/historical-source.js';
+import { h0Urls, h0FollowupUrls } from '../src/historical-source.js';
 
 const id = '00000000-0000-0000-0000-000000000001';
 function row(title = 'Synthetic x64 (KB5043080)') {
@@ -123,4 +123,61 @@ test('invalid UTF-8 fails with a sanitized typed error', () => {
   assert.throws(() => parseH0Html(bytes, { id: 'source', url: h0Urls[2]!,
     sha256: createHash('sha256').update(bytes).digest('hex'), retrievedAt: '2026-12-04T00:00:00.000Z' }, 'parser'),
   (error: unknown) => error instanceof Error && 'code' in error && error.code === 'UNSUPPORTED');
+});
+
+const detailId = '8cea1349-3ff8-4482-af64-9db80cb71ffb';
+function detail() {
+  return `<span id='ScopedViewHandler_UpdateID'>${detailId}</span>` +
+    `<span id='ScopedViewHandler_titleText'>Synthetic x64 update (KB5043080)</span>` +
+    `<div id='archDiv'><span id='ScopedViewHandler_labelArchitecture_Separator'>Architecture:</span>n/a</div>` +
+    `<div id='productsDiv'><span id='ScopedViewHandler_labelSupportedProducts_Separator'>Products:</span>Windows 11</div>` +
+    `<div id='kbDiv'><span id='ScopedViewHandler_labelKBArticle_Separator'>KB:</span>5043080</div>` +
+    `<span id='ScopedViewHandler_date'>9/10/2024</span><span id='ScopedViewHandler_size'>999 MB</span>` +
+    `<div id='supersedesInfo'>Synthetic relationship</div>`;
+}
+
+test('authorized detail page binds observed GUID and KB without fabricating files or architecture', () => {
+  const result = parse(detail(), h0FollowupUrls[2]!);
+  assert.equal(result.inventory.evidence[0]!.extraction, 'parsed');
+  assert.equal(result.inventory.updates[0]!.updateId, detailId);
+  assert.equal(result.inventory.updates[0]!.architecture, null);
+  assert.equal(result.inventory.updates[0]!.revision, null);
+  assert.equal(result.inventory.updates[0]!.packageFiles, null);
+  assert.equal(result.detailFields!.titleArchitecture, 'x64');
+  assert.equal(result.detailFields!.architectureRaw, 'n/a');
+  assert.equal(result.detailFields!.supersedenceNotNormalized, true);
+  assert.equal(result.inventory.releases.length, 0);
+});
+
+test('detail URL alone never establishes page identity or selected KB', () => {
+  assert.throws(() => parse(detail().replace(detailId, id), h0FollowupUrls[2]!), /selected source identity/);
+  assert.throws(() => parse(detail().replace('(KB5043080)', '(KB5048667)'), h0FollowupUrls[2]!), /selected source identity/);
+  const result = parse(detail().replace('>5043080</div>', '>5048667</div>'), h0FollowupUrls[2]!);
+  assert.equal(result.inventory.evidence[0]!.extraction, 'unsupported');
+});
+
+test('followup search reuses bounded terminal-page semantics', () => {
+  const result = parse(catalog(row('Synthetic x64 (KB5132057)'), '1 - 1 of 1 (page 1 of 1)', 'KB5132057'), h0FollowupUrls[0]!);
+  assert.equal(result.inventory.updates.length, 1);
+  assert.equal(result.inventory.evidence[0]!.pagination, 'terminal');
+});
+
+test('detail diagnostic fields are bounded and reject unexpected prose', () => {
+  for (const html of [detail().replace('9/10/2024', 'x'.repeat(1000)),
+    detail().replace('999 MB', 'unexpected diagnostic prose'), detail().replace('9/10/2024', 'private/path')]) {
+    const result = parse(html, h0FollowupUrls[2]!);
+    assert.equal(result.inventory.evidence[0]!.extraction, 'unsupported');
+    assert.equal(result.detailFields, null);
+    assert.equal(result.inventory.updates.length, 0);
+  }
+});
+
+test('cross-source KB links remain candidate sets after combining captured declarations', () => {
+  const first = parse(history('25H2', '26200', release('2026-11-19', '26200.10075', 'KB5132057'), 'historyTable_2') +
+    history('24H2', '26100', release('2024-12-10', '26100.2605', 'KB5048667'), 'historyTable_3'), h0Urls[0]!).inventory;
+  const second = parse(catalog(row('Synthetic x64 (KB5132057)'), '1 - 1 of 1 (page 1 of 1)', 'KB5132057'), h0FollowupUrls[0]!).inventory;
+  second.evidence[0]!.id = 'followup-evidence'; second.updates[0]!.evidenceId = 'followup-evidence';
+  const result = reconcileHistoricalInventory(combineH0Inventory([first, second]));
+  assert.equal(result.links.find(link => link.kb === 'KB5132057')!.updateIdentities.length, 1);
+  assert.equal(result.coverage.historicalPackageDenominator, null);
 });

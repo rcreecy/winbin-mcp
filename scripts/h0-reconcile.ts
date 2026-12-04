@@ -8,26 +8,30 @@ import { z } from 'zod';
 import { safeRoot } from '../src/acquisition.js';
 import { WinbinError } from '../src/errors.js';
 import { combineH0Inventory, parseH0Html } from '../src/historical-html.js';
-import { reconcileHistoricalInventory } from '../src/historical-inventory.js';
-import { h0Urls } from '../src/historical-source.js';
+import { parseHistoricalInventory, reconcileHistoricalInventory } from '../src/historical-inventory.js';
+import { h0Urls, h0FollowupUrls } from '../src/historical-source.js';
 import { readRegularFile } from '../src/preview-files.js';
 
 const run = promisify(execFile);
 const hash = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex');
 const receipt = z.object({ url: z.string(), sha256: z.string().regex(/^[a-f0-9]{64}$/),
   bytes: z.number().int().min(0).max(2 * 1024 * 1024), retrievedAt: z.iso.datetime(), entity: z.string() });
-const captureSchema = z.object({ experiment: z.literal('E-H0-01'), sourceRevision: z.string().regex(/^[a-f0-9]{40}$/),
-  receipts: z.array(receipt).length(6), failure: z.null(), payloadDownloads: z.literal(0),
-  transfer: z.object({ requests: z.literal(6), receivedBytes: z.number().int().max(10 * 1024 * 1024), elapsedMs: z.number().int().max(900000) }),
-});
 const args = process.argv.slice(2);
-if (args.length !== 3 || args[0] !== '--offline' || args[1] !== '--capture' || !/^[a-f0-9]{40}$/.test(args[2]!)) {
-  console.error('Usage: node dist/scripts/h0-reconcile.js --offline --capture <capture-source-revision>');
+const followup = args[1] === '--followup';
+const captureFlag = followup ? 2 : 1;
+if (args.length !== (followup ? 4 : 3) || args[0] !== '--offline' || args[captureFlag] !== '--capture' || !/^[a-f0-9]{40}$/.test(args[captureFlag + 1]!)) {
+  console.error('Usage: h0-reconcile.js --offline [--followup] --capture <capture-source-revision>');
   process.exitCode = 2;
 } else {
   try {
-    const captureRevision = args[2]!;
-    const rootPath = join('.local/h0', captureRevision);
+    const captureRevision = args[captureFlag + 1]!;
+    const urls = followup ? h0FollowupUrls : h0Urls;
+    const experiment = followup ? 'E-H0-02' : 'E-H0-01';
+    const captureSchema = z.object({ experiment: z.literal(experiment), sourceRevision: z.string().regex(/^[a-f0-9]{40}$/),
+      receipts: z.array(receipt).length(urls.length), failure: z.null(), payloadDownloads: z.literal(0),
+      transfer: z.object({ requests: z.literal(urls.length), receivedBytes: z.number().int().max((followup ? 8 : 10) * 1024 * 1024), elapsedMs: z.number().int().max(900000) }),
+    });
+    const rootPath = join(followup ? '.local/h0-followup' : '.local/h0', captureRevision);
     if (!(await lstat(rootPath)).isDirectory()) throw new WinbinError('INTEGRITY_FAILURE', 'Existing capture required.');
     const root = await safeRoot(rootPath);
     const captureBytes = await readRegularFile(join(root, 'capture.json'), 64 * 1024);
@@ -49,26 +53,45 @@ if (args.length !== 3 || args[0] !== '--offline' || args[1] !== '--capture' || !
     const parts = [];
     const diagnostics = [];
     for (const [i, item] of capture.receipts.entries()) {
-      if (item.url !== h0Urls[i] || item.entity !== `${i}.html`) throw new WinbinError('INTEGRITY_FAILURE', 'Capture location binding failed.');
+      if (item.url !== urls[i] || item.entity !== `${i}.html`) throw new WinbinError('INTEGRITY_FAILURE', 'Capture location binding failed.');
       const body = await readRegularFile(join(root, item.entity), 2 * 1024 * 1024);
       if (body.length !== item.bytes) throw new WinbinError('INTEGRITY_FAILURE', 'Capture length mismatch.');
-      const parsed = parseH0Html(body, { id: `h0-source-${i}`, url: item.url, sha256: item.sha256, retrievedAt: item.retrievedAt }, parserRevision);
-      parts.push(parsed.inventory); diagnostics.push({ evidenceId: `h0-source-${i}`, ...parsed.diagnostics });
+      const evidenceId = followup ? `h0-followup-source-${i}` : `h0-source-${i}`;
+      const parsed = parseH0Html(body, { id: evidenceId, url: item.url, sha256: item.sha256, retrievedAt: item.retrievedAt }, parserRevision);
+      parts.push(parsed.inventory); diagnostics.push({ evidenceId, ...parsed.diagnostics, detailFields: parsed.detailFields });
     }
     const inventory = combineH0Inventory(parts);
     const reconciled = reconcileHistoricalInventory(inventory);
-    const normalized = JSON.stringify({ inventory, reconciled });
-    const report = { experiment: 'E-H0-01-OFFLINE', observedAt: new Date().toISOString(), captureRevision,
+    let comparison = null;
+    if (followup) {
+      // Compare only with the exact previously proven private baseline; no new GET/reparse.
+      const baseSha256 = 'd794a8ad70b97b41cbc44ae2c7ccadec9e1c8538f28616e7de5f2f15f26faf28';
+      const basePath = '.local/h0/3e4d554a579e16d66ce24123e9444ed24cdfc032';
+      const baseRoot = await safeRoot(basePath);
+      const base = await readRegularFile(join(baseRoot, 'reconcile-c55a1c430b07462d37e4af5d4232422dc9c85b3e788f968d4832d0fe5f08730c.inventory.json'), 4 * 1024 * 1024);
+      if (hash(base) !== baseSha256) throw new WinbinError('INTEGRITY_FAILURE', 'Previously proven base inventory digest mismatch.');
+      const baseInventory = parseHistoricalInventory((JSON.parse(base.toString('utf8')) as { inventory: unknown }).inventory);
+      const combinedInventory = combineH0Inventory([baseInventory, inventory]);
+      const combinedReconciled = reconcileHistoricalInventory(combinedInventory);
+      comparison = { baseSha256, role: 'prior-six-GET-inventory', combinedInventory, combinedReconciled };
+    }
+    const normalized = JSON.stringify(followup ? { inventory, reconciled, comparison } : { inventory, reconciled });
+    const report = { experiment: `${experiment}-OFFLINE`, observedAt: new Date().toISOString(), captureRevision,
       captureReportSha256: hash(captureBytes), sourceRevision, workingTreeDirty, parserSha256,
       parserBundleSha256, executedModules, lockSha256, node: process.version,
       networkRequests: 0, payloadDownloads: 0, publicationAuthorized: false,
       normalizedSha256: hash(normalized), normalizedBytes: Buffer.byteLength(normalized),
       coverage: reconciled.coverage, diagnostics,
       releaseKbLinks: reconciled.links,
+      ...(comparison ? { baseNormalizedSha256: comparison.baseSha256, combinedCoverage: comparison.combinedReconciled.coverage,
+        combinedReleaseKbLinks: comparison.combinedReconciled.links,
+        rawFieldVariants: comparison.combinedReconciled.updates.filter(update => update.conflicts.length > 0)
+          .map(update => ({ identity: update.identity, fields: update.conflicts })) } : {}),
       limitations: ['Private declarations, not approved published metadata or verified artifacts.',
         'Catalog rows are update assertions; package file lists/revisions/availability remain unknown.',
-        'Broad query first page is truncated; query matches do not establish product applicability.',
-        'Checkpoint article semantics are not extracted; release history excludes hotpatch calendars.',
+        followup ? 'Detail update size/date are not package size/release date; n/a architecture remains unknown.' : 'Broad query first page is truncated; query matches do not establish product applicability.',
+        followup ? 'Supersedence sections are not normalized into dependencies or reconstruction recipes.' : 'Checkpoint article semantics are not extracted; release history excludes hotpatch calendars.',
+        ...(followup ? ['Combined source snapshots preserve raw field differences; localized title variants are not necessarily semantic contradictions.'] : []),
         'KB links are candidates, not installed-state or architecture applicability assertions.'] };
     const basename = `reconcile-${parserBundleSha256}`;
     // Identical replay uses stdout only; never overwrite a previous private result.

@@ -54,7 +54,7 @@ Offline replay command:
 node dist/scripts/h0-reconcile.js --offline --capture 3e4d554a579e16d66ce24123e9444ed24cdfc032
 ```
 
-## Authorized metadata follow-up — pending bounded execution
+## Authorized metadata follow-up — four-GET capture complete
 
 Maintainer explicitly answered “Authorized, proceed” to this exact four-GET proposal. Four fixed GETs, at most2MiB each/8MiB aggregate,30seconds per request/15minutes overall; same direct public-IPv4/no-credentials/no-redirect/no-retry policy. Separate profile/opt-in `node dist/scripts/h0-capture.js --live-followup` preserves the completed original six-GET experiment. New private receipt root is `.local/h0-followup/<source-revision>`; existing/uncertain state refuses replay. No package/DownloadDialog/POST or publication:
 
@@ -64,3 +64,23 @@ Maintainer explicitly answered “Authorized, proceed” to this exact four-GET 
 4. `https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=4e985229-0105-412d-b51f-375761b88d42`
 
 Purpose: replace the broad query with exact contemporary KB searches and inspect the two observed Windows11/x64 checkpoint-related update detail records. Search/architecture matching is still provisional source evidence. Detail pages may not expose downloadable file identities; do not promise that four GETs will resolve that gap. Stop and record unsupported/partial evidence rather than adding POSTs or downloads.
+
+Execution: one clean `65886d3a0301bb31692ae3be6c602b17875c63f6` capture made exactly four GETs,253,728 HTML response-body bytes,21,246ms elapsed; no retries, redirects, authentication, POSTs, package download, signing or remote mutation. The requests finished at2026-12-04T06:06:11.954Z. Raw HTML remains private. Independent review checked all four hashes/lengths offline; no packet/account-wide audit is claimed.
+
+| Captured evidence | Outcome and limits |
+|---|---|
+| KB5132057 search | Four update entries, advertised4of4/page1of1. Links the earlier25H2/build26200.10075 release assertion to four candidates. |
+| KB5132061 search | Six update entries, advertised6of6/page1of1. Links the earlier25H2/build26200.9974 release assertion to six candidates. |
+| Two selected detail records | Independently observed page GUID, titleKB and structuredKB/product match the requests and prior selection. Structured architecture is `n/a`; title-declared x64 is kept separately. No PE architecture verification. |
+| Detail size/date | Displayed509.0MB and1018.0MB are aggregate update declarations; Last Modified remains raw metadata, never package-file size or release date. No download/storage forecast from these numbers. |
+| Servicing relationships/files | Supersedence sections present but not normalized as dependencies; no reconstruction path. No downloadable file inventory, file digests, upstream revision or payload availability established. |
+
+Follow-up private inventory has12 update identities (ten search entries plus two detail subjects). Hash-bound comparison with the original proven private inventory yields three release assertions and44 distinct update identities. The two detail subjects already existed in the original capture; they add assertions, not new content/package identities. All44 file sets/revisions/availability remain unresolved. Two raw title differences are retained as variants; localization can explain them, so these are not asserted semantic contradictions.
+
+Offline follow-up command (reads the prior proven private baseline as an exact digest-bound input; no re-fetch):
+
+```powershell
+node dist/scripts/h0-reconcile.js --offline --followup --capture 65886d3a0301bb31692ae3be6c602b17875c63f6
+```
+
+H0 is still partial. The authorized four requests are complete and not replay permission. Package-file discovery/integrity, normalized servicing relationships, representative payload/reconstruction benchmarks and V-HIST-01 remain open. Do not automatically POST to DownloadDialog, follow supersedence links or acquire binaries. Next useful work is to inspect the already captured relationship/source evidence offline and prepare a concrete bounded file-list metadata proof if needed; any new live method/budget requires its own scope.

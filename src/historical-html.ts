@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { WinbinError } from './errors.js';
 import type { HistoricalEvidence, HistoricalInventory, HistoricalRelease, HistoricalUpdate } from './historical-inventory.js';
 import { parseHistoricalInventory } from './historical-inventory.js';
-import { h0Urls } from './historical-source.js';
+import { h0Urls, h0FollowupUrls } from './historical-source.js';
 
 const guid = '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const selectedKbs = ['KB5043080', 'KB5048667', 'KB5045520'];
@@ -29,7 +29,7 @@ function elements(html: string, tag: 'table' | 'tr' | 'td' | 'span' | 'a' | 'det
   if (matches.length > 2000) return unsupported();
   return matches.map(match => ({ attributes: match[1]!, html: match[2]! }));
 }
-function oneById(html: string, tag: 'table' | 'td' | 'span' | 'a', id: string): string {
+function oneById(html: string, tag: 'table' | 'td' | 'span' | 'a' | 'div', id: string): string {
   // Scan opening tags independently: matching outer closing spans can hide nested IDs.
   const matches = [...html.matchAll(new RegExp(`<${tag}\\b([^>]*)>`, 'gi'))]
     .filter(match => attribute(match[1]!, 'id') === id);
@@ -84,7 +84,7 @@ function visibleMarkup(html: string): string {
 
 export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sha256: string; retrievedAt: string }, parserRevision: string) {
   if (!Buffer.isBuffer(bytes) || bytes.length > 2 * 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'H0 HTML byte limit exceeded.');
-  if (!h0Urls.includes(source.url) || createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
+  if (![...h0Urls, ...h0FollowupUrls].includes(source.url) || createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
     throw new WinbinError('INTEGRITY_FAILURE', 'H0 HTML source binding mismatch.');
   }
   let html: string;
@@ -94,6 +94,8 @@ export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sh
     extraction: 'unsupported', pagination: 'unknown' };
   let releases: HistoricalRelease[] = [];
   let updates: HistoricalUpdate[] = [];
+  let detailFields: { updateId: string; architectureRaw: string; titleArchitecture: string | null;
+    lastModifiedRaw: string; declaredUpdateSize: string; supersedenceNotNormalized: boolean } | null = null;
   let stage = 'layout';
   let diagnostics: { state: string; returnedRows: number; declaredMatches: number | null; page: number | null;
     pages: number | null; driverRows: number; requestedKbPresent: boolean | null } = {
@@ -101,7 +103,41 @@ export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sh
   };
   try {
     html = visibleMarkup(html);
-    if (source.url.startsWith('https://www.catalog.update.microsoft.com/')) {
+    if (new URL(source.url).pathname === '/ScopedViewInline.aspx') {
+      stage = 'detail-identity';
+      const expectedId = new URL(source.url).searchParams.get('updateid')!;
+      const updateId = text(oneById(html, 'span', 'ScopedViewHandler_UpdateID')).toLowerCase();
+      const title = text(oneById(html, 'span', 'ScopedViewHandler_titleText'));
+      const expectedKb = expectedId === '8cea1349-3ff8-4482-af64-9db80cb71ffb' ? 'KB5043080' : 'KB5048667';
+      if (updateId !== expectedId || !new RegExp(`^${guid}$`).test(updateId) || !title.includes(`(${expectedKb})`)) {
+        throw new WinbinError('INTEGRITY_FAILURE', 'Detail page does not match the selected source identity.');
+      }
+      stage = 'detail-fields';
+      const field = (id: string, labelId: string) => {
+        const contents = oneById(html, 'div', id);
+        const label = text(oneById(contents, 'span', labelId));
+        const full = text(contents);
+        if (!label || !full.startsWith(label)) return unsupported();
+        return full.slice(label.length).trim();
+      };
+      const architectureRaw = field('archDiv', 'ScopedViewHandler_labelArchitecture_Separator');
+      const product = field('productsDiv', 'ScopedViewHandler_labelSupportedProducts_Separator');
+      const kbRaw = field('kbDiv', 'ScopedViewHandler_labelKBArticle_Separator');
+      if (product !== 'Windows 11' || !/^\d{4,10}$/.test(kbRaw) || `KB${kbRaw}` !== expectedKb) return unsupported();
+      const declaredArchitecture = /^n\/a$/i.test(architectureRaw) ? null : architectureRaw.toLowerCase();
+      if (declaredArchitecture !== null && !['x64', 'arm64', 'x86'].includes(declaredArchitecture)) return unsupported();
+      const lastModifiedRaw = text(oneById(html, 'span', 'ScopedViewHandler_date'));
+      const declaredUpdateSize = text(oneById(html, 'span', 'ScopedViewHandler_size'));
+      if (lastModifiedRaw.length > 64 || declaredUpdateSize.length > 64 ||
+          !/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(lastModifiedRaw) || !/^\d+(?:\.\d+)? (?:B|KB|MB|GB|TB)$/.test(declaredUpdateSize)) return unsupported();
+      updates = [{ evidenceId: source.id, recordId: `catalog-detail:${updateId}`, updateId, revision: null,
+        kbs: [expectedKb], title, products: [product], architecture: declaredArchitecture, packageFiles: null }];
+      detailFields = { updateId, architectureRaw, titleArchitecture: architecture(title),
+        lastModifiedRaw, declaredUpdateSize,
+        supersedenceNotNormalized: /\bid=["']supersed(?:es|edby)Info["']/.test(html) };
+      evidence.extraction = 'parsed';
+      diagnostics.state = 'observed-detail-update-fields'; diagnostics.returnedRows = 1;
+    } else if (source.url.startsWith('https://www.catalog.update.microsoft.com/')) {
       stage = 'catalog-summary';
       const summary = text(oneById(html, 'span', 'ctl00_catalogBody_searchDuration'));
       const match = /^(\d+) - (\d+) of (\d+) \(page (\d+) of (\d+)\)$/.exec(summary);
@@ -177,12 +213,12 @@ export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sh
     }
     stage = 'schema';
     const inventory = parseHistoricalInventory({ schemaVersion: 1, evidence: [evidence], releases, updates });
-    return { inventory, diagnostics };
+    return { inventory, diagnostics, detailFields };
   } catch (error) {
     if (!(error instanceof WinbinError) || !['UNSUPPORTED', 'INVALID_INPUT'].includes(error.code)) throw error;
     releases = []; updates = [];
     return { inventory: parseHistoricalInventory({ schemaVersion: 1, evidence: [{ ...evidence, extraction: 'unsupported', pagination: 'unknown' }], releases, updates }),
-      diagnostics: { state: `unsupported-${stage}`, returnedRows: 0, declaredMatches: null, page: null, pages: null, driverRows: 0, requestedKbPresent: null } };
+      diagnostics: { state: `unsupported-${stage}`, returnedRows: 0, declaredMatches: null, page: null, pages: null, driverRows: 0, requestedKbPresent: null }, detailFields: null };
   }
 }
 
