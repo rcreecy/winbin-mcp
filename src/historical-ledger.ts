@@ -3,7 +3,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import { WinbinError } from './errors.js';
 import { z } from 'zod';
-import type { HistoricalStructuralResult } from './historical-package.js';
+import { admitHistoricalStructuralResult } from './historical-structural.js';
+import type { HistoricalPackageDescriptor, HistoricalStructuralResult } from './historical-package.js';
 
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
 const text = z.string().min(1).max(512);
@@ -122,7 +123,8 @@ export class HistoricalLedger {
   }
   /** Batch structural reduction. One transaction preserves package/context identity and partial member outcomes. */
   commitStructural(id: string, context: HistoricalStructuralContext, result: HistoricalStructuralResult): number {
-    uuid.parse(id); const value = result;
+    uuid.parse(id);
+    const value = admitHistoricalStructuralResult(result, result.input.descriptor as HistoricalPackageDescriptor);
     [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256].forEach(value => sha.parse(value));
     const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256]);
     if (value.input.actualSha256 !== context.packageSha256 || value.input.size !== context.packageSize) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical structural input changed.');
@@ -156,14 +158,24 @@ export class HistoricalLedger {
             extractorSha256: context.extractorSha256, configurationSha256: context.configurationSha256 };
           const observationId = observationKey(observationValue);
           this.db.prepare('INSERT OR IGNORE INTO observations VALUES(?,?,?,?,?,?,?,?,?,?)').run(observationId, packageId, member.rawSha256, member.filename, context.product, context.branch, context.architecture, context.build, context.kb, 'package-membership'); observed++;
-          for (const section of member.pe.sections) this.db.prepare('INSERT OR IGNORE INTO structural_sections VALUES(?,?,?,?,?,?,?,?,?)').run(memberId, section.ordinal, section.name,
-            section.virtualSize, section.virtualAddress, section.rawSize, section.rawOffset, section.characteristics, section.rawSha256);
+          const expectedSections = member.pe.sections.map(section => ({ member_id: memberId, ordinal: section.ordinal, name: section.name,
+            virtual_size: section.virtualSize, virtual_address: section.virtualAddress, raw_size: section.rawSize, raw_offset: section.rawOffset,
+            characteristics: section.characteristics, raw_sha256: section.rawSha256 }));
+          const existingSections = this.db.prepare('SELECT member_id, ordinal, name, virtual_size, virtual_address, raw_size, raw_offset, characteristics, raw_sha256 FROM structural_sections WHERE member_id=? ORDER BY ordinal').all(memberId);
+          if (existingSections.length && JSON.stringify(existingSections) !== JSON.stringify(expectedSections)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural section evidence requires explicit reconciliation.');
+          if (!existingSections.length) for (const section of expectedSections) this.db.prepare('INSERT INTO structural_sections VALUES(?,?,?,?,?,?,?,?,?)').run(section.member_id, section.ordinal, section.name,
+            section.virtual_size, section.virtual_address, section.raw_size, section.raw_offset, section.characteristics, section.raw_sha256);
+        } else if (this.db.prepare('SELECT 1 FROM structural_sections WHERE member_id=? LIMIT 1').get(memberId)) {
+          throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural section evidence requires explicit reconciliation.');
         }
         const outputSha256 = hash(member.pe ?? { status: member.status, rawSha256: member.rawSha256, outcome: member.outcome });
         const status = member.status === 'observed-pe' ? 'complete' : member.status === 'unsupported-format' ? 'unsupported' : 'failed';
         const extractionId = hash([memberId, context.extractorSha256, context.configurationSha256]);
-        this.db.prepare('INSERT OR IGNORE INTO structural_extractions VALUES(?,?,?,?,?,?,?,?)').run(extractionId, memberId, context.extractorSha256, context.configurationSha256, status, outputSha256,
-          member.status === 'observed-pe' ? 'sections' : 'none', member.status === 'observed-pe' ? 'imports;exports;debug;version;load-configuration;signing;instrumentation' : 'sections');
+        const extractionRecord = [extractionId, memberId, context.extractorSha256, context.configurationSha256, status, outputSha256,
+          member.status === 'observed-pe' ? 'sections' : 'none', member.status === 'observed-pe' ? 'imports;exports;debug;version;load-configuration;signing;instrumentation' : 'sections'] as const;
+        const existingExtraction = this.db.prepare('SELECT id, member_id, extractor_sha256, configuration_sha256, status, output_sha256, field_group, deferred FROM structural_extractions WHERE id=?').get(extractionId);
+        if (existingExtraction && JSON.stringify(Object.values(existingExtraction)) !== JSON.stringify(extractionRecord)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural extraction evidence requires explicit reconciliation.');
+        if (!existingExtraction) this.db.prepare('INSERT INTO structural_extractions VALUES(?,?,?,?,?,?,?,?)').run(...extractionRecord);
       }
       this.db.prepare("UPDATE attempts SET status='complete',observation_id=?,memory_reserved=0,transient_reserved=0 WHERE id=?").run(null, id);
       return observed;
@@ -189,8 +201,9 @@ export class HistoricalLedger {
   structuralSummary(): Record<string, number> {
     return Object.fromEntries(['structural_members', 'structural_sections', 'structural_extractions'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
   }
-  hasStructuralExtraction(packageSha256: string, extractorSha256: string, configurationSha256: string): boolean {
-    [packageSha256, extractorSha256, configurationSha256].forEach(value => sha.parse(value));
-    return !!this.db.prepare("SELECT e.id FROM structural_extractions e JOIN structural_members m ON m.id=e.member_id JOIN packages p ON p.id=m.package_id WHERE p.sha256=? AND e.extractor_sha256=? AND e.configuration_sha256=? AND e.status='complete' LIMIT 1").get(packageSha256, extractorSha256, configurationSha256);
+  hasStructuralExtraction(context: HistoricalStructuralContext): boolean {
+    [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256].forEach(value => sha.parse(value));
+    const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256]);
+    return !!this.db.prepare("SELECT e.id FROM structural_extractions e JOIN structural_members m ON m.id=e.member_id JOIN packages p ON p.id=m.package_id WHERE p.id=? AND p.sha256=? AND p.size=? AND p.source_url=? AND p.evidence_sha256=? AND e.extractor_sha256=? AND e.configuration_sha256=? AND e.status='complete' LIMIT 1").get(packageId, context.packageSha256, context.packageSize, context.sourceUrl, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256);
   }
 }

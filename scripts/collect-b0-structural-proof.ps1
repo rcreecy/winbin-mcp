@@ -16,20 +16,28 @@ function Read-Report([string]$Path) {
         $value.wallMs -le 0 -or $value.wallMs -gt 1800000 -or $value.result.databaseBytes -gt 16MB -or
         $value.result.summary.packages -ne 1 -or $value.result.summary.artifacts -ne 11 -or $value.result.summary.observations -ne 11 -or
         $value.result.structuralSummary.structural_members -ne 11 -or $value.result.structuralSummary.structural_sections -le 0 -or
-        $value.result.structuralSummary.structural_extractions -ne 11 -or $value.result.result.inventory.eligibleMembers -ne 11 -or
-        $value.result.result.inventory.coverage -ne 'partial') { throw 'Structural B0 report violates source/scope/resource/outcome constraints.' }
+        $value.result.structuralSummary.structural_extractions -ne 11) { throw 'Structural B0 report violates source/scope/resource/outcome constraints.' }
+    if (-not $value.result.reused -and ($value.result.result.inventory.eligibleMembers -ne 11 -or $value.result.result.inventory.coverage -ne 'partial')) { throw 'Fresh structural B0 report lacks the fixed package inventory.' }
     [ordered]@{ sha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant(); report = $value }
 }
-$reports = [ordered]@{ cFirst = Read-Report $CFirst; cRepeat = Read-Report $CRepeat; kFirst = Read-Report $KFirst; kRepeat = Read-Report $KRepeat }
-$reference = $reports.cFirst.report
-foreach ($entry in $reports.Values) {
+$rawReports = [ordered]@{ cFirst = Read-Report $CFirst; cRepeat = Read-Report $CRepeat; kFirst = Read-Report $KFirst; kRepeat = Read-Report $KRepeat }
+$reference = $rawReports.cFirst.report
+foreach ($entry in $rawReports.Values) {
     if ($entry.report.result.packageSha256 -ne $reference.result.packageSha256 -or $entry.report.result.extractorSha256 -ne $reference.result.extractorSha256 -or
-        $entry.report.result.result.profile.configurationSha256 -ne $reference.result.result.profile.configurationSha256 -or $entry.report.supervisorSha256 -ne $reference.supervisorSha256) { throw 'Structural B0 identities differ across placements/reuse.' }
+        $entry.report.supervisorSha256 -ne $reference.supervisorSha256) { throw 'Structural B0 identities differ across placements/reuse.' }
+    if ($entry.report.result.reused -eq $false -and $entry.report.result.result.profile.configurationSha256 -ne $reference.result.result.profile.configurationSha256) { throw 'Fresh structural B0 profiles differ.' }
 }
-if ($reports.cFirst.report.result.reused -ne $false -or $reports.kFirst.report.result.reused -ne $false -or
-    $reports.cRepeat.report.result.reused -ne $true -or $reports.kRepeat.report.result.reused -ne $true -or
-    $reports.cFirst.report.result.workerRuns -ne 1 -or $reports.kFirst.report.result.workerRuns -ne 1 -or
-    $reports.cRepeat.report.result.workerRuns -ne 0 -or $reports.kRepeat.report.result.workerRuns -ne 0) { throw 'Structural B0 reuse evidence differs.' }
+if ($rawReports.cFirst.report.result.reused -ne $false -or $rawReports.kFirst.report.result.reused -ne $false -or
+    $rawReports.cRepeat.report.result.reused -ne $true -or $rawReports.kRepeat.report.result.reused -ne $true -or
+    $rawReports.cFirst.report.result.workerRuns -ne 1 -or $rawReports.kFirst.report.result.workerRuns -ne 1 -or
+    $rawReports.cRepeat.report.result.workerRuns -ne 0 -or $rawReports.kRepeat.report.result.workerRuns -ne 0) { throw 'Structural B0 reuse evidence differs.' }
+function Summarize-Report($entry) {
+    $r = $entry.report; $inner = $r.result.result
+    [ordered]@{ sha256 = $entry.sha256; sourceRevision = $r.result.sourceRevision; reused = $r.result.reused; workerRuns = $r.result.workerRuns; wallMs = $r.wallMs;
+        databaseBytes = $r.result.databaseBytes; familyPeakCommittedBytes = $r.familyPeakCommittedBytes; structureWallMs = if ($inner) { $inner.metrics.structure.wallMs } else { $null };
+        nativeJobMemoryLimit = $r.nativeJobMemoryLimit; activeProcessesAtEnd = $r.activeProcessesAtEnd; limitTerminatedProcesses = $r.limitTerminatedProcesses }
+}
+$reports = [ordered]@{ cFirst = Summarize-Report $rawReports.cFirst; cRepeat = Summarize-Report $rawReports.cRepeat; kFirst = Summarize-Report $rawReports.kFirst; kRepeat = Summarize-Report $rawReports.kRepeat }
 [ordered]@{
     experiment = 'E-HIST-B0-STRUCTURAL'; collectedAt = [DateTime]::UtcNow.ToString('o'); sourceRevision = $reference.result.sourceRevision
     packageSha256 = $reference.result.packageSha256; extractorSha256 = $reference.result.extractorSha256

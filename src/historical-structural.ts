@@ -6,7 +6,7 @@ import type { HistoricalPackageDescriptor, HistoricalStructuralResult } from './
 
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
 const phase = z.object({ wallMs: z.number().min(0).max(1800000), cpuUserMicros: z.number().int().nonnegative().max(1800000000), cpuSystemMicros: z.number().int().nonnegative().max(1800000000) }).strict();
-const section = z.object({ ordinal: z.number().int().nonnegative().max(95), name: z.string().max(8), virtualSize: z.number().int().nonnegative(), virtualAddress: z.number().int().nonnegative(), rawSize: z.number().int().nonnegative(), rawOffset: z.number().int().nonnegative(), characteristics: z.number().int().nonnegative(), rawSha256: sha }).strict();
+const section = z.object({ ordinal: z.number().int().nonnegative().max(95), name: z.string().max(8), virtualSize: z.number().int().nonnegative().max(0xffffffff), virtualAddress: z.number().int().nonnegative().max(0xffffffff), rawSize: z.number().int().nonnegative().max(32 * 1024 * 1024), rawOffset: z.number().int().nonnegative().max(32 * 1024 * 1024), characteristics: z.number().int().nonnegative().max(0xffffffff), rawSha256: sha }).strict();
 const pe = z.object({ schemaVersion: z.literal(1), profile: z.literal('pe-structure-v1'), base: z.object({ sha256: sha, machine: z.number().int().nonnegative().max(65535), timestamp: z.number().int().nonnegative(), sizeOfImage: z.number().int().positive(), format: z.enum(['PE32', 'PE32+']) }).strict(), sections: z.array(section).max(96), fieldGroups: z.object({ sections: z.literal('observed'), imports: z.literal('deferred'), exports: z.literal('deferred'), debug: z.literal('deferred'), version: z.literal('deferred'), loadConfiguration: z.literal('deferred'), signing: z.literal('deferred'), instrumentation: z.literal('deferred') }).strict() }).strict();
 const member = z.object({ filename: z.string().min(1).max(128), inventoryName: z.string().min(1).max(240), folder: z.number().int().nonnegative().max(63), declaredBytes: z.number().int().positive().max(32 * 1024 * 1024), rawSha256: sha, rawBytes: z.number().int().positive().max(32 * 1024 * 1024), status: z.enum(['observed-pe', 'unsupported-format', 'malformed']), duplicateOf: z.string().min(1).max(240).nullable(), pe: pe.nullable(), outcome: z.string().max(64).nullable() }).strict();
 const result = z.object({ schemaVersion: z.literal(1), profile: z.object({ id: z.literal('cab-structural-v1'), version: z.literal(1), configurationSha256: sha }).strict(), extractionKey: sha,
@@ -25,10 +25,25 @@ export function admitHistoricalStructuralResult(input: unknown, descriptor: Hist
       value.inventory.unsupportedMembers !== value.members.filter(member => member.status === 'unsupported-format').length ||
       value.inventory.malformedMembers !== value.members.filter(member => member.status === 'malformed').length || value.inventory.uniqueContent !== new Set(value.members.map(member => member.rawSha256)).size ||
       value.extractionKey !== digest({ profile: value.profile.id, inputSha256: expected.sha256, configurationSha256: value.profile.configurationSha256 })) return fail();
-    for (const item of value.members) {
+    const seenNames = new Map<string, { index: number; rawSha256: string }>();
+    for (const [index, item] of value.members.entries()) {
+      if (item.declaredBytes !== item.rawBytes || seenNames.has(item.inventoryName)) return fail();
       if (item.status === 'observed-pe' && !item.pe) return fail();
       if (item.status !== 'observed-pe' && item.pe) return fail();
-      if (item.duplicateOf === item.inventoryName) return fail();
+      if (item.status === 'observed-pe' && item.outcome !== null) return fail();
+      if (item.status !== 'observed-pe' && !item.outcome) return fail();
+      if (item.duplicateOf !== null) {
+        const prior = seenNames.get(item.duplicateOf);
+        if (!prior || prior.index >= index || prior.rawSha256 !== item.rawSha256) return fail();
+      }
+      if (item.pe) {
+        if (item.pe.base.sha256 !== item.rawSha256) return fail();
+        const ranges = item.pe.sections.filter(section => section.rawSize > 0).map(section => ({ start: section.rawOffset, end: section.rawOffset + section.rawSize }))
+          .sort((left, right) => left.start - right.start);
+        for (const section of item.pe.sections) if (section.rawOffset > item.rawBytes || section.rawSize > item.rawBytes - section.rawOffset) return fail();
+        for (let sectionIndex = 1; sectionIndex < ranges.length; sectionIndex++) if (ranges[sectionIndex]!.start < ranges[sectionIndex - 1]!.end) return fail();
+      }
+      seenNames.set(item.inventoryName, { index, rawSha256: item.rawSha256 });
     }
     return { ...value, input: { ...value.input, descriptor: actual } } as HistoricalStructuralResult;
   } catch { return fail(); }

@@ -46,14 +46,17 @@ if ((args.length === 3 || args.length === 4) && args[0] === '--offline' && (!arg
     const extractorSha256 = hash(JSON.stringify({ modules: implementation, node: process.version, lockSha256: hash(await readFile('package-lock.json')) }));
     const configurationSha256 = hash(JSON.stringify({ profile: 'cab-selected-pe-v1', selectedFilename: 'compatctrl.dll' }));
     const structuralConfigurationSha256 = hash(JSON.stringify({ profile: 'cab-structural-v1', eligibleExtensions: ['.cpl', '.dll', '.exe', '.ocx', '.scr', '.sys'], maxBytes: 32 * 1024 * 1024 }));
+    const sourceEvidenceSha256 = hash(await readFile('docs/development/evidence/m1-package-first.json'));
+    const structuralContext = { packageSha256: descriptor.sha256, packageSize: descriptor.size, upstreamPackageId: descriptor.packageId, updateId: descriptor.updateId, upstreamRevision: descriptor.revision,
+      sourceUrl: descriptor.sourceUrl, sourceEvidenceSha256, product: 'Windows 11', branch: '24H2', architecture: 'x64', build: null, kb: 'KB5045520', extractorSha256, configurationSha256: structuralConfigurationSha256 };
     const expectedObservation: HistoricalObservation = { packageSha256: descriptor.sha256, packageSize: descriptor.size, upstreamPackageId: null,
       updateId: descriptor.updateId, upstreamRevision: null, sourceUrl: descriptor.sourceUrl,
-      sourceEvidenceSha256: hash(await readFile('docs/development/evidence/m1-package-first.json')),
+      sourceEvidenceSha256,
       product: 'Windows 11', branch: '24H2', architecture: 'x64', build: null, kb: 'KB5045520', filename: 'compatctrl.dll',
       artifactSha256, artifactSize: 198088, machine: 34404, timestamp: 3755329859, sizeOfImage: 188416, format: 'PE32+', extractorSha256, configurationSha256 };
     const databasePath = join(root, 'construction.sqlite');
     const dbStart = performance.now(); ledger = new HistoricalLedger(databasePath);
-    const reused = structural ? ledger.hasStructuralExtraction(descriptor.sha256, extractorSha256, structuralConfigurationSha256) : ledger.canReuse(expectedObservation);
+    const reused = structural ? ledger.hasStructuralExtraction(structuralContext) : ledger.canReuse(expectedObservation);
     let result: HistoricalPackageResult | null = null;
     let structuralResult: HistoricalStructuralResult | null = null;
     let baseline: unknown = null;
@@ -72,10 +75,7 @@ if ((args.length === 3 || args.length === 4) && args[0] === '--offline' && (!arg
       else result = admitHistoricalPackageResult(JSON.parse(output.stdout), descriptor, baseline);
       if (structural) {
         const structuralValue = structuralResult; if (!structuralValue) throw new WinbinError('INTEGRITY_FAILURE', 'Structural worker emitted no result.');
-        const context = { packageSha256: descriptor.sha256, packageSize: descriptor.size, upstreamPackageId: descriptor.packageId, updateId: descriptor.updateId, upstreamRevision: descriptor.revision,
-          sourceUrl: descriptor.sourceUrl, sourceEvidenceSha256: hash(await readFile('docs/development/evidence/m1-package-first.json')), product: 'Windows 11', branch: '24H2', architecture: 'x64', build: null, kb: 'KB5045520',
-          extractorSha256, configurationSha256: structuralValue.profile.configurationSha256 };
-        ledger.commitStructural(attempt, context, structuralValue);
+        ledger.commitStructural(attempt, { ...structuralContext, configurationSha256: structuralValue.profile.configurationSha256 }, structuralValue);
       }
       if (structural) {
         const structuralValue = structuralResult; if (!structuralValue || structuralValue.inventory.eligibleMembers < 1 || structuralValue.inventory.coverage !== 'partial') throw new WinbinError('INTEGRITY_FAILURE', 'Structural worker result differs from fixed bounds.');

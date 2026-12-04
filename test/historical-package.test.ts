@@ -131,3 +131,17 @@ test('structural profile enumerates eligible members, hashes sections, preserves
   assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).members.length, 3);
   assert.throws(() => admitHistoricalStructuralResult({ ...result, input: { ...result.input, actualSha256: '0'.repeat(64) } }, descriptor(bytes)), code('INTEGRITY_FAILURE'));
 });
+
+test('structural admission binds member bytes, PE identity, section extents and duplicate references', () => {
+  const artifact = pe(), bytes = cab([{ name: 'a.dll', bytes: artifact }, { name: 'b.exe', bytes: artifact }]), base = inspectHistoricalPackageMembers(bytes, descriptor(bytes));
+  assert.throws(() => admitHistoricalStructuralResult({ ...base, members: [{ ...base.members[0]!, rawBytes: base.members[0]!.rawBytes + 1 }, base.members[1]!] }, descriptor(bytes)), code('INTEGRITY_FAILURE'));
+  assert.throws(() => admitHistoricalStructuralResult({ ...base, members: [{ ...base.members[0]!, pe: { ...base.members[0]!.pe!, base: { ...base.members[0]!.pe!.base, sha256: '0'.repeat(64) } } }, base.members[1]!] }, descriptor(bytes)), code('INTEGRITY_FAILURE'));
+  assert.throws(() => admitHistoricalStructuralResult({ ...base, members: [{ ...base.members[0]!, pe: { ...base.members[0]!.pe!, sections: [{ ...base.members[0]!.pe!.sections[0]!, rawOffset: base.members[0]!.rawBytes } ] } }, base.members[1]!] }, descriptor(bytes)), code('INTEGRITY_FAILURE'));
+  assert.throws(() => admitHistoricalStructuralResult({ ...base, members: [{ ...base.members[0]!, duplicateOf: 'missing.dll' }, base.members[1]!] }, descriptor(bytes)), code('INTEGRITY_FAILURE'));
+});
+
+test('structural profile preserves explicit partial coverage when no eligible members exist', () => {
+  const bytes = cab([{ name: 'note.txt', bytes: Buffer.from('not eligible') }]), result = inspectHistoricalPackageMembers(bytes, descriptor(bytes));
+  assert.equal(result.inventory.eligibleMembers, 0); assert.equal(result.inventory.coverage, 'partial'); assert.deepEqual(result.members, []);
+  assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).inventory.eligibleMembers, 0);
+});

@@ -145,7 +145,7 @@ export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: Histo
   const eligible = inventory.value.files.filter(file => ELIGIBLE_EXTENSIONS.has(file.name.slice(file.name.lastIndexOf('.')).toLowerCase()));
   const selectedBytes = eligible.reduce((total, file) => total + file.size, 0);
   if (selectedBytes > MAX_STRUCTURAL_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'Eligible historical members exceed 32 MiB structural budget.');
-  const extraction = measured(() => extractCabFiles(body, eligible.map(file => file.name)));
+  const extraction = eligible.length === 0 ? measured(() => new Map<string, Buffer>()) : measured(() => extractCabFiles(body, eligible.map(file => file.name)));
   const seen = new Map<string, string>();
   const structureStarted = performance.now(), structureCpu = process.cpuUsage();
   const members: HistoricalStructuralMember[] = eligible.map(file => {
