@@ -31,6 +31,7 @@ import { prepareStagingPlan, sealStagingCandidate, snapshotStagingPlan } from '.
 import { decodeStagingIntent, encodeStagingIntent } from '../src/staging-intent.js';
 import { StagingJournal, decodeStagingControl } from '../src/staging-journal.js';
 import { snapshotStagingHandoff, stagingOwnerMarker, verifyStagingHandoff } from '../src/staging-handoff.js';
+import { inspectStagingAttempt } from '../src/staging-observation.js';
 
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 const code = (expected: string) => (error: unknown) => error instanceof WinbinError && error.code === expected;
@@ -323,6 +324,108 @@ async function stagingFixture(t: TestContext) {
   const fresh = () => verifyStagingHandoff(plan, candidate, reservation.claimId, p.source, preflightOptions(f.root, approval), p.execute);
   return { ...f, plan, store, staging, reservation, attempt, candidate, p, finalStore, final, fresh };
 }
+
+test('native Git persists separate staging control and rejects sibling reservation writes', { timeout: 30000 }, async t => {
+  const f = await fixture(t), plan = await prepareStagingPlan(f.bundle, f.documents, join(f.root, 'stage'), f.approval());
+  const store = await LocalPublicationGit.createStaging(f.root), first = new StagingJournal(store), second = new StagingJournal(store);
+  await first.initialize(); const barrier = twoWriters();
+  store.beforePush = async record => { if (record.phase === 'reserved') await barrier(); };
+  const values = await Promise.allSettled([first.reserve(plan, owner), second.reserve(plan, { ...owner, attempt: 2 })]);
+  assert.equal(values.filter(value => value.status === 'fulfilled').length, 1);
+  assert.ok(code('SNAPSHOT_UNAVAILABLE')((values.find(value => value.status === 'rejected') as PromiseRejectedResult).reason));
+  assert.equal((await new StagingJournal(store).status())!.record.phase, 'reserved'); assert.equal(store.writes, 2);
+});
+
+test('unknown staging release identity produces no discovery or invented asset absence', async t => {
+  const f = await stagingFixture(t), wire = nativePublisher(t, f.p), head = (await f.store.read())!;
+  const report = await inspectStagingAttempt(head, null, '');
+  assert.equal(report.kind, 'unresolved-identity'); assert.equal(report.logicalReads, 0); assert.deepEqual(report.assets, []);
+  assert.equal(report.retryAllowed, false); assert.equal(report.mutationAllowed, false); assert.equal(wire.seen.length, 0);
+});
+
+test('partial staging inspection compares known bytes but never certifies catalog, rights or handoff', async t => {
+  const f = await stagingFixture(t), wire = nativePublisher(t, f.p), before = await f.store.read();
+  const report = await inspectStagingAttempt(before!, '101', 'synthetic-publisher-token');
+  assert.equal(report.kind, 'observed'); assert.equal(report.assets.filter(asset => asset.state === 'verified-bytes').length, 6);
+  assert.equal(report.assets.find(asset => asset.file === 'catalog.json')!.state, 'unverified'); assert.equal(report.logicalReads, 14); assert.equal(wire.seen.length, 14);
+  assert.equal(report.catalogVerified, false); assert.equal(report.handoffVerified, false); assert.equal(report.rightsEligibility, 'not-assessed');
+  assert.equal(report.retryAllowed, false); assert.equal(report.mutationAllowed, false);
+  assert.deepEqual(await f.store.read(), before);
+  assert.throws(() => snapshotStagingHandoff(report as unknown as Parameters<typeof snapshotStagingHandoff>[0], 0), code('UNSUPPORTED'));
+});
+
+test('inspection distinguishes partial starter and missing assets without retrying uploads', async t => {
+  const f = await stagingFixture(t); nativePublisher(t, f.p);
+  const starter = f.p.draft.assets.find(asset => asset.id === 202)!;
+  Object.assign(starter, { state: 'starter', size: 0, digest: null }); f.p.draft.assets.splice(2, 1);
+  const report = await inspectStagingAttempt((await f.store.read())!, '101', 'synthetic-publisher-token');
+  assert.equal(report.assets.filter(asset => asset.state === 'starter').length, 1); assert.equal(report.assets.filter(asset => asset.state === 'missing').length, 1);
+  assert.ok(!f.p.calls.includes('asset:202')); assert.equal(report.retryAllowed, false); assert.equal((await f.staging.status())!.record.phase, 'armed');
+});
+
+test('ambiguous or unexpected staging inventories refuse all byte downloads', async t => {
+  for (const problem of ['duplicate-name', 'duplicate-id', 'unexpected', 'too-many']) await t.test(problem, async child => {
+    const f = await stagingFixture(child); nativePublisher(child, f.p);
+    if (problem === 'duplicate-name') f.p.draft.assets[1]!.name = f.p.draft.assets[0]!.name;
+    if (problem === 'duplicate-id') f.p.draft.assets[1]!.id = f.p.draft.assets[0]!.id;
+    if (problem === 'unexpected') f.p.draft.assets[1]!.name = 'unexpected.dll';
+    if (problem === 'too-many') f.p.draft.assets.push({ ...f.p.draft.assets[0]! });
+    await assert.rejects(inspectStagingAttempt((await f.store.read())!, '101', 'synthetic-publisher-token'), code(problem === 'too-many' ? 'RESOURCE_LIMIT' : 'INTEGRITY_FAILURE'));
+    assert.equal(f.p.calls.filter(value => value.startsWith('asset:')).length, 0);
+  });
+});
+
+test('ownership, source and tag conflicts remain facts without reading foreign-owned bytes', async t => {
+  for (const problem of ['marker', 'source', 'tag']) await t.test(problem, async child => {
+    const f = await stagingFixture(child); nativePublisher(child, f.p);
+    if (problem === 'marker') Object.assign(f.p.draft, { body: 'foreign-owner' });
+    if (problem === 'source') f.p.draft.target_commitish = 'b'.repeat(40);
+    if (problem === 'tag') f.p.tag.object.type = 'tag';
+    const report = await inspectStagingAttempt((await f.store.read())!, '101', 'synthetic-publisher-token');
+    assert.equal(report.kind, 'conflict'); assert.equal(f.p.calls.filter(value => value.startsWith('asset:')).length, 0);
+    assert.equal(report.mutationAllowed, false);
+  });
+});
+
+test('asset metadata and byte conflicts cannot become retry permission', async t => {
+  for (const metadata of [false, true]) await t.test(String(metadata), async child => {
+    const f = await stagingFixture(child), wire = nativePublisher(child, f.p);
+    if (metadata) f.p.draft.assets.find(asset => asset.id === 202)!.digest = 'sha256:' + '0'.repeat(64);
+    else wire.replies.override = path => path.endsWith('/assets/202') ? { bytes: [Buffer.alloc(f.plan.intent.shard.compressed.size)] } : undefined;
+    const report = await inspectStagingAttempt((await f.store.read())!, '101', 'synthetic-publisher-token');
+    assert.equal(report.kind, 'conflict'); assert.equal(report.assets.find(asset => asset.assetId === '202')!.state, 'conflict');
+    assert.equal(report.retryAllowed, false);
+  });
+});
+
+test('inspection rejects drift and enforces asset transfer bounds', async t => {
+  for (const oversized of [false, true]) await t.test(String(oversized), async child => {
+    const f = await stagingFixture(child), wire = nativePublisher(child, f.p);
+    wire.replies.override = path => {
+      if (oversized && path.endsWith('/assets/202')) return { bytes: [Buffer.alloc(f.plan.intent.shard.compressed.size + 1)] };
+      if (!oversized && path.endsWith('/assets/305')) f.p.draft.assets[0]!.id = 999;
+      return undefined;
+    };
+    await assert.rejects(inspectStagingAttempt((await f.store.read())!, '101', 'synthetic-publisher-token'), code(oversized ? 'RESOURCE_LIMIT' : 'INTEGRITY_FAILURE'));
+    assert.equal((await f.staging.status())!.record.phase, 'armed');
+  });
+});
+
+test('expired staging attempts remain inspectable without weakening current eligibility', async t => {
+  const f = await stagingFixture(t); nativePublisher(t, f.p);
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2100-01-01T00:00:00.000Z').getTime() });
+  assert.throws(() => snapshotStagingPlan(f.plan), code('INTEGRITY_FAILURE'));
+  const report = await inspectStagingAttempt((await f.store.read())!, '101', 'synthetic-publisher-token');
+  assert.equal(report.rightsEligibility, 'not-assessed'); assert.equal(report.handoffVerified, false); assert.equal(report.retryAllowed, false);
+  await assert.rejects(f.fresh(), code('INTEGRITY_FAILURE')); assert.equal((await f.staging.status())!.record.phase, 'armed');
+});
+
+test('inspection API unavailable is not absence, retry or recreation authority', async t => {
+  const f = await stagingFixture(t), wire = nativePublisher(t, f.p);
+  wire.replies.override = path => path.endsWith('/releases/101') ? { status: 404 } : undefined;
+  await assert.rejects(inspectStagingAttempt((await f.store.read())!, '101', 'synthetic-publisher-token'), code('UPSTREAM_UNAVAILABLE'));
+  assert.equal(f.p.calls.filter(value => value.startsWith('asset:')).length, 0); assert.equal((await f.staging.status())!.record.phase, 'armed');
+});
 
 test('pre-ID staging plan captures a reviewed local origin without inventing release or asset IDs', async t => {
   const f = await fixture(t), approval = f.approval();

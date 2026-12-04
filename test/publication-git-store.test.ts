@@ -7,16 +7,13 @@ import { basename, dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import { PublicationGitStore } from '../src/publication-git-store.js';
-import type { PublicationGitRequest } from '../src/publication-git-store.js';
 import { encodePublicationControl } from '../src/publication-journal.js';
 import type { PublicationControl } from '../src/publication-journal.js';
 import { WinbinError } from '../src/errors.js';
 import { LocalPublicationGit } from './helpers/publication-git-store.js';
+import { Api } from './helpers/git-api.js';
 
-const BASE = '/repos/rcreecy/winbin-mcp', REF = 'refs/heads/publication-state';
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
-const gitHash = (type: string, bytes: Buffer) => createHash('sha1').update(`${type} ${bytes.length}\0`).update(bytes).digest('hex');
-const treeHash = (blob: string) => gitHash('tree', Buffer.concat([Buffer.from('100644 publication.json\0'), Buffer.from(blob, 'hex')]));
 const code = (wanted: string) => (error: unknown) => error instanceof WinbinError && error.code === wanted;
 function root(): PublicationControl {
   return { schemaVersion: 1, scope: 'final-data-1-publication', controlRevision: 0, previousDigest: null, operationId: randomUUID(),
@@ -26,63 +23,6 @@ function claim(previous: PublicationControl): PublicationControl {
   return { ...previous, controlRevision: previous.controlRevision + 1, previousDigest: digest(encodePublicationControl(previous)), operationId: randomUUID(),
     phase: 'claimed', claim: { claimId: randomUUID(), owner: { runId: '123', attempt: 1 }, intent: { dataGeneration: 1, expectedPublishedGeneration: 0,
       sourceRevision: 'a'.repeat(40), manifestSha256: 'b'.repeat(64), reviewSha256: 'c'.repeat(64), releaseId: '101', assetSetSha256: 'd'.repeat(64) } } };
-}
-type Reply = { status: number; body: unknown };
-type Commit = { sha: string; tree: { sha: string }; parents: Array<{ sha: string }> };
-class Api {
-  head: string | null = null;
-  calls: Array<{ method: string; path: string; body: unknown }> = [];
-  repository: unknown = { id: 1480954989, full_name: 'rcreecy/winbin-mcp', private: false, visibility: 'public', default_branch: 'main', archived: false, disabled: false };
-  blobs = new Map<string, { sha: string; size: number; encoding: string; content: string }>();
-  trees = new Map<string, { sha: string; truncated: boolean; tree: Array<{ path: string; mode: string; type: string; sha: string }> }>();
-  commits = new Map<string, Commit>();
-  alter?: (method: string, path: string, reply: Reply) => Reply;
-  beforeUpdate?: () => Promise<void>;
-  ack: 'ok' | 'network' | '500' = 'ok';
-  serial = 0;
-  object(bytes: Buffer, parent: string | null): string {
-    const blob = gitHash('blob', bytes), tree = treeHash(blob);
-    this.blobs.set(blob, { sha: blob, size: bytes.length, encoding: 'base64', content: bytes.toString('base64') + '\n' });
-    this.trees.set(tree, { sha: tree, truncated: false, tree: [{ path: 'publication.json', mode: '100644', type: 'blob', sha: blob }] });
-    const sha = (++this.serial).toString(16).padStart(40, '0');
-    this.commits.set(sha, { sha, tree: { sha: tree }, parents: parent ? [{ sha: parent }] : [] }); return sha;
-  }
-  readonly request: PublicationGitRequest = async (method, path, body) => {
-    this.calls.push({ method, path, body }); assert.ok(path === BASE || path.startsWith(`${BASE}/git/`));
-    const suffix = path.slice(BASE.length); let reply: Reply;
-    if (method === 'GET') {
-      const id = suffix.split('/').at(-1)!;
-      if (suffix === '') reply = { status: 200, body: this.repository };
-      else if (suffix === '/git/ref/heads/publication-state') reply = this.head ? { status: 200, body: { ref: REF, object: { type: 'commit', sha: this.head } } } : { status: 404, body: null };
-      else if (suffix.startsWith('/git/commits/')) reply = { status: 200, body: this.commits.get(id) };
-      else if (suffix.startsWith('/git/trees/')) reply = { status: 200, body: this.trees.get(id) };
-      else reply = { status: 200, body: this.blobs.get(id) };
-    } else {
-      const input = body as Record<string, unknown>;
-      if (suffix === '/git/blobs') {
-        assert.equal(input.encoding, 'utf-8'); const bytes = Buffer.from(input.content as string), sha = gitHash('blob', bytes);
-        this.blobs.set(sha, { sha, size: bytes.length, encoding: 'base64', content: bytes.toString('base64') }); reply = { status: 201, body: { sha } };
-      } else if (suffix === '/git/trees') {
-        assert.deepEqual(Object.keys(input), ['tree']); const entries = input.tree as Array<{ path: string; mode: string; type: string; sha: string }>;
-        const sha = treeHash(entries[0]!.sha); this.trees.set(sha, { sha, truncated: false, tree: entries }); reply = { status: 201, body: { sha } };
-      } else if (suffix === '/git/commits') {
-        const sha = (++this.serial).toString(16).padStart(40, '0'); const value = { sha, tree: { sha: input.tree as string }, parents: (input.parents as string[]).map(sha => ({ sha })) };
-        this.commits.set(sha, value); reply = { status: 201, body: value };
-      } else {
-        assert.ok(suffix === '/git/refs' || suffix === '/git/refs/heads/publication-state');
-        if (method === 'PATCH') assert.equal(input.force, false); else assert.equal(input.ref, REF);
-        await this.beforeUpdate?.();
-        const sha = input.sha as string, parent = this.commits.get(sha)!.parents[0]?.sha ?? null;
-        if (parent !== this.head) return { status: 422, body: { message: 'private upstream detail' } };
-        this.head = sha;
-        if (this.ack === 'network') throw new Error('private token detail');
-        if (this.ack === '500') return { status: 500, body: 'private upstream detail' };
-        reply = { status: method === 'PATCH' ? 200 : 201, body: { ref: REF, object: { type: 'commit', sha } } };
-      }
-    }
-    return this.alter?.(method, suffix, reply) ?? reply;
-  };
-  writes() { return this.calls.filter(call => call.method !== 'GET'); }
 }
 async function initialized() { const api = new Api(), store = new PublicationGitStore(api.request), record = root(); const head = await store.append(null, encodePublicationControl(record)); return { api, store, record, head }; }
 

@@ -1,6 +1,6 @@
 # Local pre-ID staging coordination
 
-Requirements: DAT-001–003, LIC-001, SEC-001–002, SYN-001–003, V-DAT-01 and V-LIC-01. [ADR-020](../decisions/ADR-020.md) records the maintainer-approved separate staging architecture. This implements a bounded local core with injected stores; no remote staging store, branch, workflow or HTTP mutator is connected. Current catalog/envelope/consumer/final-control schemas are unchanged.
+Requirements: DAT-001–003, LIC-001, SEC-001–002, SYN-001–003, V-DAT-01 and V-LIC-01. [ADR-020](../decisions/ADR-020.md) records the maintainer-approved separate staging architecture. This implements a bounded core with injected stores and fixed native adapters; no remote staging branch, workflow or release HTTP mutator is connected. Current catalog/envelope/consumer/final-control schemas are unchanged.
 
 ## Preparation without invented identities
 
@@ -29,6 +29,12 @@ Handoff first persists handoff-armed, then calls the **existing** final journal 
 The two stores are not atomic. A lost marker/claim/terminal acknowledgement, final conflict or expired review can leave staging blocked and the final claim already held. This is deliberate fail-closed behavior requiring inspection; it is not completed cross-store crash recovery. Terminal staging state never resets automatically. A future hosted mutator must also check actual prior-generation/final state before cost and address its separate GitHub write/uncertainty boundary.
 
 ## Evidence and next gate
+
+Recovery checkpoint (2026-12-04): StagingGitStore reuses the extracted Git object/CAS kernel with fixed staging-state/staging.json, separate codec and immediate-parent checks. Native transport defaults to GET-only. Internal control-write configuration is not live authorization. Both transports reject cross-profile creation bodies and forced updates before DNS (ESC-011). No staging ref was allocated. Synthetic API races and a real isolated local Git reservation race exercise non-force behavior; hosted staging CAS remains unverified.
+
+inspectStagingAttempt reads only an acknowledged exact release ID and fixed repository/policy/data-1 tag. Unknown ID means zero discovery and no invented absence. It compares at most six planned payloads and rechecks normalized metadata (at most fourteen logical reads, twenty HTTP hops including redirects). Missing/starter/conflicting assets remain explicit; catalog is always unverified. Historical armed intent permits inspection after review expiry without minting current eligibility. Returned JSON grants no retry, mutation or handoff capability. No deletion/reset/recreation exists. Positive rights/signature/API fixtures remain synthetic. Independent source review found no additional confirmed defect;142 focused tests passed, zero failures/skips.
+
+Maintainer sequencing suspends further M4 expansion after this checkpoint. M4 remains incomplete. Future staging writes, genuine v2 signing, publication coordination and published clean-client acceptance require separate gates/authorizations. Local historical implementation proceeds independently of publication gates.
 
 Local fixtures exercise genuine runtime local-bundle preparation but synthetic positive rights, signatures, API responses and memory CAS stores. Coverage includes ownership/nonce races, cancellation versus arm, exact-plan sealing, native read preflight handoff, stale/copied/foreign proofs, ownership loss on final recheck, uncertain acknowledgements at both stores, final conflicts and expiry after reads/CAS. Existing tests preserve final-control and v1/v2 consumer behavior. No new native Git staging-backend or hosted durability/CAS evidence is claimed.
 

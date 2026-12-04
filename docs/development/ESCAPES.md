@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-011 — raw control transport did not constrain ref bodies
+
+Requirements: SEC-001–002, DAT-003, V-SEC-01. Accepted publication transport at c04f605 passed the 440-test gate but checked the route without constraining the ref in POST /git/refs or forbidding force:true on PATCH. PublicationGitStore itself generated the correct fixed ref and force:false; no wrong-ref write or live incident was observed. The raw internal control-write transport was the incomplete namespace boundary.
+
+A new publication regression expected INVALID_INPUT before DNS for cross-profile ref creation and forced updates. Before repair it reached mocked DNS and failed with NETWORK_FAILURE. A staging regression independently reproduced the missing body guard. Both factories now validate privately captured JSON: exactly ref+sha with the profile's fixed ref for creation, or exactly sha+force:false for update. Default read-only access is unchanged. Combined store/transport checks passed55/55; expanded preparation/store/transport checks passed142/142, zero failures/skips. These are synthetic wire and isolated native Git tests, not hosted write evidence. Root cause: route-only tests omitted body namespace and force-policy cases. Both are now normal regressions.
+
 ## ESC-010 — control adapter erased typed transport failures
 
 Requirements: SEC-001–002, DAT-001–003, V-SEC-01. Escaped adapter971a5ee's local and three-platform332-test gate (CI47237166864). The injected-request catch converted every exception to NETWORK_FAILURE, including an actual bounded transport's RESOURCE_LIMIT and INTEGRITY_FAILURE. Limits still rejected bytes; this was incorrect error classification, not an acceptance bypass or observed live publication incident.

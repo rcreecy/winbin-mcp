@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-M4-20 — bounded staging store and read-only uncertainty observation (2026-12-04)
+
+Requirements: DAT-003, LIC-001, SEC-001–002, V-SEC-01. Shared fixed-profile Git kernel extraction at290a862 preserved27/27 baseline tests. Staging uses its own fixed staging-state/staging.json and codec; default native access is read-only. Isolated real Git reservation races and synthetic API/transport/preparation fixtures passed142/142. A reproduced raw transport ref-body gap is recorded/repaired in ESC-011; no observed live incident is claimed. Independent source review found no additional confirmed defect. Full-gate results are recorded in STATE after completion.
+
+Observation takes retained historical armed intent and an acknowledged exact release ID, never searches for unknown identity, compares bounded known assets and initial/final metadata, and returns facts with catalogVerified/handoffVerified/retryAllowed/mutationAllowed:false. Expired review inspection does not weaken current candidate eligibility. No branch allocation, live proof, H0 repeat, staging/signing/publication/settings operation or consumer schema change occurred. Maintainer recovery mission suspends further M4 expansion after this checkpoint in favor of historical implementation. Native hosted recovery and actual publication acceptance remain open.
+
 ## E-M4-19 — approved local pre-ID staging protocol (2026-12-04)
 
 Committed source b01d1c6d869f03e543aed064a00cfb98f37be1b2 is on origin/main. CI [47352721231](https://github.com/rcreecy/winbin-mcp/actions/runs/47352721231) passed 440/440 on Windows, Ubuntu and Intel macOS, zero failures/skips ([portable counters](evidence/m4-staging-core-ci.json)). New staging/review/handoff cases total 34 beyond the previous 406 gate. Existing ARM64/action-runtime limitations remain; no native staging-backend or live operation proof is inferred.

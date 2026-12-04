@@ -1,6 +1,7 @@
 import { WinbinError } from './errors.js';
 import { githubControlRequest } from './hosted-store.js';
 import { publicationGitRoute } from './publication-git-store.js';
+import { assertGitControlRefBody } from './git-control-store.js';
 import type { PublicationGitRequest } from './publication-git-store.js';
 
 let activeRequests = 0;
@@ -27,6 +28,7 @@ export function createPublicationGitRequest(access: 'read-only' | 'control-write
       if (Buffer.byteLength(encoded) > 32768) throw new WinbinError('RESOURCE_LIMIT', 'Publication control request exceeds 32 KiB.');
       capturedBody = JSON.parse(encoded) as unknown;
     }
+    assertGitControlRefBody('publication', method, path, capturedBody);
     if (activeRequests >= 4) throw new WinbinError('RESOURCE_LIMIT', 'Publication control request concurrency exceeds four.');
     activeRequests++;
     try { return await githubControlRequest(method, path, capturedBody, capturedCredential); }

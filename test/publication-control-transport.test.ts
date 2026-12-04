@@ -17,6 +17,15 @@ import { WinbinError } from '../src/errors.js';
 const BASE = '/repos/rcreecy/winbin-mcp';
 const token = 'synthetic-private-token';
 const code = (wanted: string) => (error: unknown) => error instanceof WinbinError && error.code === wanted;
+
+test('publication control rejects cross-profile ref bodies and forced updates before DNS', async t => {
+  const observed = wire(t);
+  t.mock.method(dns, 'lookup', async () => { assert.fail('invalid ref bodies must never reach DNS'); }); syncBuiltinESMExports();
+  const request = createPublicationGitRequest('control-write', token);
+  await assert.rejects(request('POST', BASE + '/git/refs', { ref: 'refs/heads/staging-state', sha: 'a'.repeat(40) }), code('INVALID_INPUT'));
+  await assert.rejects(request('PATCH', BASE + '/git/refs/heads/publication-state', { sha: 'a'.repeat(40), force: true }), code('INVALID_INPUT'));
+  assert.equal(observed.requests.length, 0);
+});
 interface WireOptions {
   address?: string;
   status?: number;

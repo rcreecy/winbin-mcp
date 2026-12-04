@@ -2,8 +2,11 @@ import { createHash } from 'node:crypto';
 import { WinbinError } from './errors.js';
 
 const BASE = '/repos/rcreecy/winbin-mcp';
-export type GitControlKind = 'publication';
-const profiles = { publication: { branch: 'publication-state', ref: 'refs/heads/publication-state', file: 'publication.json' } } as const;
+export type GitControlKind = 'publication' | 'staging';
+const profiles = {
+  publication: { branch: 'publication-state', ref: 'refs/heads/publication-state', file: 'publication.json' },
+  staging: { branch: 'staging-state', ref: 'refs/heads/staging-state', file: 'staging.json' },
+} as const;
 export interface GitControlHead { commit: string; bytes: Buffer; parent: { commit: string; bytes: Buffer } | null }
 const SHA = /^[a-f0-9]{40}$/;
 const HASH = /^[a-f0-9]{64}$/;
@@ -21,12 +24,24 @@ function failure(status: number): never {
 
 /** Internal fixed-profile route policy. Concrete wrappers choose the profile, never a CLI/MCP argument. */
 export function gitControlRoute(kind: GitControlKind, method: string, path: string): boolean {
+  if (!Object.hasOwn(profiles, kind)) return false;
   const profile = profiles[kind];
   if (!profile || typeof path !== 'string') return false;
   if (!path.startsWith(BASE)) return false;
   const suffix = path.slice(BASE.length);
   return method === 'GET' ? suffix === '' || suffix === `/git/ref/heads/${profile.branch}` || /^\/git\/(commits|trees|blobs)\/[a-f0-9]{40}$/.test(suffix) :
     method === 'POST' ? ['/git/blobs', '/git/trees', '/git/commits', '/git/refs'].includes(suffix) : method === 'PATCH' && suffix === `/git/refs/heads/${profile.branch}`;
+}
+
+/** Ref identity and non-force policy are part of the namespace boundary, not merely the endpoint path. */
+export function assertGitControlRefBody(kind: GitControlKind, method: string, path: string, body: unknown): void {
+  const profile = profiles[kind];
+  if (method !== 'PATCH' && !(method === 'POST' && path === `${BASE}/git/refs`)) return;
+  const keys = method === 'POST' ? ['ref', 'sha'] : ['sha', 'force'];
+  if (!profile || !object(body) || Object.keys(body).length !== 2 || !keys.every(key => Object.hasOwn(body, key)) ||
+      typeof body.sha !== 'string' || !SHA.test(body.sha) || (method === 'POST' ? body.ref !== profile.ref : body.force !== false)) {
+    throw new WinbinError('INVALID_INPUT', 'Git control ref body violates its fixed namespace or non-force policy.');
+  }
 }
 
 /** Injected authenticated, bounded JSON transport only. No default network adapter, release mutation or publication authority.
@@ -38,6 +53,7 @@ export abstract class GitControlStore {
   protected abstract validateControlAppend(previous: GitControlHead | null, bytes: Buffer): Buffer;
   protected abstract controlRevision(bytes: Buffer): number;
   protected constructor(private readonly request: GitControlRequest, private readonly kind: GitControlKind) {
+    if (!Object.hasOwn(profiles, kind)) throw new WinbinError('INVALID_INPUT', 'Invalid Git control profile.');
     this.profile = profiles[kind];
     if (!this.profile) throw new WinbinError('INVALID_INPUT', 'Invalid Git control profile.');
     if (typeof request !== 'function') throw new WinbinError('INVALID_INPUT', 'An authenticated publication Git request seam is required.');

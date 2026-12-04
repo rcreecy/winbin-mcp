@@ -6,8 +6,9 @@ import { promisify } from 'node:util';
 import { WinbinError } from '../../src/errors.js';
 import { decodePublicationControl } from '../../src/publication-journal.js';
 import type { PublicationControl, PublicationControlHead, PublicationControlStore } from '../../src/publication-journal.js';
+import { decodeStagingControl } from '../../src/staging-journal.js';
+import type { StagingControl } from '../../src/staging-journal.js';
 
-const REF = 'refs/heads/publication-state';
 const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 
 /** Test fixture only: real local Git objects and non-force push, never a GitHub remote. */
@@ -16,18 +17,28 @@ export class LocalPublicationGit implements PublicationControlStore {
   readonly remote: string;
   private readonly hooks: string;
   private readonly config: string;
-  beforePush?: (record: PublicationControl) => Promise<void>;
+  private readonly ref: string;
+  private readonly file: string;
+  beforePush?: (record: PublicationControl | StagingControl) => Promise<void>;
   dropAcknowledgementOnce = false;
   writes = 0;
-  private constructor(root: string) {
+  private constructor(root: string, private readonly staging = false) {
     this.local = join(root, 'objects.git'); this.remote = join(root, 'remote.git');
     this.hooks = join(root, 'empty-hooks'); this.config = join(root, 'empty-config');
+    this.ref = staging ? 'refs/heads/staging-state' : 'refs/heads/publication-state';
+    this.file = staging ? 'staging.json' : 'publication.json';
   }
   static async create(root: string): Promise<LocalPublicationGit> {
     const value = new LocalPublicationGit(root);
-    await mkdir(value.hooks); await writeFile(value.config, '', { flag: 'wx' });
-    for (const path of [value.local, value.remote]) await value.git(value.local, ['init', '--bare', '--template=', path], undefined, true);
-    return value;
+    await value.initialize(); return value;
+  }
+  static async createStaging(root: string): Promise<LocalPublicationGit> {
+    const value = new LocalPublicationGit(root, true);
+    await value.initialize(); return value;
+  }
+  private async initialize(): Promise<void> {
+    await mkdir(this.hooks); await writeFile(this.config, '', { flag: 'wx' });
+    for (const path of [this.local, this.remote]) await this.git(this.local, ['init', '--bare', '--template=', path], undefined, true);
   }
   private async git(directory: string, args: string[], input?: Buffer, init = false): Promise<Buffer> {
     const environment = { ...process.env };
@@ -53,14 +64,15 @@ export class LocalPublicationGit implements PublicationControlStore {
     const tree = /^tree ([a-f0-9]{40})$/m.exec(raw)?.[1];
     if (!tree || parents.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Local control commit must have one linear parent.');
     const entries = (await this.git(this.remote, ['ls-tree', tree])).toString('utf8').replace(/\r\n/g, '\n');
-    const blob = /^100644 blob ([a-f0-9]{40})\tpublication\.json\n$/.exec(entries)?.[1];
+    const entry = /^100644 blob ([a-f0-9]{40})\t(publication|staging)\.json\n$/.exec(entries);
+    const blob = entry && `${entry[2]}.json` === this.file ? entry[1] : undefined;
     if (!blob) throw new WinbinError('INTEGRITY_FAILURE', 'Local control tree is not isolated.');
     const size = Number((await this.git(this.remote, ['cat-file', '-s', blob])).toString().trim());
     if (!Number.isSafeInteger(size) || size < 1 || size > 8192) throw new WinbinError('RESOURCE_LIMIT', 'Local control blob exceeds its cap.');
     return { bytes: await this.git(this.remote, ['cat-file', 'blob', blob]), parent: parents[0] ?? null };
   }
   async read(): Promise<PublicationControlHead | null> {
-    const commit = (await this.git(this.remote, ['rev-parse', '--verify', '--quiet', REF])).toString().trim();
+    const commit = (await this.git(this.remote, ['rev-parse', '--verify', '--quiet', this.ref])).toString().trim();
     if (!commit) return null;
     const value = await this.commitData(commit);
     return { commit, bytes: value.bytes, parent: value.parent ? { commit: value.parent, bytes: (await this.commitData(value.parent)).bytes } : null };
@@ -71,10 +83,10 @@ export class LocalPublicationGit implements PublicationControlStore {
       throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Local publication predecessor changed.');
     }
     const blob = (await this.git(this.local, ['hash-object', '-w', '--stdin'], bytes)).toString().trim();
-    const tree = (await this.git(this.local, ['mktree'], Buffer.from(`100644 blob ${blob}\tpublication.json\n`))).toString().trim();
+    const tree = (await this.git(this.local, ['mktree'], Buffer.from(`100644 blob ${blob}\t${this.file}\n`))).toString().trim();
     const commit = (await this.git(this.local, ['commit-tree', tree, ...(expected ? ['-p', expected.commit] : []), '-m', 'publication-control'])).toString().trim();
-    await this.beforePush?.(decodePublicationControl(bytes));
-    await this.git(this.local, ['push', '--porcelain', this.remote, `${commit}:${REF}`]);
+    await this.beforePush?.(this.staging ? decodeStagingControl(bytes) : decodePublicationControl(bytes));
+    await this.git(this.local, ['push', '--porcelain', this.remote, `${commit}:${this.ref}`]);
     this.writes++;
     if (this.dropAcknowledgementOnce) { this.dropAcknowledgementOnce = false; throw new WinbinError('NETWORK_FAILURE', 'Synthetic acknowledgement lost after local Git accepted the update.'); }
     const result = await this.read();
