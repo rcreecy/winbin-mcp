@@ -8,6 +8,8 @@ DATA-DISTRIBUTION requires serialized publication with compare-and-swap against 
 
 The journal coordinates **final publication of an already staged data-1 draft**. The exact release and asset IDs do not exist before staging, so this protocol cannot yet protect draft creation or asset uploads. A separately authorized developer experiment initialized one empty remote control root; no claim, release staging, signing, release mutation or Core/MCP synchronization was enabled. Earlier staging will need separate authorization and a reviewed protocol before implementation.
 
+Maintainer-approved [ADR-020](../decisions/ADR-020.md) now supplies a separate [local pre-ID staging core](M4-STAGING-CORE.md). It does not change this final-control schema/root, connect a remote staging backend or authorize an HTTP writer. The local handoff uses fresh owned candidate preflight and retains markers/claims on cross-store uncertainty; actual hosted coordination and mutation recovery remain unverified.
+
 ## Local protocol
 
 `PublicationJournal` requires an injected trusted `PublicationControlStore`; no default network adapter exists. A backend must enforce exact-parent, non-force CAS and return the actual current commit, canonical control bytes and actual sole immediate parent. Control records are an isolated one-file tree, never the M3 maintenance ledger. Backend authentication and protected history are external prerequisites; this protocol does not defeat an administrator rewriting its history.

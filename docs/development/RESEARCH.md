@@ -2,6 +2,8 @@
 
 ## E-M4-19 — approved local pre-ID staging protocol (2026-12-04)
 
+Committed source b01d1c6d869f03e543aed064a00cfb98f37be1b2 is on origin/main. CI [47352721231](https://github.com/rcreecy/winbin-mcp/actions/runs/47352721231) passed 440/440 on Windows, Ubuntu and Intel macOS, zero failures/skips ([portable counters](evidence/m4-staging-core-ci.json)). New staging/review/handoff cases total 34 beyond the previous 406 gate. Existing ARM64/action-runtime limitations remain; no native staging-backend or live operation proof is inferred.
+
 The maintainer replied “Approved, proceed” after reviewing the separate pre-ID staging decision brief. [ADR-020](../decisions/ADR-020.md) records architectural acceptance, not live write/signing/publication authority. No existing final-control root/schema, dataset/envelope schema, Core/MCP behavior or H0 scope is changed. [Implementation/limits](M4-STAGING-CORE.md).
 
 Pre-ID preparation now validates the actual unpublished same-runtime dataset, separate approved review digest, all twelve fields, canonical documents/CFF and actual indexed source/record linkage without constructing fictional release IDs. Private bounded origin-preserving bundle/document copies prevent later caller mutations. The existing candidate path reuses the same review/CFF and local-source helpers, preserving canonical bytes and cleanup/error behavior. A separate canonical 4 KiB intent and 8 KiB/128-transition control protocol reserves owner/nonce, arms one potentially partial attempt and fences handoff before claiming the existing final journal. There is no default staging backend, branch allocation or HTTP mutation permit.
@@ -23,6 +25,8 @@ Focused local fixtures passed62/62 and full `npm run check` passed lint/typechec
 Committed source3d2f3dcead18f20ad3bb8e9f01100ddddc372d95 is on origin/main. CI [47347707251](https://github.com/rcreecy/winbin-mcp/actions/runs/47347707251) passed406/406 on Windows, Ubuntu and Intel macOS, zero failures/skips ([portable counters](evidence/m4-publication-source-ci.json)). Existing ARM64/action-runtime limitations remain. This includes deterministic historical-module tests but no new historical capture, native live adapter proof or data publication.
 
 ## E-M4-18 — pre-ID staging coordination boundary (2026-12-04)
+
+Subsequent maintainer “Approved, proceed” accepts the architecture under ADR-020; local implementation/evidence is recorded in E-M4-19. The proposal status below describes the pre-approval boundary and does not supply live write authorization.
 
 Material design boundary recorded before changing accepted decisions: the existing final-data-1 control intent requires actual release and seven-asset IDs and therefore cannot protect the earlier creation/uploads. No synthetic IDs, schema extension, new control branch or M3-state reuse is accepted here. Independent review recommends a separately versioned pre-ID staging-intent/ownership protocol, with observed actual IDs and an explicit handoff to the unchanged final journal. This remains a proposal, not a normative change or implemented mutator. [Decision brief](M4-STAGING-DECISION.md).
 
