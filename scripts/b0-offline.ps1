@@ -1,0 +1,136 @@
+# Fixed B0 native supervisor. No network, acquisition, acquired-code execution or remote writes.
+param(
+    [Parameter(Mandatory)][string]$PackageRoot,
+    [Parameter(Mandatory)][string]$Workspace,
+    [Parameter(Mandatory)][string]$Report
+)
+$ErrorActionPreference = 'Stop'
+if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'B0 requires 64-bit Windows PowerShell 7.' }
+$repo = Split-Path $PSScriptRoot -Parent
+$worker = Join-Path $repo 'dist/scripts/b0-offline.js'
+if (-not (Test-Path -LiteralPath $worker -PathType Leaf)) { throw 'Build B0 before running.' }
+if (Test-Path -LiteralPath $Report) { throw 'B0 report already exists; preserve prior evidence.' }
+# Kernel enforces aggregate committed memory/process count and closes the entire family on failure.
+# Primary contracts: JOBOBJECT_EXTENDED_LIMIT_INFORMATION; BASIC_AND_IO_ACCOUNTING_INFORMATION.
+Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+public sealed class B0Job : IDisposable {
+  [StructLayout(LayoutKind.Sequential)] public struct BasicLimit {
+    public long ProcessTime, JobTime; public uint Flags; public UIntPtr MinWorkingSet, MaxWorkingSet;
+    public uint ActiveProcesses; public UIntPtr Affinity; public uint Priority, Scheduling;
+  }
+  [StructLayout(LayoutKind.Sequential)] public struct Io {
+    public ulong ReadOperations, WriteOperations, OtherOperations, ReadBytes, WriteBytes, OtherBytes;
+  }
+  [StructLayout(LayoutKind.Sequential)] public struct Extended {
+    public BasicLimit Basic; public Io Io; public UIntPtr ProcessMemory, JobMemory, PeakProcessMemory, PeakJobMemory;
+  }
+  [StructLayout(LayoutKind.Sequential)] public struct BasicAccounting {
+    public long UserTime, KernelTime, PeriodUserTime, PeriodKernelTime;
+    public uint PageFaults, TotalProcesses, ActiveProcesses, TerminatedProcesses;
+  }
+  [StructLayout(LayoutKind.Sequential)] public struct Accounting { public BasicAccounting Basic; public Io Io; }
+  [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr CreateJobObjectW(IntPtr attributes, IntPtr name);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool SetInformationJobObject(IntPtr job, int kind, ref Extended info, uint size);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool QueryInformationJobObject(IntPtr job, int kind, out Extended info, uint size, IntPtr length);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool QueryInformationJobObject(IntPtr job, int kind, out Accounting info, uint size, IntPtr length);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool CloseHandle(IntPtr handle);
+  IntPtr handle;
+  public B0Job() {
+    handle = CreateJobObjectW(IntPtr.Zero, IntPtr.Zero); if (handle == IntPtr.Zero) throw new Win32Exception();
+    var limits = new Extended();
+    limits.Basic.Flags = 0x2000 | 0x200 | 0x8; // kill-on-close, aggregate commit, active process bound
+    limits.Basic.ActiveProcesses = 2; limits.JobMemory = (UIntPtr)(2UL * 1024 * 1024 * 1024);
+    if (!SetInformationJobObject(handle, 9, ref limits, (uint)Marshal.SizeOf<Extended>())) { Dispose(); throw new Win32Exception(); }
+    var actual = Limits();
+    if (actual.Basic.Flags != limits.Basic.Flags || actual.Basic.ActiveProcesses != 2 || actual.JobMemory.ToUInt64() != 2UL * 1024 * 1024 * 1024) { Dispose(); throw new InvalidOperationException("Native B0 limits did not round-trip."); }
+  }
+  public void Assign(IntPtr process) { if (!AssignProcessToJobObject(handle, process)) throw new Win32Exception(); }
+  public Extended Limits() { Extended value; if (!QueryInformationJobObject(handle, 9, out value, (uint)Marshal.SizeOf<Extended>(), IntPtr.Zero)) throw new Win32Exception(); return value; }
+  public Accounting Counters() { Accounting value; if (!QueryInformationJobObject(handle, 8, out value, (uint)Marshal.SizeOf<Accounting>(), IntPtr.Zero)) throw new Win32Exception(); return value; }
+  public void Dispose() { if (handle != IntPtr.Zero) { CloseHandle(handle); handle = IntPtr.Zero; } }
+}
+'@
+$workspacePath = [IO.Path]::GetFullPath($Workspace)
+$packagePath = [IO.Path]::GetFullPath($PackageRoot)
+$reportPath = [IO.Path]::GetFullPath($Report)
+# Admission is refreshed for each actual run; prior snapshots do not supply capacity credits.
+$memory = Get-CimInstance Win32_OperatingSystem
+$pressure = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'"
+if ($memory.FreePhysicalMemory * 1KB -lt 26GB) { throw 'B0 requires 2 GiB plus 24 GiB available physical memory.' }
+if ($pressure.PercentProcessorTime -ge 80) { throw 'B0 admission deferred while CPU pressure is at least 80 percent.' }
+if ((Get-Volume -DriveLetter C).SizeRemaining -lt 20GB) { throw 'C: safety floor not met.' }
+$start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
+$start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
+$start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+@('--max-old-space-size=128', $worker, '--offline', $packagePath, $workspacePath) | ForEach-Object { $start.ArgumentList.Add($_) }
+$start.Environment['NODE_OPTIONS'] = ''
+$start.Environment['TEMP'] = $workspacePath; $start.Environment['TMP'] = $workspacePath
+$start.Environment['B0_SOURCE_REVISION'] = (& git -C $repo rev-parse HEAD)
+$job = [B0Job]::new(); $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
+$startedProcess = $false
+$timer = [Diagnostics.Stopwatch]::StartNew(); $sampledWorkspacePeak = 0L; $sampleCount = 0
+try {
+    if (-not $process.Start()) { throw 'Could not start B0 coordinator.' }
+    $startedProcess = $true
+    $output = $process.StandardOutput.ReadToEndAsync(); $errors = $process.StandardError.ReadToEndAsync()
+    $job.Assign($process.Handle)
+    $process.StandardInput.WriteLine('B0-JOB-ASSIGNED'); $process.StandardInput.Close()
+    while (-not $process.WaitForExit(100)) {
+        if ($timer.Elapsed.TotalMinutes -ge 30) { throw 'B0 exceeded 30-minute deadline; job closed, retained state requires inspection.' }
+        # B0 writes only the bounded private SQLite database/journal and lock. No proprietary transient extraction tree.
+        $size = 0L
+        if (Test-Path -LiteralPath $workspacePath) {
+            foreach ($item in Get-ChildItem -LiteralPath $workspacePath -File -Force) {
+                if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'B0 workspace contains a redirected file.' }
+                $size += $item.Length
+            }
+        }
+        $sampledWorkspacePeak = [Math]::Max($sampledWorkspacePeak, $size); $sampleCount++
+        if ($size -gt 2GB) { throw 'B0 transient reservation exceeded.' }
+    }
+    if ($process.ExitCode -ne 0) {
+        $diagnostic = $errors.GetAwaiter().GetResult()
+        if ([Text.Encoding]::UTF8.GetByteCount($diagnostic) -le 65536) {
+            $failureFile = [IO.File]::Open($reportPath + '.failure.log', [IO.FileMode]::CreateNew)
+            try { $bytes = [Text.UTF8Encoding]::new($false).GetBytes($diagnostic); $failureFile.Write($bytes) } finally { $failureFile.Dispose() }
+        }
+        throw "B0 failed with exit code $($process.ExitCode); private diagnostics and state require inspection."
+    }
+    $text = $output.GetAwaiter().GetResult(); $null = $errors.GetAwaiter().GetResult()
+    if ([Text.Encoding]::UTF8.GetByteCount($text) -gt 65536) { throw 'B0 report exceeded metadata bound.' }
+    $result = $text | ConvertFrom-Json
+    $counters = $job.Counters(); $limits = $job.Limits()
+    $reportValue = [ordered]@{
+        experiment = 'B0-NATIVE-JOB'; observedAt = [DateTime]::UtcNow.ToString('o'); result = $result
+        wallMs = $timer.Elapsed.TotalMilliseconds
+        familyUserCpuMs = $counters.Basic.UserTime / 10000.0; familyKernelCpuMs = $counters.Basic.KernelTime / 10000.0
+        familyPeakCommittedBytes = $limits.PeakJobMemory.ToUInt64(); totalProcesses = $counters.Basic.TotalProcesses
+        activeProcessesAtEnd = $counters.Basic.ActiveProcesses; limitTerminatedProcesses = $counters.Basic.TerminatedProcesses
+        nativeLimitFlags = $limits.Basic.Flags; nativeActiveProcessLimit = $limits.Basic.ActiveProcesses; nativeJobMemoryLimit = $limits.JobMemory.ToUInt64()
+        admissionCpuPercent = $pressure.PercentProcessorTime; admissionAvailableMiB = [Math]::Floor($memory.FreePhysicalMemory / 1024)
+        workspaceVolume = [IO.Path]::GetPathRoot($workspacePath); supervisorSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        sourceWorkingTreeDirty = [bool]((& git -C $repo status --porcelain) -join '')
+        jobReadTransferBytes = $counters.Io.ReadBytes; jobWriteTransferBytes = $counters.Io.WriteBytes
+        sampledWorkspacePeakBytes = $sampledWorkspacePeak; sampleCount = $sampleCount; sampleIntervalMs = 100
+        limits = @{ memoryBytes = 2GB; transientBytes = 2GB; activeProcesses = 2; processingWorkers = 1; deadlineSeconds = 1800 }
+        limitations = @('Job I/O includes all handles, pipes and runtime/module reads, not physical disk traffic.',
+            'Peak committed memory is kernel job accounting, not resident RAM or a per-process RSS sum.',
+            'Workspace peak is sampled; SQLite max-page count separately bounds writer growth.',
+            'Supervisor PowerShell overhead is outside the processing job.',
+            'No throughput extrapolation, placement advantage or historical pair acceptance.')
+    }
+    $encoded = $reportValue | ConvertTo-Json -Depth 16
+    $stream = [IO.File]::Open($reportPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    try { $bytes = [Text.UTF8Encoding]::new($false).GetBytes($encoded); $stream.Write($bytes); $stream.Flush($true) } finally { $stream.Dispose() }
+    $encoded
+} finally {
+    $job.Dispose()
+    try {
+        # Assignment can fail before the child belongs to this job. Process.Dispose is not termination.
+        if ($startedProcess -and -not $process.HasExited) { $process.Kill($true); if (-not $process.WaitForExit(5000)) { throw 'B0 child termination needs manual inspection.' } }
+    } finally { $process.Dispose() }
+}

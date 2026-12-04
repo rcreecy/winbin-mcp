@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import test from 'node:test';
+import { inspectHistoricalPackage, validateHistoricalPackageDescriptor } from '../src/historical-package.js';
+import type { HistoricalPackageDescriptor } from '../src/historical-package.js';
+import { inspectCab } from '../src/cab.js';
+import { WinbinError } from '../src/errors.js';
+
+const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+const code = (expected: string) => (error: unknown) => error instanceof WinbinError && error.code === expected;
+// Structural fixtures only: no vendor payloads, execution or reconstructed historical assertions.
+function pe(plus = true): Buffer {
+  const bytes = Buffer.alloc(512); bytes.writeUInt16LE(0x5a4d, 0); bytes.writeUInt32LE(64, 0x3c);
+  bytes.writeUInt32LE(0x4550, 64); bytes.writeUInt16LE(plus ? 0x8664 : 0x14c, 68); bytes.writeUInt16LE(1, 70);
+  bytes.writeUInt32LE(123, 72); bytes.writeUInt16LE(plus ? 240 : 224, 84); bytes.writeUInt16LE(plus ? 0x20b : 0x10b, 88);
+  bytes.writeUInt32LE(4096, 144); bytes.writeUInt32LE(16, plus ? 196 : 180); return bytes;
+}
+function cab(entries: Array<{ name: string; bytes: Buffer }> = [{ name: 'selected.dll', bytes: pe() }]): Buffer {
+  const table = entries.reduce((size, entry) => size + 17 + Buffer.byteLength(entry.name), 0), dataOffset = 44 + table;
+  const payload = Buffer.concat(entries.map(entry => entry.bytes)), bytes = Buffer.alloc(dataOffset + 8 + payload.length);
+  bytes.write('MSCF'); bytes.writeUInt32LE(bytes.length, 8); bytes.writeUInt32LE(44, 16); bytes[24] = 3; bytes[25] = 1;
+  bytes.writeUInt16LE(1, 26); bytes.writeUInt16LE(entries.length, 28); bytes.writeUInt32LE(dataOffset, 36); bytes.writeUInt16LE(1, 40);
+  let cursor = 44, offset = 0;
+  for (const entry of entries) {
+    bytes.writeUInt32LE(entry.bytes.length, cursor); bytes.writeUInt32LE(offset, cursor + 4); bytes.write(entry.name, cursor + 16);
+    cursor += 17 + Buffer.byteLength(entry.name); offset += entry.bytes.length;
+  }
+  bytes.writeUInt16LE(payload.length, dataOffset + 4); bytes.writeUInt16LE(payload.length, dataOffset + 6); payload.copy(bytes, dataOffset + 8); return bytes;
+}
+function descriptor(bytes: Buffer): HistoricalPackageDescriptor {
+  return { schemaVersion: 1, packageId: null, updateId: null, revision: null,
+    sourceUrl: 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/11111111-1111-1111-1111-111111111111/public/synthetic.cab',
+    sha256: digest(bytes), size: bytes.length };
+}
+
+for (const plus of [false, true]) test(`historical package verifies raw constraints and observes selected ${plus ? 'PE32+' : 'PE32'} only`, () => {
+  const artifact = pe(plus), bytes = cab([{ name: 'folder/Selected.dll', bytes: artifact }, { name: 'deferred.txt', bytes: Buffer.from('deferred') }]);
+  const result = inspectHistoricalPackage(bytes, descriptor(bytes), 'selected.dll');
+  assert.equal(result.input.actualSha256, digest(bytes)); assert.deepEqual(result.input.checks, { rawSha256: 'verified', rawSize: 'verified' });
+  assert.equal(result.input.descriptor.packageId, null); assert.equal(result.selected.filename, 'Selected.dll');
+  assert.equal(result.selected.rawSha256, digest(artifact)); assert.equal(result.selected.rawBytes, artifact.length);
+  assert.equal(result.selected.pe!.format, plus ? 'PE32+' : 'PE32'); assert.equal(result.selected.pe!.sizeOfImage, 4096);
+  assert.equal(result.selected.pe!.timestamp, 123); assert.equal(result.selected.status, 'observed-pe');
+  assert.deepEqual(result.inventory, { files: 2, folders: 1, declaredExpandedBytes: artifact.length + 8, unselectedFiles: 1, classification: 'inventory-only' });
+  for (const phase of Object.values(result.metrics)) for (const value of Object.values(phase)) assert.ok(Number.isFinite(value) && value >= 0);
+  assert.ok(result.limitations.includes('future_extractors_may_require_reacquisition'));
+});
+
+test('raw digest verification precedes CAB envelope interpretation; trailer stays explicitly unresolved', () => {
+  const body = cab(), bytes = Buffer.concat([body, Buffer.from('unparsed synthetic trailer')]), expected = descriptor(bytes);
+  const result = inspectHistoricalPackage(bytes, expected, 'selected.dll');
+  assert.equal(result.envelope.bodyBytes, body.length); assert.equal(result.envelope.unresolvedTrailerBytes, bytes.length - body.length);
+  assert.ok(result.limitations.includes('trailer_unparsed')); assert.throws(() => inspectCab(bytes), code('INTEGRITY_FAILURE'));
+  const changed = Buffer.from(bytes); changed[changed.length - 1] = changed[changed.length - 1]! ^ 1;
+  assert.throws(() => inspectHistoricalPackage(changed, expected, 'selected.dll'), code('INTEGRITY_FAILURE'));
+});
+
+test('attempt metrics and source aliases do not redefine the content/config extraction key', () => {
+  const bytes = cab(), first = inspectHistoricalPackage(bytes, descriptor(bytes), 'selected.dll');
+  const second = inspectHistoricalPackage(bytes, { ...descriptor(bytes), packageId: 'observed-package', updateId: '11111111-1111-1111-1111-111111111111', revision: '2' }, 'SELECTED.DLL');
+  assert.equal(first.extractionKey, second.extractionKey); assert.equal(first.profile.configurationSha256, second.profile.configurationSha256);
+  assert.notDeepEqual(first.input.descriptor, second.input.descriptor);
+  assert.equal(JSON.stringify(first).includes('metrics_are_attempt_observations_not_content_identity'), true);
+});
+
+test('descriptor rejects missing/unknown fields, unsafe locations and resource-bound changes', () => {
+  const bytes = cab(), base = descriptor(bytes);
+  for (const bad of [{ ...base, extra: true }, { ...base, packageId: '../private' }, { ...base, updateId: '' }, { ...base, updateId: 'not-a-uuid' }, { ...base, sha256: 'F'.repeat(64) },
+    { ...base, size: 0 }, { ...base, revision: 'x'.repeat(129) }, { ...base, sourceUrl: base.sourceUrl + '?secret=value' },
+    { ...base, sourceUrl: base.sourceUrl.replace('catalog.sf.dl.delivery.mp.microsoft.com', 'foreign.invalid') },
+    { ...base, sourceUrl: base.sourceUrl.replace('https:', 'http:') }, { ...base, sourceUrl: base.sourceUrl.replace('https://', 'https://user:password@') }]) {
+    assert.throws(() => validateHistoricalPackageDescriptor(bad), code('INVALID_INPUT'));
+  }
+  const missing = { ...base } as Partial<HistoricalPackageDescriptor>; delete missing.revision;
+  assert.throws(() => validateHistoricalPackageDescriptor(missing), code('INVALID_INPUT'));
+  assert.throws(() => validateHistoricalPackageDescriptor({ ...base, schemaVersion: 2 }), code('INCOMPATIBLE_SCHEMA'));
+  assert.throws(() => validateHistoricalPackageDescriptor({ ...base, size: 64 * 1024 * 1024 + 1 }), code('RESOURCE_LIMIT'));
+});
+
+test('expected size and digest mismatches fail rather than adopting parser output', () => {
+  const bytes = cab();
+  assert.throws(() => inspectHistoricalPackage(bytes, { ...descriptor(bytes), size: bytes.length + 1 }, 'selected.dll'), code('INTEGRITY_FAILURE'));
+  assert.throws(() => inspectHistoricalPackage(bytes, { ...descriptor(bytes), sha256: '0'.repeat(64) }, 'selected.dll'), code('INTEGRITY_FAILURE'));
+});
+
+test('selection is a safe unique inventory basename with explicit missing/ambiguous outcomes', () => {
+  const bytes = cab();
+  for (const filename of ['../selected.dll', '/selected.dll', 'folder/selected.dll', 'C:\\selected.dll', '*.dll', '.', '..']) {
+    assert.throws(() => inspectHistoricalPackage(bytes, descriptor(bytes), filename), code('INVALID_INPUT'));
+  }
+  assert.throws(() => inspectHistoricalPackage(bytes, descriptor(bytes), 'missing.dll'), code('NO_MATCH'));
+  const ambiguous = cab([{ name: 'a/selected.dll', bytes: pe() }, { name: 'b/selected.dll', bytes: pe() }]);
+  assert.throws(() => inspectHistoricalPackage(ambiguous, descriptor(ambiguous), 'selected.dll'), code('AMBIGUOUS'));
+});
+
+test('malformed envelopes and unsafe/unsupported CAB constructs remain fail closed', () => {
+  for (const length of [0, 35, 0xffffffff]) {
+    const bytes = cab(); bytes.writeUInt32LE(length, 8);
+    assert.throws(() => inspectHistoricalPackage(bytes, descriptor(bytes), 'selected.dll'), code('INTEGRITY_FAILURE'));
+  }
+  const unsafe = cab([{ name: '../selected.dll', bytes: pe() }]);
+  assert.throws(() => inspectHistoricalPackage(unsafe, descriptor(unsafe), 'selected.dll'), code('INTEGRITY_FAILURE'));
+  const unsupported = cab(); unsupported.writeUInt16LE(3, 42);
+  assert.throws(() => inspectHistoricalPackage(unsupported, descriptor(unsupported), 'selected.dll'), code('UNSUPPORTED'));
+});
+
+test('unsupported selected content is classified explicitly while malformed PE is rejected', () => {
+  const text = cab([{ name: 'selected.dll', bytes: Buffer.from('Not a PE') }]);
+  const result = inspectHistoricalPackage(text, descriptor(text), 'selected.dll');
+  assert.equal(result.selected.status, 'unsupported-format'); assert.equal(result.selected.pe, null); assert.equal(result.selected.rawBytes, 8);
+  const artifact = pe(); artifact.writeUInt16LE(0x107, 88); const unsupported = cab([{ name: 'selected.dll', bytes: artifact }]);
+  assert.equal(inspectHistoricalPackage(unsupported, descriptor(unsupported), 'selected.dll').selected.status, 'unsupported-format');
+  const malformed = cab([{ name: 'selected.dll', bytes: Buffer.from('MZbroken') }]);
+  assert.throws(() => inspectHistoricalPackage(malformed, descriptor(malformed), 'selected.dll'), code('INTEGRITY_FAILURE'));
+});
