@@ -21,12 +21,21 @@ export const h0FollowupUrls = Object.freeze([
   'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=4e985229-0105-412d-b51f-375761b88d42',
 ]);
 export const h0FollowupBudget = Object.freeze({ ...h0Budget, maxRequests: 4, maxBytes: 8 * 1024 * 1024 });
+export const historicalContractUrls = Object.freeze([
+  'https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7',
+  'https://www.catalog.update.microsoft.com/DownloadDialog.aspx',
+]);
+export const historicalContractBudget = Object.freeze({ maxRequests: 2, maxResponseBytes: 512 * 1024,
+  maxBytes: 1024 * 1024, maxMilliseconds: 120000, requestMilliseconds: 30000 });
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
 /** Separately authorized, fixed four-GET metadata profile. No URL inputs or discovery. */
 export function createH0FollowupCapture() { return createCapture(h0FollowupUrls, h0FollowupBudget); }
-function createCapture(urls: readonly string[], budget: typeof h0Budget | typeof h0FollowupBudget) {
+/** Separate two-GET contract preparation. Captured JavaScript is inert bytes, never evaluated or constructed. */
+export function createHistoricalContractCapture() { return createCapture(historicalContractUrls, historicalContractBudget, historicalContractUrls[0]); }
+type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
+function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl?: string) {
   const started = performance.now();
   const attempted = new Set<string>();
   let requests = 0;
@@ -49,6 +58,7 @@ function createCapture(urls: readonly string[], budget: typeof h0Budget | typeof
     let removeAbort = () => {};
     try {
       const url = new URL(value);
+      const script = value === scriptUrl;
       const address = await Promise.race([
         lookup(url.hostname, { family: 4 }),
         new Promise<never>((_, reject) => {
@@ -63,7 +73,7 @@ function createCapture(urls: readonly string[], budget: typeof h0Budget | typeof
       const result = await new Promise<{ bytes: Buffer; contentType: string; retrievedAt: string }>((resolve, reject) => {
         const req = request(url, { method: 'GET', signal, family: 4, agent: false,
           headers: { 'User-Agent': 'winbin-mcp/0.0.0 bounded-metadata-research',
-            Accept: 'text/html', 'Accept-Encoding': 'identity' },
+            Accept: script ? 'application/javascript, text/javascript, text/plain' : 'text/html', 'Accept-Encoding': 'identity' },
           lookup: (_hostname, _options, done) => done(null, address.address, 4),
         }, response => {
           const fail = (code: 'RESOURCE_LIMIT' | 'UNSUPPORTED' | 'UPSTREAM_UNAVAILABLE' | 'RATE_LIMITED' | 'INTEGRITY_FAILURE', message: string) => {
@@ -74,7 +84,7 @@ function createCapture(urls: readonly string[], budget: typeof h0Budget | typeof
             fail(status === 429 ? 'RATE_LIMITED' : 'UPSTREAM_UNAVAILABLE', `Metadata returned HTTP ${status}; no redirect or retry.`); return;
           }
           const contentType = response.headers['content-type'] ?? '';
-          if (!/^text\/html(?:;|$)/i.test(contentType) ||
+          if (!(script ? /^(?:application\/javascript|text\/javascript|text\/plain)(?:;|$)/i : /^text\/html(?:;|$)/i).test(contentType) ||
               (response.headers['content-encoding'] && response.headers['content-encoding'] !== 'identity')) {
             fail('UNSUPPORTED', 'Metadata content type or encoding is unsupported.'); return;
           }

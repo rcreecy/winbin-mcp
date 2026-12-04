@@ -8,23 +8,25 @@ import { syncBuiltinESMExports } from 'node:module';
 import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
-import { createH0Capture, createH0FollowupCapture, h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
+import { createH0Capture, createH0FollowupCapture, createHistoricalContractCapture, historicalContractUrls, historicalContractBudget,
+  h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
 const code = (value: string) => (error: unknown) => error instanceof WinbinError && error.code === value;
-function transport(t: TestContext, options: { address?: string; status?: number; headers?: Record<string, string>; chunks?: readonly Buffer[]; interrupt?: boolean } = {}) {
+function transport(t: TestContext, options: { address?: string; status?: number; headers?: Record<string, string>; chunks?: readonly Buffer[]; interrupt?: boolean; hold?: boolean } = {}) {
   let calls = 0;
   let seen: RequestOptions | undefined;
   t.mock.method(dns, 'lookup', async () => ({ address: options.address ?? '13.107.4.50', family: 4 }));
   t.mock.method(https, 'request', (_url: URL, settings: RequestOptions, callback: (response: IncomingMessage) => void) => {
     calls++; seen = settings;
     const req = new EventEmitter() as EventEmitter & { end(): void };
+    settings.signal?.addEventListener('abort', () => req.emit('error', new Error('private-path-secret')), { once: true });
     req.end = () => queueMicrotask(() => {
       const response = new PassThrough();
       Object.assign(response, { statusCode: options.status ?? 200,
         headers: options.headers ?? { 'content-type': 'text/html; charset=utf-8' } });
       callback(response as unknown as IncomingMessage);
-      if (response.destroyed) return;
+      if (response.destroyed || options.hold) return;
       for (const chunk of options.chunks ?? [Buffer.from('<html>synthetic</html>')]) response.write(chunk);
       if (options.interrupt) response.destroy(new Error('private-path-secret'));
       else response.end();
@@ -116,4 +118,88 @@ test('separate followup profile permits only four frozen GETs under its own eigh
   assert.equal(network.seen()?.agent, false);
   await assert.rejects(capture.get(h0FollowupUrls[0]!), code('RESOURCE_LIMIT'));
   await assert.rejects(createH0Capture().get(h0FollowupUrls[0]!), code('INVALID_INPUT'));
+});
+
+test('contract preparation has exactly two frozen locations and no H0 or arbitrary URI scope', async t => {
+  const network = transport(t), capture = createHistoricalContractCapture();
+  assert.deepEqual(historicalContractUrls, ['https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7', 'https://www.catalog.update.microsoft.com/DownloadDialog.aspx']);
+  const lookup = t.mock.method(dns, 'lookup', async () => { assert.fail('Disallowed profile URLs must not resolve.'); }); syncBuiltinESMExports();
+  for (const url of [...h0Urls, ...h0FollowupUrls, historicalContractUrls[0]!.replace('?7', '?8'), historicalContractUrls[1]! + '?id=123',
+    'https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7#fragment', 'https://catalog.sf.dl.delivery.mp.microsoft.com/package.cab']) {
+    await assert.rejects(capture.get(url), code('INVALID_INPUT'));
+  }
+  for (const url of historicalContractUrls) {
+    await assert.rejects(createH0Capture().get(url), code('INVALID_INPUT'));
+    await assert.rejects(createH0FollowupCapture().get(url), code('INVALID_INPUT'));
+  }
+  assert.equal(lookup.mock.callCount(), 0); assert.equal(network.calls(), 0);
+});
+
+for (const mime of ['application/javascript', 'text/javascript; charset=utf-8', 'text/plain']) test(`contract script permits inert ${mime} bytes with credential-free GET`, async t => {
+  const previous = process.env.GH_TOKEN; process.env.GH_TOKEN = 'private-test-token';
+  t.after(() => { if (previous === undefined) delete process.env.GH_TOKEN; else process.env.GH_TOKEN = previous; });
+  const bytes = Buffer.from('throw new Error("Captured source must never execute");');
+  const network = transport(t, { headers: { 'content-type': mime }, chunks: [bytes] }), capture = createHistoricalContractCapture();
+  assert.deepEqual((await capture.get(historicalContractUrls[0]!)).bytes, bytes);
+  const settings = network.seen()!, headers = settings.headers as Record<string, string>;
+  assert.equal(settings.method, 'GET'); assert.equal(settings.agent, false); assert.equal(headers.Authorization, undefined); assert.equal(headers.Cookie, undefined);
+  assert.equal(headers.Accept, 'application/javascript, text/javascript, text/plain'); assert.equal(headers['Accept-Encoding'], 'identity');
+  assert.equal(capture.summary().requests, 1);
+});
+
+test('contract dialog remains HTML-only and old H0 still rejects script MIME', async t => {
+  const network = transport(t), capture = createHistoricalContractCapture();
+  await capture.get(historicalContractUrls[1]!); assert.equal((network.seen()!.headers as Record<string, string>).Accept, 'text/html');
+});
+
+for (const [route, mime] of [[0, 'text/html'], [0, 'application/octet-stream'], [1, 'application/javascript'], [1, 'text/plain']] as const) {
+  test(`contract route ${route} rejects ${mime} and stops without retry`, async t => {
+    const network = transport(t, { headers: { 'content-type': mime } }), capture = createHistoricalContractCapture();
+    await assert.rejects(capture.get(historicalContractUrls[route]!), code('UNSUPPORTED'));
+    await assert.rejects(capture.get(historicalContractUrls[1 - route]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 1);
+    if (mime === 'application/javascript') await assert.rejects(createH0Capture().get(h0Urls[0]!), code('UNSUPPORTED'));
+  });
+}
+
+test('contract aggregate ceiling is one MiB, each response is at most 512 KiB, with serial admission', async t => {
+  const options = { headers: { 'content-type': 'text/html' }, chunks: [Buffer.alloc(512 * 1024)] };
+  const network = transport(t, options), capture = createHistoricalContractCapture();
+  assert.deepEqual(historicalContractBudget, { maxRequests: 2, maxResponseBytes: 512 * 1024, maxBytes: 1024 * 1024, maxMilliseconds: 120000, requestMilliseconds: 30000 });
+  // HTML on the first route is invalid; request the dialog first to exercise admission without broadening MIME.
+  const first = capture.get(historicalContractUrls[1]!);
+  await assert.rejects(capture.get(historicalContractUrls[0]!), code('RESOURCE_LIMIT')); await first;
+  assert.equal(capture.summary().receivedBytes, 512 * 1024); assert.equal(network.calls(), 1);
+  options.headers['content-type'] = 'application/javascript'; await capture.get(historicalContractUrls[0]!);
+  assert.equal(capture.summary().receivedBytes, 1024 * 1024); assert.equal(network.calls(), 2);
+  await assert.rejects(capture.get(historicalContractUrls[1]!), code('RESOURCE_LIMIT'));
+});
+
+for (const streamed of [false, true]) test(`contract ${streamed ? 'streamed' : 'declared'} response byte cap fails closed`, async t => {
+  const network = transport(t, { headers: { 'content-type': 'application/javascript', ...(streamed ? {} : { 'content-length': String(512 * 1024 + 1) }) },
+    chunks: streamed ? [Buffer.alloc(512 * 1024), Buffer.from('x')] : [] });
+  const capture = createHistoricalContractCapture(); await assert.rejects(capture.get(historicalContractUrls[0]!), code('RESOURCE_LIMIT'));
+  await assert.rejects(capture.get(historicalContractUrls[1]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 1);
+});
+
+for (const status of [302, 429, 503]) test(`contract HTTP ${status} does not redirect or retry`, async t => {
+  const network = transport(t, { status, headers: { location: 'https://foreign.invalid/private-path-secret' } }), capture = createHistoricalContractCapture();
+  await assert.rejects(capture.get(historicalContractUrls[0]!), code(status === 429 ? 'RATE_LIMITED' : 'UPSTREAM_UNAVAILABLE'));
+  await assert.rejects(capture.get(historicalContractUrls[1]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 1);
+});
+
+test('contract rejects private DNS and enforces its request deadline', async t => {
+  const network = transport(t, { address: '127.0.0.1' }); const capture = createHistoricalContractCapture();
+  await assert.rejects(capture.get(historicalContractUrls[0]!), code('NETWORK_FAILURE')); assert.equal(network.calls(), 0);
+  const controller = new AbortController();
+  t.mock.method(AbortSignal, 'timeout', (milliseconds: number) => { assert.ok(milliseconds <= 30000); return controller.signal; });
+  t.mock.method(dns, 'lookup', async () => new Promise<never>(() => {})); syncBuiltinESMExports();
+  const pending = createHistoricalContractCapture().get(historicalContractUrls[0]!); controller.abort();
+  await assert.rejects(pending, error => code('NETWORK_FAILURE')(error) && !(error as Error).message.includes('private-path-secret'));
+});
+
+test('contract session deadline stops new requests at 120 seconds before DNS', async t => {
+  const network = transport(t); let elapsed = 0;
+  t.mock.method(performance, 'now', () => elapsed);
+  const capture = createHistoricalContractCapture(); elapsed = 120000;
+  await assert.rejects(capture.get(historicalContractUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 0);
 });

@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-02 — clean B0 evidence and next primary-contract preparation (2026-12-04)
+
+Source098b1564ee6b24995124c19e9812d6cf332cabf5 passed507/507 on the three declared CI platforms. Four actual clean Windows Job proofs compare fresh/reused metadata workspaces on C:/K: using only the existing digest-verified M1 package. Same input/extractor/supervisor hashes, false dirty flags, native2GiB/two-process limits, zero active/limit-terminated processes at end and exact one completed record set were independently checked against private report hashes. First wall900.8261/859.8247ms, peak commit181,780,480/188,911,616 bytes;49,152-byte DB. Repeats launch zero parser children. Costs/limitations and field deferrals are recorded in HISTORICAL-B0; no full Windows historical forecast or placement advantage is inferred.
+
+A separately prepared two-GET contract profile admits only the captured primary CommonTypes.js?7 and empty DownloadDialog.aspx URLs, at most512KiB each/1MiB aggregate,30seconds/request and120seconds/session. It preserves original H0/followup URLs, MIME, budgets and consumed authorizations. Captured source is inert private bytes; no evaluation, POST, linked request, retry or redirect is implemented. Existing source suite passed15/15 before edit and32/32 afterward; full check525/525 passed including CLI opt-in denial. Independent review found no confirmed defect. Actual primary-contract behavior remains unknown until separately authorized execution; request bodies/file inventory are not guessed. New live permission is the next genuine gate for package-file discovery, independently of incomplete M4 publication.
+
 ## E-HIST-01 — offline historical processing foundation (2026-12-04)
 
 Requirements: IDX-001–004, IDN-001–003, SEC-001–002, COV-001, VER-001 / ADR-021. Maintainer recovery mission accepts historical architectural scope while suspending M4 expansion after its bounded checkpoint. Minimal requirements/ADR/gate formalization records the former proposal/disassembly scope conflicts explicitly; it does not implement future intelligence domains or change consumer/signed schemas.

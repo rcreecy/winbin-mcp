@@ -1,0 +1,55 @@
+// Separately authorized two-GET primary contract probe only. Never evaluate captured JavaScript.
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdir, open, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { safeRoot } from '../src/acquisition.js';
+import { WinbinError } from '../src/errors.js';
+import { createHistoricalContractCapture, historicalContractUrls, historicalContractBudget } from '../src/historical-source.js';
+
+if (process.argv.length !== 3 || process.argv[2] !== '--live-contract') {
+  console.error('Opt-in required: historical-contract-capture.js --live-contract; separate authorization required for two fixed GETs.');
+  process.exitCode = 2;
+} else {
+  try {
+    const run = promisify(execFile);
+    const revision = (await run('git', ['rev-parse', 'HEAD'], { timeout: 5000, maxBuffer: 4096, windowsHide: true })).stdout.trim();
+    const dirty = (await run('git', ['status', '--porcelain'], { timeout: 5000, maxBuffer: 16384, windowsHide: true })).stdout.length > 0;
+    if (!/^[a-f0-9]{40}$/.test(revision) || dirty) throw new WinbinError('UNSUPPORTED', 'Clean committed source required.');
+    const parent = await safeRoot('.local/historical-contract');
+    const root = join(parent, revision);
+    await mkdir(root, { mode: 0o700 }); // Existing/uncertain attempts never replay, reset or overwrite.
+    await safeRoot(root);
+    const lock = await open(join(root, 'capture.lock'), 'wx', 0o600);
+    try {
+      const plan = { experiment: 'HISTORICAL-CATALOG-CONTRACT', sourceRevision: revision, urls: historicalContractUrls,
+        budget: historicalContractBudget, methods: ['GET'], redirects: false, retries: 0, credentials: false, codeEvaluation: false };
+      await writeFile(join(root, 'dispatch.json'), JSON.stringify(plan, null, 2), { flag: 'wx', mode: 0o600 });
+      const capture = createHistoricalContractCapture();
+      const receipts: object[] = [];
+      let failure: string | null = null;
+      for (const [index, url] of historicalContractUrls.entries()) {
+        try {
+          const result = await capture.get(url);
+          const entity = `${index}.txt`;
+          await writeFile(join(root, entity), result.bytes, { flag: 'wx', mode: 0o600 });
+          receipts.push({ url, entity, bytes: result.bytes.length, sha256: createHash('sha256').update(result.bytes).digest('hex'),
+            contentType: result.contentType, retrievedAt: result.retrievedAt });
+        } catch (error) { failure = error instanceof WinbinError ? error.code : 'INTERNAL'; break; }
+      }
+      const report = { ...plan, observedAt: new Date().toISOString(), receipts, transfer: capture.summary(), failure,
+        bodiesPrivate: true, payloadDownloads: 0, mutations: 0, publicationAuthorized: false,
+        limitations: ['Primary code is data only; constructor/file-list contract has not been interpreted or verified.',
+          'Empty dialog may not expose the required contract; no continuation is authorized.',
+          'Counts are application request/body accounting, not packet or account-wide audit.', 'No H0 replay, package inventory/availability, download, execution or publication is established.'] };
+      await writeFile(join(root, 'capture.json'), JSON.stringify(report, null, 2), { flag: 'wx', mode: 0o600 });
+      console.log(JSON.stringify(report, null, 2));
+      if (failure) process.exitCode = 1;
+    } finally { await lock.close(); }
+  } catch (error) {
+    console.error(JSON.stringify({ ok: false, code: error instanceof WinbinError ? error.code : 'INTERNAL',
+      message: 'Contract capture stopped safely; preserve private state and inspect before any new authorization.' }));
+    process.exitCode = 1;
+  }
+}

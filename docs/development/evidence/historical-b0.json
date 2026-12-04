@@ -1,0 +1,951 @@
+{
+  "experiment": "E-HIST-B0",
+  "sourceRevision": "098b1564ee6b24995124c19e9812d6cf332cabf5",
+  "collectedAt": "2026-12-04T18:57:56.9735356Z",
+  "reports": {
+    "first": {
+      "sha256": "49e14db7325ce798deb6d671810280b77e2f3b11cc715d68e5e180ad91ef1e1c",
+      "report": {
+        "experiment": "B0-NATIVE-JOB",
+        "observedAt": "2026-12-04T18:55:10.6364591Z",
+        "result": {
+          "experiment": "B0-OFFLINE",
+          "schemaVersion": 1,
+          "networkRequests": 0,
+          "payloadDownloads": 0,
+          "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+          "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+          "sourceRevision": "098b1564ee6b24995124c19e9812d6cf332cabf5",
+          "extractorSha256": "e7ffa23f765c8a136587cf1f9bc466db33bb8210965d1aff6bf756fe5ce96b44",
+          "implementation": [
+            {
+              "module": "b0-offline.js",
+              "sha256": "96f37c6ac79eda148fcde540629422b36242e1d5a7a9500c8b58c652d6b1f574"
+            },
+            {
+              "module": "b0-package.js",
+              "sha256": "ad3a7b36e66c26fcff0fa8df0fa1029f8e91477eabec1c548f74cb0cad4be213"
+            },
+            {
+              "module": "../src/historical-input.js",
+              "sha256": "76b44825015d4c3d5c0d768ef316ef666d0d3a0ca9af25e5d8b163a3f86b9354"
+            },
+            {
+              "module": "../src/historical-package.js",
+              "sha256": "515157ba2c06b48a091e1b9094796a3a3b69d2c090f3af49fbaf76a7dbd4fdf5"
+            },
+            {
+              "module": "../src/historical-result.js",
+              "sha256": "87cb0e9a1cdda0f5e9d4d6ffe9247bb9688e3e4d038a0de08b07cdc67abba17f"
+            },
+            {
+              "module": "../src/historical-ledger.js",
+              "sha256": "67d7f2a91eb537e7a025772da9c086186bfa5199e198065db1cd1843acba7e3b"
+            },
+            {
+              "module": "../src/cab.js",
+              "sha256": "6f9bee7e4baa309730d0cdd3349a33003d38f2318537459c069288223ea674b1"
+            },
+            {
+              "module": "../src/pe.js",
+              "sha256": "285acd4a2d9729066f4555c900528cbfdbefbdfb6655f37e0467ebcc8fa51a08"
+            },
+            {
+              "module": "../src/package-source.js",
+              "sha256": "690ea3a9030196b1995ed228087475d7fb19fc635bd2d3182707da69935ac84a"
+            },
+            {
+              "module": "../src/download.js",
+              "sha256": "564f336d63535b181378e458333e7f10756963fc26dc1d32c1d8ea857a24fc06"
+            },
+            {
+              "module": "../src/acquisition.js",
+              "sha256": "a2c6a38b0e439d695275cbf33e1a6880742d250c83e9f8aa27534acbc34d9660"
+            },
+            {
+              "module": "../src/errors.js",
+              "sha256": "4a41cc2240fb3cc052d3c2788a97100b34a59a7e62051ace23cd7172f31bb48c"
+            },
+            {
+              "module": "parse-package.js",
+              "sha256": "e0d58c386da4b437f9328b9bc02a76c269e2e29148b036c422d717d4c67d4e47"
+            }
+          ],
+          "reused": false,
+          "workerRuns": 2,
+          "summary": {
+            "packages": 1,
+            "artifacts": 1,
+            "observations": 1,
+            "extractions": 1,
+            "attempts": 1
+          },
+          "databaseBytes": 49152,
+          "databaseMs": 59.25600000000003,
+          "packageVerificationMs": 19.54340000000002,
+          "wallMs": 697.222,
+          "coordinatorCpuMicros": 63000,
+          "result": {
+            "schemaVersion": 1,
+            "profile": {
+              "id": "cab-selected-pe-v1",
+              "version": 1,
+              "selectedFilename": "compatctrl.dll",
+              "configurationSha256": "de2bfa7141d8c0d2b245afc54bac4dfa28423ea1f2dee81279ea589d306daab9"
+            },
+            "extractionKey": "1077ec3cc0fd74413fdb0ab29d8286de2e8f7dcb312002fb810712aa9ca9007f",
+            "input": {
+              "descriptor": {
+                "schemaVersion": 1,
+                "packageId": null,
+                "updateId": "7e7e5118-da98-4337-bd58-690d91d98c12",
+                "revision": null,
+                "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+                "sha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+                "size": 9333093
+              },
+              "actualSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+              "size": 9333093,
+              "checks": {
+                "rawSha256": "verified",
+                "rawSize": "verified"
+              }
+            },
+            "envelope": {
+              "format": "CAB",
+              "bodyBytes": 9323293,
+              "unresolvedTrailerBytes": 9800
+            },
+            "inventory": {
+              "files": 57,
+              "folders": 1,
+              "declaredExpandedBytes": 23364363,
+              "unselectedFiles": 56,
+              "classification": "inventory-only"
+            },
+            "selected": {
+              "filename": "compatctrl.dll",
+              "inventoryName": "compatctrl.dll",
+              "rawSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+              "rawBytes": 198088,
+              "status": "observed-pe",
+              "pe": {
+                "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+                "machine": 34404,
+                "timestamp": 3755329859,
+                "sizeOfImage": 188416,
+                "format": "PE32+"
+              },
+              "classification": "observed"
+            },
+            "metrics": {
+              "validation": {
+                "wallMs": 16.3634,
+                "cpuUserMicros": 16000,
+                "cpuSystemMicros": 0
+              },
+              "inventory": {
+                "wallMs": 12.457999999999998,
+                "cpuUserMicros": 31000,
+                "cpuSystemMicros": 0
+              },
+              "extraction": {
+                "wallMs": 127.2495,
+                "cpuUserMicros": 156000,
+                "cpuSystemMicros": 63000
+              },
+              "pe": {
+                "wallMs": 0.6105000000000018,
+                "cpuUserMicros": 0,
+                "cpuSystemMicros": 0
+              }
+            },
+            "limitations": [
+              "expected_digest_comparison_is_not_source_authentication",
+              "signatures_not_checked",
+              "trailer_unparsed",
+              "unselected_members_not_parsed",
+              "manifest_semantics_deferred",
+              "debug_version_signature_and_intelligence_domains_deferred",
+              "future_extractors_may_require_reacquisition",
+              "extraction_key_requires_matching_implementation_identity_for_reuse",
+              "metrics_are_attempt_observations_not_content_identity"
+            ]
+          },
+          "baseline": {
+            "schemaVersion": 1,
+            "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+            "packageBytes": 9333093,
+            "cabinetBodyBytes": 9323293,
+            "unresolvedTrailerBytes": 9800,
+            "fileCount": 57,
+            "folders": 1,
+            "declaredExpandedBytes": 23364363,
+            "selected": {
+              "filename": "compatctrl.dll",
+              "rawBytes": 198088,
+              "observed": {
+                "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+                "machine": 34404,
+                "timestamp": 3755329859,
+                "sizeOfImage": 188416,
+                "format": "PE32+"
+              }
+            },
+            "manifestFiles": 2,
+            "parserMaxRssKiB": 136668,
+            "limitations": [
+              "signature_not_checked",
+              "trailer_unparsed",
+              "manifest_semantics_unsupported",
+              "single_selected_PE_only"
+            ]
+          },
+          "limitations": [
+            "one-small-Setup-DU-not-historical-pair",
+            "build-and-package-revision-unknown",
+            "signature-trailer-manifest-semantics-unverified",
+            "no-new-field-rights-or-publication-approval",
+            "database-cost-is-one-small-sample",
+            "deferred-fields-require-future-reacquisition",
+            "native-job-metrics-reported-separately"
+          ]
+        },
+        "wallMs": 900.8261,
+        "familyUserCpuMs": 750.0,
+        "familyKernelCpuMs": 328.125,
+        "familyPeakCommittedBytes": 181780480,
+        "totalProcesses": 5,
+        "activeProcessesAtEnd": 0,
+        "limitTerminatedProcesses": 0,
+        "nativeLimitFlags": 8712,
+        "nativeActiveProcessLimit": 2,
+        "nativeJobMemoryLimit": 2147483648,
+        "admissionCpuPercent": 13,
+        "admissionAvailableMiB": 63975.0,
+        "workspaceVolume": "C:\\",
+        "supervisorSha256": "92066830eab1cb2f3f8d28636ab9f08b7c5de3e453661272d71a7be502b583f5",
+        "sourceWorkingTreeDirty": false,
+        "jobReadTransferBytes": 29148564,
+        "jobWriteTransferBytes": 173554,
+        "sampledWorkspacePeakBytes": 49152,
+        "sampleCount": 7,
+        "sampleIntervalMs": 100,
+        "limits": {
+          "deadlineSeconds": 1800,
+          "memoryBytes": 2147483648,
+          "activeProcesses": 2,
+          "transientBytes": 2147483648,
+          "processingWorkers": 1
+        },
+        "limitations": [
+          "Job I/O includes all handles, pipes and runtime/module reads, not physical disk traffic.",
+          "Peak committed memory is kernel job accounting, not resident RAM or a per-process RSS sum.",
+          "Workspace peak is sampled; SQLite max-page count separately bounds writer growth.",
+          "Supervisor PowerShell overhead is outside the processing job.",
+          "No throughput extrapolation, placement advantage or historical pair acceptance."
+        ]
+      }
+    },
+    "repeat": {
+      "sha256": "18143f56bbace45a086f2de7050d83862f2543b15b843d4d1728603c5527a06e",
+      "report": {
+        "experiment": "B0-NATIVE-JOB",
+        "observedAt": "2026-12-04T18:55:11.3923722Z",
+        "result": {
+          "experiment": "B0-OFFLINE",
+          "schemaVersion": 1,
+          "networkRequests": 0,
+          "payloadDownloads": 0,
+          "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+          "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+          "sourceRevision": "098b1564ee6b24995124c19e9812d6cf332cabf5",
+          "extractorSha256": "e7ffa23f765c8a136587cf1f9bc466db33bb8210965d1aff6bf756fe5ce96b44",
+          "implementation": [
+            {
+              "module": "b0-offline.js",
+              "sha256": "96f37c6ac79eda148fcde540629422b36242e1d5a7a9500c8b58c652d6b1f574"
+            },
+            {
+              "module": "b0-package.js",
+              "sha256": "ad3a7b36e66c26fcff0fa8df0fa1029f8e91477eabec1c548f74cb0cad4be213"
+            },
+            {
+              "module": "../src/historical-input.js",
+              "sha256": "76b44825015d4c3d5c0d768ef316ef666d0d3a0ca9af25e5d8b163a3f86b9354"
+            },
+            {
+              "module": "../src/historical-package.js",
+              "sha256": "515157ba2c06b48a091e1b9094796a3a3b69d2c090f3af49fbaf76a7dbd4fdf5"
+            },
+            {
+              "module": "../src/historical-result.js",
+              "sha256": "87cb0e9a1cdda0f5e9d4d6ffe9247bb9688e3e4d038a0de08b07cdc67abba17f"
+            },
+            {
+              "module": "../src/historical-ledger.js",
+              "sha256": "67d7f2a91eb537e7a025772da9c086186bfa5199e198065db1cd1843acba7e3b"
+            },
+            {
+              "module": "../src/cab.js",
+              "sha256": "6f9bee7e4baa309730d0cdd3349a33003d38f2318537459c069288223ea674b1"
+            },
+            {
+              "module": "../src/pe.js",
+              "sha256": "285acd4a2d9729066f4555c900528cbfdbefbdfb6655f37e0467ebcc8fa51a08"
+            },
+            {
+              "module": "../src/package-source.js",
+              "sha256": "690ea3a9030196b1995ed228087475d7fb19fc635bd2d3182707da69935ac84a"
+            },
+            {
+              "module": "../src/download.js",
+              "sha256": "564f336d63535b181378e458333e7f10756963fc26dc1d32c1d8ea857a24fc06"
+            },
+            {
+              "module": "../src/acquisition.js",
+              "sha256": "a2c6a38b0e439d695275cbf33e1a6880742d250c83e9f8aa27534acbc34d9660"
+            },
+            {
+              "module": "../src/errors.js",
+              "sha256": "4a41cc2240fb3cc052d3c2788a97100b34a59a7e62051ace23cd7172f31bb48c"
+            },
+            {
+              "module": "parse-package.js",
+              "sha256": "e0d58c386da4b437f9328b9bc02a76c269e2e29148b036c422d717d4c67d4e47"
+            }
+          ],
+          "reused": true,
+          "workerRuns": 0,
+          "summary": {
+            "packages": 1,
+            "artifacts": 1,
+            "observations": 1,
+            "extractions": 1,
+            "attempts": 1
+          },
+          "databaseBytes": 49152,
+          "databaseMs": 5.512699999999995,
+          "packageVerificationMs": 19.859199999999987,
+          "wallMs": 35.854299999999995,
+          "coordinatorCpuMicros": 109000,
+          "result": null,
+          "baseline": null,
+          "limitations": [
+            "one-small-Setup-DU-not-historical-pair",
+            "build-and-package-revision-unknown",
+            "signature-trailer-manifest-semantics-unverified",
+            "no-new-field-rights-or-publication-approval",
+            "database-cost-is-one-small-sample",
+            "deferred-fields-require-future-reacquisition",
+            "native-job-metrics-reported-separately"
+          ]
+        },
+        "wallMs": 219.566,
+        "familyUserCpuMs": 234.375,
+        "familyKernelCpuMs": 78.125,
+        "familyPeakCommittedBytes": 82952192,
+        "totalProcesses": 2,
+        "activeProcessesAtEnd": 0,
+        "limitTerminatedProcesses": 0,
+        "nativeLimitFlags": 8712,
+        "nativeActiveProcessLimit": 2,
+        "nativeJobMemoryLimit": 2147483648,
+        "admissionCpuPercent": 23,
+        "admissionAvailableMiB": 63908.0,
+        "workspaceVolume": "C:\\",
+        "supervisorSha256": "92066830eab1cb2f3f8d28636ab9f08b7c5de3e453661272d71a7be502b583f5",
+        "sourceWorkingTreeDirty": false,
+        "jobReadTransferBytes": 10444101,
+        "jobWriteTransferBytes": 2454,
+        "sampledWorkspacePeakBytes": 49152,
+        "sampleCount": 1,
+        "sampleIntervalMs": 100,
+        "limits": {
+          "deadlineSeconds": 1800,
+          "memoryBytes": 2147483648,
+          "activeProcesses": 2,
+          "transientBytes": 2147483648,
+          "processingWorkers": 1
+        },
+        "limitations": [
+          "Job I/O includes all handles, pipes and runtime/module reads, not physical disk traffic.",
+          "Peak committed memory is kernel job accounting, not resident RAM or a per-process RSS sum.",
+          "Workspace peak is sampled; SQLite max-page count separately bounds writer growth.",
+          "Supervisor PowerShell overhead is outside the processing job.",
+          "No throughput extrapolation, placement advantage or historical pair acceptance."
+        ]
+      }
+    },
+    "k-first": {
+      "sha256": "8c06d0fe60b15b5f0436b888a897c3e408be4b420d3601efab237af5a432e611",
+      "report": {
+        "experiment": "B0-NATIVE-JOB",
+        "observedAt": "2026-12-04T18:55:27.6305688Z",
+        "result": {
+          "experiment": "B0-OFFLINE",
+          "schemaVersion": 1,
+          "networkRequests": 0,
+          "payloadDownloads": 0,
+          "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+          "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+          "sourceRevision": "098b1564ee6b24995124c19e9812d6cf332cabf5",
+          "extractorSha256": "e7ffa23f765c8a136587cf1f9bc466db33bb8210965d1aff6bf756fe5ce96b44",
+          "implementation": [
+            {
+              "module": "b0-offline.js",
+              "sha256": "96f37c6ac79eda148fcde540629422b36242e1d5a7a9500c8b58c652d6b1f574"
+            },
+            {
+              "module": "b0-package.js",
+              "sha256": "ad3a7b36e66c26fcff0fa8df0fa1029f8e91477eabec1c548f74cb0cad4be213"
+            },
+            {
+              "module": "../src/historical-input.js",
+              "sha256": "76b44825015d4c3d5c0d768ef316ef666d0d3a0ca9af25e5d8b163a3f86b9354"
+            },
+            {
+              "module": "../src/historical-package.js",
+              "sha256": "515157ba2c06b48a091e1b9094796a3a3b69d2c090f3af49fbaf76a7dbd4fdf5"
+            },
+            {
+              "module": "../src/historical-result.js",
+              "sha256": "87cb0e9a1cdda0f5e9d4d6ffe9247bb9688e3e4d038a0de08b07cdc67abba17f"
+            },
+            {
+              "module": "../src/historical-ledger.js",
+              "sha256": "67d7f2a91eb537e7a025772da9c086186bfa5199e198065db1cd1843acba7e3b"
+            },
+            {
+              "module": "../src/cab.js",
+              "sha256": "6f9bee7e4baa309730d0cdd3349a33003d38f2318537459c069288223ea674b1"
+            },
+            {
+              "module": "../src/pe.js",
+              "sha256": "285acd4a2d9729066f4555c900528cbfdbefbdfb6655f37e0467ebcc8fa51a08"
+            },
+            {
+              "module": "../src/package-source.js",
+              "sha256": "690ea3a9030196b1995ed228087475d7fb19fc635bd2d3182707da69935ac84a"
+            },
+            {
+              "module": "../src/download.js",
+              "sha256": "564f336d63535b181378e458333e7f10756963fc26dc1d32c1d8ea857a24fc06"
+            },
+            {
+              "module": "../src/acquisition.js",
+              "sha256": "a2c6a38b0e439d695275cbf33e1a6880742d250c83e9f8aa27534acbc34d9660"
+            },
+            {
+              "module": "../src/errors.js",
+              "sha256": "4a41cc2240fb3cc052d3c2788a97100b34a59a7e62051ace23cd7172f31bb48c"
+            },
+            {
+              "module": "parse-package.js",
+              "sha256": "e0d58c386da4b437f9328b9bc02a76c269e2e29148b036c422d717d4c67d4e47"
+            }
+          ],
+          "reused": false,
+          "workerRuns": 2,
+          "summary": {
+            "packages": 1,
+            "artifacts": 1,
+            "observations": 1,
+            "extractions": 1,
+            "attempts": 1
+          },
+          "databaseBytes": 49152,
+          "databaseMs": 10.53550000000007,
+          "packageVerificationMs": 19.68859999999998,
+          "wallMs": 656.0283,
+          "coordinatorCpuMicros": 78000,
+          "result": {
+            "schemaVersion": 1,
+            "profile": {
+              "id": "cab-selected-pe-v1",
+              "version": 1,
+              "selectedFilename": "compatctrl.dll",
+              "configurationSha256": "de2bfa7141d8c0d2b245afc54bac4dfa28423ea1f2dee81279ea589d306daab9"
+            },
+            "extractionKey": "1077ec3cc0fd74413fdb0ab29d8286de2e8f7dcb312002fb810712aa9ca9007f",
+            "input": {
+              "descriptor": {
+                "schemaVersion": 1,
+                "packageId": null,
+                "updateId": "7e7e5118-da98-4337-bd58-690d91d98c12",
+                "revision": null,
+                "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+                "sha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+                "size": 9333093
+              },
+              "actualSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+              "size": 9333093,
+              "checks": {
+                "rawSha256": "verified",
+                "rawSize": "verified"
+              }
+            },
+            "envelope": {
+              "format": "CAB",
+              "bodyBytes": 9323293,
+              "unresolvedTrailerBytes": 9800
+            },
+            "inventory": {
+              "files": 57,
+              "folders": 1,
+              "declaredExpandedBytes": 23364363,
+              "unselectedFiles": 56,
+              "classification": "inventory-only"
+            },
+            "selected": {
+              "filename": "compatctrl.dll",
+              "inventoryName": "compatctrl.dll",
+              "rawSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+              "rawBytes": 198088,
+              "status": "observed-pe",
+              "pe": {
+                "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+                "machine": 34404,
+                "timestamp": 3755329859,
+                "sizeOfImage": 188416,
+                "format": "PE32+"
+              },
+              "classification": "observed"
+            },
+            "metrics": {
+              "validation": {
+                "wallMs": 16.369400000000013,
+                "cpuUserMicros": 16000,
+                "cpuSystemMicros": 0
+              },
+              "inventory": {
+                "wallMs": 12.42110000000001,
+                "cpuUserMicros": 15000,
+                "cpuSystemMicros": 15000
+              },
+              "extraction": {
+                "wallMs": 137.4871,
+                "cpuUserMicros": 110000,
+                "cpuSystemMicros": 31000
+              },
+              "pe": {
+                "wallMs": 0.5992999999999711,
+                "cpuUserMicros": 0,
+                "cpuSystemMicros": 0
+              }
+            },
+            "limitations": [
+              "expected_digest_comparison_is_not_source_authentication",
+              "signatures_not_checked",
+              "trailer_unparsed",
+              "unselected_members_not_parsed",
+              "manifest_semantics_deferred",
+              "debug_version_signature_and_intelligence_domains_deferred",
+              "future_extractors_may_require_reacquisition",
+              "extraction_key_requires_matching_implementation_identity_for_reuse",
+              "metrics_are_attempt_observations_not_content_identity"
+            ]
+          },
+          "baseline": {
+            "schemaVersion": 1,
+            "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+            "packageBytes": 9333093,
+            "cabinetBodyBytes": 9323293,
+            "unresolvedTrailerBytes": 9800,
+            "fileCount": 57,
+            "folders": 1,
+            "declaredExpandedBytes": 23364363,
+            "selected": {
+              "filename": "compatctrl.dll",
+              "rawBytes": 198088,
+              "observed": {
+                "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+                "machine": 34404,
+                "timestamp": 3755329859,
+                "sizeOfImage": 188416,
+                "format": "PE32+"
+              }
+            },
+            "manifestFiles": 2,
+            "parserMaxRssKiB": 130168,
+            "limitations": [
+              "signature_not_checked",
+              "trailer_unparsed",
+              "manifest_semantics_unsupported",
+              "single_selected_PE_only"
+            ]
+          },
+          "limitations": [
+            "one-small-Setup-DU-not-historical-pair",
+            "build-and-package-revision-unknown",
+            "signature-trailer-manifest-semantics-unverified",
+            "no-new-field-rights-or-publication-approval",
+            "database-cost-is-one-small-sample",
+            "deferred-fields-require-future-reacquisition",
+            "native-job-metrics-reported-separately"
+          ]
+        },
+        "wallMs": 859.8247,
+        "familyUserCpuMs": 750.0,
+        "familyKernelCpuMs": 250.0,
+        "familyPeakCommittedBytes": 188911616,
+        "totalProcesses": 5,
+        "activeProcessesAtEnd": 0,
+        "limitTerminatedProcesses": 0,
+        "nativeLimitFlags": 8712,
+        "nativeActiveProcessLimit": 2,
+        "nativeJobMemoryLimit": 2147483648,
+        "admissionCpuPercent": 13,
+        "admissionAvailableMiB": 63954.0,
+        "workspaceVolume": "K:\\",
+        "supervisorSha256": "92066830eab1cb2f3f8d28636ab9f08b7c5de3e453661272d71a7be502b583f5",
+        "sourceWorkingTreeDirty": false,
+        "jobReadTransferBytes": 29148578,
+        "jobWriteTransferBytes": 173583,
+        "sampledWorkspacePeakBytes": 49152,
+        "sampleCount": 7,
+        "sampleIntervalMs": 100,
+        "limits": {
+          "transientBytes": 2147483648,
+          "memoryBytes": 2147483648,
+          "deadlineSeconds": 1800,
+          "processingWorkers": 1,
+          "activeProcesses": 2
+        },
+        "limitations": [
+          "Job I/O includes all handles, pipes and runtime/module reads, not physical disk traffic.",
+          "Peak committed memory is kernel job accounting, not resident RAM or a per-process RSS sum.",
+          "Workspace peak is sampled; SQLite max-page count separately bounds writer growth.",
+          "Supervisor PowerShell overhead is outside the processing job.",
+          "No throughput extrapolation, placement advantage or historical pair acceptance."
+        ]
+      }
+    },
+    "k-repeat": {
+      "sha256": "4d686ed7165f15fa51c070bd79faf2396022c689f88ff93fbe7789750afb16e2",
+      "report": {
+        "experiment": "B0-NATIVE-JOB",
+        "observedAt": "2026-12-04T18:55:28.4147076Z",
+        "result": {
+          "experiment": "B0-OFFLINE",
+          "schemaVersion": 1,
+          "networkRequests": 0,
+          "payloadDownloads": 0,
+          "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+          "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+          "sourceRevision": "098b1564ee6b24995124c19e9812d6cf332cabf5",
+          "extractorSha256": "e7ffa23f765c8a136587cf1f9bc466db33bb8210965d1aff6bf756fe5ce96b44",
+          "implementation": [
+            {
+              "module": "b0-offline.js",
+              "sha256": "96f37c6ac79eda148fcde540629422b36242e1d5a7a9500c8b58c652d6b1f574"
+            },
+            {
+              "module": "b0-package.js",
+              "sha256": "ad3a7b36e66c26fcff0fa8df0fa1029f8e91477eabec1c548f74cb0cad4be213"
+            },
+            {
+              "module": "../src/historical-input.js",
+              "sha256": "76b44825015d4c3d5c0d768ef316ef666d0d3a0ca9af25e5d8b163a3f86b9354"
+            },
+            {
+              "module": "../src/historical-package.js",
+              "sha256": "515157ba2c06b48a091e1b9094796a3a3b69d2c090f3af49fbaf76a7dbd4fdf5"
+            },
+            {
+              "module": "../src/historical-result.js",
+              "sha256": "87cb0e9a1cdda0f5e9d4d6ffe9247bb9688e3e4d038a0de08b07cdc67abba17f"
+            },
+            {
+              "module": "../src/historical-ledger.js",
+              "sha256": "67d7f2a91eb537e7a025772da9c086186bfa5199e198065db1cd1843acba7e3b"
+            },
+            {
+              "module": "../src/cab.js",
+              "sha256": "6f9bee7e4baa309730d0cdd3349a33003d38f2318537459c069288223ea674b1"
+            },
+            {
+              "module": "../src/pe.js",
+              "sha256": "285acd4a2d9729066f4555c900528cbfdbefbdfb6655f37e0467ebcc8fa51a08"
+            },
+            {
+              "module": "../src/package-source.js",
+              "sha256": "690ea3a9030196b1995ed228087475d7fb19fc635bd2d3182707da69935ac84a"
+            },
+            {
+              "module": "../src/download.js",
+              "sha256": "564f336d63535b181378e458333e7f10756963fc26dc1d32c1d8ea857a24fc06"
+            },
+            {
+              "module": "../src/acquisition.js",
+              "sha256": "a2c6a38b0e439d695275cbf33e1a6880742d250c83e9f8aa27534acbc34d9660"
+            },
+            {
+              "module": "../src/errors.js",
+              "sha256": "4a41cc2240fb3cc052d3c2788a97100b34a59a7e62051ace23cd7172f31bb48c"
+            },
+            {
+              "module": "parse-package.js",
+              "sha256": "e0d58c386da4b437f9328b9bc02a76c269e2e29148b036c422d717d4c67d4e47"
+            }
+          ],
+          "reused": true,
+          "workerRuns": 0,
+          "summary": {
+            "packages": 1,
+            "artifacts": 1,
+            "observations": 1,
+            "extractions": 1,
+            "attempts": 1
+          },
+          "databaseBytes": 49152,
+          "databaseMs": 5.569099999999992,
+          "packageVerificationMs": 19.485500000000002,
+          "wallMs": 33.45920000000001,
+          "coordinatorCpuMicros": 32000,
+          "result": null,
+          "baseline": null,
+          "limitations": [
+            "one-small-Setup-DU-not-historical-pair",
+            "build-and-package-revision-unknown",
+            "signature-trailer-manifest-semantics-unverified",
+            "no-new-field-rights-or-publication-approval",
+            "database-cost-is-one-small-sample",
+            "deferred-fields-require-future-reacquisition",
+            "native-job-metrics-reported-separately"
+          ]
+        },
+        "wallMs": 221.6331,
+        "familyUserCpuMs": 78.125,
+        "familyKernelCpuMs": 156.25,
+        "familyPeakCommittedBytes": 81805312,
+        "totalProcesses": 2,
+        "activeProcessesAtEnd": 0,
+        "limitTerminatedProcesses": 0,
+        "nativeLimitFlags": 8712,
+        "nativeActiveProcessLimit": 2,
+        "nativeJobMemoryLimit": 2147483648,
+        "admissionCpuPercent": 18,
+        "admissionAvailableMiB": 63814.0,
+        "workspaceVolume": "K:\\",
+        "supervisorSha256": "92066830eab1cb2f3f8d28636ab9f08b7c5de3e453661272d71a7be502b583f5",
+        "sourceWorkingTreeDirty": false,
+        "jobReadTransferBytes": 10444101,
+        "jobWriteTransferBytes": 2452,
+        "sampledWorkspacePeakBytes": 49152,
+        "sampleCount": 1,
+        "sampleIntervalMs": 100,
+        "limits": {
+          "transientBytes": 2147483648,
+          "memoryBytes": 2147483648,
+          "deadlineSeconds": 1800,
+          "processingWorkers": 1,
+          "activeProcesses": 2
+        },
+        "limitations": [
+          "Job I/O includes all handles, pipes and runtime/module reads, not physical disk traffic.",
+          "Peak committed memory is kernel job accounting, not resident RAM or a per-process RSS sum.",
+          "Workspace peak is sampled; SQLite max-page count separately bounds writer growth.",
+          "Supervisor PowerShell overhead is outside the processing job.",
+          "No throughput extrapolation, placement advantage or historical pair acceptance."
+        ]
+      }
+    }
+  },
+  "admissionSnapshot": {
+    "schemaVersion": 1,
+    "scope": "Dynamic admission snapshot; no throughput or write-suitability claim",
+    "observedAt": "2026-12-04T18:36:02.364476Z",
+    "sourceRevision": "0433b913c0787d28bd718a66aaa3b292c634386b",
+    "samples": [
+      {
+        "at": "2026-12-04T18:35:50.7375961Z",
+        "cpuPercent": 4,
+        "availableMiB": 63244,
+        "committedPercent": 50,
+        "pagesPerSecond": 11,
+        "disk": [
+          {
+            "Name": "A:",
+            "DiskBytesPersec": 0,
+            "CurrentDiskQueueLength": 0
+          },
+          {
+            "Name": "C:",
+            "DiskBytesPersec": 0,
+            "CurrentDiskQueueLength": 0
+          },
+          {
+            "Name": "K:",
+            "DiskBytesPersec": 0,
+            "CurrentDiskQueueLength": 0
+          }
+        ]
+      },
+      {
+        "at": "2026-12-04T18:35:53.6442465Z",
+        "cpuPercent": 7,
+        "availableMiB": 63234,
+        "committedPercent": 50,
+        "pagesPerSecond": 0,
+        "disk": [
+          {
+            "Name": "A:",
+            "DiskBytesPersec": 0,
+            "CurrentDiskQueueLength": 0
+          },
+          {
+            "Name": "C:",
+            "DiskBytesPersec": 0,
+            "CurrentDiskQueueLength": 0
+          },
+          {
+            "Name": "K:",
+            "DiskBytesPersec": 19136280,
+            "CurrentDiskQueueLength": 0
+          }
+        ]
+      },
+      {
+        "at": "2026-12-04T18:35:56.4558946Z",
+        "cpuPercent": 12,
+        "availableMiB": 63238,
+        "committedPercent": 50,
+        "pagesPerSecond": 0,
+        "disk": [
+          {
+            "Name": "A:",
+            "DiskBytesPersec": 277173,
+            "CurrentDiskQueueLength": 0
+          },
+          {
+            "Name": "C:",
+            "DiskBytesPersec": 277173,
+            "CurrentDiskQueueLength": 0
+          },
+          {
+            "Name": "K:",
+            "DiskBytesPersec": 0,
+            "CurrentDiskQueueLength": 0
+          }
+        ]
+      },
+      {
+        "at": "2026-12-04T18:35:59.2827546Z",
+        "cpuPercent": 7,
+        "availableMiB": 63236,
+        "committedPercent": 50,
+        "pagesPerSecond": 3,
+        "disk": [
+          {
+            "Name": "A:",
+            "DiskBytesPersec": 2350034,
+            "CurrentDiskQueueLength": 0
+          },
+          {
+            "Name": "C:",
+            "DiskBytesPersec": 1410020,
+            "CurrentDiskQueueLength": 1
+          },
+          {
+            "Name": "K:",
+            "DiskBytesPersec": 61603319,
+            "CurrentDiskQueueLength": 0
+          }
+        ]
+      },
+      {
+        "at": "2026-12-04T18:36:02.0966051Z",
+        "cpuPercent": 15,
+        "availableMiB": 63238,
+        "committedPercent": 50,
+        "pagesPerSecond": 0,
+        "disk": [
+          {
+            "Name": "A:",
+            "DiskBytesPersec": 651569,
+            "CurrentDiskQueueLength": 0
+          },
+          {
+            "Name": "C:",
+            "DiskBytesPersec": 179181,
+            "CurrentDiskQueueLength": 0
+          },
+          {
+            "Name": "K:",
+            "DiskBytesPersec": 2932063,
+            "CurrentDiskQueueLength": 0
+          }
+        ]
+      }
+    ],
+    "disks": [
+      {
+        "Number": 0,
+        "BusType": "SATA",
+        "Size": 240057409536
+      },
+      {
+        "Number": 1,
+        "BusType": "NVMe",
+        "Size": 1000204886016
+      },
+      {
+        "Number": 2,
+        "BusType": "NVMe",
+        "Size": 1000204886016
+      }
+    ],
+    "partitions": [
+      {
+        "DriveLetter": "A",
+        "DiskNumber": 0,
+        "Size": 240055746560
+      },
+      {
+        "DriveLetter": "K",
+        "DiskNumber": 1,
+        "Size": 1000203091968
+      },
+      {
+        "DriveLetter": "C",
+        "DiskNumber": 2,
+        "Size": 999109427200
+      }
+    ],
+    "volumes": [
+      {
+        "DriveLetter": "C",
+        "FileSystem": "NTFS",
+        "SizeRemaining": 654683422720,
+        "HealthStatus": "Healthy"
+      },
+      {
+        "DriveLetter": "A",
+        "FileSystem": "NTFS",
+        "SizeRemaining": 82688360448,
+        "HealthStatus": "Healthy"
+      },
+      {
+        "DriveLetter": "K",
+        "FileSystem": "NTFS",
+        "SizeRemaining": 152279228416,
+        "HealthStatus": "Healthy"
+      }
+    ]
+  },
+  "actualCoverage": {
+    "newPayloadDownloads": 0,
+    "packages": 1,
+    "historicalPairs": 0,
+    "selectedArtifacts": 1
+  },
+  "limitations": [
+    "Four serial runs reuse one existing small verified package, not four packages or a representative historical corpus.",
+    "C: and K: comparisons vary only metadata workspace placement; package input remains on C: with uncontrolled warm OS cache.",
+    "One sample per placement does not demonstrate a placement advantage or support corpus forecasts.",
+    "Resource interpretation and unverified fault-injection/format/intelligence strata are documented in HISTORICAL-B0.",
+    "Failed development attempts are separately described; clean proofs use fresh construction roots without state resets.",
+    "No packet/account-wide network audit, reconstruction, historical pair, field-rights approval or publication acceptance."
+  ]
+}
