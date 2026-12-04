@@ -8,6 +8,8 @@ Implemented createPublicationPreflightSource around a branded local candidate an
 
 Focused local fixtures passed62/62 and full `npm run check` passed lint/typecheck/build and406/406, zero failures/skips. Independent source/test review found no confirmed defect; no new ESCAPES entry is warranted. Positive API/rights/signature fixtures remain synthetic; no live native proof, H0 repeat, control write, staging, signing, publication or settings change occurred. Details/limits: [M4-PUBLICATION-SOURCE](M4-PUBLICATION-SOURCE.md).
 
+Committed source3d2f3dcead18f20ad3bb8e9f01100ddddc372d95 is on origin/main. CI [47347707251](https://github.com/rcreecy/winbin-mcp/actions/runs/47347707251) passed406/406 on Windows, Ubuntu and Intel macOS, zero failures/skips ([portable counters](evidence/m4-publication-source-ci.json)). Existing ARM64/action-runtime limitations remain. This includes deterministic historical-module tests but no new historical capture, native live adapter proof or data publication.
+
 ## E-M4-18 — pre-ID staging coordination boundary (2026-12-04)
 
 Material design boundary recorded before changing accepted decisions: the existing final-data-1 control intent requires actual release and seven-asset IDs and therefore cannot protect the earlier creation/uploads. No synthetic IDs, schema extension, new control branch or M3-state reuse is accepted here. Independent review recommends a separately versioned pre-ID staging-intent/ownership protocol, with observed actual IDs and an explicit handoff to the unchanged final journal. This remains a proposal, not a normative change or implemented mutator. [Decision brief](M4-STAGING-DECISION.md).
