@@ -178,3 +178,13 @@ test('publication control proof requires exact opt-in before using credentials o
     });
   }
 });
+
+test('control initialization refuses ordinary live opt-in and extra arguments before credential access', async () => {
+  for (const args of [[], ['--live'], ['--live-initialize-control', 'extra']]) {
+    await assert.rejects(promisify(execFile)(process.execPath, [fileURLToPath(new URL('../scripts/m4-publication-control-init.js', import.meta.url)), ...args],
+      { timeout: 10000, maxBuffer: 4096, windowsHide: true }), error => {
+      const result = error as Error & { code: number; stdout: string; stderr: string };
+      return result.code === 2 && result.stdout === '' && result.stderr.includes('Separate authorization and exact opt-in required:');
+    });
+  }
+});

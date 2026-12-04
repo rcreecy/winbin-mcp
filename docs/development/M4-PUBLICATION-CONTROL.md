@@ -23,3 +23,19 @@ The report includes source revision, clean-tree status, fixed repository/API ide
 ## Verification
 
 Sixteen new tests cover fixed authenticated headers, credential/route/body rejection before DNS, private body capture across DNS delay, private addresses, redirect refusal, declared/streamed/encoding limits, malformed/interrupted responses, DNS/HTTPS deadlines, global admission and release, adapter typed-error preservation and exact opt-in. Existing M3 and Git adapter tests retain their own scope. Wire tests are mocked and explicitly separate from actual native read observations and real local Git object/race tests. No live control-write behavior is claimed.
+
+Clean source44b499f actually passed the native read proof at2026-12-04T01:14:21.330Z: two GETs, control.present=false, mutations=0 ([report](evidence/m4-publication-control-read.json)). Independent fixed CLI ref lookup returned404 at2026-12-04T01:15:01Z/API2026-03-10. This is consistent with absent control state under the observed access, not proof of write permission or an account-wide mutation audit.
+
+## Prepared initialization experiment — not executed
+
+The concrete separately authorized command is:
+
+```powershell
+node dist/scripts/m4-publication-control-init.js --live-initialize-control
+```
+
+It would create exactly one empty root on refs/heads/publication-state: canonical publication.json with idle phase, controlRevision0, publishedGeneration0 and no claim/source/review/data assertions. The four allowed POST attempts create one small blob, one isolated tree, one root commit and the ref. No PATCH, deletion, existing-state overwrite, claim, package processing, attestation or release operation is permitted. No repository settings would change.
+
+The script refuses existing control state before writes; the journal/store recheck and non-force creation protect against races. It caps reads at24 and creation attempts at4, stops starting requests after60 seconds, and bounds each in-flight request at15 seconds. It accepts success only after exact idle-root validation and same-commit/bytes/parent readback. Failures require inspection; it never automatically repeats a write or resets/removes control history. Intermediate unreferenced Git objects can remain after a failed attempt. A separate fresh process running the existing read proof must then independently observe the same root for that limited durability check.
+
+Implementation/component review and the exact-opt-in regression passed; full local check now passes349/349 with the extra initialization opt-in test. The authorized live initializer path has not run; this is prepared code, not hosted initialization/CAS evidence. Existing source-update permission for origin/main does not by itself authorize this new control ref. AGENTS.md requires authorization before remote pushes; obtain approval for this exact bounded experiment before invoking it.

@@ -1,0 +1,21 @@
+{
+  "experiment": "E-M4-15-CONTROL-READ",
+  "observedAt": "2026-12-04T01:14:21.330Z",
+  "sourceRevision": "44b499fe58bf2d8990a259aecc214c54b0868c8f",
+  "workingTreeDirty": false,
+  "repository": "rcreecy/winbin-mcp",
+  "repositoryId": 1480954989,
+  "apiVersion": "2026-03-10",
+  "transport": "native fixed-host HTTPS with privately captured existing developer gh credential",
+  "requests": 2,
+  "mutations": 0,
+  "publicationAuthorized": false,
+  "control": {
+    "present": false
+  },
+  "limitations": [
+    "Read-only snapshot, not a hosted control-write/CAS/durability proof.",
+    "No release, signing, rights approval or production synchronization authority.",
+    "No credential content, private paths or owner identity is emitted; no automatic retry."
+  ]
+}

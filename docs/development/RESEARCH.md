@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-M4-16 — empty publication-control initialization prepared, not executed (2026-12-03)
+
+The existing journal/store and native transport support one tightly bounded experiment without a synthetic data claim: initialize an empty idle0/publishedGeneration0 control root only when the ref is absent, then verify it through a new process. The prepared script permits only four fixed Git creation POST attempts,24 GETs and60 seconds before starting another at-most15-second request. Existing state or any mismatch aborts; no PATCH/reset/deletion/claim/signing/release is possible. Intermediate Git objects can remain after an uncertain outcome; manual inspection is required, never automatic write retry. Scope and exact command are in [M4-PUBLICATION-CONTROL](M4-PUBLICATION-CONTROL.md).
+
+Independent read-only review found no confirmed defect in the initializer's scope, races, caps or exact-root readback. Full local check passed349/349, zero failures/skips, including refusal of ordinary --live and extra arguments before credential access. The initializer's live path has not executed. Explicit authorization to create this new control ref remains pending; origin/main source permission is distinct. Even a future successful empty-root experiment would not establish concurrent hosted publication CAS, protected-history guarantees or V-DAT-01 acceptance.
+
 ## E-M4-15 — authenticated native publication-control transport (2026-12-03)
 
 The [primary authentication contract](https://docs.github.com/en/rest/authentication/authenticating-to-the-rest-api) documents bearer authorization and permission-dependent401/403/404 outcomes. The [request header contract](https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api) specifies Accept, explicit API version and a valid User-Agent. A public repository GET alone does not prove write permission. The developer transport privately captures existing credentials and pins api.github.com/API2026-03-10; no runtime/MCP credentials or new service account is required.
@@ -9,6 +15,8 @@ Smallest reuse: export M3's existing native fixed-host HTTPS primitive with an o
 Developer read proof requires exact --live and clean source, privately obtains the existing gh credential for github.com, and invokes only PublicationGitStore.read() through GET-only transport with an eight-request budget. It emits only bounded control identity/phase/hash or absence, not credentials/owners/private paths. No live control ref creation/update, settings, signing, release publication or production sync is authorized by this engineering slice. ESC-010 records the integration defect found before transport checkpoint; full validation and committed read-only observations follow.
 
 Local gate: `npm run check` passed lint/typecheck/build and348/348 tests, zero failures/skips. The new transport/proof tests are16; focused M3 plus new transport tests passed20/20. Independent read-only review found no remaining confirmed defect in credentials, request capture, route/write denial, resource/deadline limits or M3 compatibility; it did not rerun tests. Mocked wire success is not evidence of native network success. A clean-source actual read observation and platform counters are recorded separately after commit.
+
+Actual native read proof at clean44b499fe58bf2d8990a259aecc214c54b0868c8f succeeded at2026-12-04T01:14:21.330Z with two GETs/control.present=false/mutations0 ([portable report](evidence/m4-publication-control-read.json)). Independent audit matched the report to committed GET-only execution; a separate CLI exact-ref GET returned404 at2026-12-04T01:15:01Z with selectedAPI2026-03-10. This supports observed absence, not write permission or an account-wide mutation audit. No live control state was created.
 
 ## E-M4-14 — fixed control-store API boundary (2026-12-03)
 
