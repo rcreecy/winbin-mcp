@@ -37,6 +37,10 @@ export async function releaseRead(path: string, maxBytes: number, etag?: string)
       (etag !== undefined && !validEtag(etag)) || (ASSET.test(path) && etag !== undefined)) {
     throw new WinbinError('INVALID_INPUT', 'Invalid fixed release request or limits.');
   }
+  return readReleaseResponse(path, maxBytes, etag);
+}
+
+async function readReleaseResponse(path: string, maxBytes: number, etag?: string): Promise<ReleaseRead> {
   const signal = AbortSignal.timeout(15000);
   const asset = ASSET.test(path);
   let url = new URL(`https://api.github.com${path}`);
