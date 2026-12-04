@@ -36,6 +36,20 @@ export const historicalScriptUrls = Object.freeze([
 ]);
 export const historicalScriptBudget = Object.freeze({ maxRequests: 2, maxResponseBytes: 524288,
   maxBytes: 1048576, maxMilliseconds: 120000, requestMilliseconds: 30000 });
+export const historicalResearchUrls = Object.freeze([
+  'https://learn.microsoft.com/en-us/windows/win32/wua_sdk/iupdate-properties',
+  'https://learn.microsoft.com/en-us/windows/win32/wua_sdk/iupdatedownloadcontent-properties',
+  'https://learn.microsoft.com/en-us/windows/win32/wua_sdk/iupdatedownloadcontent',
+  'https://learn.microsoft.com/en-us/windows/desktop/api/Wuapi/nf-wuapi-iupdatedownloadcontent-get_downloadurl',
+  'https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-uamg/1ff68683-b0a6-4c1a-9044-38ad18abf720',
+  'https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-uamg/52da3a07-e6a5-45c4-8d81-2209a52ced6f',
+  'https://learn.microsoft.com/en-us/windows/win32/wua_sdk/iupdatesearcher-properties',
+  'https://learn.microsoft.com/en-us/windows/win32/wua_sdk/interfaces',
+  'https://learn.microsoft.com/en-us/windows/deployment/update/psfxwhitepaper',
+  'https://learn.microsoft.com/en-us/windows/deployment/update/how-windows-update-works',
+]);
+export const historicalResearchBudget = Object.freeze({ maxRequests: 12, maxResponseBytes: 2 * 1024 * 1024,
+  maxBytes: 12 * 1024 * 1024, maxMilliseconds: 15 * 60 * 1000, requestMilliseconds: 30000 });
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
@@ -47,8 +61,10 @@ export function createHistoricalContractCapture() { return createCapture(histori
 export function createHistoricalDialogCapture() { return createCapture(historicalDialogUrls, historicalDialogBudget, [], true); }
 /** Separate proposal, including an explicit new attempt of CommonTypes; no upstream code is evaluated. */
 export function createHistoricalScriptCapture() { return createCapture(historicalScriptUrls, historicalScriptBudget, historicalScriptUrls, true); }
+/** Fixed Microsoft documentation campaign. Bodies are inert evidence; no Catalog script or payload URL is included. */
+export function createHistoricalResearchCapture() { return createCapture(historicalResearchUrls, historicalResearchBudget, [], true, true); }
 type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
-function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrls: readonly string[] = [], statusEvidence = false) {
+function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrls: readonly string[] = [], statusEvidence = false, research = false) {
   const started = performance.now();
   const attempted = new Set<string>();
   let requests = 0;
@@ -100,7 +116,8 @@ function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl
             fail(status === 429 ? 'RATE_LIMITED' : 'UPSTREAM_UNAVAILABLE', `Metadata returned HTTP ${status}; no redirect or retry.`); return;
           }
           const contentType = response.headers['content-type'] ?? '';
-          if (!(script ? /^(?:application\/javascript|text\/javascript|text\/plain)(?:;|$)/i : /^text\/html(?:;|$)/i).test(contentType) ||
+          const accepted = script ? /^(?:application\/javascript|text\/javascript|text\/plain)(?:;|$)/i : research ? /^(?:text\/html|application\/xhtml\+xml|application\/json|text\/plain)(?:;|$)/i : /^text\/html(?:;|$)/i;
+          if (!accepted.test(contentType) ||
               (response.headers['content-encoding'] && response.headers['content-encoding'] !== 'identity')) {
             fail('UNSUPPORTED', 'Metadata content type or encoding is unsupported.'); return;
           }

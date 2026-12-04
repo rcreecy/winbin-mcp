@@ -10,7 +10,8 @@ import test from 'node:test';
 import type { TestContext } from 'node:test';
 import { createH0Capture, createH0FollowupCapture, createHistoricalContractCapture, historicalContractUrls, historicalContractBudget,
   createHistoricalDialogCapture, historicalDialogUrls, historicalDialogBudget, createHistoricalScriptCapture, historicalScriptUrls,
-  historicalScriptBudget, h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
+  historicalScriptBudget, createHistoricalResearchCapture, historicalResearchUrls, historicalResearchBudget,
+  h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
 const code = (value: string) => (error: unknown) => error instanceof WinbinError && error.code === value;
@@ -349,4 +350,15 @@ test('script overall clock expires at 120 seconds before DNS', async t => {
   const network = transport(t); let clock = 0; t.mock.method(performance, 'now', () => clock);
   const capture = createHistoricalScriptCapture(); clock = 120000;
   await assert.rejects(capture.get(historicalScriptUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(network.calls(), 0);
+});
+
+test('research campaign freezes ten Microsoft documentation URLs and its bounded GET envelope', async t => {
+  const network = transport(t), capture = createHistoricalResearchCapture();
+  assert.equal(historicalResearchUrls.length, 10); assert.equal(Object.isFrozen(historicalResearchUrls), true);
+  assert.deepEqual(historicalResearchBudget, { maxRequests: 12, maxResponseBytes: 2 * 1024 * 1024, maxBytes: 12 * 1024 * 1024, maxMilliseconds: 15 * 60 * 1000, requestMilliseconds: 30000 });
+  for (const value of [...h0Urls, ...historicalScriptUrls, historicalResearchUrls[0]!.replace('https:', 'http:')]) await assert.rejects(capture.get(value), code('INVALID_INPUT'));
+  const result = await capture.get(historicalResearchUrls[0]!); assert.equal(result.bytes.toString(), '<html>synthetic</html>');
+  const headers = network.seen()!.headers as Record<string, string>; assert.equal(network.seen()!.method, 'GET');
+  assert.equal(headers.Accept, 'text/html'); assert.equal(headers.Authorization, undefined); assert.equal(headers.Cookie, undefined);
+  await assert.rejects(capture.get(historicalResearchUrls[0]!), code('RESOURCE_LIMIT')); assert.equal(capture.summary().requests, 1);
 });

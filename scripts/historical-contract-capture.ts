@@ -8,31 +8,33 @@ import { safeRoot } from '../src/acquisition.js';
 import { WinbinError } from '../src/errors.js';
 import { createHistoricalContractCapture, historicalContractUrls, historicalContractBudget,
   createHistoricalDialogCapture, historicalDialogUrls, historicalDialogBudget,
-  createHistoricalScriptCapture, historicalScriptUrls, historicalScriptBudget } from '../src/historical-source.js';
+  createHistoricalScriptCapture, historicalScriptUrls, historicalScriptBudget,
+  createHistoricalResearchCapture, historicalResearchUrls, historicalResearchBudget } from '../src/historical-source.js';
 import { contractFailureObservation } from '../src/historical-contract-report.js';
 import type { ContractFailureObservation } from '../src/historical-contract-report.js';
 
-if (process.argv.length !== 3 || !['--live-contract', '--live-dialog', '--live-script-contract'].includes(process.argv[2]!)) {
-  console.error('Opt-in required: historical-contract-capture.js --live-contract, --live-dialog or --live-script-contract; separate authorization required for each fixed profile.');
+if (process.argv.length !== 3 || !['--live-contract', '--live-dialog', '--live-script-contract', '--live-research'].includes(process.argv[2]!)) {
+  console.error('Opt-in required: historical-contract-capture.js --live-contract, --live-dialog, --live-script-contract or --live-research; separate authorization required for each fixed profile.');
   process.exitCode = 2;
 } else {
   try {
     const run = promisify(execFile);
     const dialog = process.argv[2] === '--live-dialog';
     const script = process.argv[2] === '--live-script-contract';
-    const urls = script ? historicalScriptUrls : dialog ? historicalDialogUrls : historicalContractUrls;
-    const budget = script ? historicalScriptBudget : dialog ? historicalDialogBudget : historicalContractBudget;
-    const capture = script ? createHistoricalScriptCapture() : dialog ? createHistoricalDialogCapture() : createHistoricalContractCapture();
+    const research = process.argv[2] === '--live-research';
+    const urls = research ? historicalResearchUrls : script ? historicalScriptUrls : dialog ? historicalDialogUrls : historicalContractUrls;
+    const budget = research ? historicalResearchBudget : script ? historicalScriptBudget : dialog ? historicalDialogBudget : historicalContractBudget;
+    const capture = research ? createHistoricalResearchCapture() : script ? createHistoricalScriptCapture() : dialog ? createHistoricalDialogCapture() : createHistoricalContractCapture();
     const revision = (await run('git', ['rev-parse', 'HEAD'], { timeout: 5000, maxBuffer: 4096, windowsHide: true })).stdout.trim();
     const dirty = (await run('git', ['status', '--porcelain'], { timeout: 5000, maxBuffer: 16384, windowsHide: true })).stdout.length > 0;
     if (!/^[a-f0-9]{40}$/.test(revision) || dirty) throw new WinbinError('UNSUPPORTED', 'Clean committed source required.');
-    const parent = await safeRoot(script ? '.local/historical-script-contract' : dialog ? '.local/historical-dialog' : '.local/historical-contract');
+    const parent = await safeRoot(research ? '.local/historical-research' : script ? '.local/historical-script-contract' : dialog ? '.local/historical-dialog' : '.local/historical-contract');
     const root = join(parent, revision);
     await mkdir(root, { mode: 0o700 }); // Existing/uncertain attempts never replay, reset or overwrite.
     await safeRoot(root);
     const lock = await open(join(root, 'capture.lock'), 'wx', 0o600);
     try {
-      const plan = { experiment: script ? 'HISTORICAL-CATALOG-SCRIPTS' : dialog ? 'HISTORICAL-CATALOG-DIALOG' : 'HISTORICAL-CATALOG-CONTRACT', sourceRevision: revision, urls,
+      const plan = { experiment: research ? 'HISTORICAL-MICROSOFT-METADATA-RESEARCH' : script ? 'HISTORICAL-CATALOG-SCRIPTS' : dialog ? 'HISTORICAL-CATALOG-DIALOG' : 'HISTORICAL-CATALOG-CONTRACT', sourceRevision: revision, urls,
         budget, methods: ['GET'], redirects: false, retries: 0, credentials: false, codeEvaluation: false };
       await writeFile(join(root, 'dispatch.json'), JSON.stringify(plan, null, 2), { flag: 'wx', mode: 0o600 });
       const receipts: object[] = [];
@@ -49,7 +51,7 @@ if (process.argv.length !== 3 || !['--live-contract', '--live-dialog', '--live-s
       }
       const report = { ...plan, observedAt: new Date().toISOString(), receipts, transfer: capture.summary(), failure, failureObservations,
         bodiesPrivate: true, payloadDownloads: 0, mutations: 0, publicationAuthorized: false,
-        limitations: ['Primary code is data only; constructor/file-list contract has not been interpreted or verified.',
+        limitations: [research ? 'Documentation bodies are source evidence only; no WUA COM/service operation or Catalog file-list request was performed.' : 'Primary code is data only; constructor/file-list contract has not been interpreted or verified.',
           'Empty dialog may not expose the required contract; no continuation is authorized.',
           'Counts are application request/body accounting, not packet or account-wide audit.', 'No H0 replay, package inventory/availability, download, execution or publication is established.'] };
       await writeFile(join(root, 'capture.json'), JSON.stringify(report, null, 2), { flag: 'wx', mode: 0o600 });
