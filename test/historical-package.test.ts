@@ -159,3 +159,10 @@ test('versioned debug profile preserves absent debug groups and v2 compatibility
   assert.equal(result.members[0]!.pe!.debug.status, 'absent');
   assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v3');
 });
+
+test('versioned fixed metadata profile preserves absent version groups and v3 compatibility', () => {
+  const bytes = cab([{ name: 'a.dll', bytes: pe() }]), result = inspectHistoricalPackageMembers(bytes, descriptor(bytes), 'version');
+  assert.equal(result.profile.id, 'cab-structural-v4'); assert.equal(result.members[0]!.pe!.profile, 'pe-structure-v4');
+  assert.equal(result.members[0]!.pe!.version.status, 'absent');
+  assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v4');
+});

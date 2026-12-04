@@ -3,8 +3,8 @@ import { inspectCab, extractCabFile, extractCabFiles } from './cab.js';
 import { providerUrl } from './download.js';
 import { WinbinError } from './errors.js';
 import { inspectPe } from './pe.js';
-import { inspectPeDebugIntelligence, inspectPeIntelligence, inspectPeStructure } from './pe.js';
-import type { PeDebugIntelligenceObservation, PeIntelligenceObservation, PeObservation, PeStructuralObservation } from './pe.js';
+import { inspectPeDebugIntelligence, inspectPeIntelligence, inspectPeStructure, inspectPeVersionIntelligence } from './pe.js';
+import type { PeDebugIntelligenceObservation, PeIntelligenceObservation, PeObservation, PeStructuralObservation, PeVersionIntelligenceObservation } from './pe.js';
 
 const MAX_PACKAGE = 64 * 1024 * 1024;
 const PROFILE = 'cab-selected-pe-v1';
@@ -44,12 +44,12 @@ export interface HistoricalStructuralMember {
   rawBytes: number;
   status: HistoricalMemberStatus;
   duplicateOf: string | null;
-  pe: PeStructuralObservation | PeIntelligenceObservation | PeDebugIntelligenceObservation | null;
+  pe: PeStructuralObservation | PeIntelligenceObservation | PeDebugIntelligenceObservation | PeVersionIntelligenceObservation | null;
   outcome: string | null;
 }
 export interface HistoricalStructuralResult {
   schemaVersion: 1;
-  profile: { id: 'cab-structural-v1' | 'cab-structural-v2' | 'cab-structural-v3'; version: 1; configurationSha256: string };
+  profile: { id: 'cab-structural-v1' | 'cab-structural-v2' | 'cab-structural-v3' | 'cab-structural-v4'; version: 1; configurationSha256: string };
   extractionKey: string;
   input: { descriptor: HistoricalPackageDescriptor; actualSha256: string; size: number; checks: { rawSha256: 'verified'; rawSize: 'verified' } };
   envelope: { format: 'CAB'; bodyBytes: number; unresolvedTrailerBytes: number };
@@ -127,7 +127,7 @@ export function inspectHistoricalPackage(bytes: Buffer, descriptor: HistoricalPa
 }
 
 /** Enumerate eligible package members and capture only bounded PE section structure. Existing v1 remains unchanged. */
-export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: HistoricalPackageDescriptor, intelligence: boolean | 'debug' = false): HistoricalStructuralResult {
+export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: HistoricalPackageDescriptor, intelligence: boolean | 'debug' | 'version' = false): HistoricalStructuralResult {
   const validation = measured(() => {
     if (!Buffer.isBuffer(bytes)) return invalid();
     if (bytes.length > MAX_PACKAGE) throw new WinbinError('RESOURCE_LIMIT', 'Historical package exceeds 64 MiB.');
@@ -157,7 +157,7 @@ export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: Histo
     try {
       return { filename: file.name.split(/[\\/]/).at(-1)!, inventoryName: file.name, folder: file.folder, declaredBytes: file.size,
         rawSha256, rawBytes: member.length, status: 'observed-pe', duplicateOf,
-        pe: intelligence === 'debug' ? inspectPeDebugIntelligence(member) : intelligence ? inspectPeIntelligence(member) : inspectPeStructure(member), outcome: null };
+        pe: intelligence === 'version' ? inspectPeVersionIntelligence(member) : intelligence === 'debug' ? inspectPeDebugIntelligence(member) : intelligence ? inspectPeIntelligence(member) : inspectPeStructure(member), outcome: null };
     } catch (error) {
       if (error instanceof WinbinError && error.code === 'UNSUPPORTED') return { filename: file.name.split(/[\\/]/).at(-1)!, inventoryName: file.name,
         folder: file.folder, declaredBytes: file.size, rawSha256, rawBytes: member.length, status: 'unsupported-format', duplicateOf, pe: null, outcome: error.code };
@@ -168,7 +168,7 @@ export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: Histo
     }
   });
   const structureUsage = process.cpuUsage(structureCpu);
-  const profile = intelligence === 'debug' ? 'cab-structural-v3' as const : intelligence ? 'cab-structural-v2' as const : STRUCTURAL_PROFILE;
+  const profile = intelligence === 'version' ? 'cab-structural-v4' as const : intelligence === 'debug' ? 'cab-structural-v3' as const : intelligence ? 'cab-structural-v2' as const : STRUCTURAL_PROFILE;
   const configurationSha256 = hash(Buffer.from(JSON.stringify({ profile, eligibleExtensions: [...ELIGIBLE_EXTENSIONS].sort(), maxBytes: MAX_STRUCTURAL_BYTES })));
   return { schemaVersion: 1, profile: { id: profile, version: 1, configurationSha256 },
     extractionKey: hash(Buffer.from(JSON.stringify({ profile, inputSha256: actualSha256, configurationSha256 }))),
@@ -179,7 +179,7 @@ export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: Histo
       malformedMembers: members.filter(member => member.status === 'malformed').length, uniqueContent: new Set(members.map(member => member.rawSha256)).size, coverage: 'partial' },
     members, metrics: { validation: validation.metrics, inventory: inventory.metrics, extraction: extraction.metrics,
       structure: { wallMs: performance.now() - structureStarted, cpuUserMicros: structureUsage.user, cpuSystemMicros: structureUsage.system } },
-    limitations: ['eligible_extension_filter_is_not_a_complete_file_semantics_classifier', ...(intelligence === 'debug' ? ['sections_static_import_export_and_debug_profile', 'version_load_configuration_deferred'] : intelligence ? ['sections_and_static_import_export_profile', 'debug_version_load_configuration_deferred'] : ['sections_only_profile', 'imports_exports_debug_version_load_configuration_deferred']),
+    limitations: ['eligible_extension_filter_is_not_a_complete_file_semantics_classifier', ...(intelligence === 'version' ? ['sections_static_import_export_debug_and_version_profile', 'load_configuration_signing_instrumentation_deferred'] : intelligence === 'debug' ? ['sections_static_import_export_and_debug_profile', 'version_load_configuration_deferred'] : intelligence ? ['sections_and_static_import_export_profile', 'debug_version_load_configuration_deferred'] : ['sections_only_profile', 'imports_exports_debug_version_load_configuration_deferred']),
       'signing_and_authenticity_not_checked', ...(bytes.length > bodyBytes ? ['trailer_unparsed'] : []), 'content_duplicates_retain_distinct_membership',
       'metrics_are_attempt_observations_not_content_identity'] };
 }
