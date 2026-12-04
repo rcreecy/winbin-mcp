@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import filesystem, { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
 import { decodeCatalog } from '../src/catalog.js';
@@ -11,12 +11,16 @@ import { decodeCheckpoint, encodeCheckpoint } from '../src/checkpoint.js';
 import { WinbinError } from '../src/errors.js';
 import { decodePublicationManifest } from '../src/publication-manifest.js';
 import { preparePublication } from '../src/publication-preparation.js';
-import { checkPublicationRepository, preflightPublication } from '../src/publication-preflight.js';
+import { checkPublicationRepository, preflightPublication, snapshotPublicationPreflight, verifyPublishedPublication } from '../src/publication-preflight.js';
 import type { PublicationPreflightOptions, PublicationPreflightSource } from '../src/publication-preflight.js';
 import type { PreparedPublication } from '../src/publication-preparation.js';
 import type { ProvenanceExecutor } from '../src/provenance.js';
 import { validatePublicationRelease, validatePublicationReleaseCandidate } from '../src/release-policy.js';
 import { buildLocalBundle } from '../src/shard.js';
+import { PublicationJournal, decodePublicationControl, encodePublicationControl } from '../src/publication-journal.js';
+import type { PublicationControl, PublicationControlHead, PublicationControlStore } from '../src/publication-journal.js';
+import { LocalPublicationGit } from './helpers/publication-git-store.js';
+import type { PublicationIntent, PublishedPublicationEvidence } from '../src/publication-preflight.js';
 
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 const code = (expected: string) => (error: unknown) => error instanceof WinbinError && error.code === expected;
@@ -24,9 +28,198 @@ const revision = 'a'.repeat(40);
 const proposed = { releaseId: '101', shardAssetId: '202' }; // Synthetic, not actual GitHub reservations.
 const now = '2026-12-03T12:00:00.000Z';
 const roots = await readFile(new URL('../../trust/github-2026-12-02.jsonl', import.meta.url));
+
+// Pure unit backend; the race tests below separately exercise actual non-force Git pushes.
+class MemoryPublicationStore implements PublicationControlStore {
+  value: PublicationControlHead | null = null;
+  writes = 0;
+  async read(): Promise<PublicationControlHead | null> { return this.value && structuredCloneHead(this.value); }
+  async append(expected: { commit: string; digest: string } | null, bytes: Buffer): Promise<PublicationControlHead> {
+    assert.equal(this.value?.commit ?? null, expected?.commit ?? null);
+    if (this.value) assert.equal(digest(this.value.bytes), expected?.digest);
+    const parent = this.value && { commit: this.value.commit, bytes: Buffer.from(this.value.bytes) };
+    this.value = { commit: (++this.writes).toString(16).padStart(40, '0'), bytes: Buffer.from(bytes), parent };
+    return structuredCloneHead(this.value);
+  }
+}
+function structuredCloneHead(value: PublicationControlHead): PublicationControlHead {
+  return { commit: value.commit, bytes: Buffer.from(value.bytes),
+    parent: value.parent && { commit: value.parent.commit, bytes: Buffer.from(value.parent.bytes) } };
+}
+function twoWriters() {
+  let count = 0; let release!: () => void;
+  const waiting = new Promise<void>(resolve => { release = resolve; });
+  return async () => { if (++count === 2) release(); await waiting; };
+}
+const owner = { runId: '123456789', attempt: 1 };
+const syntheticIntent: PublicationIntent = { dataGeneration: 1, expectedPublishedGeneration: 0, sourceRevision: revision,
+  manifestSha256: 'b'.repeat(64), reviewSha256: 'c'.repeat(64), releaseId: '101', assetSetSha256: 'd'.repeat(64) };
+
+test('publication journal serializes competing claims using real non-force Git push', { timeout: 30000 }, async t => {
+  const f = await fixture(t), store = await LocalPublicationGit.create(f.root);
+  const first = new PublicationJournal(store), second = new PublicationJournal(store);
+  assert.equal(await first.status(), null); await first.initialize();
+  const barrier = twoWriters(); store.beforePush = async value => { if (value.phase === 'claimed') await barrier(); };
+  const outcomes = await Promise.allSettled([first.claim(syntheticIntent, owner), second.claim(syntheticIntent, { ...owner, attempt: 2 })]);
+  assert.equal(outcomes.filter(value => value.status === 'fulfilled').length, 1);
+  const failure = outcomes.find(value => value.status === 'rejected') as PromiseRejectedResult;
+  assert.ok(code('SNAPSHOT_UNAVAILABLE')(failure.reason));
+  const index = outcomes.findIndex(value => value.status === 'fulfilled');
+  const handle = (outcomes[index] as PromiseFulfilledResult<Awaited<ReturnType<PublicationJournal['claim']>>>).value;
+  const winner = index === 0 ? first : second, loser = index === 0 ? second : first;
+  await assert.rejects(loser.cancel(handle), code('UNSUPPORTED'));
+  await assert.rejects(winner.cancel({ ...handle }), code('UNSUPPORTED'));
+  delete store.beforePush;
+  assert.equal((await winner.cancel(handle)).record.phase, 'idle');
+  await assert.rejects(winner.cancel(handle), code('SNAPSHOT_UNAVAILABLE'));
+  assert.equal(store.writes, 3);
+});
+
+test('publication cancellation races with arming on one exact Git predecessor', { timeout: 30000 }, async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared);
+  const fresh = () => preflightPublication(prepared, p.source, preflightOptions(f.root, f.approval()), p.execute);
+  const store = await LocalPublicationGit.create(f.root), journal = new PublicationJournal(store);
+  await journal.initialize(); const handle = await journal.claim(snapshotPublicationPreflight(await fresh()), owner);
+  const barrier = twoWriters(); store.beforePush = async value => { if (value.controlRevision === 2) await barrier(); };
+  const outcomes = await Promise.allSettled([journal.cancel(handle), journal.arm(handle, fresh)]);
+  assert.equal(outcomes.filter(value => value.status === 'fulfilled').length, 1);
+  assert.ok(code('SNAPSHOT_UNAVAILABLE')((outcomes.find(value => value.status === 'rejected') as PromiseRejectedResult).reason));
+  assert.ok(['idle', 'armed'].includes((await journal.status())!.record.phase));
+  await assert.rejects(journal.cancel(handle), code('SNAPSHOT_UNAVAILABLE'));
+  assert.equal(store.writes, 3);
+});
+
+test('same-owner concurrent arms use distinct operation nonces even with fixed Git dates', { timeout: 30000 }, async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared);
+  const fresh = () => preflightPublication(prepared, p.source, preflightOptions(f.root, f.approval()), p.execute);
+  const store = await LocalPublicationGit.create(f.root), journal = new PublicationJournal(store);
+  await journal.initialize(); const handle = await journal.claim(snapshotPublicationPreflight(await fresh()), owner);
+  const barrier = twoWriters(), operations: string[] = [];
+  store.beforePush = async value => { if (value.phase === 'armed') { operations.push(value.operationId); await barrier(); } };
+  // The bounded verifier permits only one active verification, while both CAS writers remain concurrent.
+  let pending = Promise.resolve();
+  const serialFresh = () => { const report = pending.then(fresh); pending = report.then(() => undefined); return report; };
+  const outcomes = await Promise.allSettled([journal.arm(handle, serialFresh), journal.arm(handle, serialFresh)]);
+  assert.equal(operations.length, 2); assert.equal(new Set(operations).size, 2);
+  assert.equal(outcomes.filter(value => value.status === 'fulfilled').length, 1);
+  assert.ok(code('SNAPSHOT_UNAVAILABLE')((outcomes.find(value => value.status === 'rejected') as PromiseRejectedResult).reason));
+  const result = (outcomes.find(value => value.status === 'fulfilled') as PromiseFulfilledResult<{ publicationAuthorized: false }>).value;
+  assert.equal(result.publicationAuthorized, false); assert.equal(store.writes, 3);
+});
+
+test('lost armed acknowledgement cannot rearm; only verified immutable bytes reconcile publication', { timeout: 30000 }, async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared);
+  const options = preflightOptions(f.root, f.approval());
+  const fresh = () => preflightPublication(prepared, p.source, options, p.execute);
+  const store = await LocalPublicationGit.create(f.root), journal = new PublicationJournal(store);
+  await journal.initialize(); const handle = await journal.claim(snapshotPublicationPreflight(await fresh()), owner);
+  store.dropAcknowledgementOnce = true;
+  await assert.rejects(journal.arm(handle, fresh), code('NETWORK_FAILURE'));
+  assert.equal((await journal.status())!.record.phase, 'armed');
+  const restarted = new PublicationJournal(store);
+  await assert.rejects(restarted.claim(syntheticIntent, owner), code('RESOURCE_LIMIT'));
+  await assert.rejects(journal.cancel(handle), code('SNAPSHOT_UNAVAILABLE'));
+  await assert.rejects(journal.arm(handle, () => { assert.fail('armed state must not verify or reissue'); }), code('SNAPSHOT_UNAVAILABLE'));
+  await assert.rejects(restarted.reconcilePublished(async () => ({ phase: 'verified-published' } as PublishedPublicationEvidence)), code('UNSUPPORTED'));
+  const publishedSource = { ...p.source, readPublishedRelease: p.source.readDraft };
+  const published = () => verifyPublishedPublication(prepared, publishedSource, options, p.execute);
+  await assert.rejects(published(), code('INTEGRITY_FAILURE'));
+  p.draft.draft = false; p.draft.immutable = true;
+  p.draft.html_url = 'https://github.com/rcreecy/winbin-mcp/releases/tag/data-1';
+  const original = p.wire.get('NOTICE.txt')!; p.wire.set('NOTICE.txt', Buffer.alloc(original.length));
+  await assert.rejects(restarted.reconcilePublished(published), code('INTEGRITY_FAILURE'));
+  assert.equal((await restarted.status())!.record.phase, 'armed');
+  p.wire.set('NOTICE.txt', original);
+  const completed = await restarted.reconcilePublished(published);
+  assert.equal(completed.recorded, true); assert.equal(completed.publicationAuthorized, false);
+  assert.equal(completed.snapshot.record.publishedGeneration, 1); assert.equal(completed.snapshot.record.phase, 'published');
+  assert.match(completed.snapshot.record.publishedProofSha256!, /^[a-f0-9]{64}$/);
+  assert.equal((await restarted.reconcilePublished(() => { assert.fail('terminal state needs no new mutation'); })).recorded, false);
+  assert.equal((await restarted.initialize()).commit, completed.snapshot.commit);
+  await assert.rejects(restarted.claim(syntheticIntent, owner), code('UNSUPPORTED'));
+  assert.equal(store.writes, 4);
+});
+
+test('journal rejects stale, copied, mutated or mismatched verification without arming', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared);
+  const fresh = () => preflightPublication(prepared, p.source, preflightOptions(f.root, f.approval()), p.execute);
+  const stale = await fresh(), wanted = snapshotPublicationPreflight(stale);
+  const store = new MemoryPublicationStore(), journal = new PublicationJournal(store);
+  await journal.initialize(); const handle = await journal.claim(wanted, owner);
+  await assert.rejects(journal.arm(handle, async () => stale), code('SNAPSHOT_UNAVAILABLE'));
+  let release!: () => void, entered!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const started = new Promise<void>(resolve => { entered = resolve; });
+  const readRepository = p.source.readRepository;
+  let blocked = false;
+  p.source.readRepository = async () => { if (!blocked) { blocked = true; entered(); await gate; } return readRepository(); };
+  const inFlight = fresh(); await started;
+  await assert.rejects(journal.arm(handle, async () => { release(); return inFlight; }), code('SNAPSHOT_UNAVAILABLE'));
+  p.source.readRepository = readRepository;
+  await assert.rejects(journal.arm(handle, async () => ({ ...await fresh() })), code('UNSUPPORTED'));
+  await assert.rejects(journal.arm(handle, async () => { const result = await fresh(); result.selected.documentAssetIds = new Map([...result.selected.documentAssetIds, ['NOTICE.txt', '999']]); return result; }), code('INTEGRITY_FAILURE'));
+  await assert.rejects(journal.arm(handle, async () => { throw new Error('private token must not escape'); }), error =>
+    code('INTERNAL')(error) && !(error as Error).message.includes('private token'));
+  await journal.cancel(handle);
+  const other = await journal.claim({ ...wanted, assetSetSha256: 'e'.repeat(64) }, owner);
+  await assert.rejects(journal.arm(other, fresh), code('INTEGRITY_FAILURE'));
+  assert.equal((await journal.status())!.record.phase, 'claimed');
+});
+
+test('eligibility expiry during arm leaves its durable armed marker intact', { timeout: 30000 }, async t => {
+  const f = await fixture(t); f.review.ownership.validUntil = '2026-12-03T12:00:01.000Z';
+  f.documents.set('rights-review.json', Buffer.from(JSON.stringify(f.review)));
+  const prepared = await f.prepare(), p = publisher(prepared);
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(now).getTime() });
+  const fresh = () => preflightPublication(prepared, p.source, preflightOptions(f.root, f.approval()), p.execute);
+  const store = await LocalPublicationGit.create(f.root), journal = new PublicationJournal(store);
+  await journal.initialize(); const handle = await journal.claim(snapshotPublicationPreflight(await fresh()), owner);
+  store.beforePush = async value => { if (value.phase === 'armed') t.mock.timers.tick(2000); };
+  await assert.rejects(journal.arm(handle, fresh), code('INTEGRITY_FAILURE'));
+  assert.equal((await journal.status())!.record.phase, 'armed');
+  await assert.rejects(journal.cancel(handle), code('SNAPSHOT_UNAVAILABLE'));
+});
+
+test('publication control rejects malformed, noncanonical, oversized and invalid successor records', async () => {
+  const store = new MemoryPublicationStore(), journal = new PublicationJournal(store);
+  const initial = await journal.initialize(), bytes = encodePublicationControl(initial.record);
+  assert.deepEqual(decodePublicationControl(bytes), initial.record);
+  assert.throws(() => decodePublicationControl(Buffer.alloc(8193)), code('RESOURCE_LIMIT'));
+  assert.throws(() => decodePublicationControl(Buffer.from('{')), code('INTEGRITY_FAILURE'));
+  assert.throws(() => decodePublicationControl(Buffer.from(JSON.stringify(initial.record))), code('INTEGRITY_FAILURE'));
+  assert.throws(() => encodePublicationControl({ ...initial.record, schemaVersion: 2 }), code('INCOMPATIBLE_SCHEMA'));
+  assert.throws(() => encodePublicationControl({ ...initial.record, unexpected: true }), code('INTEGRITY_FAILURE'));
+  const handle = await journal.claim(syntheticIntent, owner), valid = structuredCloneHead(store.value!);
+  const record = decodePublicationControl(valid.bytes);
+  store.value!.bytes = encodePublicationControl({ ...record, previousDigest: '0'.repeat(64) });
+  await assert.rejects(journal.status(), code('INTEGRITY_FAILURE'));
+  store.value = structuredCloneHead(valid); store.value.parent = null;
+  await assert.rejects(journal.status(), code('INTEGRITY_FAILURE'));
+  store.value = valid;
+  await journal.cancel(handle);
+  const cancelled: PublicationControl = decodePublicationControl(store.value!.bytes);
+  store.value!.bytes = encodePublicationControl({ ...cancelled, phase: 'armed', claim: record.claim });
+  // claimed->armed is valid only with the exact original intent and owner.
+  const changed = decodePublicationControl(store.value!.bytes); changed.claim!.owner.attempt++;
+  store.value!.bytes = encodePublicationControl(changed);
+  await assert.rejects(journal.status(), code('INTEGRITY_FAILURE'));
+});
+
+test('publication control revision budget cannot reset or silently advance data generation', async () => {
+  const store = new MemoryPublicationStore(), journal = new PublicationJournal(store);
+  await journal.initialize();
+  for (let count = 0; count < 64; count++) await journal.cancel(await journal.claim(syntheticIntent, owner));
+  const final = await journal.status(); assert.equal(final!.record.controlRevision, 128); assert.equal(final!.record.publishedGeneration, 0);
+  await assert.rejects(journal.claim(syntheticIntent, owner), code('RESOURCE_LIMIT'));
+  assert.equal((await journal.initialize()).commit, final!.commit); assert.equal(store.writes, 129);
+});
 async function fixture(t: TestContext) {
-  const root = await realpath(await mkdtemp(join(await realpath(tmpdir()), 'winbin-preparation-test-')));
-  t.after(async () => { await rm(root, { recursive: true, force: true }); });
+  const parent = await realpath(tmpdir());
+  const root = await realpath(await mkdtemp(join(parent, 'winbin-preparation-test-')));
+  t.after(async () => {
+    assert.equal(dirname(resolve(root)), parent); assert.ok(basename(root).startsWith('winbin-preparation-test-'));
+    assert.equal(await realpath(root), root); await rm(root, { recursive: true, force: true });
+  });
   const evidence = JSON.parse((await readFile(new URL('../../docs/development/evidence/m3-hosted-maintenance.json', import.meta.url))).toString());
   const checkpoint = decodeCheckpoint(encodeCheckpoint(evidence.durableState.checkpoint));
   const bundle = await buildLocalBundle(checkpoint, join(root, 'build'), revision);
