@@ -78,7 +78,7 @@ export function admitHistoricalStructuralResult(input: unknown, descriptor: Hist
           }
           for (const declaration of item.pe.exports.entries) if (declaration.ordinal > 0xffffffff || declaration.rva > 0xffffffff) return fail();
         }
-        if (item.pe.profile === 'pe-structure-v3') {
+        if (item.pe.profile === 'pe-structure-v3' || item.pe.profile === 'pe-structure-v4') {
           if (item.pe.fieldGroups.debug !== item.pe.debug.status) return fail();
           if (item.pe.debug.status === 'absent' && (item.pe.debug.entries.length !== 0 || item.pe.debug.outcome !== null)) return fail();
           if (item.pe.debug.status === 'unsupported' && (item.pe.debug.entries.length !== 0 || !item.pe.debug.outcome)) return fail();

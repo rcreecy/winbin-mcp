@@ -459,6 +459,7 @@ function parseVersionResource(layout: PeLayout, buffer: Buffer, dataRva: number,
   while (keyEnd + 2 <= length && data.readUInt16LE(keyEnd) !== 0) keyEnd += 2;
   if (keyEnd + 2 > length || data.toString('utf16le', 6, keyEnd) !== 'VS_VERSION_INFO') throw new WinbinError('UNSUPPORTED', 'PE version resource key is unsupported.');
   const valueOffset = (keyEnd + 2 + 3) & ~3, valueBytes = type === 0 ? valueLength : valueLength * 2;
+  if (valueBytes === 0) throw new WinbinError('UNSUPPORTED', 'PE version resource has no fixed file information.');
   if (valueOffset + valueBytes > length || valueBytes < 52) throw new WinbinError('INTEGRITY_FAILURE', 'PE fixed version information is truncated.');
   const fixed = data.subarray(valueOffset, valueOffset + valueBytes);
   if (fixed.readUInt32LE(0) !== 0xfeef04bd) throw new WinbinError('UNSUPPORTED', 'PE version resource has no fixed file information.');

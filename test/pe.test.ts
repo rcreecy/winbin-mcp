@@ -208,6 +208,8 @@ test('captures bounded fixed version-resource fields without retaining version s
 test('keeps unsupported and malformed version resources fail closed', () => {
   const unsupported = versionFixture(); unsupported.write('BAD', 0xa00 + 6, 'ascii');
   assert.deepEqual(inspectPeVersionIntelligence(unsupported).version, { status: 'unsupported', entries: [], outcome: 'fixed-version-information-required' });
+  const absentValue = versionFixture(); absentValue.writeUInt16LE(0, 0xa00 + 2);
+  assert.deepEqual(inspectPeVersionIntelligence(absentValue).version, { status: 'unsupported', entries: [], outcome: 'fixed-version-information-required' });
   const malformed = versionFixture(); malformed.writeUInt16LE(100, 0xa00 + 2);
   assert.throws(() => inspectPeVersionIntelligence(malformed), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
 });
