@@ -7,50 +7,102 @@ param(
     [switch]$Intelligence
 )
 $ErrorActionPreference = 'Stop'
+function Require-String([object]$Value, [string]$Pattern, [string]$Label) {
+    if ($Value -isnot [string] -or $Value -notmatch $Pattern) { throw "Invalid $Label." }
+    [string]$Value
+}
+function Require-Integer([object]$Value, [string]$Label, [long]$Minimum = 0) {
+    if ($Value -isnot [byte] -and $Value -isnot [sbyte] -and $Value -isnot [short] -and $Value -isnot [ushort] -and
+        $Value -isnot [int] -and $Value -isnot [uint32] -and $Value -isnot [long] -and $Value -isnot [uint64]) { throw "Invalid $Label." }
+    $number = [long]$Value
+    if ($number -lt $Minimum) { throw "Invalid $Label." }
+    $number
+}
+function Require-Number([object]$Value, [string]$Label, [double]$Minimum = 0) {
+    if ($Value -isnot [single] -and $Value -isnot [double] -and $Value -isnot [decimal] -and $Value -isnot [int] -and $Value -isnot [long]) { throw "Invalid $Label." }
+    $number = [double]$Value
+    if ([double]::IsNaN($number) -or [double]::IsInfinity($number) -or $number -lt $Minimum) { throw "Invalid $Label." }
+    $number
+}
+function Require-Bool([object]$Value, [string]$Label) {
+    if ($Value -isnot [bool]) { throw "Invalid $Label." }
+    [bool]$Value
+}
 function Read-Report([string]$Path) {
     $file = Get-Item -LiteralPath $Path
     $maxReport = if ($Intelligence) { 4MB } else { 65536 }
     if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint -or $file.Length -gt $maxReport) { throw 'Unsafe structural B0 report.' }
     $value = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+    $sourceRevision = Require-String $value.result.sourceRevision '^[a-f0-9]{40}$' 'source revision'
+    $packageSha256 = Require-String $value.result.packageSha256 '^[a-f0-9]{64}$' 'package digest'
+    $extractorSha256 = Require-String $value.result.extractorSha256 '^[a-f0-9]{64}$' 'extractor digest'
+    $supervisorSha256 = Require-String $value.supervisorSha256 '^[a-f0-9]{64}$' 'supervisor digest'
+    $dirty = Require-Bool $value.sourceWorkingTreeDirty 'dirty flag'
+    $reused = Require-Bool $value.result.reused 'reuse flag'
+    $workerRuns = Require-Integer $value.result.workerRuns 'worker count'
+    $familyPeak = Require-Integer $value.familyPeakCommittedBytes 'family peak'
+    $wall = Require-Number $value.wallMs 'wall time'
+    $databaseBytes = Require-Integer $value.result.databaseBytes 'database size'
+    $structuralMembers = Require-Integer $value.result.structuralSummary.structural_members 'member count'
+    $structuralSections = Require-Integer $value.result.structuralSummary.structural_sections 'section count'
+    $structuralImports = Require-Integer $value.result.structuralSummary.structural_imports 'import count'
+    $structuralDelayImports = Require-Integer $value.result.structuralSummary.structural_delay_imports 'delay import count'
+    $structuralExports = Require-Integer $value.result.structuralSummary.structural_exports 'export count'
+    $structuralExtractions = Require-Integer $value.result.structuralSummary.structural_extractions 'extraction count'
     $expectedMode = if ($Intelligence) { 'structural-intelligence' } else { 'structural' }
     if ($value.experiment -ne 'B0-NATIVE-JOB' -or $value.result.mode -ne $expectedMode -or $value.result.networkRequests -ne 0 -or $value.result.payloadDownloads -ne 0 -or
-        $value.sourceWorkingTreeDirty -ne $false -or $value.nativeJobMemoryLimit -ne 2GB -or $value.nativeActiveProcessLimit -ne 2 -or $value.nativeLimitFlags -ne 8712 -or
+        $dirty -ne $false -or $value.nativeJobMemoryLimit -ne 2GB -or $value.nativeActiveProcessLimit -ne 2 -or $value.nativeLimitFlags -ne 8712 -or
         $value.activeProcessesAtEnd -ne 0 -or $value.limitTerminatedProcesses -ne 0 -or $value.familyPeakCommittedBytes -le 0 -or $value.familyPeakCommittedBytes -gt 2GB -or
         $value.wallMs -le 0 -or $value.wallMs -gt 1800000 -or $value.result.databaseBytes -gt 16MB -or
         $value.result.summary.packages -ne 1 -or $value.result.summary.artifacts -ne 11 -or $value.result.summary.observations -ne 11 -or
-        $value.result.structuralSummary.structural_members -ne 11 -or $value.result.structuralSummary.structural_sections -le 0 -or
-        $value.result.structuralSummary.structural_extractions -ne 11) { throw 'Structural B0 report violates source/scope/resource/outcome constraints.' }
-    if ($Intelligence -and ($value.result.result.profile.id -ne 'cab-structural-v2' -or $value.result.structuralSummary.structural_imports -lt 0 -or
-        $value.result.structuralSummary.structural_delay_imports -lt 0 -or $value.result.structuralSummary.structural_exports -lt 0)) { throw 'Structural intelligence B0 report lacks the v2 profile or bounded projections.' }
-    if (-not $Intelligence -and ($value.result.result.profile.id -ne 'cab-structural-v1')) { throw 'Structural B0 report lacks the v1 profile.' }
-    if (-not $value.result.reused -and ($value.result.result.inventory.eligibleMembers -ne 11 -or $value.result.result.inventory.coverage -ne 'partial')) { throw 'Fresh structural B0 report lacks the fixed package inventory.' }
-    [ordered]@{ sha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant(); report = $value }
+        $structuralMembers -ne 11 -or $structuralSections -le 0 -or $structuralExtractions -ne 11) { throw 'Structural B0 report violates source/scope/resource/outcome constraints.' }
+    if ($Intelligence -and ($structuralImports -lt 0 -or $structuralDelayImports -lt 0 -or $structuralExports -lt 0)) { throw 'Structural intelligence B0 report lacks bounded projections.' }
+    if ($Intelligence -and -not $value.result.reused -and $value.result.result.profile.id -ne 'cab-structural-v2') { throw 'Structural intelligence B0 report lacks the v2 profile.' }
+    if (-not $Intelligence -and -not $value.result.reused -and ($value.result.result.profile.id -ne 'cab-structural-v1')) { throw 'Structural B0 report lacks the v1 profile.' }
+    if (-not $value.result.reused -and ($value.result.result.inventory.files -ne 57 -or $value.result.result.inventory.eligibleMembers -ne 11 -or
+        $value.result.result.inventory.unsupportedMembers -ne 0 -or $value.result.result.inventory.malformedMembers -ne 0 -or
+        $value.result.result.inventory.uniqueContent -ne 11 -or $value.result.result.inventory.coverage -ne 'partial')) { throw 'Fresh structural B0 report lacks the fixed package inventory.' }
+    [ordered]@{ sha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant(); report = $value;
+        sourceRevision = $sourceRevision; packageSha256 = $packageSha256; extractorSha256 = $extractorSha256; supervisorSha256 = $supervisorSha256;
+        reused = $reused; workerRuns = $workerRuns; familyPeak = $familyPeak; wall = $wall; databaseBytes = $databaseBytes;
+        structuralCounts = [ordered]@{ structural_members = $structuralMembers; structural_sections = $structuralSections; structural_imports = $structuralImports;
+            structural_delay_imports = $structuralDelayImports; structural_exports = $structuralExports; structural_extractions = $structuralExtractions } }
 }
 $rawReports = [ordered]@{ cFirst = Read-Report $CFirst; cRepeat = Read-Report $CRepeat; kFirst = Read-Report $KFirst; kRepeat = Read-Report $KRepeat }
-$reference = $rawReports.cFirst.report
+$referenceEntry = $rawReports.cFirst
+$reference = $referenceEntry.report
 foreach ($entry in $rawReports.Values) {
-    if ($entry.report.result.packageSha256 -ne $reference.result.packageSha256 -or $entry.report.result.extractorSha256 -ne $reference.result.extractorSha256 -or
-        $entry.report.supervisorSha256 -ne $reference.supervisorSha256) { throw 'Structural B0 identities differ across placements/reuse.' }
-    if ($entry.report.result.reused -eq $false -and $entry.report.result.result.profile.configurationSha256 -ne $reference.result.result.profile.configurationSha256) { throw 'Fresh structural B0 profiles differ.' }
+    if ($entry.packageSha256 -ne $referenceEntry.packageSha256 -or $entry.extractorSha256 -ne $referenceEntry.extractorSha256 -or
+        $entry.supervisorSha256 -ne $referenceEntry.supervisorSha256) { throw 'Structural B0 identities differ across placements/reuse.' }
+    if ($entry.reused -eq $false -and $entry.report.result.result.profile.configurationSha256 -ne $reference.result.result.profile.configurationSha256) { throw 'Fresh structural B0 profiles differ.' }
+    if ($Intelligence -and ($entry.structuralCounts.structural_imports -ne $referenceEntry.structuralCounts.structural_imports -or
+        $entry.structuralCounts.structural_delay_imports -ne $referenceEntry.structuralCounts.structural_delay_imports -or
+        $entry.structuralCounts.structural_exports -ne $referenceEntry.structuralCounts.structural_exports)) { throw 'Structural intelligence projections differ across placements/reuse.' }
 }
-if ($rawReports.cFirst.report.result.reused -ne $false -or $rawReports.kFirst.report.result.reused -ne $false -or
-    $rawReports.cRepeat.report.result.reused -ne $true -or $rawReports.kRepeat.report.result.reused -ne $true -or
-    $rawReports.cFirst.report.result.workerRuns -ne 1 -or $rawReports.kFirst.report.result.workerRuns -ne 1 -or
-    $rawReports.cRepeat.report.result.workerRuns -ne 0 -or $rawReports.kRepeat.report.result.workerRuns -ne 0) { throw 'Structural B0 reuse evidence differs.' }
+if ($rawReports.cFirst.reused -ne $false -or $rawReports.kFirst.reused -ne $false -or
+    $rawReports.cRepeat.reused -ne $true -or $rawReports.kRepeat.reused -ne $true -or
+    $rawReports.cFirst.workerRuns -ne 1 -or $rawReports.kFirst.workerRuns -ne 1 -or
+    $rawReports.cRepeat.workerRuns -ne 0 -or $rawReports.kRepeat.workerRuns -ne 0) { throw 'Structural B0 reuse evidence differs.' }
 function Summarize-Report($entry) {
     $r = $entry.report; $inner = $r.result.result
-    [ordered]@{ sha256 = $entry.sha256; sourceRevision = $r.result.sourceRevision; reused = $r.result.reused; workerRuns = $r.result.workerRuns; wallMs = $r.wallMs;
-        databaseBytes = $r.result.databaseBytes; familyPeakCommittedBytes = $r.familyPeakCommittedBytes; structureWallMs = if ($inner) { $inner.metrics.structure.wallMs } else { $null };
-        structuralCounts = $r.result.structuralSummary;
-        nativeJobMemoryLimit = $r.nativeJobMemoryLimit; activeProcessesAtEnd = $r.activeProcessesAtEnd; limitTerminatedProcesses = $r.limitTerminatedProcesses }
+    [ordered]@{ sha256 = $entry.sha256; sourceRevision = $entry.sourceRevision; reused = $entry.reused; workerRuns = $entry.workerRuns; wallMs = $entry.wall;
+        databaseBytes = $entry.databaseBytes; familyPeakCommittedBytes = $entry.familyPeak; structureWallMs = if ($inner) { Require-Number $inner.metrics.structure.wallMs 'structure wall' } else { $null };
+        structuralCounts = $entry.structuralCounts;
+        nativeJobMemoryLimit = Require-Integer $r.nativeJobMemoryLimit 'job memory limit'; activeProcessesAtEnd = Require-Integer $r.activeProcessesAtEnd 'active process count';
+        limitTerminatedProcesses = Require-Integer $r.limitTerminatedProcesses 'terminated process count' }
 }
 $reports = [ordered]@{ cFirst = Summarize-Report $rawReports.cFirst; cRepeat = Summarize-Report $rawReports.cRepeat; kFirst = Summarize-Report $rawReports.kFirst; kRepeat = Summarize-Report $rawReports.kRepeat }
-$profile = $reference.result.result.profile
+$profile = [ordered]@{ id = Require-String $reference.result.result.profile.id '^(cab-structural-v1|cab-structural-v2)$' 'profile id'; version = Require-Integer $reference.result.result.profile.version 'profile version'; configurationSha256 = Require-String $reference.result.result.profile.configurationSha256 '^[a-f0-9]{64}$' 'profile configuration digest' }
+$counts = $referenceEntry.structuralCounts
 [ordered]@{
-    experiment = 'E-HIST-B0-STRUCTURAL'; collectedAt = [DateTime]::UtcNow.ToString('o'); sourceRevision = $reference.result.sourceRevision
-    packageSha256 = $reference.result.packageSha256; extractorSha256 = $reference.result.extractorSha256
-    mode = if ($Intelligence) { 'structural-intelligence' } else { 'structural' }; profile = $profile; inventory = [ordered]@{ files = 57; eligibleMembers = 11; observedPe = 11; unsupported = 0; malformed = 0; uniqueContent = 11; coverage = 'partial' }
-    structuralCounts = $reference.result.structuralSummary
+    experiment = 'E-HIST-B0-STRUCTURAL'; collectedAt = [DateTime]::UtcNow.ToString('o'); sourceRevision = $referenceEntry.sourceRevision
+    packageSha256 = $referenceEntry.packageSha256; extractorSha256 = $referenceEntry.extractorSha256
+    mode = if ($Intelligence) { 'structural-intelligence' } else { 'structural' }; profile = $profile; inventory = [ordered]@{
+        files = Require-Integer $reference.result.result.inventory.files 'inventory files'; eligibleMembers = Require-Integer $reference.result.result.inventory.eligibleMembers 'eligible members';
+        observedPe = Require-Integer ($reference.result.result.inventory.eligibleMembers - $reference.result.result.inventory.unsupportedMembers - $reference.result.result.inventory.malformedMembers) 'observed PE members';
+        unsupported = Require-Integer $reference.result.result.inventory.unsupportedMembers 'unsupported members'; malformed = Require-Integer $reference.result.result.inventory.malformedMembers 'malformed members';
+        uniqueContent = Require-Integer $reference.result.result.inventory.uniqueContent 'unique content'; coverage = Require-String $reference.result.result.inventory.coverage '^partial$' 'coverage' }
+    structuralCounts = $counts
     reports = $reports
     actualCoverage = @{ packages = 1; selectedArtifacts = 11; historicalPairs = 0; newPayloadDownloads = 0 }
     limitations = @('One existing Setup Dynamic Update only; not a historical pair or representative corpus.',
