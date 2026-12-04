@@ -1,0 +1,450 @@
+{
+  "experiment": "E-H0-01",
+  "status": "First frozen capture complete; broader H0 partial",
+  "capture": {
+    "experiment": "E-H0-01",
+    "sourceRevision": "3e4d554a579e16d66ce24123e9444ed24cdfc032",
+    "urls": [
+      "https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information",
+      "https://learn.microsoft.com/en-us/windows/deployment/update/catalog-checkpoint-cumulative-updates",
+      "https://www.catalog.update.microsoft.com/Search.aspx?q=KB5043080",
+      "https://www.catalog.update.microsoft.com/Search.aspx?q=KB5048667",
+      "https://www.catalog.update.microsoft.com/Search.aspx?q=KB5045520",
+      "https://www.catalog.update.microsoft.com/Search.aspx?q=2026-11%20Windows%2011%20Version%2025H2%20x64"
+    ],
+    "budget": {
+      "maxRequests": 40,
+      "maxBytes": 10485760,
+      "maxResponseBytes": 2097152,
+      "maxMilliseconds": 900000,
+      "requestMilliseconds": 30000
+    },
+    "actualPlanRequests": 6,
+    "methods": [
+      "GET"
+    ],
+    "redirects": false,
+    "retries": 0,
+    "observedAt": "2026-12-04T05:42:40.052Z",
+    "receipts": [
+      {
+        "url": "https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information",
+        "sha256": "8c567d2076814fd777134b971b045f25d805f403413841dadb23495ade99e78d",
+        "bytes": 138500,
+        "contentType": "text/html",
+        "retrievedAt": "2026-12-04T05:42:38.831Z",
+        "entity": "0.html"
+      },
+      {
+        "url": "https://learn.microsoft.com/en-us/windows/deployment/update/catalog-checkpoint-cumulative-updates",
+        "sha256": "020935419d58fe2afea57cd44cd6f769072f0597e0c51a7959301d3858ffdfbd",
+        "bytes": 64498,
+        "contentType": "text/html",
+        "retrievedAt": "2026-12-04T05:42:39.116Z",
+        "entity": "1.html"
+      },
+      {
+        "url": "https://www.catalog.update.microsoft.com/Search.aspx?q=KB5043080",
+        "sha256": "639e086d4b48a99c74a3cb1de50e54ae1873818568c1f39d2e47fdb37aa0865e",
+        "bytes": 57441,
+        "contentType": "text/html; charset=utf-8",
+        "retrievedAt": "2026-12-04T05:42:39.241Z",
+        "entity": "2.html"
+      },
+      {
+        "url": "https://www.catalog.update.microsoft.com/Search.aspx?q=KB5048667",
+        "sha256": "34ef2b131c877ba35774ef3c520fb7bf0232ed6f636bc36d566956c352f296d5",
+        "bytes": 57214,
+        "contentType": "text/html; charset=utf-8",
+        "retrievedAt": "2026-12-04T05:42:39.362Z",
+        "entity": "3.html"
+      },
+      {
+        "url": "https://www.catalog.update.microsoft.com/Search.aspx?q=KB5045520",
+        "sha256": "5ed40bce22c1f1cadd2dc0d2e3b75cef6d5f189c9f83dadf7a164b7dd22b9f8f",
+        "bytes": 57211,
+        "contentType": "text/html; charset=utf-8",
+        "retrievedAt": "2026-12-04T05:42:39.533Z",
+        "entity": "4.html"
+      },
+      {
+        "url": "https://www.catalog.update.microsoft.com/Search.aspx?q=2026-11%20Windows%2011%20Version%2025H2%20x64",
+        "sha256": "6ac1fadbf38b8e7061a8b96c60157cf266840b5b950a7f0e770961eaf0a09882",
+        "bytes": 129248,
+        "contentType": "text/html; charset=utf-8",
+        "retrievedAt": "2026-12-04T05:42:40.05Z",
+        "entity": "5.html"
+      }
+    ],
+    "transfer": {
+      "requests": 6,
+      "receivedBytes": 504112,
+      "stopped": false,
+      "elapsedMs": 1332
+    },
+    "failure": null,
+    "bodiesPrivate": true,
+    "payloadDownloads": 0,
+    "mutations": 0,
+    "publicationAuthorized": false,
+    "limitations": [
+      "Raw HTML retained privately; rights review unresolved.",
+      "Capture is not inventory parsing or completeness proof.",
+      "Requests count actual HTTPS starts; byte count is application-received body bytes, not wire overhead.",
+      "On failure stop without redirect, retry, bypass or additional discovery."
+    ]
+  },
+  "offlineFirst": {
+    "experiment": "E-H0-01-OFFLINE",
+    "observedAt": "2026-12-04T05:55:12.618Z",
+    "captureRevision": "3e4d554a579e16d66ce24123e9444ed24cdfc032",
+    "captureReportSha256": "31ec3e18d3cf167e565d3afb2085d73de9b9ecdccc7eb1d20af8ea7ab6fd4ef4",
+    "sourceRevision": "d40acde82d33ef2674b434414f153805a4f32905",
+    "workingTreeDirty": false,
+    "parserSha256": "e9d1b668d7e2244438f89751a5ef3f0a09d8cd139bdd349c3cb3d6ee933344ff",
+    "parserBundleSha256": "c55a1c430b07462d37e4af5d4232422dc9c85b3e788f968d4832d0fe5f08730c",
+    "executedModules": [
+      {
+        "module": "../src/historical-html.js",
+        "sha256": "acd563a0fa883d3c0fe080c8a50033bd013962f4fe5a78868917320572e040d2"
+      },
+      {
+        "module": "../src/historical-inventory.js",
+        "sha256": "525994a753f7a3820ab20a089e3b67e523a87d1b119bf8ad3f358800f4d14e5f"
+      },
+      {
+        "module": "../src/historical-source.js",
+        "sha256": "037b658ae8f38d5155d2e42e1e5e54a5f78afe88a3544ebee8087479fa5e4927"
+      },
+      {
+        "module": "./h0-reconcile.js",
+        "sha256": "1a109436012f5e6aa33622cf3c0d72c94ee577cc93841fc66ab61bdf39be15e9"
+      }
+    ],
+    "lockSha256": "e7a8c3f7c08fdf01481bb39b1e1336a69d8ea22428c3a7ea56699a18e4e8d2f6",
+    "node": "v24.15.0",
+    "networkRequests": 0,
+    "payloadDownloads": 0,
+    "publicationAuthorized": false,
+    "normalizedSha256": "d794a8ad70b97b41cbc44ae2c7ccadec9e1c8538f28616e7de5f2f15f26faf28",
+    "normalizedBytes": 36639,
+    "coverage": {
+      "releaseAssertions": 3,
+      "updateIdentities": 34,
+      "packageFileAssertions": 0,
+      "packageFilesUnobservedUpdates": 34,
+      "historicalPackageDenominator": null,
+      "queries": [
+        {
+          "evidenceId": "h0-source-0",
+          "extraction": "parsed",
+          "pagination": "unknown"
+        },
+        {
+          "evidenceId": "h0-source-1",
+          "extraction": "unsupported",
+          "pagination": "unknown"
+        },
+        {
+          "evidenceId": "h0-source-2",
+          "extraction": "parsed",
+          "pagination": "terminal"
+        },
+        {
+          "evidenceId": "h0-source-3",
+          "extraction": "parsed",
+          "pagination": "terminal"
+        },
+        {
+          "evidenceId": "h0-source-4",
+          "extraction": "parsed",
+          "pagination": "terminal"
+        },
+        {
+          "evidenceId": "h0-source-5",
+          "extraction": "truncated",
+          "pagination": "more"
+        }
+      ]
+    },
+    "diagnostics": [
+      {
+        "evidenceId": "h0-source-0",
+        "state": "selected-standard-history-rows",
+        "returnedRows": 3,
+        "declaredMatches": null,
+        "page": null,
+        "pages": null,
+        "driverRows": 0,
+        "requestedKbPresent": null
+      },
+      {
+        "evidenceId": "h0-source-1",
+        "state": "dependency-semantics-not-extracted",
+        "returnedRows": 0,
+        "declaredMatches": null,
+        "page": null,
+        "pages": null,
+        "driverRows": 0,
+        "requestedKbPresent": null
+      },
+      {
+        "evidenceId": "h0-source-2",
+        "state": "declared-query-page-complete",
+        "returnedRows": 3,
+        "declaredMatches": 3,
+        "page": 1,
+        "pages": 1,
+        "driverRows": 0,
+        "requestedKbPresent": true
+      },
+      {
+        "evidenceId": "h0-source-3",
+        "state": "declared-query-page-complete",
+        "returnedRows": 3,
+        "declaredMatches": 3,
+        "page": 1,
+        "pages": 1,
+        "driverRows": 0,
+        "requestedKbPresent": true
+      },
+      {
+        "evidenceId": "h0-source-4",
+        "state": "declared-query-page-complete",
+        "returnedRows": 3,
+        "declaredMatches": 3,
+        "page": 1,
+        "pages": 1,
+        "driverRows": 0,
+        "requestedKbPresent": true
+      },
+      {
+        "evidenceId": "h0-source-5",
+        "state": "first-page-only",
+        "returnedRows": 25,
+        "declaredMatches": 681,
+        "page": 1,
+        "pages": 28,
+        "driverRows": 25,
+        "requestedKbPresent": null
+      }
+    ],
+    "releaseKbLinks": [
+      {
+        "evidenceId": "h0-source-0",
+        "recordId": "release:24H2:26100.2605:KB5048667",
+        "kb": "KB5048667",
+        "updateIdentities": [
+          "catalog:09dc905e-f5d6-4ba8-a6ec-6bff682a0cfb@unknown",
+          "catalog:4e985229-0105-412d-b51f-375761b88d42@unknown",
+          "catalog:9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef@unknown"
+        ]
+      },
+      {
+        "evidenceId": "h0-source-0",
+        "recordId": "release:25H2:26200.10075:KB5132057",
+        "kb": "KB5132057",
+        "updateIdentities": []
+      },
+      {
+        "evidenceId": "h0-source-0",
+        "recordId": "release:25H2:26200.9974:KB5132061",
+        "kb": "KB5132061",
+        "updateIdentities": []
+      }
+    ],
+    "limitations": [
+      "Private declarations, not approved published metadata or verified artifacts.",
+      "Catalog rows are update assertions; package file lists/revisions/availability remain unknown.",
+      "Broad query first page is truncated; query matches do not establish product applicability.",
+      "Checkpoint article semantics are not extracted; release history excludes hotpatch calendars.",
+      "KB links are candidates, not installed-state or architecture applicability assertions."
+    ]
+  },
+  "offlineRepeat": {
+    "experiment": "E-H0-01-OFFLINE",
+    "observedAt": "2026-12-04T05:55:13.045Z",
+    "captureRevision": "3e4d554a579e16d66ce24123e9444ed24cdfc032",
+    "captureReportSha256": "31ec3e18d3cf167e565d3afb2085d73de9b9ecdccc7eb1d20af8ea7ab6fd4ef4",
+    "sourceRevision": "d40acde82d33ef2674b434414f153805a4f32905",
+    "workingTreeDirty": false,
+    "parserSha256": "e9d1b668d7e2244438f89751a5ef3f0a09d8cd139bdd349c3cb3d6ee933344ff",
+    "parserBundleSha256": "c55a1c430b07462d37e4af5d4232422dc9c85b3e788f968d4832d0fe5f08730c",
+    "executedModules": [
+      {
+        "module": "../src/historical-html.js",
+        "sha256": "acd563a0fa883d3c0fe080c8a50033bd013962f4fe5a78868917320572e040d2"
+      },
+      {
+        "module": "../src/historical-inventory.js",
+        "sha256": "525994a753f7a3820ab20a089e3b67e523a87d1b119bf8ad3f358800f4d14e5f"
+      },
+      {
+        "module": "../src/historical-source.js",
+        "sha256": "037b658ae8f38d5155d2e42e1e5e54a5f78afe88a3544ebee8087479fa5e4927"
+      },
+      {
+        "module": "./h0-reconcile.js",
+        "sha256": "1a109436012f5e6aa33622cf3c0d72c94ee577cc93841fc66ab61bdf39be15e9"
+      }
+    ],
+    "lockSha256": "e7a8c3f7c08fdf01481bb39b1e1336a69d8ea22428c3a7ea56699a18e4e8d2f6",
+    "node": "v24.15.0",
+    "networkRequests": 0,
+    "payloadDownloads": 0,
+    "publicationAuthorized": false,
+    "normalizedSha256": "d794a8ad70b97b41cbc44ae2c7ccadec9e1c8538f28616e7de5f2f15f26faf28",
+    "normalizedBytes": 36639,
+    "coverage": {
+      "releaseAssertions": 3,
+      "updateIdentities": 34,
+      "packageFileAssertions": 0,
+      "packageFilesUnobservedUpdates": 34,
+      "historicalPackageDenominator": null,
+      "queries": [
+        {
+          "evidenceId": "h0-source-0",
+          "extraction": "parsed",
+          "pagination": "unknown"
+        },
+        {
+          "evidenceId": "h0-source-1",
+          "extraction": "unsupported",
+          "pagination": "unknown"
+        },
+        {
+          "evidenceId": "h0-source-2",
+          "extraction": "parsed",
+          "pagination": "terminal"
+        },
+        {
+          "evidenceId": "h0-source-3",
+          "extraction": "parsed",
+          "pagination": "terminal"
+        },
+        {
+          "evidenceId": "h0-source-4",
+          "extraction": "parsed",
+          "pagination": "terminal"
+        },
+        {
+          "evidenceId": "h0-source-5",
+          "extraction": "truncated",
+          "pagination": "more"
+        }
+      ]
+    },
+    "diagnostics": [
+      {
+        "evidenceId": "h0-source-0",
+        "state": "selected-standard-history-rows",
+        "returnedRows": 3,
+        "declaredMatches": null,
+        "page": null,
+        "pages": null,
+        "driverRows": 0,
+        "requestedKbPresent": null
+      },
+      {
+        "evidenceId": "h0-source-1",
+        "state": "dependency-semantics-not-extracted",
+        "returnedRows": 0,
+        "declaredMatches": null,
+        "page": null,
+        "pages": null,
+        "driverRows": 0,
+        "requestedKbPresent": null
+      },
+      {
+        "evidenceId": "h0-source-2",
+        "state": "declared-query-page-complete",
+        "returnedRows": 3,
+        "declaredMatches": 3,
+        "page": 1,
+        "pages": 1,
+        "driverRows": 0,
+        "requestedKbPresent": true
+      },
+      {
+        "evidenceId": "h0-source-3",
+        "state": "declared-query-page-complete",
+        "returnedRows": 3,
+        "declaredMatches": 3,
+        "page": 1,
+        "pages": 1,
+        "driverRows": 0,
+        "requestedKbPresent": true
+      },
+      {
+        "evidenceId": "h0-source-4",
+        "state": "declared-query-page-complete",
+        "returnedRows": 3,
+        "declaredMatches": 3,
+        "page": 1,
+        "pages": 1,
+        "driverRows": 0,
+        "requestedKbPresent": true
+      },
+      {
+        "evidenceId": "h0-source-5",
+        "state": "first-page-only",
+        "returnedRows": 25,
+        "declaredMatches": 681,
+        "page": 1,
+        "pages": 28,
+        "driverRows": 25,
+        "requestedKbPresent": null
+      }
+    ],
+    "releaseKbLinks": [
+      {
+        "evidenceId": "h0-source-0",
+        "recordId": "release:24H2:26100.2605:KB5048667",
+        "kb": "KB5048667",
+        "updateIdentities": [
+          "catalog:09dc905e-f5d6-4ba8-a6ec-6bff682a0cfb@unknown",
+          "catalog:4e985229-0105-412d-b51f-375761b88d42@unknown",
+          "catalog:9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef@unknown"
+        ]
+      },
+      {
+        "evidenceId": "h0-source-0",
+        "recordId": "release:25H2:26200.10075:KB5132057",
+        "kb": "KB5132057",
+        "updateIdentities": []
+      },
+      {
+        "evidenceId": "h0-source-0",
+        "recordId": "release:25H2:26200.9974:KB5132061",
+        "kb": "KB5132061",
+        "updateIdentities": []
+      }
+    ],
+    "limitations": [
+      "Private declarations, not approved published metadata or verified artifacts.",
+      "Catalog rows are update assertions; package file lists/revisions/availability remain unknown.",
+      "Broad query first page is truncated; query matches do not establish product applicability.",
+      "Checkpoint article semantics are not extracted; release history excludes hotpatch calendars.",
+      "KB links are candidates, not installed-state or architecture applicability assertions."
+    ]
+  },
+  "validation": {
+    "fullLocalCheck": "npm run check",
+    "tests": 382,
+    "pass": 382,
+    "fail": 0,
+    "skip": 0,
+    "independentParserTests": 11,
+    "independentBodyDigestChecks": 6,
+    "replayNormalizedEqual": true,
+    "independentCleanReplayCheck": "Reviewer independently recomputed four executed JS hashes, source/lock/capture/bundle hashes and reparsed all six saved bodies without network or writes; normalized bytes/digest matched both clean reports."
+  },
+  "rightsReview": "Unresolved; private raw HTML and normalized inventory not redistributed",
+  "limitations": [
+    "This is local research evidence, not an approved metadata data release.",
+    "Transfer counters follow code/report, not a packet trace or account-wide audit.",
+    "mutations=0 in capture means remote mutations; local private receipt files were written.",
+    "No packages, binary execution, hosted dispatch, signing, publication or source push.",
+    "Four-GET follow-up is proposed only; broad query pagination and package files remain unresolved."
+  ]
+}

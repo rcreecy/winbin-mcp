@@ -46,6 +46,14 @@ Combined private normalized inventory: three release assertions and34 distinct C
 
 **H0 remains partial.** The fixed six-request dispatch is complete, not permission to spend the unused40-request ceiling automatically. No full historical inventory, package identity proof or benchmark gate passed. Parser and normalized-output replay can continue offline without re-fetching the pages. A source-code/compiled-module receipt distinguishes capture revision, executed parser/schema module hashes, Node/lock identity and normalized output digest; a source hash alone is not claimed to prove executed bytes.
 
+[Portable proof](../evidence/h0-metadata-pilot.json) binds the original clean capture to two clean `d40acde82d33ef2674b434414f153805a4f32905` offline replays. Both produce normalized SHA-256 `d794a8ad70b97b41cbc44ae2c7ccadec9e1c8538f28616e7de5f2f15f26faf28` over36,639 private JSON bytes; parser bundle SHA-256 `c55a1c430b07462d37e4af5d4232422dc9c85b3e788f968d4832d0fe5f08730c` binds executed JS modules, Node and lockfile. Full local check passed382/382 tests, zero failures/skips. Independent review verified six body hashes/counts and ran11/11 parser tests. No genuine published-data or full historical-coverage acceptance is inferred.
+
+Offline replay command:
+
+```powershell
+node dist/scripts/h0-reconcile.js --offline --capture 3e4d554a579e16d66ce24123e9444ed24cdfc032
+```
+
 ## Smallest proposed metadata follow-up — not executed
 
 Four fixed GETs, at most2MiB each/8MiB aggregate,30seconds per request/15minutes overall; same direct public-IPv4/no-credentials/no-redirect/no-retry policy. Separate bounded authorization is required because the first dispatch explicitly stops after its six frozen requests. No package/DownloadDialog/POST or publication:
