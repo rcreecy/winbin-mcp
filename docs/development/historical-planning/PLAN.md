@@ -25,7 +25,44 @@ High confidence: measured host inventory and identified source-code limits. Medi
 | [Runtime evidence](runtime-assessment.json), [probe](tools/Measure-Runtime.ps1) | Supplemental exact runtime versions and transient in-memory SQLite capability check |
 | [Model output](estimate-scenarios.json), [calculator](tools/estimate.mjs) | Reproducible arithmetic without network or production infrastructure |
 
-## Existing decisions and required changes
+## Handoff to the main M4 session — ready on 2026-12-04
+
+**Decision: this historical side session is complete enough to hand back now.** The planning deliverables, intelligence compatibility amendment, workstation assessment, benchmark proposals and two authorized metadata captures are reviewable and checkpointed. Broader H0 remains partial; H1–H7 and V-HIST-01 are not passed. Finishing file-list discovery or reconstructing history is **not a prerequisite** to advancing the existing bounded one-observation M4 distribution slice. Do not extend this side track merely to improve its record count.
+
+| Handoff item | Evidence and boundary |
+|---|---|
+| Planning and future compatibility | This index, ARCHITECTURE/SOURCES/RESOURCES-BENCHMARKS/FEASIBILITY; proposed IDX-004, unnumbered ADR candidate and V-HIST-01 remain proposals, not accepted normative edits. |
+| Independent Microsoft metadata | [First pilot](../evidence/h0-metadata-pilot.json), [follow-up](../evidence/h0-metadata-followup.json), [dispatch limits/results](H0-DISPATCH.md). Ten completed GETs total, no payloads; three release assertions/44 combined Catalog identities, not packages/artifacts. |
+| Validation | Existing full local check388/388, zero failures/skips; final independent parser16/16; two clean8759c6e offline replays and independent hash/reconciliation checks. No remote388-test result. |
+| Code isolation | Side-track source changes from689576f through0f1a9ae are limited to historical inventory/source/HTML modules, their capture/reconciliation scripts and tests. Core/CLI/MCP, M4 modules/workflows, dependencies and accepted normative requirements/contracts/roadmap/gates are unchanged. Private HTML/inventories remain ignored. |
+| Historical work deferred | Package file identities/digests/availability, normalized dependency paths, reconstruction, representative payload benchmarks, resource-aware production ledger and downstream intelligence. No new live request is needed for this handoff. |
+| Repository state | Work is already on local `main` in the shared workspace; review the local history, do not blindly cherry-pick it into the same checkout. Latest evidence checkpoint before this handoff is0f1a9ae; parser proof source8759c6e; follow-up capture source65886d3. This side session performed no source push. |
+
+### Immediate M4 implementation slice
+
+Implement and test a **trusted publisher-side native read adapter for `PublicationPreflightSource`**, whose existing interface is in `src/publication-preflight.ts`. Supply only fixed-repository reads: repository identity, immutable-release policy, draft by selected release ID, direct `data-1` tag and bounded reads of the seven selected candidate assets. Reuse existing transport/security policies where applicable. Keep authenticated publisher configuration separate from credential-free consumer reads; do not widen the public CLI/MCP or Git-control route allowlist merely to reuse a wrapper.
+
+This is an inspected implementation gap: `release-http.ts` implements credential-free bounded client reads; `publication-control-transport.ts` implements Git-control requests and rejects release routes; the readiness script makes two developer `gh` policy observations. None supplies the complete trusted native publisher preflight interface. Do not redo the already implemented v2 client admission, persistent licensing context or developer synchronization bridge.
+
+Acceptance for this next slice: a reviewable adapter exercised through existing preflight with synthetic/project-authored fixtures; fixed repository/tag/ID and selected-asset binding; bounds enforced before and during transfer; correct credential isolation and redirect handling; sanitized typed errors; no default mutation, signing, store activation or workflow dispatch. Add task-relevant regressions for wrong IDs/policy, altered bytes, expired review, redirect/oversize/deadline and credential leakage risks, reusing existing tests rather than mirroring them. Run focused checks then `npm run check`. Stop at the validated local slice; obtain a concrete bounded authorization before any new live proof.
+
+After that slice, reconcile reviewed staging ownership/coordination with the existing final-publication journal before implementing draft creation/uploads/final mutation. The journal currently starts from already staged release/asset IDs; read preflight and arming do not provide atomic release authority. Hosted serialization/CAS/fencing and uncertain outcomes remain unresolved, not waived by the initialized control root.
+
+### Gates the receiving session must preserve
+
+- Keep the existing one-observation/12-field M4 profile. Do not import H0's private44 declarations, new domains or proposed larger shard limits into the current release. Historical-domain/version changes need their own compatibility/rights review later.
+- Preserve DAT-001–003, LIC-001, SEC-001–002, SYN-001–003 and V-DAT-01/V-SYN-01/02/V-LIC-01/V-SEC-01. Rights/source-field approval, genuine v2 signing and actual immutable published clean-client acceptance remain unresolved. The independent-work statement is already recorded; do not ask the maintainer to repeat it or mistake it for final field approval.
+- Native control transport is GET-only by default. The last proven empty idle/control0/data0 root is initialization evidence, not a fresh observation or publication claim. Preserve state; no reinitialization/reset, armed takeover or automatic uncertain-write retry.
+- Both H0 dispatch authorizations and the one-off control bootstrap are consumed. No staging/tag/upload/control claim, signing, release, schedule, settings change, payload benchmark, bulk backfill or source push is authorized by this handoff. Review any source-push permission in the main session's own context.
+- Preflight, arming and fixture approvals are not publication permission. Fresh actual rights/API/tag/asset checks, separately authorized real signing/publication and clean-client validation remain mandatory. Core/MCP remote synchronization stays disabled.
+
+### Copyable resumption prompt
+
+> Resume M4 in the existing shared checkout. Read AGENTS.md and current STATE, then this PLAN handoff and M4-PUBLICATION-PREFLIGHT/CONTROL/CLAIMS. Historical planning and the two bounded H0 probes are complete enough for handoff; H0 itself remains partial and is not a blocker for the existing one-observation M4 slice. Implement/test the smallest trusted native PublicationPreflightSource read adapter, preserving fixed repository/tag/asset scope, credentials, bounds, rights/provenance and unchanged consumer behavior. Use local fixtures first; do not repeat H0, initialize control, stage, sign, publish, change settings or run live proofs without their own authorization. After validation, continue toward reviewed staging/final-publication coordination and report the next genuine gate. Do not expand the current M4 schema to the future intelligence plan.
+
+Handoff verification on2026-12-04 reused still-current388-test evidence: `git diff --exit-code 8759c6e..HEAD -- src scripts test package.json package-lock.json tsconfig.json .github` found no code/test/config change before handoff edits. Planning validator passed. Independent read-only audit agreed the historical side track is sufficient and verified the missing publisher source seam and preserved M4 gates; it made no network request or product edit. No full test rerun or fresh remote-state check is claimed for this documentation-only handoff. This is a stop point for the historical side session, not completion of M4 or H0.
+
+## Existing decisions and required changes (historical proposals)
 
 Preserve IDX-001–003, IDN-001–003, ACQ-001–003, SEC-001–002, DAT-001–003, SYN-001–003, COV-001, REP-001, VER-001 and LIC-001. API-001–002 and SYM-001 remain applicable when their capabilities are exercised. In particular, no acquired execution, arbitrary MCP URL/path/SQL/shell interface, proprietary redistribution, guessed raw hashes, filename-based merges or automatic approval of local evidence.
 
