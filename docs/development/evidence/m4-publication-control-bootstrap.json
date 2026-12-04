@@ -1,0 +1,44 @@
+{
+  "experiment": "E-M4-16-CONTROL-BOOTSTRAP",
+  "sourceRevision": "96a8d3e8c4ddd542b26511a18219520349f04fbb",
+  "authorization": {
+    "evidence": "Explicit maintainer response in the Codex Desktop conversation; not a reconstructed GitHub audit record.",
+    "question": "Authorize the reviewed experiment at commit 96a8d3e to create one empty `publication-state` control branch (at most four Git creation POSTs), then verify it by read-only access? It makes no data claim, signs nothing and publishes no release. AGENTS.md requires authorization for remote pushes; the existing approval covers source updates on main, so I need approval for this new control ref.",
+    "answer": "Authorize one bounded initialization",
+    "scope": "One empty control initialization and read-only verification only. No further write, claim, staging, signing, release or settings authorization."
+  },
+  "execution": {
+    "initializerInvocations": 1,
+    "writeRequests": 4,
+    "initializerReport": "m4-publication-control-init.json",
+    "freshProcessReport": "m4-publication-control-fresh-read.json",
+    "sameSourceCommit": true,
+    "sameControlCommitAndDigest": true
+  },
+  "independentReadVerification": {
+    "observedAt": "2026-12-04T01:23:19.450Z",
+    "transport": "Existing developer gh API; four fixed GETs for ref, commit, tree and blob.",
+    "requests": 4,
+    "mutations": 0,
+    "commit": "4d4e4c001c84cded0a0e8adf3f5f51006e54aa9e",
+    "physicalParents": 0,
+    "tree": "03066fe952cb4e388d72e38fdfbf8ee814ddbd2d",
+    "soleFile": "publication.json",
+    "mode": "100644",
+    "canonicalBytes": 230,
+    "sha256": "a40bfb50ef4235a14dec100430088b03303b033d79c3870688ae9d301c4964e1",
+    "blobAndTreeSha1Recomputed": true,
+    "phase": "idle",
+    "controlRevision": 0,
+    "publishedGeneration": 0,
+    "claim": null,
+    "previousDigest": null,
+    "publishedProofSha256": null
+  },
+  "publicationAuthorized": false,
+  "limitations": [
+    "Invocation/write count relies on the reviewed script reports and session execution history, not reconstruction from read-only API state.",
+    "Fresh-process and independent reads observe current persistence, not concurrent hosted CAS, protected history or crash recovery.",
+    "No source/field rights approval, genuine v2 signing, data staging, release publication or clean-client data acceptance."
+  ]
+}

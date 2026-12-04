@@ -6,7 +6,7 @@ Requirements: DAT-001–003, LIC-001, SEC-001–002, SYN-001–002, V-DAT-01; AD
 
 DATA-DISTRIBUTION requires serialized publication with compare-and-swap against the prior data generation. GitHub's release update API documents no atomic publish precondition. The existing read-only preflight does not supply one. This requirement remains open for an actual publisher.
 
-The journal coordinates **final publication of an already staged data-1 draft**. The exact release and asset IDs do not exist before staging, so this protocol cannot yet protect draft creation or asset uploads. It does not create a remote control branch, stage a release, dispatch signing, mutate GitHub releases, grant publication permission or enable Core/MCP synchronization. Earlier staging will need separate authorization and a reviewed protocol before implementation.
+The journal coordinates **final publication of an already staged data-1 draft**. The exact release and asset IDs do not exist before staging, so this protocol cannot yet protect draft creation or asset uploads. A separately authorized developer experiment initialized one empty remote control root; no claim, release staging, signing, release mutation or Core/MCP synchronization was enabled. Earlier staging will need separate authorization and a reviewed protocol before implementation.
 
 ## Local protocol
 
@@ -26,7 +26,7 @@ Read-only reconciliation can record published generation 1 only after a newly st
 
 ### Injected GitHub control-store adapter
 
-`PublicationGitStore` implements the backend logic using a required trusted request callback. Its constructor has no default authenticated transport and is not wired to a workflow, product CLI or MCP. The [native developer transport](M4-PUBLICATION-CONTROL.md) now supplies an explicit GET-only default and bounded read proof; live control writes remain separately gated. Its fixed routes address only this repository's publication-state ref and Git objects; M3 maintenance routes and release APIs are excluded. Invoking it with write credentials/capability would create/update Git control records and requires separate bounded authorization; this implementation makes no such calls.
+`PublicationGitStore` implements the backend logic using a required trusted request callback. Its constructor has no default authenticated transport and is not wired to a workflow, product CLI or MCP. The [native developer transport](M4-PUBLICATION-CONTROL.md) supplies an explicit GET-only default and bounded read proof. Its fixed routes address only this repository's publication-state ref and Git objects; M3 maintenance routes and release APIs are excluded. One explicitly authorized empty-root initialization completed; further control writes remain separately gated. No publication claim or release mutation occurred.
 
 The adapter validates fixed public repository ID1480954989/main before interpreting a missing ref. It caps requests at 32 KiB and JSON responses at 64 KiB; the injected transport must independently cap wire bytes/time before decoding, authenticate the fixed API2026-03-10 endpoint and prohibit redirects. Trees contain exactly one 100644 publication.json blob. Canonical control bytes cap at 8 KiB, with independently computed Git blob/tree SHA1 identities. Every fetched commit, including the immediate predecessor, must have physical root/nonroot shape matching its control revision. These Git IDs are internal control identities, not catalog authenticity evidence.
 
