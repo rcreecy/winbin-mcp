@@ -1,0 +1,20 @@
+# Authorized dialog capture and offline declarations
+
+IDX-001–004, IDN-003, COV-001, SEC-001–002, VER-001 / ADR-021. This is primary UI-contract evidence, not a package-file inventory, stable documented API, publication approval or passed V-HIST-01.
+
+The maintainer explicitly authorized one GET to the previously unattempted DownloadDialog.aspx page at reviewed5b7c87e. The clean source5b7c87ef58e52d0e78ffe5ea28e02254e3a27ed0 executed once: HTTP200, text/html; charset=utf-8,34,270 body bytes, SHA-25636df25e3cb3b44d6dfce6be8d6bff8531e7334d5fe8b0d5852ff5e508d3d7ffa, retrieved2026-12-04T21:12:15.901Z. Native application accounting reports one HTTPS start,716ms elapsed, zero failures, redirects, retries, payload downloads or mutations. No linked resource, form or upstream code was executed. This authorization is consumed, not permission to repeat or continue.
+
+Raw HTML, opaque form values and script query values stay private under `.local/historical-dialog/5b7c87e...`. After build, `node dist/scripts/collect-historical-dialog.js --offline` reads only that existing capture, validates exact plan/report/body hashes and projects bounded static declarations. It records parser/runtime/lock/module identities and actual working-tree status. The source/parser can evolve without rewriting the raw capture or pretending an offline replay is a new server observation.
+
+The observed-layout projector bounds input to512KiB, verifies the receipt-bound digest and UTF-8 before processing, caps forms/scripts/hidden names and rejects ambiguous attributes, duplicate forms/fields/scripts, malformed layouts and references outside the fixed origin. It never evaluates JavaScript, emits hidden values or follows a reference. Its textual mask is deliberately not a JavaScript interpreter or a general HTML parser. Future/unknown layout remains unsupported rather than silently empty.
+
+Actual offline projection:
+
+- Two forms: basketForm declares POST with omitted action and hidden name updateIDs among other names; dialogForm declares POST with action DownloadDialog.aspx. These declarations do not prove which client action submits them or its complete body/token requirements.
+- Nine external script paths are referenced, including Script/CommonTypes.js and Script/DownloadDialog.js. Opaque query values are excluded from the projection. The private source explicitly references version7 for these two paths; no linked source was fetched by this execution.
+- Inline rendering references fileName, url, digest and sha256, displaying SHA1/SHA256 labels. These are declared UI fields; encoding, raw-file digest semantics, actual values, sizes, availability and authenticity are not established.
+- Zero literal numeric-index downloadInformation assignments were recognized by the conservative mask. File records remain **not extracted**, not a zero-package or absence claim. The constructor and POST-body contracts remain unresolved.
+
+Eight project-authored tests exercise supported declarations, digest/UTF-8/bounds, ambiguity/malformed layouts, references and secret-value exclusion. Full local check553/553 passed, zero failures/skips, alongside ESLint/strict typecheck/build. Main reviewed the projector; independent review matched private report/dispatch/body hashes and compiled-module fingerprints and found no confirmed collector/evidence issue. A development replay honestly recorded dirty:true; final clean replay/evidence follows the source checkpoint. The capture source itself passed545/545 on Windows/Ubuntu/Intel macOS (CI47426191198; evidence/historical-dialog-preparation-ci.json).
+
+The failed original CommonTypes.js request/status gap remains separately preserved under ESC-012; this successful page GET does not explain that failure. No new file assertions, download permission, source/field rights decision, M4 expansion or historical pair is inferred. Next minimum contract evidence is the two exact linked scripts, receiver first and constructor second, under a separately prepared/approved finite GET profile. No POST body is guessed.

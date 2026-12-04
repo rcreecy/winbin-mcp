@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-05 — successful primary dialog capture and static projection (2026-12-04)
+
+Explicit approval for the reviewed one-GET scope led to one clean5b7c87e execution: HTTP200/text-html,34,270 bytes/SHA25636df25e3cb3b44d6dfce6be8d6bff8531e7334d5fe8b0d5852ff5e508d3d7ffa, retrieved21:12:15.901Z,716ms application elapsed. No redirect/retry/linked fetch/evaluation/form submission/payload acquisition occurred. Raw body and opaque values remain private. The earlier failed CommonTypes status stays unknown; success here does not imply its cause or availability.
+
+New digest-bound, bounded UTF-8 observed-layout projection emits only two forms' methods/actions/hidden names, nine fixed-origin script paths/query-presence flags, and declared rendering fields fileName/url/digest/sha256 with displayed SHA1/SHA256 labels. Constructor/body/file records/actual digest encoding and semantics stay unresolved. Zero recognized literal indexed assignments is not an empty inventory claim. Source's linked version7 receiver/constructor paths are candidates for a separately authorized read, never automatically followed. No POST is guessed. Eight synthetic projection tests and full553/553 local gate pass, zero failures/skips. Independent collector/evidence review matched private hashes/fingerprints; main reviewed the projector. Clean final proof is recorded after source checkpoint. No new ESCAPES entry is warranted; source5b7c87e separately passed545/545 on three platforms.
+
 ## E-HIST-04 — narrower dialog-only preparation (2026-12-04)
 
 The original first-URL failure supplies no constructor bytes and no recoverable HTTP status. Its stop rule prohibits automatic continuation. A separate, still-unapproved proposal targets only the previously unattempted DownloadDialog.aspx primary document, not the failed JavaScript resource. Fixed native profile: one HTTPS start,512KiB response/aggregate,30seconds per request including DNS,60seconds overall; HTML-only, no credentials/cookies/redirect/retry/linked calls/code evaluation/POST/payload acquisition. The fixed CLI flag selects URL/budget/capture together and persists a new separate private journal; no caller URI or fallback is exposed. An empty document might not resolve any file-list contract; no success is promised.

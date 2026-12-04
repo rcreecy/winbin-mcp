@@ -2,15 +2,15 @@
 
 Status: the exact two-GET proposal below was separately authorized and one execution stopped after its first GET; its authorization is consumed. Supports IDX-001–004 / ADR-021. Existing H0 six-GET and four-GET approvals are also complete and consumed. Do not repeat any of these experiments without new authorization.
 
-## Next proposal — one previously unattempted dialog GET
+## Subsequent one-GET dialog scope — authorized capture complete
 
-Not authorized or executed. The failed first request supplies no constructor bytes or exact HTTP status. Rather than guessing that failure's cause or silently continuing its unused budget, propose one independently scoped receiver-document read:
+The maintainer separately authorized this scope and it executed once at clean5b7c87e: HTTP200,34,270 bytes,716ms, one request and zero failures. [Capture/projection details](HISTORICAL-DIALOG.md). The failed first request still supplies no constructor bytes or exact HTTP status. This was an independently scoped receiver-document read, not continuation of unused budget:
 
 `GET https://www.catalog.update.microsoft.com/DownloadDialog.aspx`
 
 Fixed HTML-only profile: one HTTPS start at most,512KiB response/aggregate body cap,30seconds per request including DNS,60seconds overall from capture construction before CLI Git/filesystem preconditions. No credentials, cookies, redirects, retries, linked requests, upstream code evaluation, POST or payload download. Fixed public IPv4/TLS policy is preserved. Any failure or unsupported content stops this experiment; there is no automatic next endpoint or continuation. Numeric observed HTTP status is retained; status before response headers stays null. An empty dialog may not expose any file-list contract, and no package inventory success is promised.
 
-Prepared separate entry point: `node dist/scripts/historical-contract-capture.js --live-dialog`. It requires clean committed source and a new private `.local/historical-dialog/<source>` journal. The original failed `.local/historical-contract/d02ea29...` state is preserved. This profile cannot request the failed JavaScript URL. It is a new approval boundary, not a retry or authorization transferred from the unused original request slot. Before execution, obtain explicit authorization for this one fixed GET; after capture, inspect bytes only offline and propose any necessary further method/body/subject scope separately.
+Separate entry point: `node dist/scripts/historical-contract-capture.js --live-dialog`. It requires clean committed source and a new private `.local/historical-dialog/<source>` journal. The original failed `.local/historical-contract/d02ea29...` state is preserved. This profile cannot request the failed JavaScript URL. Its explicit approval covered only the completed capture, not repeats or linked requests. Bytes are inspected offline; any further method/body/subject scope requires separate preparation and approval.
 
 ## Original two-GET proposal and preserved history
 
