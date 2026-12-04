@@ -6,6 +6,7 @@ VER-001. Each gate records command/experiment, revision, expected vs actual, out
 |---|---|---|
 | V-IDN-01 | IDN-001–003 | Same content across builds retains observations; provisional collision and conflicting evidence not merged incorrectly. |
 | V-IDX-01 | IDX-001–003 | Real Microsoft package trace, idempotent rerun, partial/unsupported format classification. |
+| V-HIST-01 | IDX-004, IDX-002–003, IDN-001–003, SEC-001–002, COV-001, VER-001 | Before broad historical backfill: representative real package/dependency strata, two exact artifact versions with qualified continuity and source/build context, durable replay/reuse/cleanup and bounded relational queries. Record versioned extraction choices, deferred fields and reacquisition consequences, exact code/config/input identities, per-group CPU/memory/transient/storage/query measurements and failures. Validate selected limits on remaining representative samples and skewed fixtures; fixtures or one small Setup DU cannot pass this gate. Follow the integrated gate in historical-planning/RESOURCES-BENCHMARKS; local research acceptance does not approve publication. |
 | V-ACQ-01 | ACQ-001–003 | Exact candidate acquisition; actual digest and expected checks; repeat cache reuse. |
 | V-ACQ-02 | ACQ-001–003 | Ambiguity, mismatch, unavailable, interrupted transfer, oversized response distinguished; no cache commit on failure. |
 | V-SYM-01 | SYM-001 | Matching and wrong GUID/signature/age fixtures plus bounded live symbol validation. |

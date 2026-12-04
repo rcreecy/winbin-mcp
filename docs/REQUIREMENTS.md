@@ -7,6 +7,7 @@ Normative. MUST applies to implemented scope; roadmap gates determine when a cap
 | IDX-001 | Construct metadata independently from Microsoft-originated evidence; no Winbindex dataset/code ingestion or mandatory VirusTotal dependency. |
 | IDX-002 | Ingestion is bounded, resumable and idempotent; retain source package identities, processing outcomes and evidence. |
 | IDX-003 | Represent unsupported formats and missing reconstruction prerequisites explicitly; never fabricate metadata. |
+| IDX-004 | Before historical bulk processing, define and validate a measured, versioned, resource-bounded first-pass capture profile that preserves evidence-backed historical relationships and compact projections needed for selective downstream enrichment. Reuse extraction by canonical content identity and all output-relevant context, extractor/version and configuration inputs; checkpoint outcomes durably before payload cleanup. Use typed relational projections in independently versioned domains with coherent snapshot composition and explicit extraction outcomes/coverage. Select individual extractors and budgets through cost/coverage measurements, not assumed mandatory coverage. See ADR-021 and V-HIST-01. |
 | IDN-001 | Separate verified content identity from component/build/package observations and acquisition locators. |
 | IDN-002 | Support provisional identity and conflicting evidence; never merge on filename/version or PE locator alone. |
 | IDN-003 | Record field-level evidence and distinguish declaration, observation, verification, inference and unresolved values. |
@@ -31,7 +32,11 @@ Normative. MUST applies to implemented scope; roadmap gates determine when a cap
 | LIC-001 | Apply Apache-2.0 to original software, CC-BY-4.0 to original research documentation/methodology, and ODC-By-1.0 only to eligible database rights. Verify ownership and field/source redistribution rights before publication; preserve third-party rights, required notices, voluntary research citation and reproducible provenance as distinct obligations. See LICENSING and METADATA-LICENSING. |
 
 ## Non-goals
-Disassembly, exploitation, arbitrary execution, hosted research API, complete historical coverage at launch, mandatory commercial APIs.
+A general-purpose built-in disassembler, exploitation, arbitrary execution, hosted research API, complete historical coverage at launch, mandatory commercial APIs, and external defensive-intelligence aggregation such as LOLBAS, LOLDrivers or Sigma overlays.
+
+ADR-021 accepts future bounded, on-demand interoperability with external analysis engines for function research. It does not implement downstream tools, authorize automatic execution of acquired content, or expose an arbitrary shell/engine interface. ACQ-002 and SEC-001–002 remain mandatory.
 
 ## Change control
 Stable IDs are never reused. Record changes and rationale; user approval is required for material scope or accepted ADR changes. Security constraints remain mandatory.
+
+2026-12-04 maintainer mission amendment: IDX-004 and ADR-021 accept evidence-preserving historical extraction and the named future intelligence scope. The former blanket disassembly non-goal is narrowed only as stated above. Local historical implementation is not conditional on completing M4 publication; applicable evidence/resource/security gates still apply. Neither this amendment nor architectural acceptance grants new live acquisition, backfill, publication, signing, settings or control-write permission, or changes existing signed schemas/API behavior.
