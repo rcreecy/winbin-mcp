@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import test from 'node:test';
+import { parseH0Html, combineH0Inventory } from '../src/historical-html.js';
+import { reconcileHistoricalInventory } from '../src/historical-inventory.js';
+import { h0Urls } from '../src/historical-source.js';
+
+const id = '00000000-0000-0000-0000-000000000001';
+function row(title = 'Synthetic x64 (KB5043080)') {
+  const cells = ['', `<a id='${id}_link'>${title}</a>`, 'Synthetic product', 'Synthetic category', '12/2/2026', 'n/a',
+    `<span id='${id}_originalSize'>123456789</span>`, 'Download'];
+  return `<tr id='${id}_R0'>${cells.map((cell, i) => `<td id='${id}_C${i}_R0'>${cell}</td>`).join('')}</tr>`;
+}
+function catalog(body = row(), summary = '1 - 1 of 1 (page 1 of 1)', query = 'KB5043080') {
+  return `<span id='ctl00_catalogBody_searchString'>&quot;${query}&quot;</span>` +
+    `<span id='ctl00_catalogBody_searchDuration'>${summary}</span>` +
+    `<table id='ctl00_catalogBody_updateMatches'><tr id='headerRow'>${'<th>Synthetic header</th>'.repeat(8)}</tr>${body}</table>`;
+}
+function parse(html: string, url = h0Urls[2]!) {
+  const bytes = Buffer.from(html);
+  return parseH0Html(bytes, { id: 'synthetic-evidence', url, sha256: createHash('sha256').update(bytes).digest('hex'),
+    retrievedAt: '2026-12-04T00:00:00.000Z' }, 'synthetic-parser-v1');
+}
+
+test('observed Catalog layout preserves declared update identity with unknown files/revision', () => {
+  const result = parse(catalog());
+  assert.equal(result.inventory.evidence[0]!.extraction, 'parsed');
+  assert.equal(result.inventory.evidence[0]!.pagination, 'terminal');
+  const update = result.inventory.updates[0]!;
+  assert.equal(update.updateId, id); assert.equal(update.revision, null);
+  assert.equal(update.architecture, 'x64'); assert.equal(update.packageFiles, null);
+  assert.equal(reconcileHistoricalInventory(result.inventory).coverage.historicalPackageDenominator, null);
+});
+
+test('localized titles parse explicit architecture tokens without interpreting localized dates', () => {
+  const result = parse(catalog(row('Synthetic arm64 日本語 &amp; title (KB5043080)')));
+  assert.equal(result.inventory.updates[0]!.architecture, 'arm64');
+  assert.ok(result.inventory.updates[0]!.title.includes('&'));
+  assert.equal(result.inventory.releases.length, 0);
+  assert.equal(parse(catalog(row('Synthetic x64 arm64 (KB5043080)'))).inventory.updates[0]!.architecture, null);
+});
+
+test('first-page evidence stays truncated and query terms never assign missing applicability', () => {
+  const query = '2026-11 Windows 11 Version 25H2 x64';
+  const result = parse(catalog(row('Synthetic unrelated driver'), '1 - 1 of 681 (page 1 of 28)', query), h0Urls[5]!);
+  assert.equal(result.inventory.evidence[0]!.extraction, 'truncated');
+  assert.equal(result.inventory.evidence[0]!.pagination, 'more');
+  assert.deepEqual(result.inventory.updates[0]!.kbs, []);
+  assert.equal(result.inventory.updates[0]!.architecture, null);
+  assert.equal(result.diagnostics.declaredMatches, 681);
+});
+
+test('missing layout, wrong query, row identity/count drift and active tags yield unsupported, not empty success', () => {
+  for (const html of ['<html>enable scripting</html>', catalog(row(), '1 - 2 of 2 (page 1 of 1)'),
+    catalog(row(), '1 - 1 of 1 (page 1 of 1)', 'KB5048667'),
+    catalog(row().replace(`${id}_C2_R0`, `${id}_C2_R1`)),
+    catalog(row('Synthetic (KB5048667)')), catalog(row('<script>throw Error()</script> (KB5043080)')),
+    catalog(row('Synthetic &unknown; (KB5043080)'))]) {
+    const result = parse(html);
+    assert.equal(result.inventory.evidence[0]!.extraction, 'unsupported');
+    assert.deepEqual(result.inventory.updates, []);
+    assert.ok(result.diagnostics.state.startsWith('unsupported-'));
+  }
+});
+
+function history(branch: string, build: string, rows: string, tableId: string) {
+  return `<details><summary><strong>Version ${branch} (OS build ${build})</strong></summary>` +
+    `<table id='${tableId}'><tr><th>Header</th></tr>${rows}</table></details>`;
+}
+function release(date: string, build: string, kb: string) {
+  return `<tr><td>Synthetic channel</td><td>Synthetic type</td><td>${date}</td><td>${build}</td><td><a>${kb}</a></td></tr>`;
+}
+test('release extraction keeps branch context and excludes other dates and hotpatch calendars', () => {
+  const html = history('25H2', '26200', release('2026-11-10', '26200.9999', 'KB5999999') +
+    release('2026-10-01', '26200.8888', 'KB5888888'), 'historyTable_2') +
+    history('24H2', '26100', release('2024-12-10', '26100.2605', 'KB5048667'), 'historyTable_3') +
+    history('25H2', '26200', release('2026-11-01', '26200.7777', 'KB5777777'), 'HotpatchCalendar_Version25H2_2026');
+  const result = parse(html, h0Urls[0]!);
+  assert.equal(result.inventory.evidence[0]!.extraction, 'parsed');
+  assert.equal(result.inventory.releases.length, 2);
+  assert.deepEqual(new Set(result.inventory.releases.map(row => row.kb)), new Set(['KB5999999', 'KB5048667']));
+  assert.equal(result.inventory.evidence[0]!.pagination, 'unknown');
+});
+
+test('checkpoint context is not silently promoted into parsed dependency edges', () => {
+  const result = parse('<html>Synthetic checkpoint context</html>', h0Urls[1]!);
+  assert.equal(result.inventory.evidence[0]!.extraction, 'unsupported');
+  assert.equal(result.diagnostics.state, 'dependency-semantics-not-extracted');
+  assert.equal(combineH0Inventory([result.inventory]).updates.length, 0);
+});
+
+test('body digest/provider binding and byte bounds fail before parsing', () => {
+  const source = { id: 'source', url: h0Urls[2]!, sha256: 'a'.repeat(64), retrievedAt: '2026-12-04T00:00:00.000Z' };
+  assert.throws(() => parseH0Html(Buffer.from('data'), source, 'parser'), /binding mismatch/);
+  assert.throws(() => parseH0Html(Buffer.alloc(2 * 1024 * 1024 + 1), source, 'parser'), /byte limit/);
+});
+
+test('nested outer layout does not hide uniquely identified Catalog fields', () => {
+  const result = parse(`<span class='synthetic-wrapper'>${catalog()}</span>`);
+  assert.equal(result.inventory.evidence[0]!.extraction, 'parsed');
+  assert.equal(result.inventory.updates.length, 1);
+});
+
+test('observed anonymous Download cell does not invent missing semantic cell identity', () => {
+  const result = parse(catalog(row().replace(` id='${id}_C7_R0'`, '')));
+  assert.equal(result.inventory.evidence[0]!.extraction, 'parsed');
+  assert.equal(result.inventory.updates.length, 1);
+});
+
+test('inert regions and attribute strings cannot become declared result markup', () => {
+  for (const html of [`<!--${catalog()}-->`, `<script>const synthetic = '${catalog()}';</script>`,
+    `<style>${catalog()}</style>`, `<textarea>${catalog()}</textarea>`, `<template>${catalog()}</template>`,
+    `<div data-synthetic="${catalog().replaceAll('"', '&quot;')}">Empty document</div>`,
+    '<!--unterminated', '<script>unterminated']) {
+    const result = parse(html);
+    assert.equal(result.inventory.evidence[0]!.extraction, 'unsupported');
+    assert.equal(result.inventory.updates.length, 0);
+  }
+});
+
+test('invalid UTF-8 fails with a sanitized typed error', () => {
+  const bytes = Buffer.from([0xff]);
+  assert.throws(() => parseH0Html(bytes, { id: 'source', url: h0Urls[2]!,
+    sha256: createHash('sha256').update(bytes).digest('hex'), retrievedAt: '2026-12-04T00:00:00.000Z' }, 'parser'),
+  (error: unknown) => error instanceof Error && 'code' in error && error.code === 'UNSUPPORTED');
+});

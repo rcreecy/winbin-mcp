@@ -1,0 +1,192 @@
+// Bounded, observed-layout H0 parser. Never evaluates scripts or follows links.
+import { createHash } from 'node:crypto';
+import { WinbinError } from './errors.js';
+import type { HistoricalEvidence, HistoricalInventory, HistoricalRelease, HistoricalUpdate } from './historical-inventory.js';
+import { parseHistoricalInventory } from './historical-inventory.js';
+import { h0Urls } from './historical-source.js';
+
+const guid = '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
+const selectedKbs = ['KB5043080', 'KB5048667', 'KB5045520'];
+function unsupported(): never { throw new WinbinError('UNSUPPORTED', 'H0 HTML layout or field semantics are unsupported.'); }
+function attribute(attributes: string, name: string): string | null {
+  const matches = [...attributes.matchAll(new RegExp(`(?:^|\\s)${name}\\s*=\\s*(["'])(.*?)\\1`, 'gi'))];
+  if (matches.length > 1) return unsupported();
+  return matches[0]?.[2] ?? null;
+}
+function text(html: string): string {
+  if (/<\s*(script|style|iframe|table|h0-inert)\b/i.test(html)) return unsupported();
+  const stripped = html.replace(/<[^>]*>/g, '');
+  const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  return stripped.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (_match, entity: string) => {
+    if (!entity.startsWith('#')) return named[entity.toLowerCase()] ?? unsupported();
+    const code = entity[1]?.toLowerCase() === 'x' ? Number.parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+    if (!Number.isSafeInteger(code) || code < 32 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return unsupported();
+    return String.fromCodePoint(code);
+  }).replace(/\s+/g, ' ').trim();
+}
+function elements(html: string, tag: 'table' | 'tr' | 'td' | 'span' | 'a' | 'details') {
+  const matches = [...html.matchAll(new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)<\\/${tag}\\s*>`, 'gi'))];
+  if (matches.length > 2000) return unsupported();
+  return matches.map(match => ({ attributes: match[1]!, html: match[2]! }));
+}
+function oneById(html: string, tag: 'table' | 'td' | 'span' | 'a', id: string): string {
+  // Scan opening tags independently: matching outer closing spans can hide nested IDs.
+  const matches = [...html.matchAll(new RegExp(`<${tag}\\b([^>]*)>`, 'gi'))]
+    .filter(match => attribute(match[1]!, 'id') === id);
+  if (matches.length !== 1) return unsupported();
+  const match = matches[0]!;
+  const start = match.index! + match[0].length;
+  const end = new RegExp(`<\\/${tag}\\s*>`, 'gi'); end.lastIndex = start;
+  const close = end.exec(html);
+  if (!close) return unsupported();
+  const contents = html.slice(start, close.index);
+  if (new RegExp(`<${tag}\\b`, 'i').test(contents)) return unsupported();
+  return contents;
+}
+function architecture(title: string): string | null {
+  const tokens = new Set(title.toLowerCase().match(/\b(?:x64|arm64|x86)\b/g));
+  return tokens.size === 1 ? [...tokens][0]! : null;
+}
+
+function visibleMarkup(html: string): string {
+  const output: string[] = [];
+  const raw = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript']);
+  let position = 0;
+  let tokens = 0;
+  while (position < html.length) {
+    if (++tokens > 30_000) return unsupported();
+    const start = html.indexOf('<', position);
+    if (start === -1) { output.push(html.slice(position)); break; }
+    output.push(html.slice(position, start));
+    if (html.startsWith('<!--', start)) {
+      const end = html.indexOf('-->', start + 4);
+      if (end === -1) return unsupported();
+      position = end + 3; continue;
+    }
+    const tag = /<(?:[^"'<>]|"[^"]*"|'[^']*')*>/y; tag.lastIndex = start;
+    const token = tag.exec(html);
+    if (!token) return unsupported();
+    position = tag.lastIndex;
+    if (/^<!doctype\b/i.test(token[0])) continue;
+    const name = /^<\s*(\/?)\s*([a-z][a-z0-9-]*)\b/i.exec(token[0]);
+    if (!name || name[2]!.toLowerCase() === 'template') return unsupported();
+    if (raw.has(name[2]!.toLowerCase())) {
+      if (name[1]) return unsupported();
+      const closing = new RegExp(`<\\/${name[2]}\\s*>`, 'gi'); closing.lastIndex = position;
+      if (!closing.exec(html)) return unsupported();
+      position = closing.lastIndex; output.push('<h0-inert/>'); continue;
+    }
+    // Preserve structural tags, but never treat markup-looking attribute strings as tags.
+    output.push(token[0].replace(/"[^"]*"|'[^']*'/g, value => value.replaceAll('<', '&lt;').replaceAll('>', '&gt;')));
+  }
+  return output.join('');
+}
+
+export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sha256: string; retrievedAt: string }, parserRevision: string) {
+  if (!Buffer.isBuffer(bytes) || bytes.length > 2 * 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'H0 HTML byte limit exceeded.');
+  if (!h0Urls.includes(source.url) || createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'H0 HTML source binding mismatch.');
+  }
+  let html: string;
+  try { html = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { throw new WinbinError('UNSUPPORTED', 'H0 HTML encoding is unsupported.'); }
+  const evidence: HistoricalEvidence = { ...source, bytes: bytes.length, parserRevision,
+    extraction: 'unsupported', pagination: 'unknown' };
+  let releases: HistoricalRelease[] = [];
+  let updates: HistoricalUpdate[] = [];
+  let stage = 'layout';
+  let diagnostics: { state: string; returnedRows: number; declaredMatches: number | null; page: number | null;
+    pages: number | null; driverRows: number; requestedKbPresent: boolean | null } = {
+    state: 'unsupported-layout', returnedRows: 0, declaredMatches: null, page: null, pages: null, driverRows: 0, requestedKbPresent: null,
+  };
+  try {
+    html = visibleMarkup(html);
+    if (source.url.startsWith('https://www.catalog.update.microsoft.com/')) {
+      stage = 'catalog-summary';
+      const summary = text(oneById(html, 'span', 'ctl00_catalogBody_searchDuration'));
+      const match = /^(\d+) - (\d+) of (\d+) \(page (\d+) of (\d+)\)$/.exec(summary);
+      if (!match) return unsupported();
+      const [start, end, total, page, pages] = match.slice(1).map(Number) as [number, number, number, number, number];
+      if (page !== 1 || pages < 1 || pages > 100_000 || start !== 1 || end < start || end > total ||
+          end > 1000 || !Number.isSafeInteger(total) || (pages === 1 && end !== total)) return unsupported();
+      const query = new URL(source.url).searchParams.get('q')!;
+      stage = 'catalog-query';
+      if (text(oneById(html, 'span', 'ctl00_catalogBody_searchString')) !== `"${query}"`) return unsupported();
+      const table = oneById(html, 'table', 'ctl00_catalogBody_updateMatches');
+      stage = 'catalog-rows';
+      const allRows = elements(table, 'tr');
+      if (attribute(allRows[0]?.attributes ?? '', 'id') !== 'headerRow' ||
+          (allRows[0]!.html.match(/<th\b/gi)?.length ?? 0) !== 8) return unsupported();
+      const rows = allRows.slice(1);
+      if (rows.length !== end - start + 1) return unsupported();
+      const ids = new Set<string>();
+      let driverRows = 0;
+      updates = rows.map((row, ordinal) => {
+        stage = 'catalog-fields';
+        const rowId = attribute(row.attributes, 'id')!;
+        const idMatch = new RegExp(`^(${guid})_R(\\d+)$`).exec(rowId);
+        if (!idMatch || Number(idMatch[2]) !== ordinal || ids.has(idMatch[1]!)) return unsupported();
+        const id = idMatch[1]!; ids.add(id);
+        const cells = elements(row.html, 'td');
+        if (cells.length !== 8) return unsupported();
+        for (const [i, cell] of cells.entries()) {
+          const cellId = attribute(cell.attributes, 'id');
+          if ((i < 7 || cellId !== null) && cellId !== `${id}_C${i}_R${ordinal}`) return unsupported();
+        }
+        const title = text(oneById(cells[1]!.html, 'a', `${id}_link`));
+        const product = text(cells[2]!.html);
+        if (/\bdriver/i.test(text(cells[3]!.html)) || /\bdriver/i.test(product)) driverRows++;
+        const kbs = [...new Set(title.match(/\bKB\d{4,10}\b/g) ?? [])];
+        // originalSize is a Catalog UPDATE-row declaration, NOT a package-file size.
+        return { evidenceId: source.id, recordId: `catalog:${id}`, updateId: id, revision: null,
+          kbs, title, products: [product], architecture: architecture(title), packageFiles: null };
+      });
+      const requestedKbPresent = /^KB\d+$/.test(query) ? updates.every(update => update.kbs.includes(query)) : null;
+      if (requestedKbPresent === false) return unsupported();
+      evidence.extraction = pages > 1 ? 'truncated' : 'parsed';
+      evidence.pagination = pages > 1 ? 'more' : 'terminal';
+      diagnostics = { state: pages > 1 ? 'first-page-only' : 'declared-query-page-complete', returnedRows: updates.length,
+        declaredMatches: total, page, pages, driverRows, requestedKbPresent };
+    } else if (source.url === h0Urls[0]) {
+      const branches = new Set<string>();
+      for (const detail of elements(html, 'details')) {
+        const summary = /<summary\b[^>]*>([\s\S]*?)<\/summary\s*>/i.exec(detail.html);
+        const branch = summary && /^Version (25H2|24H2) \(OS build (\d+)\)$/.exec(text(summary[1]!));
+        if (!branch) continue;
+        const tables = elements(detail.html, 'table').filter(table => /^historyTable_\d+$/.test(attribute(table.attributes, 'id') ?? ''));
+        if (tables.length === 0) continue; // Hotpatch calendars have different semantics.
+        if (tables.length !== 1 || branches.has(branch[1]!)) return unsupported();
+        branches.add(branch[1]!);
+        for (const [i, row] of elements(tables[0]!.html, 'tr').entries()) {
+          if (i === 0) continue;
+          const cells = elements(row.html, 'td').map(cell => text(cell.html));
+          if (cells.length !== 5) return unsupported();
+          const [, , date, build, kb] = cells;
+          if (branch[1] === '25H2' ? !date!.startsWith('2026-11-') : !selectedKbs.includes(kb!)) continue;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date!) || !new RegExp(`^${branch[2]}\\.\\d+$`).test(build!) || !/^KB\d{4,10}$/.test(kb!)) return unsupported();
+          releases.push({ evidenceId: source.id, recordId: `release:${branch[1]}:${build}:${kb}`,
+            product: 'Windows 11', branch: branch[1]!, build: build!, kb: kb!, releaseDate: date! });
+        }
+      }
+      if (branches.size !== 2 || releases.length === 0) return unsupported();
+      evidence.extraction = 'parsed';
+      diagnostics.state = 'selected-standard-history-rows'; diagnostics.returnedRows = releases.length;
+    } else {
+      // The fixed checkpoint article is context evidence; no schema for dependency edges is claimed.
+      diagnostics.state = 'dependency-semantics-not-extracted';
+    }
+    stage = 'schema';
+    const inventory = parseHistoricalInventory({ schemaVersion: 1, evidence: [evidence], releases, updates });
+    return { inventory, diagnostics };
+  } catch (error) {
+    if (!(error instanceof WinbinError) || !['UNSUPPORTED', 'INVALID_INPUT'].includes(error.code)) throw error;
+    releases = []; updates = [];
+    return { inventory: parseHistoricalInventory({ schemaVersion: 1, evidence: [{ ...evidence, extraction: 'unsupported', pagination: 'unknown' }], releases, updates }),
+      diagnostics: { state: `unsupported-${stage}`, returnedRows: 0, declaredMatches: null, page: null, pages: null, driverRows: 0, requestedKbPresent: null } };
+  }
+}
+
+export function combineH0Inventory(parts: HistoricalInventory[]) {
+  return parseHistoricalInventory({ schemaVersion: 1, evidence: parts.flatMap(part => part.evidence),
+    releases: parts.flatMap(part => part.releases), updates: parts.flatMap(part => part.updates) });
+}

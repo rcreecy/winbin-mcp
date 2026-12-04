@@ -27,4 +27,32 @@ Stop after capture, offline reconciliation, validation and review. If access res
 
 ## Preparation status
 
-Prepared locally before the intelligence planning amendment; live capture has **not** run. `historical-inventory.ts` validates/reconciles bounded declarative records but is not a production historical schema or HTML parser. The capture command stores private entities/receipts only; it does not populate the schema or establish H0 completeness. `npm run check` passed371/371 including22 preparation tests; after the final direct-agent hardening, build and all22 focused tests passed again. Independent read-only review found an environment-proxy-agent risk before any commit/live execution; explicit `agent:false` plus its regression assertion repaired it. No outstanding blocker was reported within this prepared slice; actual native endpoint behavior and offline HTML extraction remain unverified. This preparation does not implement any downstream intelligence capability.
+Prepared locally before the intelligence planning amendment. Preparation check passed371/371 including22 tests; after direct-agent hardening, build and22 focused tests passed again. Independent review repaired an environment-proxy-agent risk before live execution (`agent:false` plus regression assertion). The subsequent authorized capture and offline extraction below do not implement downstream intelligence or a production historical ledger.
+
+## First dispatch outcome — 2026-12-04 UTC
+
+Executed once from clean `3e4d554a579e16d66ce24123e9444ed24cdfc032`: six fixed GETs,504,112 successful HTML response-body bytes,1,332 ms capture elapsed, zero redirects/retries/payload downloads/remote mutations. All six raw body hashes and lengths were independently checked offline. Raw HTML and normalized declarations stay private under ignored `.local/h0`; portable evidence records hashes, source/parser identities, counts and limitations, not page bodies or upstream description dumps.
+
+Offline parser/reconciler now handles the observed standard release-history and Catalog result-table layouts, with strict body binding, row identities/counts, localized explicit architecture tokens and pagination. It never executes scripts or follows links. Inert comments/raw-text regions and attribute text cannot become results; unknown layouts/encoding yield explicit unsupported outcomes. Catalog `originalSize` is not treated as a package size; `Last Updated` is not a release date. A missing field is not a negative fact.
+
+| Source | Parsed result / limitation |
+|---|---|
+| Release history | Three selected standard-history assertions:24H2 KB5048667/build26100.2605;25H2 November2026 KB5132057/build26200.10075 andKB5132061/build26200.9974. No selected history row forKB5043080 orKB5045520; no nonexistence inference. Hotpatch calendars excluded. |
+| Checkpoint guidance | Captured as context; dependency relationships not automatically extracted. No verified minimal reconstruction path. |
+| Each of three KB searches | Three Catalog update entries each, advertised page1of1. Nine entries total, retaining product/architecture variants and unknown upstream revision. No package files or availability established. |
+| Broad25H2 query | First25of681 advertised entries, page1of28; all25 observed first-page rows are classified as drivers. Truncated, unsuitable as proof of November x64 quality-update coverage. No pagination/POST/other queries executed. |
+
+Combined private normalized inventory: three release assertions and34 distinct Catalog update identities, including25 broad-query driver matches outside the intended quality-update selection. All34 package file sets and upstream revisions remain unknown; package/artifact counts and historical denominator are not inferred. KB5048667 links to three candidate update identities, not one package or installed state. The two selected contemporary KBs have no matching Catalog rows in this captured first page and remain explicit reconciliation gaps.
+
+**H0 remains partial.** The fixed six-request dispatch is complete, not permission to spend the unused40-request ceiling automatically. No full historical inventory, package identity proof or benchmark gate passed. Parser and normalized-output replay can continue offline without re-fetching the pages. A source-code/compiled-module receipt distinguishes capture revision, executed parser/schema module hashes, Node/lock identity and normalized output digest; a source hash alone is not claimed to prove executed bytes.
+
+## Smallest proposed metadata follow-up — not executed
+
+Four fixed GETs, at most2MiB each/8MiB aggregate,30seconds per request/15minutes overall; same direct public-IPv4/no-credentials/no-redirect/no-retry policy. Separate bounded authorization is required because the first dispatch explicitly stops after its six frozen requests. No package/DownloadDialog/POST or publication:
+
+1. `https://www.catalog.update.microsoft.com/Search.aspx?q=KB5132057`
+2. `https://www.catalog.update.microsoft.com/Search.aspx?q=KB5132061`
+3. `https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=8cea1349-3ff8-4482-af64-9db80cb71ffb`
+4. `https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=4e985229-0105-412d-b51f-375761b88d42`
+
+Purpose: replace the broad query with exact contemporary KB searches and inspect the two observed Windows11/x64 checkpoint-related update detail records. Search/architecture matching is still provisional source evidence. Detail pages may not expose downloadable file identities; do not promise that four GETs will resolve that gap. Stop and record unsupported/partial evidence rather than adding POSTs or downloads.
