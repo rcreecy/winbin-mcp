@@ -105,7 +105,8 @@ try {
         throw "B0 failed with exit code $($process.ExitCode); private diagnostics and state require inspection."
     }
     $text = $output.GetAwaiter().GetResult(); $null = $errors.GetAwaiter().GetResult()
-    if ([Text.Encoding]::UTF8.GetByteCount($text) -gt 65536) { throw 'B0 report exceeded metadata bound.' }
+    $reportLimit = if ($StructuralIntelligence) { 4MB } else { 65536 }
+    if ([Text.Encoding]::UTF8.GetByteCount($text) -gt $reportLimit) { throw 'B0 report exceeded metadata bound.' }
     $result = $text | ConvertFrom-Json
     $counters = $job.Counters(); $limits = $job.Limits()
     $reportValue = [ordered]@{

@@ -71,7 +71,7 @@ if ((args.length === 3 || args.length === 4) && args[0] === '--offline' && (!arg
       const childArgs = ['--permission', `--allow-fs-read=${compiled}`, `--allow-fs-read=${packagePath}`, '--max-old-space-size=96', '--disable-proto=throw', '--disallow-code-generation-from-strings', script, packagePath];
       if (structural) childArgs.push(intelligence ? '--structural-intelligence' : '--structural');
       const output = await promisify(execFile)(process.execPath, childArgs,
-      { timeout: 15000, maxBuffer: 65536, windowsHide: true, env: { ...process.env, NODE_OPTIONS: '' } });
+      { timeout: 15000, maxBuffer: intelligence ? 4 * 1024 * 1024 : 65536, windowsHide: true, env: { ...process.env, NODE_OPTIONS: '' } });
       const persist = performance.now();
       if (structural) structuralResult = admitHistoricalStructuralResult(JSON.parse(output.stdout), descriptor);
       else result = admitHistoricalPackageResult(JSON.parse(output.stdout), descriptor, baseline);
