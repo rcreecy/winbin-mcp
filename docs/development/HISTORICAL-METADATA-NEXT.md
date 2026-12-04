@@ -17,6 +17,8 @@ Prepared entry point: `node dist/scripts/historical-contract-capture.js --live-s
 
 Preparation validation: original50 source tests passed before the private MIME-selector change; expanded62/62 passed afterward. Independent review found a new-profile receipt allowlist mismatch before checkpoint: the receiver URL's failure would throw while journaling. A regression failed before repair; the helper now admits only the exact fixed URL union and still rejects foreign URLs. Combined focused source/receipt/CLI checks pass66/66; full local check566/566, zero failures/skips, with lint/typecheck/build. The review finding was repaired before this new profile's acceptance; it is not a new escaped defect. No linked source was fetched.
 
+Implementation5539a070c7e8240a558898521f5120b236150cbf passed [CI47428823511](https://github.com/rcreecy/winbin-mcp/actions/runs/47428823511):566/566 on all three declared platforms, zero failures/skips ([counters](evidence/historical-linked-script-preparation-ci.json)). Separate approval for the exact two-GET scope was requested after its concrete code/test checkpoint; no new linked-source execution is recorded. Existing ARM64/action-runtime limitations remain.
+
 ## Subsequent one-GET dialog scope — authorized capture complete
 
 The maintainer separately authorized this scope and it executed once at clean5b7c87e: HTTP200,34,270 bytes,716ms, one request and zero failures. [Capture/projection details](HISTORICAL-DIALOG.md). The failed first request still supplies no constructor bytes or exact HTTP status. This was an independently scoped receiver-document read, not continuation of unused budget:
