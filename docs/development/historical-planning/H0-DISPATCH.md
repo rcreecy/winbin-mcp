@@ -54,9 +54,9 @@ Offline replay command:
 node dist/scripts/h0-reconcile.js --offline --capture 3e4d554a579e16d66ce24123e9444ed24cdfc032
 ```
 
-## Smallest proposed metadata follow-up — not executed
+## Authorized metadata follow-up — pending bounded execution
 
-Four fixed GETs, at most2MiB each/8MiB aggregate,30seconds per request/15minutes overall; same direct public-IPv4/no-credentials/no-redirect/no-retry policy. Separate bounded authorization is required because the first dispatch explicitly stops after its six frozen requests. No package/DownloadDialog/POST or publication:
+Maintainer explicitly answered “Authorized, proceed” to this exact four-GET proposal. Four fixed GETs, at most2MiB each/8MiB aggregate,30seconds per request/15minutes overall; same direct public-IPv4/no-credentials/no-redirect/no-retry policy. Separate profile/opt-in `node dist/scripts/h0-capture.js --live-followup` preserves the completed original six-GET experiment. New private receipt root is `.local/h0-followup/<source-revision>`; existing/uncertain state refuses replay. No package/DownloadDialog/POST or publication:
 
 1. `https://www.catalog.update.microsoft.com/Search.aspx?q=KB5132057`
 2. `https://www.catalog.update.microsoft.com/Search.aspx?q=KB5132061`

@@ -14,9 +14,19 @@ export const h0Urls = Object.freeze([
 ]);
 export const h0Budget = Object.freeze({ maxRequests: 40, maxBytes: 10 * 1024 * 1024,
   maxResponseBytes: 2 * 1024 * 1024, maxMilliseconds: 15 * 60 * 1000, requestMilliseconds: 30_000 });
+export const h0FollowupUrls = Object.freeze([
+  'https://www.catalog.update.microsoft.com/Search.aspx?q=KB5132057',
+  'https://www.catalog.update.microsoft.com/Search.aspx?q=KB5132061',
+  'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=8cea1349-3ff8-4482-af64-9db80cb71ffb',
+  'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=4e985229-0105-412d-b51f-375761b88d42',
+]);
+export const h0FollowupBudget = Object.freeze({ ...h0Budget, maxRequests: 4, maxBytes: 8 * 1024 * 1024 });
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
-export function createH0Capture() {
+export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
+/** Separately authorized, fixed four-GET metadata profile. No URL inputs or discovery. */
+export function createH0FollowupCapture() { return createCapture(h0FollowupUrls, h0FollowupBudget); }
+function createCapture(urls: readonly string[], budget: typeof h0Budget | typeof h0FollowupBudget) {
   const started = performance.now();
   const attempted = new Set<string>();
   let requests = 0;
@@ -25,16 +35,16 @@ export function createH0Capture() {
   let busy = false;
   const summary = () => ({ requests, receivedBytes, stopped, elapsedMs: Math.ceil(performance.now() - started) });
   async function get(value: string): Promise<{ bytes: Buffer; contentType: string; retrievedAt: string }> {
-    if (!h0Urls.includes(value)) throw new WinbinError('INVALID_INPUT', 'Location is outside the frozen metadata plan.');
-    if (stopped || attempted.has(value) || requests >= h0Budget.maxRequests || receivedBytes >= h0Budget.maxBytes ||
-        performance.now() - started >= h0Budget.maxMilliseconds) {
+    if (!urls.includes(value)) throw new WinbinError('INVALID_INPUT', 'Location is outside the frozen metadata plan.');
+    if (stopped || attempted.has(value) || requests >= budget.maxRequests || receivedBytes >= budget.maxBytes ||
+        performance.now() - started >= budget.maxMilliseconds) {
       throw new WinbinError('RESOURCE_LIMIT', 'Metadata capture stopped or request budget exhausted.');
     }
     // Serial admission. The set prevents replay of a failed or uncertain request.
     if (busy) throw new WinbinError('RESOURCE_LIMIT', 'Metadata capture is busy.');
     busy = true;
     attempted.add(value);
-    const timeout = Math.min(h0Budget.requestMilliseconds, h0Budget.maxMilliseconds - (performance.now() - started));
+    const timeout = Math.min(budget.requestMilliseconds, budget.maxMilliseconds - (performance.now() - started));
     const signal = AbortSignal.timeout(Math.max(1, Math.floor(timeout)));
     let removeAbort = () => {};
     try {
@@ -69,7 +79,7 @@ export function createH0Capture() {
             fail('UNSUPPORTED', 'Metadata content type or encoding is unsupported.'); return;
           }
           const length = response.headers['content-length'];
-          const maximum = Math.min(h0Budget.maxResponseBytes, h0Budget.maxBytes - receivedBytes);
+          const maximum = Math.min(budget.maxResponseBytes, budget.maxBytes - receivedBytes);
           if (length !== undefined && (!/^\d+$/.test(length) || Number(length) > maximum)) {
             fail('RESOURCE_LIMIT', 'Metadata declared response exceeds byte budget.'); return;
           }
@@ -79,7 +89,7 @@ export function createH0Capture() {
           response.on('data', (chunk: Buffer) => {
             receivedBytes += chunk.length;
             total += chunk.length;
-            if (total > maximum || receivedBytes > h0Budget.maxBytes) {
+            if (total > maximum || receivedBytes > budget.maxBytes) {
               failed = true; fail('RESOURCE_LIMIT', 'Metadata streamed response exceeds byte budget.');
             } else if (!failed) chunks.push(chunk);
           });

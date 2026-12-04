@@ -8,7 +8,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
-import { createH0Capture, h0Budget, h0Urls } from '../src/historical-source.js';
+import { createH0Capture, createH0FollowupCapture, h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
 const code = (value: string) => (error: unknown) => error instanceof WinbinError && error.code === value;
@@ -103,4 +103,17 @@ test('H0 serializes even after HTTPS starts and accounts aggregate response byte
   assert.equal(capture.summary().receivedBytes, h0Budget.maxBytes);
   await assert.rejects(capture.get(h0Urls[5]!), code('RESOURCE_LIMIT'));
   assert.equal(network.calls(), 5);
+});
+
+test('separate followup profile permits only four frozen GETs under its own eight-MiB cap', async t => {
+  const network = transport(t, { chunks: [Buffer.alloc(2 * 1024 * 1024)] });
+  const capture = createH0FollowupCapture();
+  await assert.rejects(capture.get(h0Urls[0]!), code('INVALID_INPUT'));
+  for (const url of h0FollowupUrls) await capture.get(url);
+  assert.equal(capture.summary().requests, 4);
+  assert.equal(capture.summary().receivedBytes, h0FollowupBudget.maxBytes);
+  assert.equal(network.calls(), 4);
+  assert.equal(network.seen()?.agent, false);
+  await assert.rejects(capture.get(h0FollowupUrls[0]!), code('RESOURCE_LIMIT'));
+  await assert.rejects(createH0Capture().get(h0FollowupUrls[0]!), code('INVALID_INPUT'));
 });
