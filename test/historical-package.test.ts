@@ -152,3 +152,10 @@ test('versioned structural intelligence profile preserves absent groups without 
   assert.equal(result.members[0]!.pe!.imports.status, 'absent'); assert.equal(result.members[0]!.pe!.delayImports.status, 'absent'); assert.equal(result.members[0]!.pe!.exports.status, 'absent');
   assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v2');
 });
+
+test('versioned debug profile preserves absent debug groups and v2 compatibility', () => {
+  const bytes = cab([{ name: 'a.dll', bytes: pe() }]), result = inspectHistoricalPackageMembers(bytes, descriptor(bytes), 'debug');
+  assert.equal(result.profile.id, 'cab-structural-v3'); assert.equal(result.members[0]!.pe!.profile, 'pe-structure-v3');
+  assert.equal(result.members[0]!.pe!.debug.status, 'absent');
+  assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v3');
+});
