@@ -49,7 +49,7 @@ export class HistoricalLedger {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
         if (![1, 2].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
-        if (Number(version) === 1) this.migrateStructuralSchema();
+        this.migrateStructuralSchema();
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
           CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL) STRICT;
@@ -72,6 +72,12 @@ export class HistoricalLedger {
       CREATE TABLE IF NOT EXISTS structural_sections(member_id TEXT NOT NULL REFERENCES structural_members, ordinal INTEGER NOT NULL, name TEXT NOT NULL,
         virtual_size INTEGER NOT NULL, virtual_address INTEGER NOT NULL, raw_size INTEGER NOT NULL, raw_offset INTEGER NOT NULL,
         characteristics INTEGER NOT NULL, raw_sha256 TEXT NOT NULL, PRIMARY KEY(member_id, ordinal)) STRICT;
+      CREATE TABLE IF NOT EXISTS structural_imports(member_id TEXT NOT NULL REFERENCES structural_members, ordinal INTEGER NOT NULL, library TEXT NOT NULL,
+        name TEXT, hint INTEGER, ordinal_value INTEGER, PRIMARY KEY(member_id, ordinal)) STRICT;
+      CREATE TABLE IF NOT EXISTS structural_delay_imports(member_id TEXT NOT NULL REFERENCES structural_members, ordinal INTEGER NOT NULL, library TEXT NOT NULL,
+        name TEXT, hint INTEGER, ordinal_value INTEGER, PRIMARY KEY(member_id, ordinal)) STRICT;
+      CREATE TABLE IF NOT EXISTS structural_exports(member_id TEXT NOT NULL REFERENCES structural_members, ordinal INTEGER NOT NULL, name TEXT,
+        ordinal_value INTEGER NOT NULL, rva INTEGER NOT NULL, forwarder TEXT, PRIMARY KEY(member_id, ordinal)) STRICT;
       CREATE TABLE IF NOT EXISTS structural_extractions(id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES structural_members,
         extractor_sha256 TEXT NOT NULL, configuration_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('complete','partial','absent','unsupported','resource-limited','failed','deferred')),
         output_sha256 TEXT NOT NULL, field_group TEXT NOT NULL, deferred TEXT NOT NULL) STRICT;
@@ -165,14 +171,30 @@ export class HistoricalLedger {
           if (existingSections.length && JSON.stringify(existingSections) !== JSON.stringify(expectedSections)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural section evidence requires explicit reconciliation.');
           if (!existingSections.length) for (const section of expectedSections) this.db.prepare('INSERT INTO structural_sections VALUES(?,?,?,?,?,?,?,?,?)').run(section.member_id, section.ordinal, section.name,
             section.virtual_size, section.virtual_address, section.raw_size, section.raw_offset, section.characteristics, section.raw_sha256);
+          if (member.pe.profile === 'pe-structure-v2') {
+            const importRows = member.pe.imports.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, library: entry.library, name: entry.name, hint: entry.hint, ordinal_value: entry.ordinal }));
+            const delayRows = member.pe.delayImports.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, library: entry.library, name: entry.name, hint: entry.hint, ordinal_value: entry.ordinal }));
+            const exportRows = member.pe.exports.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, name: entry.name, ordinal_value: entry.ordinal, rva: entry.rva, forwarder: entry.forwarder }));
+            const compareRows = (table: string, columns: string, expectedRows: Array<Record<string, unknown>>): void => {
+              const existingRows = this.db.prepare(`SELECT ${columns} FROM ${table} WHERE member_id=? ORDER BY ordinal`).all(memberId);
+              if (existingRows.length && JSON.stringify(existingRows) !== JSON.stringify(expectedRows)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural intelligence evidence requires explicit reconciliation.');
+              if (existingRows.length === 0) for (const row of expectedRows) this.db.prepare(`INSERT INTO ${table} VALUES(${Object.keys(row).map(() => '?').join(',')})`).run(...Object.values(row) as Array<string | number | null>);
+            };
+            compareRows('structural_imports', 'member_id, ordinal, library, name, hint, ordinal_value', importRows);
+            compareRows('structural_delay_imports', 'member_id, ordinal, library, name, hint, ordinal_value', delayRows);
+            compareRows('structural_exports', 'member_id, ordinal, name, ordinal_value, rva, forwarder', exportRows);
+          } else if (this.db.prepare('SELECT 1 FROM structural_imports WHERE member_id=? UNION ALL SELECT 1 FROM structural_delay_imports WHERE member_id=? UNION ALL SELECT 1 FROM structural_exports WHERE member_id=? LIMIT 1').get(memberId, memberId, memberId)) {
+            throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural intelligence evidence requires explicit reconciliation.');
+          }
         } else if (this.db.prepare('SELECT 1 FROM structural_sections WHERE member_id=? LIMIT 1').get(memberId)) {
           throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural section evidence requires explicit reconciliation.');
         }
         const outputSha256 = hash(member.pe ?? { status: member.status, rawSha256: member.rawSha256, outcome: member.outcome });
         const status = member.status === 'observed-pe' ? 'complete' : member.status === 'unsupported-format' ? 'unsupported' : 'failed';
         const extractionId = hash([memberId, context.extractorSha256, context.configurationSha256]);
-        const extractionRecord = [extractionId, memberId, context.extractorSha256, context.configurationSha256, status, outputSha256,
-          member.status === 'observed-pe' ? 'sections' : 'none', member.status === 'observed-pe' ? 'imports;exports;debug;version;load-configuration;signing;instrumentation' : 'sections'] as const;
+        const fieldGroup = member.status !== 'observed-pe' ? 'none' : member.pe?.profile === 'pe-structure-v2' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status}` : 'sections';
+        const deferred = member.status !== 'observed-pe' ? 'sections' : member.pe?.profile === 'pe-structure-v2' ? 'debug;version;load-configuration;signing;instrumentation' : 'imports;exports;debug;version;load-configuration;signing;instrumentation';
+        const extractionRecord = [extractionId, memberId, context.extractorSha256, context.configurationSha256, status, outputSha256, fieldGroup, deferred] as const;
         const existingExtraction = this.db.prepare('SELECT id, member_id, extractor_sha256, configuration_sha256, status, output_sha256, field_group, deferred FROM structural_extractions WHERE id=?').get(extractionId);
         if (existingExtraction && JSON.stringify(Object.values(existingExtraction)) !== JSON.stringify(extractionRecord)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural extraction evidence requires explicit reconciliation.');
         if (!existingExtraction) this.db.prepare('INSERT INTO structural_extractions VALUES(?,?,?,?,?,?,?,?)').run(...extractionRecord);
@@ -199,7 +221,7 @@ export class HistoricalLedger {
     return Object.fromEntries(['packages', 'artifacts', 'observations', 'extractions', 'attempts'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
   }
   structuralSummary(): Record<string, number> {
-    return Object.fromEntries(['structural_members', 'structural_sections', 'structural_extractions'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
+    return Object.fromEntries(['structural_members', 'structural_sections', 'structural_imports', 'structural_delay_imports', 'structural_exports', 'structural_extractions'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
   }
   hasStructuralExtraction(context: HistoricalStructuralContext): boolean {
     [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256].forEach(value => sha.parse(value));

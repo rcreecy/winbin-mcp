@@ -145,3 +145,10 @@ test('structural profile preserves explicit partial coverage when no eligible me
   assert.equal(result.inventory.eligibleMembers, 0); assert.equal(result.inventory.coverage, 'partial'); assert.deepEqual(result.members, []);
   assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).inventory.eligibleMembers, 0);
 });
+
+test('versioned structural intelligence profile preserves absent groups without weakening v1', () => {
+  const bytes = cab([{ name: 'a.dll', bytes: pe() }]), result = inspectHistoricalPackageMembers(bytes, descriptor(bytes), true);
+  assert.equal(result.profile.id, 'cab-structural-v2'); assert.equal(result.members[0]!.pe!.profile, 'pe-structure-v2');
+  assert.equal(result.members[0]!.pe!.imports.status, 'absent'); assert.equal(result.members[0]!.pe!.delayImports.status, 'absent'); assert.equal(result.members[0]!.pe!.exports.status, 'absent');
+  assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v2');
+});

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { WinbinError } from '../src/errors.js';
-import { inspectPe, inspectPeStructure } from '../src/pe.js';
+import { inspectPe, inspectPeIntelligence, inspectPeStructure } from '../src/pe.js';
 
 // Synthetic structural fixtures, not Microsoft payloads or loadable programs.
 function fixture(plus = false): Buffer {
@@ -18,6 +18,25 @@ function fixture(plus = false): Buffer {
   buffer.writeUInt16LE(plus ? 0x20b : 0x10b, 88);
   buffer.writeUInt32LE(0x2000, 144);
   buffer.writeUInt32LE(16, plus ? 196 : 180);
+  return buffer;
+}
+
+function intelligenceFixture(): Buffer {
+  const buffer = Buffer.alloc(0x1400);
+  buffer.writeUInt16LE(0x5a4d, 0); buffer.writeUInt32LE(64, 0x3c); buffer.writeUInt32LE(0x00004550, 64);
+  buffer.writeUInt16LE(0x8664, 68); buffer.writeUInt16LE(1, 70); buffer.writeUInt32LE(0x12345678, 72);
+  buffer.writeUInt16LE(240, 84); buffer.writeUInt16LE(0x20b, 88); buffer.writeUInt32LE(0x3000, 144); buffer.writeUInt32LE(16, 196);
+  buffer.write('.rdata', 328, 'ascii'); buffer.writeUInt32LE(0x1000, 336); buffer.writeUInt32LE(0x1000, 340); buffer.writeUInt32LE(0x1000, 344); buffer.writeUInt32LE(0x400, 348); buffer.writeUInt32LE(0x40000040, 364);
+  const directory = (index: number, rva: number, size: number) => { buffer.writeUInt32LE(rva, 200 + index * 8); buffer.writeUInt32LE(size, 204 + index * 8); };
+  directory(0, 0x1100, 0x80); directory(1, 0x1200, 0x40); directory(13, 0x1300, 0x80);
+  const exportOffset = 0x500; buffer.writeUInt32LE(1, exportOffset + 16); buffer.writeUInt32LE(2, exportOffset + 20); buffer.writeUInt32LE(1, exportOffset + 24);
+  buffer.writeUInt32LE(0x1140, exportOffset + 28); buffer.writeUInt32LE(0x1148, exportOffset + 32); buffer.writeUInt32LE(0x1150, exportOffset + 36);
+  buffer.writeUInt32LE(0x1600, 0x540); buffer.writeUInt32LE(0x1160, 0x544); buffer.writeUInt32LE(0x1158, 0x548); buffer.writeUInt16LE(1, 0x550);
+  buffer.write('Named', 0x558, 'ascii'); buffer.write('KERNEL32.Sleep', 0x560, 'ascii');
+  buffer.writeUInt32LE(0x1240, 0x600); buffer.writeUInt32LE(0x1230, 0x60c); buffer.writeUInt32LE(0x1250, 0x610); buffer.write('KERNEL32.dll', 0x630, 'ascii');
+  buffer.writeUInt32LE(0x1260, 0x640); buffer.writeUInt16LE(7, 0x660); buffer.write('CreateFileA', 0x662, 'ascii');
+  buffer.writeUInt32LE(1, 0x700); buffer.writeUInt32LE(0x1360, 0x704); buffer.writeUInt32LE(0x1380, 0x70c); buffer.writeUInt32LE(0x1370, 0x710); buffer.write('DELAY.dll', 0x760, 'ascii');
+  buffer.writeUInt32LE(0x1390, 0x770); buffer.writeUInt16LE(2, 0x790); buffer.write('Delayed', 0x792, 'ascii');
   return buffer;
 }
 
@@ -98,4 +117,23 @@ test('captures bounded section descriptors and raw-section hashes without changi
     characteristics: 0x60000020, rawSha256: createHash('sha256').update(Buffer.alloc(16, 0xa5)).digest('hex') });
   assert.equal(result.fieldGroups.imports, 'deferred');
   const outside = Buffer.from(buffer); outside.writeUInt32LE(500, 348); outside.writeUInt32LE(32, 344); assert.throws(() => inspectPeStructure(outside), WinbinError);
+});
+
+test('captures bounded import, delay-import and export declarations with explicit statuses', () => {
+  const result = inspectPeIntelligence(intelligenceFixture());
+  assert.equal(result.profile, 'pe-structure-v2');
+  assert.deepEqual(result.imports, { status: 'observed', outcome: null, entries: [{ library: 'KERNEL32.dll', name: 'CreateFileA', hint: 7, ordinal: null }] });
+  assert.deepEqual(result.delayImports, { status: 'observed', outcome: null, entries: [{ library: 'DELAY.dll', name: 'Delayed', hint: 2, ordinal: null }] });
+  assert.deepEqual(result.exports.entries, [
+    { name: null, ordinal: 1, rva: 0x1600, forwarder: null },
+    { name: 'Named', ordinal: 2, rva: 0x1160, forwarder: 'KERNEL32.Sleep' },
+  ]);
+  assert.deepEqual(result.fieldGroups, { sections: 'observed', imports: 'observed', delayImports: 'observed', exports: 'observed', debug: 'deferred', version: 'deferred', loadConfiguration: 'deferred', signing: 'deferred', instrumentation: 'deferred' });
+});
+
+test('keeps unsupported delay-import VA mode explicit and rejects unmapped import RVAs', () => {
+  const unsupported = intelligenceFixture(); unsupported.writeUInt32LE(0, 0x700);
+  assert.equal(inspectPeIntelligence(unsupported).delayImports.status, 'unsupported');
+  const malformed = intelligenceFixture(); malformed.writeUInt32LE(0x7fffffff, 0x640);
+  assert.throws(() => inspectPeIntelligence(malformed), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
 });

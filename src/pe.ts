@@ -33,6 +33,41 @@ export interface PeStructuralObservation {
   };
 }
 
+export interface PeImportDeclaration {
+  library: string;
+  name: string | null;
+  hint: number | null;
+  ordinal: number | null;
+}
+
+export interface PeExportDeclaration {
+  name: string | null;
+  ordinal: number;
+  rva: number;
+  forwarder: string | null;
+}
+
+export type PeIntelligenceGroupStatus = 'observed' | 'absent' | 'unsupported';
+export interface PeIntelligenceGroup<T> {
+  status: PeIntelligenceGroupStatus;
+  entries: T[];
+  outcome: string | null;
+}
+
+export interface PeIntelligenceObservation {
+  schemaVersion: 1;
+  profile: 'pe-structure-v2';
+  base: PeObservation;
+  sections: PeSectionObservation[];
+  imports: PeIntelligenceGroup<PeImportDeclaration>;
+  delayImports: PeIntelligenceGroup<PeImportDeclaration>;
+  exports: PeIntelligenceGroup<PeExportDeclaration>;
+  fieldGroups: {
+    sections: 'observed'; imports: PeIntelligenceGroupStatus; delayImports: PeIntelligenceGroupStatus; exports: PeIntelligenceGroupStatus;
+    debug: 'deferred'; version: 'deferred'; loadConfiguration: 'deferred'; signing: 'deferred'; instrumentation: 'deferred';
+  };
+}
+
 /** Observe PE header fields only; this does not validate signing or execution safety. */
 export function inspectPe(buffer: Buffer): PeObservation {
   if (!Buffer.isBuffer(buffer)) {
@@ -129,4 +164,152 @@ export function inspectPeStructure(buffer: Buffer): PeStructuralObservation {
   return { schemaVersion: 1, profile: 'pe-structure-v1', base, sections,
     fieldGroups: { sections: 'observed', imports: 'deferred', exports: 'deferred', debug: 'deferred',
       version: 'deferred', loadConfiguration: 'deferred', signing: 'deferred', instrumentation: 'deferred' } };
+}
+
+interface PeLayout {
+  base: PeObservation;
+  peOffset: number;
+  optionalOffset: number;
+  optionalSize: number;
+  magic: number;
+  minimumSize: number;
+  directoryCount: number;
+  directoryOffset: number;
+  sectionOffset: number;
+  sections: PeSectionObservation[];
+}
+
+const MAX_IMPORT_ENTRIES = 4096;
+const MAX_IMPORT_DESCRIPTORS = 512;
+const MAX_EXPORT_ENTRIES = 4096;
+
+function readLayout(buffer: Buffer): PeLayout {
+  const base = inspectPe(buffer);
+  const peOffset = buffer.readUInt32LE(0x3c), coffOffset = peOffset + 4;
+  const optionalSize = buffer.readUInt16LE(coffOffset + 16), optionalOffset = coffOffset + 20, magic = buffer.readUInt16LE(optionalOffset);
+  const minimumSize = magic === 0x10b ? 96 : 112;
+  const directoryCount = buffer.readUInt32LE(optionalOffset + minimumSize - 4);
+  const directoryOffset = optionalOffset + minimumSize;
+  const sectionCount = buffer.readUInt16LE(coffOffset + 2), sectionOffset = optionalOffset + optionalSize;
+  const sections: PeSectionObservation[] = [];
+  for (let ordinal = 0; ordinal < sectionCount; ordinal++) {
+    const offset = sectionOffset + ordinal * 40, nameBytes = buffer.subarray(offset, offset + 8);
+    if (nameBytes.some(byte => byte !== 0 && (byte < 32 || byte > 126))) throw new WinbinError('INTEGRITY_FAILURE', 'PE section name contains unsupported bytes.');
+    const nul = nameBytes.indexOf(0), name = nameBytes.subarray(0, nul < 0 ? 8 : nul).toString('ascii');
+    const virtualSize = buffer.readUInt32LE(offset + 8), virtualAddress = buffer.readUInt32LE(offset + 12), rawSize = buffer.readUInt32LE(offset + 16), rawOffset = buffer.readUInt32LE(offset + 20);
+    if (rawSize > 0 && (rawOffset > buffer.length || rawSize > buffer.length - rawOffset)) throw new WinbinError('INTEGRITY_FAILURE', 'PE section raw extent is outside the input.');
+    const raw = rawSize === 0 ? Buffer.alloc(0) : buffer.subarray(rawOffset, rawOffset + rawSize);
+    sections.push({ ordinal, name, virtualSize, virtualAddress, rawSize, rawOffset, characteristics: buffer.readUInt32LE(offset + 36), rawSha256: createHash('sha256').update(raw).digest('hex') });
+  }
+  const ranges = sections.filter(section => section.rawSize > 0).map(section => ({ start: section.rawOffset, end: section.rawOffset + section.rawSize })).sort((left, right) => left.start - right.start);
+  for (let index = 1; index < ranges.length; index++) if (ranges[index]!.start < ranges[index - 1]!.end) throw new WinbinError('INTEGRITY_FAILURE', 'PE section raw extents overlap.');
+  return { base, peOffset, optionalOffset, optionalSize, magic, minimumSize, directoryCount, directoryOffset, sectionOffset, sections };
+}
+
+function directory(layout: PeLayout, buffer: Buffer, index: number): { rva: number; size: number } | null {
+  if (index >= layout.directoryCount) return null;
+  const offset = layout.directoryOffset + index * 8;
+  if (offset > buffer.length - 8) throw new WinbinError('INTEGRITY_FAILURE', 'PE data directory is outside the input.');
+  const rva = buffer.readUInt32LE(offset), size = buffer.readUInt32LE(offset + 4);
+  return rva === 0 && size === 0 ? null : { rva, size };
+}
+
+function rvaOffset(layout: PeLayout, buffer: Buffer, rva: number, length = 1): number {
+  if (rva < layout.sectionOffset && rva <= buffer.length && length <= buffer.length - rva) return rva;
+  for (const section of layout.sections) {
+    const span = Math.max(section.virtualSize, section.rawSize);
+    if (rva < section.virtualAddress || rva - section.virtualAddress >= span) continue;
+    const offset = section.rawOffset + (rva - section.virtualAddress);
+    if (offset <= buffer.length && length <= buffer.length - offset && rva - section.virtualAddress < section.rawSize && length <= section.rawSize - (rva - section.virtualAddress)) return offset;
+    throw new WinbinError('INTEGRITY_FAILURE', 'PE RVA points outside a raw section.');
+  }
+  throw new WinbinError('INTEGRITY_FAILURE', 'PE RVA is unmapped.');
+}
+
+function rvaExtent(layout: PeLayout, buffer: Buffer, rva: number): number {
+  if (rva < layout.sectionOffset && rva <= buffer.length) return buffer.length;
+  for (const section of layout.sections) {
+    const span = Math.max(section.virtualSize, section.rawSize);
+    if (rva >= section.virtualAddress && rva - section.virtualAddress < span) return section.rawOffset + section.rawSize;
+  }
+  throw new WinbinError('INTEGRITY_FAILURE', 'PE RVA is unmapped.');
+}
+
+function asciiString(layout: PeLayout, buffer: Buffer, rva: number, limit = 256): string {
+  const offset = rvaOffset(layout, buffer, rva);
+  const end = Math.min(buffer.length, rvaExtent(layout, buffer, rva), offset + limit), nul = buffer.indexOf(0, offset);
+  if (nul < offset || nul >= end) throw new WinbinError('INTEGRITY_FAILURE', 'PE metadata string is unterminated or oversized.');
+  const value = buffer.subarray(offset, nul);
+  if (value.length === 0 || value.some(byte => byte < 32 || byte > 126)) throw new WinbinError('INTEGRITY_FAILURE', 'PE metadata string is not printable ASCII.');
+  return value.toString('ascii');
+}
+
+function parseImports(layout: PeLayout, buffer: Buffer, entry: { rva: number; size: number }, delay: boolean): PeIntelligenceGroup<PeImportDeclaration> {
+  const descriptorSize = delay ? 32 : 20, descriptorOffset = rvaOffset(layout, buffer, entry.rva, descriptorSize);
+  const end = Math.min(buffer.length, rvaExtent(layout, buffer, entry.rva), descriptorOffset + Math.min(entry.size, descriptorSize * MAX_IMPORT_DESCRIPTORS));
+  const entries: PeImportDeclaration[] = [];
+  let foundTerminator = false;
+  for (let cursor = descriptorOffset, count = 0; cursor + descriptorSize <= end && count < MAX_IMPORT_DESCRIPTORS; cursor += descriptorSize, count++) {
+    const fields = Array.from({ length: delay ? 8 : 5 }, (_, index) => buffer.readUInt32LE(cursor + index * 4));
+    if (fields.every(value => value === 0)) { foundTerminator = true; break; }
+    let nameRva: number, thunkRva: number;
+    if (delay) {
+      if ((fields[0]! & 1) === 0) return { status: 'unsupported', entries: [], outcome: 'delay-import-va-mode' };
+      nameRva = fields[1]!; thunkRva = fields[4]!;
+    } else {
+      nameRva = fields[3]!; thunkRva = fields[0]! || fields[4]!;
+    }
+    if (nameRva === 0 || thunkRva === 0) throw new WinbinError('INTEGRITY_FAILURE', 'PE import descriptor omits its name or thunk table.');
+    const library = asciiString(layout, buffer, nameRva), pointerSize = layout.magic === 0x10b ? 4 : 8;
+    const thunkOffset = rvaOffset(layout, buffer, thunkRva, pointerSize), ordinalMask = layout.magic === 0x10b ? 0x80000000n : 0x8000000000000000n;
+    let terminated = false;
+    const thunkEnd = rvaExtent(layout, buffer, thunkRva);
+    for (let index = 0; index < MAX_IMPORT_ENTRIES; index++) {
+      const offset = thunkOffset + index * pointerSize;
+      if (offset > thunkEnd - pointerSize) throw new WinbinError('INTEGRITY_FAILURE', 'PE import thunk table is truncated.');
+      const value = pointerSize === 4 ? BigInt(buffer.readUInt32LE(offset)) : buffer.readBigUInt64LE(offset);
+      if (value === 0n) { terminated = true; break; }
+      if ((value & ordinalMask) !== 0n) entries.push({ library, name: null, hint: null, ordinal: Number(value & 0xffffn) });
+      else {
+        const hintOffset = rvaOffset(layout, buffer, Number(value & 0xffffffffn), 2), hint = buffer.readUInt16LE(hintOffset);
+        entries.push({ library, name: asciiString(layout, buffer, Number(value & 0xffffffffn) + 2), hint, ordinal: null });
+      }
+      if (entries.length > MAX_IMPORT_ENTRIES) throw new WinbinError('RESOURCE_LIMIT', 'PE import declarations exceed the bounded profile.');
+    }
+    if (!terminated) throw new WinbinError('RESOURCE_LIMIT', 'PE import thunk table exceeds the bounded profile.');
+  }
+  if (!foundTerminator) throw new WinbinError('RESOURCE_LIMIT', 'PE import descriptors exceed the bounded profile.');
+  return { status: 'observed', entries, outcome: null };
+}
+
+function parseExports(layout: PeLayout, buffer: Buffer, entry: { rva: number; size: number }): PeIntelligenceGroup<PeExportDeclaration> {
+  const offset = rvaOffset(layout, buffer, entry.rva, 40), base = buffer.readUInt32LE(offset + 16), functionCount = buffer.readUInt32LE(offset + 20), nameCount = buffer.readUInt32LE(offset + 24);
+  if (functionCount > MAX_EXPORT_ENTRIES || nameCount > functionCount || nameCount > MAX_EXPORT_ENTRIES) throw new WinbinError('RESOURCE_LIMIT', 'PE export declarations exceed the bounded profile.');
+  const functionsRva = buffer.readUInt32LE(offset + 28), namesRva = buffer.readUInt32LE(offset + 32), ordinalsRva = buffer.readUInt32LE(offset + 36);
+  const names = new Map<number, string>();
+  for (let index = 0; index < nameCount; index++) {
+    const nameRva = buffer.readUInt32LE(rvaOffset(layout, buffer, namesRva + index * 4, 4));
+    const ordinalIndex = buffer.readUInt16LE(rvaOffset(layout, buffer, ordinalsRva + index * 2, 2));
+    if (ordinalIndex >= functionCount) throw new WinbinError('INTEGRITY_FAILURE', 'PE export name ordinal is outside the function table.');
+    names.set(ordinalIndex, asciiString(layout, buffer, nameRva));
+  }
+  const exports: PeExportDeclaration[] = [];
+  for (let index = 0; index < functionCount; index++) {
+    const rva = buffer.readUInt32LE(rvaOffset(layout, buffer, functionsRva + index * 4, 4));
+    if (rva === 0) continue;
+    const forwarder = rva >= entry.rva && rva < entry.rva + entry.size ? asciiString(layout, buffer, rva) : null;
+    exports.push({ name: names.get(index) ?? null, ordinal: base + index, rva, forwarder });
+  }
+  return { status: 'observed', entries: exports, outcome: null };
+}
+
+/** Capture bounded static import, delay-import and export declarations without loading or executing PE content. */
+export function inspectPeIntelligence(buffer: Buffer): PeIntelligenceObservation {
+  const layout = readLayout(buffer), importDirectory = directory(layout, buffer, 1), delayDirectory = directory(layout, buffer, 13), exportDirectory = directory(layout, buffer, 0);
+  const imports = importDirectory ? parseImports(layout, buffer, importDirectory, false) : { status: 'absent' as const, entries: [], outcome: null };
+  const delayImports = delayDirectory ? parseImports(layout, buffer, delayDirectory, true) : { status: 'absent' as const, entries: [], outcome: null };
+  const exports = exportDirectory ? parseExports(layout, buffer, exportDirectory) : { status: 'absent' as const, entries: [], outcome: null };
+  return { schemaVersion: 1, profile: 'pe-structure-v2', base: layout.base, sections: layout.sections, imports, delayImports, exports,
+    fieldGroups: { sections: 'observed', imports: imports.status, delayImports: delayImports.status, exports: exports.status,
+      debug: 'deferred', version: 'deferred', loadConfiguration: 'deferred', signing: 'deferred', instrumentation: 'deferred' } };
 }

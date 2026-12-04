@@ -84,20 +84,22 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     updateId: input.updateId, upstreamRevision: input.upstreamRevision, sourceUrl: input.sourceUrl, sourceEvidenceSha256: input.sourceEvidenceSha256,
     product: input.product, branch: input.branch, architecture: input.architecture, build: input.build, kb: input.kb,
     extractorSha256: input.extractorSha256, configurationSha256: input.configurationSha256 };
-  const extractionKey = createHash('sha256').update(JSON.stringify({ profile: 'cab-structural-v1', inputSha256: input.packageSha256, configurationSha256: input.configurationSha256 })).digest('hex');
-  const result = { schemaVersion: 1, profile: { id: 'cab-structural-v1', version: 1, configurationSha256: input.configurationSha256 }, extractionKey,
+  const extractionKey = createHash('sha256').update(JSON.stringify({ profile: 'cab-structural-v2', inputSha256: input.packageSha256, configurationSha256: input.configurationSha256 })).digest('hex');
+  const result = { schemaVersion: 1, profile: { id: 'cab-structural-v2', version: 1, configurationSha256: input.configurationSha256 }, extractionKey,
     input: { descriptor: { schemaVersion: 1, packageId: input.upstreamPackageId, updateId: input.updateId, revision: input.upstreamRevision, sourceUrl: input.sourceUrl, sha256: input.packageSha256, size: input.packageSize }, actualSha256: input.packageSha256, size: input.packageSize, checks: { rawSha256: 'verified', rawSize: 'verified' } },
     envelope: { format: 'CAB', bodyBytes: input.packageSize, unresolvedTrailerBytes: 0 }, inventory: { files: 2, folders: 1, declaredExpandedBytes: 200, eligibleMembers: 2, unsupportedMembers: 1, malformedMembers: 0, uniqueContent: 2, coverage: 'partial' },
     members: [{ filename: 'synthetic.dll', inventoryName: 'synthetic.dll', folder: 0, declaredBytes: 100, rawSha256: input.artifactSha256, rawBytes: 100, status: 'observed-pe', duplicateOf: null, outcome: null,
-      pe: { schemaVersion: 1, profile: 'pe-structure-v1', base: { sha256: input.artifactSha256, machine: input.machine, timestamp: input.timestamp, sizeOfImage: input.sizeOfImage, format: input.format },
+      pe: { schemaVersion: 1, profile: 'pe-structure-v2', base: { sha256: input.artifactSha256, machine: input.machine, timestamp: input.timestamp, sizeOfImage: input.sizeOfImage, format: input.format },
         sections: [{ ordinal: 0, name: '.text', virtualSize: 16, virtualAddress: 0, rawSize: 16, rawOffset: 0, characteristics: 0x60000020, rawSha256: 'f'.repeat(64) }],
-        fieldGroups: { sections: 'observed', imports: 'deferred', exports: 'deferred', debug: 'deferred', version: 'deferred', loadConfiguration: 'deferred', signing: 'deferred', instrumentation: 'deferred' } } },
+        imports: { status: 'observed', entries: [{ library: 'KERNEL32.dll', name: 'CreateFileA', hint: 1, ordinal: null }], outcome: null },
+        delayImports: { status: 'absent', entries: [], outcome: null }, exports: { status: 'observed', entries: [{ name: 'Named', ordinal: 1, rva: 0x1000, forwarder: null }], outcome: null },
+        fieldGroups: { sections: 'observed', imports: 'observed', delayImports: 'absent', exports: 'observed', debug: 'deferred', version: 'deferred', loadConfiguration: 'deferred', signing: 'deferred', instrumentation: 'deferred' } } },
       { filename: 'metadata.dll', inventoryName: 'metadata.dll', folder: 0, declaredBytes: 100, rawSha256: 'a'.repeat(64), rawBytes: 100, status: 'unsupported-format', duplicateOf: null, pe: null, outcome: 'not-a-PE-image' }],
     metrics: { validation: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, inventory: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, extraction: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, structure: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 } }, limitations: ['sections_only_profile'] } as unknown as HistoricalStructuralResult;
   try {
     const observed = ledger.commitStructural(ledger.reserve(input.packageSha256), context, result);
     assert.equal(observed, 1); assert.deepEqual(ledger.summary(), { packages: 1, artifacts: 1, observations: 1, extractions: 0, attempts: 1 });
-    assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_extractions: 2 });
+    assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_imports: 1, structural_delay_imports: 0, structural_exports: 1, structural_extractions: 2 });
     assert.equal(ledger.hasStructuralExtraction(context), true);
     assert.equal(ledger.hasStructuralExtraction({ ...context, sourceEvidenceSha256: 'f'.repeat(64) }), false);
     const conflicting = { ...result, members: [{ ...result.members[0]!, pe: { ...result.members[0]!.pe!, sections: [{ ...result.members[0]!.pe!.sections[0]!, rawSha256: 'a'.repeat(64) }] } }, result.members[1]!] };

@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)][string]$PackageRoot,
     [Parameter(Mandatory)][string]$Workspace,
     [Parameter(Mandatory)][string]$Report,
-    [switch]$Structural
+    [switch]$Structural,
+    [switch]$StructuralIntelligence
 )
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'B0 requires 64-bit Windows PowerShell 7.' }
@@ -68,7 +69,7 @@ $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
 $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
 $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
 $workerArgs = @('--max-old-space-size=128', $worker, '--offline', $packagePath, $workspacePath)
-if ($Structural) { $workerArgs += '--structural' }
+if ($StructuralIntelligence) { $workerArgs += '--structural-intelligence' } elseif ($Structural) { $workerArgs += '--structural' }
 $workerArgs | ForEach-Object { $start.ArgumentList.Add($_) }
 $start.Environment['NODE_OPTIONS'] = ''
 $start.Environment['TEMP'] = $workspacePath; $start.Environment['TMP'] = $workspacePath
