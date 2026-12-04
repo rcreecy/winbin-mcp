@@ -1,7 +1,7 @@
 {
   "experiment": "E-HIST-B0-STRUCTURAL",
-  "observedAt": "2026-12-04T23:33:08.5456676Z",
-  "sourceRevision": "c03992d38ae5ca894d4b78516af9e1914fa633c1",
+  "observedAt": "2026-12-04T23:35:46.5999263Z",
+  "sourceRevision": "010c2d3ed609c9ffd9bfd9328872237fa3c6bf91",
   "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
   "extractorSha256": "b139b6457186af80e494b62c7b008c678bec8d3816c52463e11cdbe0f434cdf6",
   "mode": "structural-version",
@@ -25,15 +25,15 @@
     "structural_imports": 3265,
     "structural_delay_imports": 356,
     "structural_exports": 81,
-    "structural_debug": 0,
+    "structural_debug": 44,
     "structural_versions": 11,
     "structural_extractions": 11
   },
   "reports": {
-    "cFirst": { "sha256": "4dd569fd25738ab25c012bb5d62a2d332377ff2d1a9e54dfb8467b3d4b1e454f", "reused": false, "workerRuns": 1, "wallMs": 929.5224, "databaseBytes": 925696, "familyPeakCommittedBytes": 194129920, "structureWallMs": 167.5416 },
-    "cRepeat": { "sha256": "429c4b78afa4ae87bd9019cc7aa1b5a59e70f86c1ab5d6680924769aa03bad14", "reused": true, "workerRuns": 0, "wallMs": 257.951, "databaseBytes": 925696, "familyPeakCommittedBytes": 92131328, "structureWallMs": null },
-    "kFirst": { "sha256": "0ec2a53d6eec8b23d881c8f081a5b74e7c436b4691b86bf1cb2ca1a36dd31796", "reused": false, "workerRuns": 1, "wallMs": 894.8815, "databaseBytes": 925696, "familyPeakCommittedBytes": 197632000, "structureWallMs": 160.573 },
-    "kRepeat": { "sha256": "dcc8e23d8c1752b4ab4dddcbb4d2bc0eb63a54dc62ac0cbc6aed5f39e0ec17de", "reused": true, "workerRuns": 0, "wallMs": 243.9438, "databaseBytes": 925696, "familyPeakCommittedBytes": 90968064, "structureWallMs": null }
+    "cFirst": { "sha256": "2937f7bba12dc7e8cdd95e81fc8e34fbb9f8be7f0427b733cffc202f498aaf90", "reused": false, "workerRuns": 1, "wallMs": 1026.3803, "databaseBytes": 933888, "familyPeakCommittedBytes": 206139392, "structureWallMs": 185.4239 },
+    "cRepeat": { "sha256": "e93b7fa9e6a3827a6369bcfe5730d16dedfffc81bb521afb0ed416aa2a2708c0", "reused": true, "workerRuns": 0, "wallMs": 328.7391, "databaseBytes": 933888, "familyPeakCommittedBytes": 91324416, "structureWallMs": null },
+    "kFirst": { "sha256": "c7f4acb09e00688ebf5a5cd27e914e110ec114adf939fa176f0a1e4b085e2711", "reused": false, "workerRuns": 1, "wallMs": 1135.0822, "databaseBytes": 933888, "familyPeakCommittedBytes": 195264512, "structureWallMs": 195.926 },
+    "kRepeat": { "sha256": "ca1b74f78430dbddd91610eb70d12ee53d11c7162f763190962bb3ab4fc7e389", "reused": true, "workerRuns": 0, "wallMs": 382.3366, "databaseBytes": 933888, "familyPeakCommittedBytes": 91058176, "structureWallMs": null }
   },
   "actualCoverage": { "packages": 1, "selectedArtifacts": 11, "historicalPairs": 0, "newPayloadDownloads": 0 },
   "limitations": [
