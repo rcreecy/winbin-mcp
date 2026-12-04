@@ -77,6 +77,8 @@ Execution: one clean `65886d3a0301bb31692ae3be6c602b17875c63f6` capture made exa
 
 Follow-up private inventory has12 update identities (ten search entries plus two detail subjects). Hash-bound comparison with the original proven private inventory yields three release assertions and44 distinct update identities. The two detail subjects already existed in the original capture; they add assertions, not new content/package identities. All44 file sets/revisions/availability remain unresolved. Two raw title differences are retained as variants; localization can explain them, so these are not asserted semantic contradictions.
 
+[Portable follow-up proof](../evidence/h0-metadata-followup.json) binds the clean capture to two clean8759c6e09682de49ccb7685999b2cf045a7bbc19 offline replays. Both normalized outputs are66,174 bytes/SHA256 `9afb9a9f1a63b8161a54d52cc02a33e3c63474fc153c7b56db62bef815309b0a`, with parser bundleSHA256 `5a9f3451e2e196bec19764b057eb1e6711b681f098000933dca4cee6b3e41514`. Full local check passed388/388. Independent review recomputed body/module/source/lock/bundle/capture and exact base/output hashes, confirmed44 identities/three releases/candidate counts4and6, and ran final16/16 parser tests. No network or writes were performed by that review. Rights review and publication approval remain unresolved.
+
 Offline follow-up command (reads the prior proven private baseline as an exact digest-bound input; no re-fetch):
 
 ```powershell
