@@ -1,0 +1,73 @@
+{
+  "experiment": "E-HIST-B0-STRUCTURAL",
+  "sourceRevision": "f35e62fa37f248999f29b72fe6d9b5564b8d18c4",
+  "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+  "extractorSha256": "fa25aac66e9137fcb19b4ce3558886c7e5792031a97c8c23cf06e39b6b47376c",
+  "profile": {
+    "id": "cab-structural-v1",
+    "version": 1,
+    "configurationSha256": "92fe7550d04ee68a29b9b23d7d6703459d9066c48d49eb6a889c1c44fe793703"
+  },
+  "inventory": {
+    "files": 57,
+    "eligibleMembers": 11,
+    "observedPe": 11,
+    "unsupported": 0,
+    "malformed": 0,
+    "uniqueContent": 11,
+    "coverage": "partial"
+  },
+  "structuralCounts": {
+    "structural_members": 11,
+    "structural_sections": 89,
+    "structural_extractions": 11
+  },
+  "reports": {
+    "cFirst": {
+      "sha256": "edba5500813e1204dc5ecfceec57c66feb1779371888241f89a05f547170403f",
+      "reused": false,
+      "workerRuns": 1,
+      "wallMs": 701.7023,
+      "databaseBytes": 110592,
+      "familyPeakCommittedBytes": 190930944,
+      "structureWallMs": 89.984
+    },
+    "cRepeat": {
+      "sha256": "bcfaeb3cd3bdb5a780aa66a04c49ca427c8f945ed1892aac8d149379c22192b6",
+      "reused": true,
+      "workerRuns": 0,
+      "wallMs": 234.375,
+      "databaseBytes": 110592,
+      "familyPeakCommittedBytes": 80953344
+    },
+    "kFirst": {
+      "sha256": "e21f04840c8213d559c0c09973075fba747741b4aba6135b235b70b045deace8",
+      "reused": false,
+      "workerRuns": 1,
+      "wallMs": 678.8916,
+      "databaseBytes": 110592,
+      "familyPeakCommittedBytes": 193740800,
+      "structureWallMs": 89.9245
+    },
+    "kRepeat": {
+      "sha256": "cdac166db855c9e269f50a1b18b786d9b6408404432f37fd25e1f1db1ecd7aff",
+      "reused": true,
+      "workerRuns": 0,
+      "wallMs": 258.9097,
+      "databaseBytes": 110592,
+      "familyPeakCommittedBytes": 80977920
+    }
+  },
+  "actualCoverage": {
+    "packages": 1,
+    "selectedArtifacts": 11,
+    "historicalPairs": 0,
+    "newPayloadDownloads": 0
+  },
+  "limitations": [
+    "One existing Setup Dynamic Update only; not a historical pair or representative corpus.",
+    "Sections and raw-section hashes observed; imports, exports, debug/PDB, version, load configuration, signing and ETW deferred.",
+    "No placement advantage inferred from C:/K: warm-cache samples.",
+    "No package payload download, acquired-code execution, publication or V-HIST-01 acceptance."
+  ]
+}

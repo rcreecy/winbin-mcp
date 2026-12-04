@@ -29,6 +29,10 @@ These sources can establish supported metadata semantics. They are not assumed t
 
 The first execution at `fa1c0a1` wrote the first two bodies, then stopped before durable failure reporting at the third location because the new research URL was absent from the existing sanitized receipt allowlist. No body was written for that location; the private lock and partial files are preserved. The allowlist/reporting defect is repaired at the next source checkpoint. A fixed tail profile excludes all three reached locations and is the only remaining campaign execution planned; it is not a retry or continuation of an uncertain URL.
 
+The repaired source `9a08aa2` executed that disjoint tail once. Its first fixed URL, `https://learn.microsoft.com/en-us/windows/desktop/api/Wuapi/nf-wuapi-iupdatedownloadcontent-get_downloadurl`, returned an observed HTTP 301. Redirects are forbidden, so the attempt stopped after one request, zero body bytes and 440 ms; the remaining six locations were not attempted. No retry, credential, cookie, POST, code evaluation or package request occurred. The bounded public receipt is [historical-metadata-research.json](evidence/historical-metadata-research.json); private bodies and dispatch state remain under `.local/historical-research/`. The campaign is intentionally not continued with unused capacity.
+
+The two successful documentation bodies support an operator-assisted WUA research path and document content/download interfaces, but do not establish historical Catalog file identities, locators, sizes, digest semantics or prerequisite closure. No new package-file assertion was obtained; existing 44 Catalog update identities remain unresolved at the package-file level.
+
 ## Explicit exclusions
 
 The campaign does not replay `DownloadDialog.js?7`/`CommonTypes.js?7`, does not fetch Catalog payload locators, does not infer a POST body, and does not use third-party binary indexes. If a documented WUA interface requires local COM/service access rather than a public GET, record that as an operator-assisted procedure instead of widening network scope.

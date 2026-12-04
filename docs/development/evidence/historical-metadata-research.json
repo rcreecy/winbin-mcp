@@ -1,0 +1,33 @@
+{
+  "experiment": "HISTORICAL-MICROSOFT-METADATA-RESEARCH",
+  "sourcePreparation": "fa1c0a1",
+  "firstAttempt": {
+    "sourceRevision": "fa1c0a1",
+    "completedBodyReceipts": [
+      { "index": 0, "bytes": 58121, "sha256": "dec6b4bd230110eb4637ff105eea477bf42f37d716c2610c3675fccbd5378b60" },
+      { "index": 1, "bytes": 47316, "sha256": "c8133d1d8e2bf49d7478c415bc460725177a273e1dc1c71bf1fdd1dde8a37350" }
+    ],
+    "thirdLocationBodyCaptured": false,
+    "durableFailureReport": false,
+    "reason": "Pre-acceptance receipt allowlist defect; repaired at 9a08aa2."
+  },
+  "tailAttempt": {
+    "sourceRevision": "9a08aa2",
+    "requests": 1,
+    "receivedBytes": 0,
+    "elapsedMs": 440,
+    "failureCode": "UPSTREAM_UNAVAILABLE",
+    "httpStatus": 301,
+    "url": "https://learn.microsoft.com/en-us/windows/desktop/api/Wuapi/nf-wuapi-iupdatedownloadcontent-get_downloadurl",
+    "redirects": false,
+    "retries": 0,
+    "reportSha256": "98f40f5e7b0852f6775cc5a202a9621ba0dfa0f90eb3e947c2c047e4949baa6f",
+    "dispatchSha256": "f3306191fd90b635d6bd3202b0e4f89d72f9c9a0c628806b2a52d2d455bf54aa"
+  },
+  "packageFileAssertions": 0,
+  "limitations": [
+    "Documentation establishes supported WUA/content semantics, not historical Catalog file identities or digests.",
+    "No local WUA COM/service operation was executed.",
+    "No Catalog script was replayed and no package payload was requested."
+  ]
+}

@@ -29,12 +29,12 @@ Development evidence: the first attempt's parser failed closed because the combi
 
 ## Coverage and next evidence
 
-Clean source098b1564ee6b24995124c19e9812d6cf332cabf5 completed first/reuse proofs on C: and K:, always reading the same existing C: package. [Portable evidence](evidence/historical-b0.json) retains all four exact reports/hashes; independent review matched them to private inputs and checked identities/counters. [CI47402722530](https://github.com/rcreecy/winbin-mcp/actions/runs/47402722530) passed507/507 on all three declared platforms ([counters](evidence/historical-b0-ci.json)). Windows native proofs are separate from portable synthetic CI. `scripts/collect-b0-proof.ps1 -SourceRevision <full-source>` revalidates existing reports without processing, network or state repair.
+Clean source `f35e62fa37f248999f29b72fe6d9b5564b8d18c4` completed the additive structural first/reuse proofs on separate C: and K: workspaces, always reading the same existing C: package. [Portable structural evidence](evidence/historical-b0-structural.json) retains bounded report hashes, identities and counters; the collector intentionally omits member names and raw section hashes from public output. Windows native proofs are separate from portable synthetic CI. `scripts/collect-b0-structural-proof.ps1` revalidates the four existing reports without processing, network or state repair.
 
 | Metadata workspace | First wall / family CPU | Peak family commit | SQLite bytes | Repeat wall / parser invocations |
 |---|---|---|---|---|
-| C: |900.8261ms /1078.125ms |181,780,480 |49,152 |219.566ms /0 |
-| K: |859.8247ms /1000ms |188,911,616 |49,152 |221.6331ms /0 |
+| C: |701.7023ms / bounded native job |190,930,944 |110,592 |234.375ms /0 |
+| K: |678.8916ms / bounded native job |193,740,800 |110,592 |258.9097ms /0 |
 
 Each first pass ran the unchanged baseline and new parser sequentially, with only one active parser. Native reports round-trip flags8712, two-active-process cap and2GiB commit ceiling, then show zero active processes/limit terminations at completion. All four reports have workingTreeDirty:false, matching input/extractor/supervisor identities and one completed attempt per fresh database. Repeats retain one attempt/observation/extraction. C: selected-processor phase wall costs: verification16.3634ms, inventory12.458ms, extraction plus selected hashing127.2495ms, PE observation0.6105ms. CPU timer granularity is coarse. First-pass costs include baseline, startup, extra verification and SQLite. Database construction/reduction timings59.256ms(C:) and10.5355ms(K:) are single warm-cache samples; neither proves a placement benefit. Workspace peak samples were49,152 bytes; brief rollback journals could be missed. Original cached package bytes are additional retained input, not a newly written transient payload.
 
