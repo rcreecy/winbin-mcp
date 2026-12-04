@@ -131,6 +131,17 @@ test('captures bounded import, delay-import and export declarations with explici
   assert.deepEqual(result.fieldGroups, { sections: 'observed', imports: 'observed', delayImports: 'observed', exports: 'observed', debug: 'deferred', version: 'deferred', loadConfiguration: 'deferred', signing: 'deferred', instrumentation: 'deferred' });
 });
 
+test('preserves multiple export names for one ordinal', () => {
+  const buffer = intelligenceFixture();
+  buffer.writeUInt32LE(1, 0x514); buffer.writeUInt32LE(2, 0x518);
+  buffer.writeUInt32LE(0x1170, 0x54c); buffer.writeUInt16LE(0, 0x550); buffer.writeUInt16LE(0, 0x552);
+  buffer.write('AliasB', 0x570, 'ascii');
+  assert.deepEqual(inspectPeIntelligence(buffer).exports.entries, [
+    { name: 'Named', ordinal: 1, rva: 0x1600, forwarder: null },
+    { name: 'AliasB', ordinal: 1, rva: 0x1600, forwarder: null },
+  ]);
+});
+
 test('keeps unsupported delay-import VA mode explicit and rejects unmapped import RVAs', () => {
   const unsupported = intelligenceFixture(); unsupported.writeUInt32LE(0, 0x700);
   assert.equal(inspectPeIntelligence(unsupported).delayImports.status, 'unsupported');
