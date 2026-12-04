@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import dns from 'node:dns/promises';
+import https from 'node:https';
+import type { RequestOptions } from 'node:https';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import filesystem, { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -20,6 +25,7 @@ import { buildLocalBundle } from '../src/shard.js';
 import { PublicationJournal, decodePublicationControl, encodePublicationControl } from '../src/publication-journal.js';
 import type { PublicationControl, PublicationControlHead, PublicationControlStore } from '../src/publication-journal.js';
 import { LocalPublicationGit } from './helpers/publication-git-store.js';
+import { createPublicationPreflightSource } from '../src/publication-preflight-source.js';
 import type { PublicationIntent, PublishedPublicationEvidence } from '../src/publication-preflight.js';
 
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
@@ -285,6 +291,141 @@ function publisher(candidate: PreparedPublication) {
 function preflightOptions(root: string, approval: string): PublicationPreflightOptions {
   return { rootBytes: roots, bundleBytes: Buffer.from('{}\n'), scratchRoot: join(root, 'preflight'), approvedReviewSha256: approval };
 }
+
+interface NativeReply { status?: number; headers?: Record<string, string>; bytes?: Buffer[] }
+function nativePublisher(t: TestContext, p: ReturnType<typeof publisher>) {
+  const base = '/repos/rcreecy/winbin-mcp';
+  const seen: Array<{ url: URL; options: RequestOptions }> = [];
+  const replies = { override: undefined as ((path: string) => NativeReply | undefined) | undefined };
+  t.mock.method(dns, 'lookup', async () => ({ address: '140.82.113.6', family: 4 }));
+  t.mock.method(https, 'request', (...args: unknown[]) => {
+    const binary = args[0] instanceof URL;
+    const options = args[binary ? 1 : 0] as RequestOptions;
+    const url = binary ? args[0] as URL : new URL('https://api.github.com' + options.path);
+    const callback = args[binary ? 2 : 1] as (response: PassThrough) => void;
+    seen.push({ url, options }); assert.ok(options.method === undefined || options.method === 'GET');
+    assert.equal(url.hostname, 'api.github.com'); assert.equal(options.agent, false);
+    assert.equal((options.headers as Record<string, string>).Authorization, 'Bearer synthetic-publisher-token');
+    const request = new EventEmitter() as EventEmitter & { end(body?: unknown): void };
+    request.end = body => { assert.equal(body, undefined); queueMicrotask(() => {
+      const path = url.pathname; let value: unknown;
+      if (path === base) { p.calls.push('repository'); value = p.repository; }
+      else if (path === base + '/immutable-releases') { p.calls.push('policy'); value = p.policy; }
+      else if (path === base + '/releases/101') { p.calls.push('draft'); value = p.draft; }
+      else if (path === base + '/git/ref/tags/data-1') { p.calls.push('tag'); value = p.tag; }
+      else {
+        const id = path.split('/').at(-1)!; p.calls.push(`asset:${id}`);
+        const asset = p.draft.assets.find(asset => String(asset.id) === id); assert.ok(asset, 'only selected fixture assets may be requested');
+        value = p.wire.get(asset.name)!;
+      }
+      const reply = replies.override?.(path) ?? {};
+      const response = new PassThrough(); Object.assign(response, { statusCode: reply.status ?? 200, headers: reply.headers ?? {} });
+      callback(response); if (response.destroyed) return;
+      for (const bytes of reply.bytes ?? [Buffer.isBuffer(value) ? value : Buffer.from(JSON.stringify(value))]) response.write(bytes);
+      response.end();
+    }); };
+    return request;
+  });
+  syncBuiltinESMExports(); t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  return { seen, replies };
+}
+
+test('native publisher source completes preflight with fixed authenticated reads and signature-before-assets ordering', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared), wire = nativePublisher(t, p);
+  const source = createPublicationPreflightSource(prepared, 'synthetic-publisher-token');
+  const report = await preflightPublication(prepared, source, preflightOptions(f.root, f.approval()), p.execute);
+  assert.equal(report.publicationAuthorized, false); assert.equal(report.atomicPublishGuaranteed, false);
+  assert.equal(wire.seen.length, 15); assert.equal(p.calls.filter(value => value.startsWith('asset:')).length, 7);
+  assert.ok(p.calls.indexOf('verify') < p.calls.findIndex(value => value.startsWith('asset:')));
+  assert.equal(wire.seen.filter(hop => hop.url.pathname.endsWith('/git/ref/tags/data-1')).length, 2);
+});
+
+test('native publisher binds local origin, release ID, selected asset identities and exact byte bounds before requests', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared), wire = nativePublisher(t, p);
+  assert.throws(() => createPublicationPreflightSource({ ...prepared }, 'synthetic-publisher-token'), code('UNSUPPORTED'));
+  for (const token of ['', 'bad header', 'bad\nheader', 'x'.repeat(4097)]) assert.throws(() => createPublicationPreflightSource(prepared, token), code('UNSUPPORTED'));
+  const source = createPublicationPreflightSource(prepared, 'synthetic-publisher-token');
+  await assert.rejects(source.readAsset('202', 927), code('INVALID_INPUT'));
+  await assert.rejects(source.readDraft('../101'), code('INVALID_INPUT')); assert.equal(wire.seen.length, 0);
+  await source.readDraft('101');
+  const asset = p.draft.assets[0]!;
+  await assert.rejects(source.readAsset(String(asset.id), asset.size + 1), code('INVALID_INPUT'));
+  assert.equal(wire.seen.length, 1);
+  await source.readDraft('101');
+  await assert.rejects(source.readAsset('999', 1), code('INVALID_INPUT')); assert.equal(wire.seen.length, 2);
+});
+
+test('native preflight refuses changed policy, tag or draft selection before asset transfer', async t => {
+  for (const problem of ['policy', 'tag', 'draft']) await t.test(problem, async child => {
+    const f = await fixture(child), prepared = await f.prepare(), p = publisher(prepared); nativePublisher(child, p);
+    if (problem === 'policy') p.policy.enabled = false;
+    if (problem === 'tag') p.tag.object.sha = 'b'.repeat(40);
+    if (problem === 'draft') p.draft.assets[0]!.id = p.draft.assets[1]!.id;
+    await assert.rejects(preflightPublication(prepared, createPublicationPreflightSource(prepared, 'synthetic-publisher-token'),
+      preflightOptions(f.root, f.approval()), p.execute), code(problem === 'policy' ? 'UNSUPPORTED' : 'INTEGRITY_FAILURE'));
+    assert.equal(p.calls.filter(value => value.startsWith('asset:')).length, 0);
+  });
+});
+
+test('failed native draft recheck invalidates previous asset selection', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared), wire = nativePublisher(t, p);
+  const source = createPublicationPreflightSource(prepared, 'synthetic-publisher-token'); await source.readDraft('101');
+  p.draft.tag_name = 'data-2';
+  await assert.rejects(source.readDraft('101'), code('INTEGRITY_FAILURE'));
+  await assert.rejects(source.readAsset('202', p.draft.assets.find(asset => asset.id === 202)!.size), code('INVALID_INPUT'));
+  assert.equal(wire.seen.length, 2);
+});
+
+test('native preflight rejects altered or oversized asset bytes without importing downloaded SQLite', async t => {
+  for (const oversized of [false, true]) await t.test(String(oversized), async child => {
+    const f = await fixture(child), prepared = await f.prepare(), p = publisher(prepared), wire = nativePublisher(child, p);
+    const bytes = p.wire.get('catalog.json')!;
+    wire.replies.override = path => path.endsWith('/assets/203') ? { bytes: [oversized ? Buffer.alloc(bytes.length + 1) : Buffer.alloc(bytes.length)] } : undefined;
+    await assert.rejects(preflightPublication(prepared, createPublicationPreflightSource(prepared, 'synthetic-publisher-token'),
+      preflightOptions(f.root, f.approval()), p.execute), code(oversized ? 'RESOURCE_LIMIT' : 'INTEGRITY_FAILURE'));
+  });
+});
+
+test('native preflight retains provenance and current rights gates', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared), wire = nativePublisher(t, p);
+  const source = createPublicationPreflightSource(prepared, 'synthetic-publisher-token');
+  await assert.rejects(preflightPublication(prepared, source, preflightOptions(f.root, f.approval()), async () => { throw new Error('synthetic signature detail'); }), code('INTEGRITY_FAILURE'));
+  assert.equal(p.calls.filter(value => value.startsWith('asset:')).length, 0);
+  wire.seen.length = 0;
+  await assert.rejects(preflightPublication(prepared, source, preflightOptions(f.root, '0'.repeat(64)), p.execute), code('INTEGRITY_FAILURE'));
+  assert.equal(wire.seen.length, 0);
+});
+
+test('native preflight expires review after the last asset response', async t => {
+  const f = await fixture(t); f.review.ownership.validUntil = '2026-12-03T12:00:01.000Z';
+  f.documents.set('rights-review.json', Buffer.from(JSON.stringify(f.review)));
+  const prepared = await f.prepare(), p = publisher(prepared), wire = nativePublisher(t, p);
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(now).getTime() });
+  wire.replies.override = path => { if (path.endsWith('/assets/305')) t.mock.timers.tick(2000); return undefined; };
+  await assert.rejects(preflightPublication(prepared, createPublicationPreflightSource(prepared, 'synthetic-publisher-token'),
+    preflightOptions(f.root, f.approval()), p.execute), code('INTEGRITY_FAILURE'));
+});
+
+test('native publisher metadata is bounded, sanitized and never follows redirects', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared), wire = nativePublisher(t, p);
+  const source = createPublicationPreflightSource(prepared, 'synthetic-publisher-token');
+  wire.replies.override = () => ({ bytes: [Buffer.alloc(65537)] }); await assert.rejects(source.readRepository(), code('RESOURCE_LIMIT'));
+  wire.replies.override = () => ({ status: 302, headers: { location: 'https://foreign.invalid/synthetic-publisher-token' } });
+  await assert.rejects(source.readRepository(), error => code('UPSTREAM_UNAVAILABLE')(error) && !(error as Error).message.includes('synthetic-publisher-token'));
+  wire.replies.override = () => ({ bytes: [Buffer.from('synthetic-publisher-token')] });
+  await assert.rejects(source.readRepository(), code('INTEGRITY_FAILURE')); assert.equal(wire.seen.length, 3);
+});
+
+test('native publisher read admission is global and prevents concurrent selection changes', async t => {
+  const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared), wire = nativePublisher(t, p);
+  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; }); t.after(() => release());
+  t.mock.method(dns, 'lookup', async () => { await gate; return { address: '140.82.113.6', family: 4 }; }); syncBuiltinESMExports();
+  const first = createPublicationPreflightSource(prepared, 'synthetic-publisher-token');
+  const pending = [first.readRepository(), ...Array.from({ length: 3 }, () => createPublicationPreflightSource(prepared, 'synthetic-publisher-token').readRepository())];
+  await assert.rejects(first.readDraft('101'), code('RESOURCE_LIMIT'));
+  await assert.rejects(createPublicationPreflightSource(prepared, 'synthetic-publisher-token').readRepository(), code('RESOURCE_LIMIT'));
+  release(); await Promise.all(pending); await first.readDraft('101'); assert.equal(wire.seen.length, 5);
+});
 
 test('v2 draft policy distinguishes mutable candidate checks from immutable published acceptance', async t => {
   const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared);

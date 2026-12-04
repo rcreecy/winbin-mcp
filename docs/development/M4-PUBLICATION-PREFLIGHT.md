@@ -10,7 +10,7 @@ The candidate preparer now records a private same-runtime origin for its seven a
 
 ## Preflight path
 
-`preflightPublication` takes that local candidate, a separately approved review digest, pinned trust-root bytes and an attestation bundle. Its publisher-side source interface exposes only fixed repository/policy, draft-by-ID, data-1 tag and asset-by-ID reads. Those callbacks are trusted read-transport seams: the future transport must enforce authentication, fixed origin/routes, HTTP limits, deadlines and error sanitization. This module does not implement a credentialed provider and does not make object assertions authentic by themselves. The optional executor is an internal test seam, never a CLI/MCP argument.
+`preflightPublication` takes that local candidate, a separately approved review digest, pinned trust-root bytes and an attestation bundle. Its publisher-side source interface exposes only fixed repository/policy, draft-by-ID, data-1 tag and asset-by-ID reads. Those callbacks remain trusted read-transport seams. The separate [native publisher source](M4-PUBLICATION-SOURCE.md) now enforces authentication, fixed origin/routes, selected IDs, byte limits, deadlines and error sanitization. This module remains the rights/provenance/check-order owner; authenticating API assertions does not establish them by itself. The optional executor is an internal test seam, never a CLI/MCP argument.
 
 The module:
 

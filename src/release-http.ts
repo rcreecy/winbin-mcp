@@ -40,7 +40,17 @@ export async function releaseRead(path: string, maxBytes: number, etag?: string)
   return readReleaseResponse(path, maxBytes, etag);
 }
 
-async function readReleaseResponse(path: string, maxBytes: number, etag?: string): Promise<ReleaseRead> {
+/** Publisher-only binary read. Selected IDs/bounds are owned by the trusted preflight source, never a tool caller. */
+export async function publisherAssetRead(assetId: string, maxBytes: number, credential: string): Promise<Buffer> {
+  if (typeof assetId !== 'string' || !/^[1-9][0-9]{0,19}$/.test(assetId) ||
+      !Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 2 * 1024 * 1024 ||
+      typeof credential !== 'string' || !/^[\x21-\x7e]{1,4096}$/.test(credential)) {
+    throw new WinbinError('INVALID_INPUT', 'Invalid publisher asset read configuration.');
+  }
+  return (await readReleaseResponse(`${BASE}/releases/assets/${assetId}`, maxBytes, undefined, credential)).bytes;
+}
+
+async function readReleaseResponse(path: string, maxBytes: number, etag?: string, credential?: string): Promise<ReleaseRead> {
   const signal = AbortSignal.timeout(15000);
   const asset = ASSET.test(path);
   let url = new URL(`https://api.github.com${path}`);
@@ -59,6 +69,7 @@ async function readReleaseResponse(path: string, maxBytes: number, etag?: string
       'Accept-Encoding': 'identity', 'User-Agent': 'winbin-mcp/0.0.0 metadata-release' };
     if (hop === 0) {
       headers['X-GitHub-Api-Version'] = '2026-03-10';
+      if (credential !== undefined) headers.Authorization = `Bearer ${credential}`;
       if (etag !== undefined) headers['If-None-Match'] = etag;
     }
     const result = await new Promise<ReleaseRead | URL>((resolve, reject) => {
