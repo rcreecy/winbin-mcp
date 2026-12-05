@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-22 — bounded two-stage offline WUA run (2026-12-05)
+
+After PR #28 merged as `cd62bb19d8819ae48244d3c5e44ccc0827e5725c` and its three-platform post-merge CI run `47486708879` passed 604/604, the reviewed observer ran once from a clean merged checkout. It made three serial local discovery searches, one for each fixed previously evidenced update ID (`8cea1349-3ff8-4482-af64-9db80cb71ffb`, `4e985229-0105-412d-b51f-375761b88d42` and `7e7e5118-da98-4337-bd58-690d91d98c12`). All three returned `not-found` in 8,629 ms total; no unique revision was observed, so no revision-bound observation ran.
+
+The report recorded `networkActivity: not-measured`, three searches, zero locator requests, zero package requests and zero package-file assertions. It retained the 16-record/64 KiB/60-second child bounds and the explicit unknown file size, digest and prerequisite fields. The private create-new report is ignored at `.local/historical-wua-offline/cd62bb19d8819ae48244d3c5e44ccc0827e5725c/report.json`, SHA-256 `e3d6f1c3b55060611fe9e84cda2d2047b629a68cad1ef08b74eb996896779b8d`. This is evidence that the current local WUA cache cannot resolve these IDs under the bounded offline query; it is not proof of package absence, historical unavailability or zero network activity. The 44 Catalog identities therefore remain at zero package-file assertions, and the exact-pair procedure remains unexecuted.
+
 ## E-HIST-21 — bounded two-stage offline WUA observer (prepared, not executed)
 
 The current campaign authorizes a fixed local observer for three previously evidenced update IDs: `8cea1349-3ff8-4482-af64-9db80cb71ffb`, `4e985229-0105-412d-b51f-375761b88d42` and `7e7e5118-da98-4337-bd58-690d91d98c12`. `scripts/historical-wua-offline.ps1` performs one offline discovery search per ID and, only for exactly one locally observed revision, one exact revision-bound observation. The parent supervises each child for 60 seconds, sets and reads back `Online=false` and `CanAutomaticallyUpgradeService=false`, caps content at 16 records and output at 64 KiB, and never dereferences locators or acquires content.
