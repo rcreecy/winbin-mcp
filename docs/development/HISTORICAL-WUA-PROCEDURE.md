@@ -20,16 +20,17 @@ The procedure must start with an exact Microsoft update identity (`UpdateID`, a 
 
 ## Bounded read-only operation
 
-Run once on a Windows host with the installed Windows Update Agent COM interfaces. The operator must use the default local WUA session and documented `IUpdateSearcher::Search` criteria for the exact supplied update ID; do not broaden the query when the exact criteria are unsupported. Record the selected search scope/service without changing service configuration.
+Run once on a Windows host with the installed Windows Update Agent COM interfaces. The operator must use the default local WUA session, set the documented `IUpdateSearcher::Online` property to `false`, and use the documented `IUpdateSearcher::Search` criteria for the exact supplied update ID. This pins the observation to the local/offline WUA source and gives it a zero-network budget; do not fall back to an online search when the exact criteria or offline source are unsupported. Record the selected search scope/service without changing service configuration.
 
-1. Create one `Microsoft.Update.Session` and one `IUpdateSearcher`.
-2. Issue one exact search for the supplied update ID. Do not enumerate a broad history, change service selection, or retry a failed search.
-3. For each returned update, compare `Identity.UpdateID` and `Identity.RevisionNumber` to the supplied pair. Accept at most one exact match. A missing exact match, a revision mismatch or multiple exact matches is a terminal outcome.
-4. For the exact match only, read `DownloadContents`, `MinDownloadSize` and `MaxDownloadSize`. Read no other collection beyond the bounds below.
-5. For each returned content object, read `DownloadUrl` and retain the full locator only in the operator-private output. Public or repository evidence must redact query values and credentials; it may retain the URL scheme/host and a digest of the normalized locator.
-6. Stop and write the bounded result. Do not dereference a locator or invoke `Download`, `Install`, `AcceptEula`, servicing, update approval, cache mutation or any other state-changing operation.
+1. Start a dedicated child process under an operator supervisor. The supervisor must be able to terminate only that child process at 60 seconds; if it cannot establish this boundary, record `unsupported` before creating the COM session.
+2. Create one `Microsoft.Update.Session` and one `IUpdateSearcher`; set `Online=false` before the search. A child-process timeout is a supervisor boundary, not a claim that WUA exposes cancellable `Search` semantics. Terminating the child must not terminate or reconfigure the WUA service.
+3. Issue one exact offline search for the supplied update ID. Do not enumerate a broad history, change service selection, or retry a failed search.
+4. For each returned update, compare `Identity.UpdateID` and `Identity.RevisionNumber` to the supplied pair. Accept at most one exact match. A missing exact match, a revision mismatch or multiple exact matches is a terminal outcome.
+5. For the exact match only, read `DownloadContents`, `MinDownloadSize` and `MaxDownloadSize`. Read no other collection beyond the bounds below.
+6. For each returned content object, read `DownloadUrl` and retain the full locator only in the operator-private output. Public or repository evidence must redact query values and credentials; it may retain the URL scheme/host and a digest of the normalized locator.
+7. Stop and write the bounded result. Do not dereference a locator or invoke `Download`, `Install`, `AcceptEula`, servicing, update approval, cache mutation or any other state-changing operation.
 
-The operation is bounded to one search session, one exact identity/revision pair, one accepted update, at most 16 content records, at most 64 KiB of serialized result and at most 60 seconds wall-clock time. On a timeout or property/COM error, stop without retry and record the corresponding terminal outcome. The procedure performs zero package requests and must not be used to execute or stage acquired content.
+The operation is bounded to one search session, one exact identity/revision pair, one accepted update, at most 16 content records, at most 64 KiB of serialized result and a 60-second supervised child-process lifetime. On a supervisor timeout or property/COM error, stop without retry and record the corresponding terminal outcome. With `Online=false`, the procedure performs zero network, locator or package requests; it must not be used to execute or stage acquired content.
 
 ## Portable result shape
 
