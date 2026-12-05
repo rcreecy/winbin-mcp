@@ -1,6 +1,6 @@
 # Bounded Catalog detail research
 
-Status: prepared, not executed. This is a three-request subset of the maintainer-authorized 24-GET Microsoft metadata campaign. It uses the existing fixed HTTPS metadata transport and ordinary `ScopedViewInline.aspx` GETs only; it does not replay any H0 or prior detail location.
+Status: executed once and replayed offline. This is a three-request subset of the maintainer-authorized 24-GET Microsoft metadata campaign. It uses the existing fixed HTTPS metadata transport and ordinary `ScopedViewInline.aspx` GETs only; it did not replay any H0 or prior detail location.
 
 ## Frozen scope
 
@@ -17,3 +17,9 @@ The exact locations are frozen in `historicalCatalogDetailResearchUrls` in `src/
 `--live-catalog-detail-research` permits exactly three serial GETs, at most 2 MiB per response, 6 MiB aggregate, 30 seconds per request and five minutes overall. The transport sends no credentials or cookies, follows no redirects, retries no request, evaluates no upstream code and refuses non-public DNS. Bodies remain private under ignored `.local/historical-catalog-detail-research/<sourceRevision>/`.
 
 The expected result is bounded HTML source evidence that may confirm or reject the selected update identity and expose typed detail-page fields. A detail page is not a package-file assertion: update-level size, a locator, a Catalog GUID or a filename alone cannot establish raw-file identity, digest semantics, prerequisite closure or historical component continuity. No DownloadDialog POST, locator dereference, package download, payload staging, execution or publication is in scope. A failed or ambiguous request stops the profile; no continuation or replay is authorized.
+
+## Observed result
+
+The fixed profile ran once from merged source `5c2912c27ea2488da43ac826bbe7a724e5cf14c5`. All three GETs returned HTTP 200 HTML bodies: 48,985 bytes (`c7d5192191a0764aea39568d00939f7b787ac986d70fc6bb4d744949bc517859`), 48,418 bytes (`1b7555d8f17db618d0f7f51ea310b1c26637ec0c99c5cb0b9b3c8f3ee0851bc1`) and 34,755 bytes (`defa55383921a2cbc3b422c77274babe7f43c9efaa2bc2914e00a6fa0781b77e`), totaling 132,158 application response bytes in 17,518 ms. No failure, redirect, retry, credential, POST, locator or package request occurred.
+
+Offline replay of the private capture on clean parser/reconciler source `60081153365bcabd7a9141d6a303971a3108b10e` parsed three exact update identities and detail fields: title architecture `x64`, dates `11/1/2024`, `12/10/2024`, `11/1/2024`, and update-level declared sizes `509.0 MB`, `1018.0 MB`, `8.9 MB`. The normalized private inventory digest is `d4dc9b694c68a18c3e063ff1469dd8ff7212a446fbe53f9cabcea9e67ead5a54` (6,513 bytes); report SHA-256 is `79a3ac4ec6b25d9bede4e92f6abb48cf3e6afac1a6bfc1b11ed6db123ae123e8`. The detail parser records `revision: null`, `packageFiles: null`, and no package-file assertions. Update-level sizes/dates and title architecture are not raw-file identity, file size, digest, prerequisite or historical component continuity.
