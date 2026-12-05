@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-015 — import lookup high bits silently aliased declared identities
+
+Requirements: IDX-004, IDN-003, SEC-001–002, ADR-021. Accepted parser source at merged `cefd0af` masked PE32+ name thunks to 32 bits before interpreting their RVA. Nonzero out-of-field bits could therefore produce the same observed import name as a valid low RVA; ordinal entries similarly omitted validation of bits outside the flag and ordinal fields. No live package incident was observed.
+
+An authored fixture reproduced the name alias, and the regular/delay import mask regression failed before repair with a missing expected INTEGRITY_FAILURE. Repair validates the complete thunk against its permitted name/ordinal mask before integer conversion. Focused PE/package/ledger tests passed 51/51. Root cause: bounded RVA reads were checked after lossy masking, while tests omitted invalid high-bit values. No schema, acquisition, loader resolution or trust expansion is involved.
+
 ## ESC-014 — version-resource traversal lacked aggregate work admission
 
 Requirements: IDX-004, SEC-001–002, ADR-021. Accepted resource parsing on merged `da569e3` limited each directory, depth and collected leaves, but repeatedly traversed aliased empty subdirectories without an aggregate work limit. The new synthetic alias regression failed with a missing expected RESOURCE_LIMIT exception. No live package incident was observed; native worker deadlines remained separate containment.

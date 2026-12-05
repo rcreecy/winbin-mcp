@@ -206,6 +206,26 @@ test('keeps unsupported delay-import VA mode explicit and rejects unmapped impor
   assert.throws(() => inspectPeIntelligence(malformed), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
 });
 
+test('regular and delay imports reject thunk bits outside the declared name or ordinal fields', () => {
+  for (const [thunkOffset, group] of [[0x640, 'imports'], [0x770, 'delayImports']] as const) {
+    const named = intelligenceFixture();
+    assert.equal(inspectPeIntelligence(named)[group].entries[0]!.ordinal, null);
+    const original = named.readBigUInt64LE(thunkOffset);
+    for (const bit of [31n, 32n, 62n]) {
+      const malformed = Buffer.from(named); malformed.writeBigUInt64LE(original | (1n << bit), thunkOffset);
+      assert.throws(() => inspectPeIntelligence(malformed),
+        (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+    }
+    const ordinal = Buffer.from(named); ordinal.writeBigUInt64LE(0x800000000000ffffn, thunkOffset);
+    assert.equal(inspectPeIntelligence(ordinal)[group].entries[0]!.ordinal, 65535);
+    for (const bit of [16n, 31n, 62n]) {
+      const malformed = Buffer.from(ordinal); malformed.writeBigUInt64LE(0x800000000000ffffn | (1n << bit), thunkOffset);
+      assert.throws(() => inspectPeIntelligence(malformed),
+        (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+    }
+  }
+});
+
 test('captures bounded RSDS debug identity without retaining the PDB path', () => {
   const bytes = debugFixture(), result = inspectPeDebugIntelligence(bytes);
   assert.equal(result.profile, 'pe-structure-v3');

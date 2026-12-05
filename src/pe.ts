@@ -366,7 +366,11 @@ function parseImports(layout: PeLayout, buffer: Buffer, entry: { rva: number; si
       if (offset > thunkEnd - pointerSize) throw new WinbinError('INTEGRITY_FAILURE', 'PE import thunk table is truncated.');
       const value = pointerSize === 4 ? BigInt(buffer.readUInt32LE(offset)) : buffer.readBigUInt64LE(offset);
       if (value === 0n) { terminated = true; break; }
-      if ((value & ordinalMask) !== 0n) entries.push({ library, name: null, hint: null, ordinal: Number(value & 0xffffn) });
+      const byOrdinal = (value & ordinalMask) !== 0n;
+      // PE import lookup entries carry either a 16-bit ordinal or a 31-bit name RVA.
+      const permittedMask = byOrdinal ? ordinalMask | 0xffffn : 0x7fffffffn;
+      if ((value & ~permittedMask) !== 0n) throw new WinbinError('INTEGRITY_FAILURE', 'PE import thunk has bits outside its declared field.');
+      if (byOrdinal) entries.push({ library, name: null, hint: null, ordinal: Number(value & 0xffffn) });
       else {
         const hintOffset = rvaOffset(layout, buffer, Number(value & 0xffffffffn), 2), hint = buffer.readUInt16LE(hintOffset);
         entries.push({ library, name: asciiString(layout, buffer, Number(value & 0xffffffffn) + 2), hint, ordinal: null });
