@@ -10,7 +10,11 @@ Consolidates the maintainer-dispatched WINBIN-AGENT v1 PR workflow. Read [AGENTS
 | [Reviewer](reviewer.md) | Assume docs/agents/reviewer.md. Reconcile state and execute one review pass. |
 | [Coordinator](coordinator.md) | Assume docs/agents/coordinator.md. Reconcile state and execute one fix/merge pass. |
 
-One active session per role. Invoke reviewer and coordinator through a supported nonoverlapping scheduler (suggested 10–15 minutes, offset) or manually. Skip if a pass is active. A prompt alone does not schedule execution. No perpetual polling, new services or external harness. Use existing tooling and applicable installed Caveman/Cavecrew/Lean Build skills.
+| [Watchdog](watchdog.md) | Assume docs/agents/watchdog.md. Register peers on initial dispatch or policy revision; otherwise reconcile one supported event. |
+
+One active session per role. Prefer direct thread-addressed semantic notifications and explicit dispatch; reviewer/coordinator may use a supported nonoverlapping scheduler only if actually available. The current watchdog heartbeat attempt did not establish future runs; watchdog activation is event-driven. Skip or queue if a pass is active. A prompt alone does not schedule execution. No perpetual polling, new services or external harness. Use existing tooling and applicable installed Caveman/Cavecrew/Lean Build skills.
+
+All roles follow [WINBIN-CONTEXT v1](context.md). When a watchdog is explicitly registered, adopt its [required private contact points and bounded directives](watchdog.md) while preserving ordinary peer coordination and the public PR receipt protocol. Without a registered/reachable watchdog, continue existing authorized role behavior and checkpoint/escalate genuine blockers. Watchdog registration does not alter branch ownership, merge authority or mandatory gates.
 
 ## Ownership and authority
 
