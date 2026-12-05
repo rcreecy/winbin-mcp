@@ -152,7 +152,16 @@ export class HistoricalLedger {
     const value = admitHistoricalStructuralResult(result, result.input.descriptor as HistoricalPackageDescriptor);
     [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256].forEach(value => sha.parse(value));
     const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256]);
-    if (value.input.actualSha256 !== context.packageSha256 || value.input.size !== context.packageSize) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical structural input changed.');
+    const descriptor = value.input.descriptor;
+    if (descriptor.sha256 !== context.packageSha256 || descriptor.size !== context.packageSize ||
+        descriptor.packageId !== context.upstreamPackageId || descriptor.updateId !== context.updateId ||
+        descriptor.revision !== context.upstreamRevision || descriptor.sourceUrl !== context.sourceUrl ||
+        value.input.actualSha256 !== context.packageSha256 || value.input.size !== context.packageSize) {
+      throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical structural input or provenance context changed.');
+    }
+    if (value.profile.configurationSha256 !== context.configurationSha256) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Historical structural configuration differs from its trusted context.');
+    }
     const packageRecord = [packageId, context.packageSha256, context.packageSize, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256] as const;
     return this.transaction(() => {
       const attempt = this.db.prepare("SELECT input_sha256 FROM attempts WHERE id=? AND status='running'").get(id);
