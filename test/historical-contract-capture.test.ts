@@ -5,7 +5,8 @@ import { test } from 'node:test';
 test('historical primary-contract entry point refuses absent, old-profile or widened opt-in without requests', () => {
   const script = fileURLToPath(new URL('../scripts/historical-contract-capture.js', import.meta.url));
   for (const args of [[], ['--live-followup'], ['--live-contract', '--extra'], ['--live-dialog', '--extra'],
-    ['--live-script-contract', '--extra'], ['--live-wua-research', '--extra'], ['--live-catalog-detail-research', '--extra'], ['https://foreign.invalid/']]) {
+    ['--live-script-contract', '--extra'], ['--live-wua-research', '--extra'], ['--live-catalog-detail-research', '--extra'],
+    ['--live-catalog-candidate-detail', '--extra'], ['https://foreign.invalid/']]) {
     const output = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', timeout: 10000, maxBuffer: 16384, windowsHide: true });
     assert.equal(output.status, 2); assert.equal(output.stdout, ''); assert.match(output.stderr, /separate authorization required/);
   }
