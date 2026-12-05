@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-019 — resource entry kinds ignored declared partitions
+
+Requirements: IDX-004, IDN-003, SEC-001–002, ADR-021. Accepted parser source on merged `e716d6b` summed named/ID entry counts without requiring the per-entry name-kind bit to agree with its partition. A malformed named slot could therefore be selected as numeric RT_VERSION16 and yield observed version data. An authored probe and independent review reproduced the mismatch; no live package incident was observed.
+
+The regression failed before repair with a missing expected INTEGRITY_FAILURE. Repair validates the existing kind bit against the existing count boundary before projection, for root and child directories alike. Tests cover both mismatch directions and valid mixed/numeric layouts; focused PE/package/ledger tests passed56/56. Root cause: trusting one representation of identity while ignoring its independent declared partition. No named-resource decoding, schema or capability expansion is involved.
+
 ## ESC-018 — parser emitted export ordinals outside admission range
 
 Requirements: IDX-004, IDN-003, SEC-001–002, ADR-021. Accepted parser source on merged `3e2a3b2` allowed base-plus-index ordinals above uint32. Existing reducer validation failed closed, but the direct parser reported invalid observed entries and worker admission could lose a whole result instead of recording a malformed member. No durable-admission bypass or live package incident was observed.

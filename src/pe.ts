@@ -482,6 +482,9 @@ function resourceDirectoryEntries(buffer: Buffer, limit: number, offset: number,
   const entries: Array<{ name: number; child: number; isDirectory: boolean }> = [];
   for (let index = 0; index < count; index++) {
     const entry = offset + 16 + index * 8, name = buffer.readUInt32LE(entry), child = buffer.readUInt32LE(entry + 4);
+    if (((name & 0x80000000) !== 0) !== (index < named)) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'PE resource entry kind disagrees with its directory partition.');
+    }
     entries.push({ name: name & 0x80000000 ? -1 : name, child: child & 0x7fffffff, isDirectory: (child & 0x80000000) !== 0 });
   }
   return entries;

@@ -324,6 +324,26 @@ test('captures bounded fixed version-resource fields without retaining version s
   assert.equal(JSON.stringify(result).includes('VS_VERSION_INFO'), false);
 });
 
+test('resource entry kinds agree with declared named and numeric partitions', () => {
+  const bytes = versionFixture();
+  assert.equal(inspectPeVersionIntelligence(bytes).version.status, 'observed');
+  for (const offset of [0x900, 0x920, 0x940]) {
+    const malformed = Buffer.from(bytes);
+    malformed.writeUInt16LE(1, offset + 12); malformed.writeUInt16LE(0, offset + 14);
+    assert.throws(() => inspectPeVersionIntelligence(malformed),
+      (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+    const namedInIds = Buffer.from(bytes); namedInIds.writeUInt32LE(0x80000180, offset + 16);
+    assert.throws(() => inspectPeVersionIntelligence(namedInIds),
+      (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+  }
+  const mixed = Buffer.from(bytes); mixed.writeUInt32LE(0x200, 220);
+  mixed.writeUInt16LE(1, 0x90c); mixed.writeUInt16LE(1, 0x90e);
+  mixed.writeUInt32LE(0x80000180, 0x910); mixed.writeUInt32LE(0x80000020, 0x914);
+  mixed.writeUInt32LE(16, 0x918); mixed.writeUInt32LE(0x80000020, 0x91c);
+  mixed.writeUInt16LE(1, 0xa80); mixed.writeUInt16LE(88, 0xa82);
+  assert.deepEqual(inspectPeVersionIntelligence(mixed).version, inspectPeVersionIntelligence(bytes).version);
+});
+
 test('version resource traversal caps aggregate work through aliased empty directories', () => {
   assert.equal(inspectPeVersionIntelligence(amplifiedResourceFixture(10)).version.status, 'unsupported');
   assert.throws(() => inspectPeVersionIntelligence(amplifiedResourceFixture(11)),
