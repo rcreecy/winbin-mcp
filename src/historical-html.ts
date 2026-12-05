@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { WinbinError } from './errors.js';
 import type { HistoricalEvidence, HistoricalInventory, HistoricalRelease, HistoricalUpdate } from './historical-inventory.js';
 import { parseHistoricalInventory } from './historical-inventory.js';
-import { h0Urls, h0FollowupUrls, historicalCatalogDetailResearchUrls } from './historical-source.js';
+import { h0Urls, h0FollowupUrls, historicalCatalogDetailResearchUrls, historicalCatalogCandidateDetailUrls } from './historical-source.js';
 
 const guid = '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const selectedKbs = ['KB5043080', 'KB5048667', 'KB5045520'];
@@ -13,6 +13,7 @@ const detailExpectations = new Map<string, { kb: string; product: string }>([
   ['fe12f49d-f2f0-4de3-a2ed-2946a5bbd7ef', { kb: 'KB5043080', product: 'Microsoft Server Operating System-24H2' }],
   ['9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef', { kb: 'KB5048667', product: 'Microsoft Server Operating System-24H2' }],
   ['936e11a3-ab06-481f-83e2-a1a5cfdd5bab', { kb: 'KB5045520', product: 'Windows 10 and later Dynamic Update' }],
+  ['a21d8d4b-3c11-479b-922d-2f50fc9098bd', { kb: 'KB5046339', product: 'Microsoft Server Operating System-24H2' }],
 ]);
 function unsupported(): never { throw new WinbinError('UNSUPPORTED', 'H0 HTML layout or field semantics are unsupported.'); }
 function attribute(attributes: string, name: string): string | null {
@@ -91,7 +92,7 @@ function visibleMarkup(html: string): string {
 
 export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sha256: string; retrievedAt: string }, parserRevision: string) {
   if (!Buffer.isBuffer(bytes) || bytes.length > 2 * 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'H0 HTML byte limit exceeded.');
-  if (![...h0Urls, ...h0FollowupUrls, ...historicalCatalogDetailResearchUrls].includes(source.url) || createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
+  if (![...h0Urls, ...h0FollowupUrls, ...historicalCatalogDetailResearchUrls, ...historicalCatalogCandidateDetailUrls].includes(source.url) || createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
     throw new WinbinError('INTEGRITY_FAILURE', 'H0 HTML source binding mismatch.');
   }
   let html: string;

@@ -72,6 +72,13 @@ export const historicalCatalogDetailResearchUrls = Object.freeze([
 /** Three-GET subset of the bounded campaign envelope; no replay of consumed detail locations. */
 export const historicalCatalogDetailResearchBudget = Object.freeze({ maxRequests: 3, maxResponseBytes: 2 * 1024 * 1024,
   maxBytes: 6 * 1024 * 1024, maxMilliseconds: 5 * 60 * 1000, requestMilliseconds: 30_000 });
+// New continuation profile for one previously evidenced supersedence candidate. It is
+// disjoint from every consumed H0/detail location and records only one bounded GET.
+export const historicalCatalogCandidateDetailUrls = Object.freeze([
+  'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=a21d8d4b-3c11-479b-922d-2f50fc9098bd',
+]);
+export const historicalCatalogCandidateDetailBudget = Object.freeze({ maxRequests: 1, maxResponseBytes: 2 * 1024 * 1024,
+  maxBytes: 2 * 1024 * 1024, maxMilliseconds: 30_000, requestMilliseconds: 30_000 });
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
@@ -92,6 +99,10 @@ export function createHistoricalWuaResearchCapture() { return createCapture(hist
 /** Fresh fixed Catalog detail reads; no query discovery, replay or POST contract. */
 export function createHistoricalCatalogDetailResearchCapture() {
   return createCapture(historicalCatalogDetailResearchUrls, historicalCatalogDetailResearchBudget, [], true, true);
+}
+/** One fresh detail read for a previously evidenced candidate; no file locator or payload request. */
+export function createHistoricalCatalogCandidateDetailCapture() {
+  return createCapture(historicalCatalogCandidateDetailUrls, historicalCatalogCandidateDetailBudget, [], true, true);
 }
 type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
 function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrls: readonly string[] = [], statusEvidence = false, research = false) {

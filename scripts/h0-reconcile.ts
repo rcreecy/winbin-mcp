@@ -9,7 +9,7 @@ import { safeRoot } from '../src/acquisition.js';
 import { WinbinError } from '../src/errors.js';
 import { combineH0Inventory, parseH0Html } from '../src/historical-html.js';
 import { parseHistoricalInventory, reconcileHistoricalInventory } from '../src/historical-inventory.js';
-import { h0Urls, h0FollowupUrls, historicalCatalogDetailResearchUrls } from '../src/historical-source.js';
+import { h0Urls, h0FollowupUrls, historicalCatalogDetailResearchUrls, historicalCatalogCandidateDetailUrls } from '../src/historical-source.js';
 import { readRegularFile } from '../src/preview-files.js';
 
 const run = promisify(execFile);
@@ -17,20 +17,21 @@ const hash = (bytes: Buffer | string) => createHash('sha256').update(bytes).dige
 const receipt = z.object({ url: z.string(), sha256: z.string().regex(/^[a-f0-9]{64}$/),
   bytes: z.number().int().min(0).max(2 * 1024 * 1024), retrievedAt: z.iso.datetime(), entity: z.string() });
 const args = process.argv.slice(2);
-const detail = args[1] === '--detail';
-const followup = !detail && args[1] === '--followup';
-const captureFlag = detail || followup ? 2 : 1;
-if (args.length !== (detail || followup ? 4 : 3) || args[0] !== '--offline' || args[captureFlag] !== '--capture' || !/^[a-f0-9]{40}$/.test(args[captureFlag + 1]!)) {
-  console.error('Usage: h0-reconcile.js --offline [--followup|--detail] --capture <capture-source-revision>');
+const candidateDetail = args[1] === '--candidate-detail';
+const detail = !candidateDetail && args[1] === '--detail';
+const followup = !candidateDetail && !detail && args[1] === '--followup';
+const captureFlag = detail || followup || candidateDetail ? 2 : 1;
+if (args.length !== (detail || followup || candidateDetail ? 4 : 3) || args[0] !== '--offline' || args[captureFlag] !== '--capture' || !/^[a-f0-9]{40}$/.test(args[captureFlag + 1]!)) {
+  console.error('Usage: h0-reconcile.js --offline [--followup|--detail|--candidate-detail] --capture <capture-source-revision>');
   process.exitCode = 2;
 } else {
   try {
     const captureRevision = args[captureFlag + 1]!;
-    const urls = detail ? historicalCatalogDetailResearchUrls : followup ? h0FollowupUrls : h0Urls;
-    const experiment = detail ? 'HISTORICAL-CATALOG-DETAIL-RESEARCH' : followup ? 'E-H0-02' : 'E-H0-01';
-    const rootName = detail ? '.local/historical-catalog-detail-research' : followup ? '.local/h0-followup' : '.local/h0';
-    const maxBytes = detail ? 6 * 1024 * 1024 : (followup ? 8 : 10) * 1024 * 1024;
-    const maxElapsedMs = detail ? 300_000 : 900_000;
+    const urls = candidateDetail ? historicalCatalogCandidateDetailUrls : detail ? historicalCatalogDetailResearchUrls : followup ? h0FollowupUrls : h0Urls;
+    const experiment = candidateDetail ? 'HISTORICAL-CATALOG-CANDIDATE-DETAIL' : detail ? 'HISTORICAL-CATALOG-DETAIL-RESEARCH' : followup ? 'E-H0-02' : 'E-H0-01';
+    const rootName = candidateDetail ? '.local/historical-catalog-candidate-detail' : detail ? '.local/historical-catalog-detail-research' : followup ? '.local/h0-followup' : '.local/h0';
+    const maxBytes = candidateDetail ? 2 * 1024 * 1024 : detail ? 6 * 1024 * 1024 : (followup ? 8 : 10) * 1024 * 1024;
+    const maxElapsedMs = candidateDetail ? 30_000 : detail ? 300_000 : 900_000;
     const captureSchema = z.object({ experiment: z.literal(experiment), sourceRevision: z.string().regex(/^[a-f0-9]{40}$/),
       receipts: z.array(receipt).length(urls.length), failure: z.null(), payloadDownloads: z.literal(0),
       transfer: z.object({ requests: z.literal(urls.length), receivedBytes: z.number().int().max(maxBytes), elapsedMs: z.number().int().max(maxElapsedMs) }),
@@ -57,10 +58,10 @@ if (args.length !== (detail || followup ? 4 : 3) || args[0] !== '--offline' || a
     const parts = [];
     const diagnostics = [];
     for (const [i, item] of capture.receipts.entries()) {
-      if (item.url !== urls[i] || item.entity !== `${i}.${detail ? 'txt' : 'html'}`) throw new WinbinError('INTEGRITY_FAILURE', 'Capture location binding failed.');
+      if (item.url !== urls[i] || item.entity !== `${i}.${detail || candidateDetail ? 'txt' : 'html'}`) throw new WinbinError('INTEGRITY_FAILURE', 'Capture location binding failed.');
       const body = await readRegularFile(join(root, item.entity), 2 * 1024 * 1024);
       if (body.length !== item.bytes) throw new WinbinError('INTEGRITY_FAILURE', 'Capture length mismatch.');
-      const evidenceId = detail ? `catalog-detail-research-source-${i}` : followup ? `h0-followup-source-${i}` : `h0-source-${i}`;
+      const evidenceId = candidateDetail ? `catalog-candidate-detail-source-${i}` : detail ? `catalog-detail-research-source-${i}` : followup ? `h0-followup-source-${i}` : `h0-source-${i}`;
       const parsed = parseH0Html(body, { id: evidenceId, url: item.url, sha256: item.sha256, retrievedAt: item.retrievedAt }, parserRevision);
       parts.push(parsed.inventory); diagnostics.push({ evidenceId, ...parsed.diagnostics, detailFields: parsed.detailFields });
     }
@@ -93,8 +94,8 @@ if (args.length !== (detail || followup ? 4 : 3) || args[0] !== '--offline' || a
           .map(update => ({ identity: update.identity, fields: update.conflicts })) } : {}),
       limitations: ['Private declarations, not approved published metadata or verified artifacts.',
         'Catalog rows are update assertions; package file lists/revisions/availability remain unknown.',
-        detail || followup ? 'Detail update size/date are not package size/release date; n/a architecture remains unknown.' : 'Broad query first page is truncated; query matches do not establish product applicability.',
-        detail || followup ? 'Supersedence sections are not normalized into dependencies or reconstruction recipes.' : 'Checkpoint article semantics are not extracted; release history excludes hotpatch calendars.',
+        detail || candidateDetail || followup ? 'Detail update size/date are not package size/release date; n/a architecture remains unknown.' : 'Broad query first page is truncated; query matches do not establish product applicability.',
+        detail || candidateDetail || followup ? 'Supersedence sections are not normalized into dependencies or reconstruction recipes.' : 'Checkpoint article semantics are not extracted; release history excludes hotpatch calendars.',
         ...(followup ? ['Combined source snapshots preserve raw field differences; localized title variants are not necessarily semantic contradictions.'] : []),
         'KB links are candidates, not installed-state or architecture applicability assertions.'] };
     const basename = `reconcile-${parserBundleSha256}`;

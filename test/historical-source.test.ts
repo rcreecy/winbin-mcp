@@ -14,6 +14,7 @@ import { createH0Capture, createH0FollowupCapture, createHistoricalContractCaptu
   createHistoricalResearchTailCapture, historicalResearchTailUrls, historicalResearchTailBudget,
   createHistoricalWuaResearchCapture, historicalWuaResearchUrls, historicalWuaResearchBudget,
   createHistoricalCatalogDetailResearchCapture, historicalCatalogDetailResearchUrls, historicalCatalogDetailResearchBudget,
+  createHistoricalCatalogCandidateDetailCapture, historicalCatalogCandidateDetailUrls, historicalCatalogCandidateDetailBudget,
   h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
@@ -416,4 +417,25 @@ test('Catalog detail research freezes three fresh server identities within the b
   await capture.get(historicalCatalogDetailResearchUrls[1]!); await capture.get(historicalCatalogDetailResearchUrls[2]!);
   await assert.rejects(capture.get(historicalCatalogDetailResearchUrls[0]!), code('RESOURCE_LIMIT'));
   assert.equal(capture.summary().requests, 3);
+});
+
+test('Catalog candidate detail profile freezes one disjoint bounded GET', async t => {
+  const network = transport(t), capture = createHistoricalCatalogCandidateDetailCapture();
+  assert.deepEqual(historicalCatalogCandidateDetailUrls, [
+    'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=a21d8d4b-3c11-479b-922d-2f50fc9098bd',
+  ]);
+  assert.equal(Object.isFrozen(historicalCatalogCandidateDetailUrls), true);
+  assert.deepEqual(historicalCatalogCandidateDetailBudget, { maxRequests: 1, maxResponseBytes: 2 * 1024 * 1024,
+    maxBytes: 2 * 1024 * 1024, maxMilliseconds: 30_000, requestMilliseconds: 30_000 });
+  for (const value of [...h0Urls, ...h0FollowupUrls, ...historicalCatalogDetailResearchUrls,
+    historicalCatalogCandidateDetailUrls[0]!.replace('https:', 'http:'), historicalCatalogCandidateDetailUrls[0]! + '&retry=1']) {
+    await assert.rejects(capture.get(value), code('INVALID_INPUT'));
+  }
+  const result = await capture.get(historicalCatalogCandidateDetailUrls[0]!);
+  assert.equal(result.bytes.toString(), '<html>synthetic</html>');
+  const headers = network.seen()!.headers as Record<string, string>;
+  assert.equal(network.seen()!.method, 'GET'); assert.equal(headers.Accept, 'text/html');
+  assert.equal(headers.Authorization, undefined); assert.equal(headers.Cookie, undefined);
+  await assert.rejects(capture.get(historicalCatalogCandidateDetailUrls[0]!), code('RESOURCE_LIMIT'));
+  assert.equal(capture.summary().requests, 1); assert.equal(network.calls(), 1);
 });
