@@ -99,7 +99,7 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
   try {
     const observed = ledger.commitStructural(ledger.reserve(input.packageSha256), context, result);
     assert.equal(observed, 1); assert.deepEqual(ledger.summary(), { packages: 1, artifacts: 1, observations: 1, extractions: 0, attempts: 1 });
-    assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_imports: 1, structural_delay_imports: 0, structural_exports: 2, structural_debug: 0, structural_versions: 0, structural_load_configuration: 0, structural_extractions: 2 });
+    assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_imports: 1, structural_delay_imports: 0, structural_exports: 2, structural_debug: 0, structural_versions: 0, structural_load_configuration: 0, structural_certificates: 0, structural_extractions: 2 });
     assert.equal(ledger.hasStructuralExtraction(context), true);
     assert.equal(ledger.hasStructuralExtraction({ ...context, sourceEvidenceSha256: 'f'.repeat(64) }), false);
     for (const changed of [
@@ -139,5 +139,36 @@ test('debug profile persists nonempty evidence, reuses it, and rolls back confli
     const retry = ledger.reserve(input.packageSha256);
     assert.throws(() => ledger.commitStructural(retry, context, conflicting), { code: 'INTEGRITY_FAILURE' });
     assert.equal(ledger.structuralSummary().structural_debug, 1); ledger.interrupt(retry);
+  } finally { ledger.close(); }
+});
+
+test('signed-envelope profile persists certificate rows, reuses them, and rolls back conflicts', async t => {
+  const path = await fixture(t), ledger = new HistoricalLedger(path);
+  const context: HistoricalStructuralContext = { packageSha256: input.packageSha256, packageSize: input.packageSize, upstreamPackageId: input.upstreamPackageId,
+    updateId: input.updateId, upstreamRevision: input.upstreamRevision, sourceUrl: input.sourceUrl, sourceEvidenceSha256: input.sourceEvidenceSha256,
+    product: input.product, branch: input.branch, architecture: input.architecture, build: input.build, kb: input.kb,
+    extractorSha256: input.extractorSha256, configurationSha256: input.configurationSha256 };
+  const extractionKey = createHash('sha256').update(JSON.stringify({ profile: 'cab-structural-v6', inputSha256: input.packageSha256, configurationSha256: input.configurationSha256 })).digest('hex');
+  const result = { schemaVersion: 1, profile: { id: 'cab-structural-v6', version: 1, configurationSha256: input.configurationSha256 }, extractionKey,
+    input: { descriptor: { schemaVersion: 1, packageId: input.upstreamPackageId, updateId: input.updateId, revision: input.upstreamRevision, sourceUrl: input.sourceUrl, sha256: input.packageSha256, size: input.packageSize }, actualSha256: input.packageSha256, size: input.packageSize, checks: { rawSha256: 'verified', rawSize: 'verified' } },
+    envelope: { format: 'CAB', bodyBytes: input.packageSize, unresolvedTrailerBytes: 0 }, inventory: { files: 1, folders: 1, declaredExpandedBytes: 100, eligibleMembers: 1, unsupportedMembers: 0, malformedMembers: 0, uniqueContent: 1, coverage: 'partial' },
+    members: [{ filename: 'signed.dll', inventoryName: 'signed.dll', folder: 0, declaredBytes: 100, rawSha256: input.artifactSha256, rawBytes: 100, status: 'observed-pe', duplicateOf: null, outcome: null,
+      pe: { schemaVersion: 1, profile: 'pe-structure-v6', base: { sha256: input.artifactSha256, machine: input.machine, timestamp: input.timestamp, sizeOfImage: input.sizeOfImage, format: input.format },
+        sections: [{ ordinal: 0, name: '.text', virtualSize: 16, virtualAddress: 0, rawSize: 16, rawOffset: 0, characteristics: 0x60000020, rawSha256: 'f'.repeat(64) }],
+        imports: { status: 'absent', entries: [], outcome: null }, delayImports: { status: 'absent', entries: [], outcome: null }, exports: { status: 'absent', entries: [], outcome: null },
+        debug: { status: 'absent', entries: [], outcome: null }, version: { status: 'absent', entries: [], outcome: null }, loadConfiguration: { status: 'absent', entries: [], outcome: null },
+        signing: { status: 'observed', outcome: null, entries: [{ ordinal: 0, offset: 0x1400, length: 16, revision: 0x200, certificateType: 2, rawSha256: '1'.repeat(64), payloadSha256: '2'.repeat(64), payloadBytes: 8 }] },
+        fieldGroups: { sections: 'observed', imports: 'absent', delayImports: 'absent', exports: 'absent', debug: 'absent', version: 'absent', loadConfiguration: 'absent', signing: 'observed', instrumentation: 'deferred' } } }],
+    metrics: { validation: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, inventory: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, extraction: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, structure: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 } }, limitations: ['signed_envelope_only'] } as unknown as HistoricalStructuralResult;
+  try {
+    ledger.commitStructural(ledger.reserve(input.packageSha256), context, result);
+    assert.equal(ledger.structuralSummary().structural_certificates, 1);
+    assert.equal(ledger.hasStructuralExtraction(context), true);
+    const conflicting = structuredClone(result) as HistoricalStructuralResult;
+    if (conflicting.members[0]!.pe?.profile !== 'pe-structure-v6') throw new Error('signed fixture profile changed');
+    conflicting.members[0]!.pe.signing.entries[0]!.payloadSha256 = '3'.repeat(64);
+    const retry = ledger.reserve(input.packageSha256);
+    assert.throws(() => ledger.commitStructural(retry, context, conflicting), { code: 'INTEGRITY_FAILURE' });
+    assert.equal(ledger.structuralSummary().structural_certificates, 1); ledger.interrupt(retry);
   } finally { ledger.close(); }
 });

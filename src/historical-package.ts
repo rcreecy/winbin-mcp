@@ -3,8 +3,8 @@ import { inspectCab, extractCabFile, extractCabFiles } from './cab.js';
 import { providerUrl } from './download.js';
 import { WinbinError } from './errors.js';
 import { inspectPe } from './pe.js';
-import { inspectPeDebugIntelligence, inspectPeIntelligence, inspectPeLoadConfigurationIntelligence, inspectPeStructure, inspectPeVersionIntelligence } from './pe.js';
-import type { PeDebugIntelligenceObservation, PeIntelligenceObservation, PeLoadConfigurationIntelligenceObservation, PeObservation, PeStructuralObservation, PeVersionIntelligenceObservation } from './pe.js';
+import { inspectPeDebugIntelligence, inspectPeIntelligence, inspectPeLoadConfigurationIntelligence, inspectPeSignedEnvelopeIntelligence, inspectPeStructure, inspectPeVersionIntelligence } from './pe.js';
+import type { PeDebugIntelligenceObservation, PeIntelligenceObservation, PeLoadConfigurationIntelligenceObservation, PeObservation, PeSignedEnvelopeIntelligenceObservation, PeStructuralObservation, PeVersionIntelligenceObservation } from './pe.js';
 
 const MAX_PACKAGE = 64 * 1024 * 1024;
 const PROFILE = 'cab-selected-pe-v1';
@@ -44,12 +44,12 @@ export interface HistoricalStructuralMember {
   rawBytes: number;
   status: HistoricalMemberStatus;
   duplicateOf: string | null;
-  pe: PeStructuralObservation | PeIntelligenceObservation | PeDebugIntelligenceObservation | PeVersionIntelligenceObservation | PeLoadConfigurationIntelligenceObservation | null;
+  pe: PeStructuralObservation | PeIntelligenceObservation | PeDebugIntelligenceObservation | PeVersionIntelligenceObservation | PeLoadConfigurationIntelligenceObservation | PeSignedEnvelopeIntelligenceObservation | null;
   outcome: string | null;
 }
 export interface HistoricalStructuralResult {
   schemaVersion: 1;
-  profile: { id: 'cab-structural-v1' | 'cab-structural-v2' | 'cab-structural-v3' | 'cab-structural-v4' | 'cab-structural-v5'; version: 1; configurationSha256: string };
+  profile: { id: 'cab-structural-v1' | 'cab-structural-v2' | 'cab-structural-v3' | 'cab-structural-v4' | 'cab-structural-v5' | 'cab-structural-v6'; version: 1; configurationSha256: string };
   extractionKey: string;
   input: { descriptor: HistoricalPackageDescriptor; actualSha256: string; size: number; checks: { rawSha256: 'verified'; rawSize: 'verified' } };
   envelope: { format: 'CAB'; bodyBytes: number; unresolvedTrailerBytes: number };
@@ -127,7 +127,7 @@ export function inspectHistoricalPackage(bytes: Buffer, descriptor: HistoricalPa
 }
 
 /** Enumerate eligible package members and capture only bounded PE section structure. Existing v1 remains unchanged. */
-export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: HistoricalPackageDescriptor, intelligence: boolean | 'debug' | 'version' | 'load-configuration' = false): HistoricalStructuralResult {
+export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: HistoricalPackageDescriptor, intelligence: boolean | 'debug' | 'version' | 'load-configuration' | 'signed-envelope' = false): HistoricalStructuralResult {
   const validation = measured(() => {
     if (!Buffer.isBuffer(bytes)) return invalid();
     if (bytes.length > MAX_PACKAGE) throw new WinbinError('RESOURCE_LIMIT', 'Historical package exceeds 64 MiB.');
@@ -157,7 +157,7 @@ export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: Histo
     try {
       return { filename: file.name.split(/[\\/]/).at(-1)!, inventoryName: file.name, folder: file.folder, declaredBytes: file.size,
         rawSha256, rawBytes: member.length, status: 'observed-pe', duplicateOf,
-        pe: intelligence === 'load-configuration' ? inspectPeLoadConfigurationIntelligence(member) : intelligence === 'version' ? inspectPeVersionIntelligence(member) : intelligence === 'debug' ? inspectPeDebugIntelligence(member) : intelligence ? inspectPeIntelligence(member) : inspectPeStructure(member), outcome: null };
+        pe: intelligence === 'signed-envelope' ? inspectPeSignedEnvelopeIntelligence(member) : intelligence === 'load-configuration' ? inspectPeLoadConfigurationIntelligence(member) : intelligence === 'version' ? inspectPeVersionIntelligence(member) : intelligence === 'debug' ? inspectPeDebugIntelligence(member) : intelligence ? inspectPeIntelligence(member) : inspectPeStructure(member), outcome: null };
     } catch (error) {
       if (error instanceof WinbinError && error.code === 'UNSUPPORTED') return { filename: file.name.split(/[\\/]/).at(-1)!, inventoryName: file.name,
         folder: file.folder, declaredBytes: file.size, rawSha256, rawBytes: member.length, status: 'unsupported-format', duplicateOf, pe: null, outcome: error.code };
@@ -168,7 +168,7 @@ export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: Histo
     }
   });
   const structureUsage = process.cpuUsage(structureCpu);
-  const profile = intelligence === 'load-configuration' ? 'cab-structural-v5' as const : intelligence === 'version' ? 'cab-structural-v4' as const : intelligence === 'debug' ? 'cab-structural-v3' as const : intelligence ? 'cab-structural-v2' as const : STRUCTURAL_PROFILE;
+  const profile = intelligence === 'signed-envelope' ? 'cab-structural-v6' as const : intelligence === 'load-configuration' ? 'cab-structural-v5' as const : intelligence === 'version' ? 'cab-structural-v4' as const : intelligence === 'debug' ? 'cab-structural-v3' as const : intelligence ? 'cab-structural-v2' as const : STRUCTURAL_PROFILE;
   const configurationSha256 = hash(Buffer.from(JSON.stringify({ profile, eligibleExtensions: [...ELIGIBLE_EXTENSIONS].sort(), maxBytes: MAX_STRUCTURAL_BYTES })));
   return { schemaVersion: 1, profile: { id: profile, version: 1, configurationSha256 },
     extractionKey: hash(Buffer.from(JSON.stringify({ profile, inputSha256: actualSha256, configurationSha256 }))),
