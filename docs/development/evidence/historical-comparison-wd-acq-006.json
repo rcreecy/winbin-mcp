@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "gate": "WD-ACQ-006",
+  "sourceRevision": "3517e69d3128c24335afe00a8a3d805f6ad2e3bf",
+  "query": {
+    "filename": "compatctrl.dll",
+    "product": "Windows 11",
+    "branch": "24H2",
+    "architecture": "x64",
+    "limit": 16
+  },
+  "packages": [
+    {
+      "kb": "KB5045520",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "context": "verified existing package"
+    },
+    {
+      "kb": "KB5046339",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "context": "independently acquired and processed package"
+    }
+  ],
+  "summary": {
+    "packages": 2,
+    "artifacts": 12,
+    "observations": 12,
+    "attempts": 2,
+    "pairCount": 1
+  },
+  "pair": {
+    "leftArtifactSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+    "rightArtifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+    "content": "different",
+    "relationship": "unresolved"
+  },
+  "privateEvidence": {
+    "receiptSha256": "f9e94d3cac76c50f5e31c4b70b8ada7a07b28f61c102c8b2865320dece26b710",
+    "databaseSha256": "c1f03156bca510464c17fe74d13e45854e289d49885dd4a7ea157b0db4d40190"
+  },
+  "limitations": [
+    "relationship_unresolved",
+    "no_lineage_or_CVE_inference",
+    "one_component_query",
+    "private_evidence_only",
+    "not_V-HIST-01_acceptance"
+  ]
+}
