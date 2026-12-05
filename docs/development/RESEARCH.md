@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-B0-NATIVE-TIMEOUT-RECOVERY — bounded timeout, cleanup and fresh-job recovery (2026-12-05)
+
+The opt-in `scripts/b0-offline.ps1 -SelfTestTimeoutRecovery` path assigned an inert Node child to the same native Job Object wrapper, observed a bounded 1,000 ms timeout, disposed the kill-on-close job and confirmed child exit, then admitted and cleaned up a fresh inert child in a new job. At source `2e1a612574f20c8ba9c4f0b14ba6a315c75811f9`, the supervisor SHA-256 was `8fc1bd9794f7f1109b019ed0460ab119ae469a5c2ecda44c2869086b411b1ff0`; the result reported assignment success, timeout observation, first-child cleanup, fresh-job assignment and recovery cleanup, zero network/download/payload execution/package reads and the unchanged 2 GiB/2-process/30-minute bounds. Portable evidence is [historical-b0-native-timeout-recovery.json](evidence/historical-b0-native-timeout-recovery.json).
+
+This is a bounded native failure-path proof, not a package-processing or V-HIST-01 result. It closes only the inert-child timeout/cleanup/recovery path. The normal 30-minute worker deadline, forced allocation and assignment-success resource exhaustion remain unverified; no payload, acquisition, publication or M4 operation occurred.
+
 ## E-HIST-B0-NATIVE-SELFTEST — assignment failure and child cleanup (2026-12-05)
 
 The opt-in `scripts/b0-offline.ps1 -SelfTestAssignmentFailure` path exercised the same native Job Object wrapper without reading the existing package or starting the package worker. It intentionally supplied an invalid process handle, observed assignment rejection, disposed the job and terminated an inert Node child. At source `69cde12b00d2917294d564d2ce23b7fec3bb454a`, the supervisor SHA-256 was `17db51b91cf047bfb08c6e8cc0b3f7ce73db28a879bb5cd18d241a3a1e5374be`; the result reported `assignmentRejected:true`, `childExited:true`, `jobDisposed:true`, zero network/download/payload execution and the unchanged 2 GiB/2-process/30-minute bounds. Portable evidence is [historical-b0-native-assignment-failure.json](evidence/historical-b0-native-assignment-failure.json).

@@ -1,0 +1,32 @@
+{
+  "experiment": "E-HIST-B0-NATIVE-TIMEOUT-RECOVERY",
+  "sourceRevision": "2e1a612574f20c8ba9c4f0b14ba6a315c75811f9",
+  "supervisorSha256": "8fc1bd9794f7f1109b019ed0460ab119ae469a5c2ecda44c2869086b411b1ff0",
+  "case": "timeout-recovery",
+  "result": {
+    "assignmentSucceeded": true,
+    "timeoutObserved": true,
+    "childExited": true,
+    "jobDisposed": true,
+    "recoveryAssignmentSucceeded": true,
+    "recoveryChildExited": true,
+    "recoveryJobDisposed": true,
+    "testTimeoutMs": 1000,
+    "networkRequests": 0,
+    "payloadDownloads": 0,
+    "payloadExecution": false,
+    "packageRead": false
+  },
+  "limits": {
+    "memoryBytes": 2147483648,
+    "activeProcesses": 2,
+    "killOnClose": true,
+    "deadlineSeconds": 1800
+  },
+  "privateExecution": "operator-local PowerShell self-test; no report or payload was written",
+  "limitations": [
+    "The children are inert Node self-tests, not acquired binaries or package workers.",
+    "This proves a bounded supervisor timeout, kill-on-close cleanup and a fresh-job recovery only.",
+    "The normal 30-minute worker deadline, forced allocation and assignment-success resource exhaustion remain unverified."
+  ]
+}
