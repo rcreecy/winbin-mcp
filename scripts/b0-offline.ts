@@ -83,7 +83,7 @@ if ((args.length === 3 || args.length === 4) && args[0] === '--offline' && (!arg
       else result = admitHistoricalPackageResult(JSON.parse(output.stdout), descriptor, baseline);
       if (structural) {
         const structuralValue = structuralResult; if (!structuralValue) throw new WinbinError('INTEGRITY_FAILURE', 'Structural worker emitted no result.');
-        ledger.commitStructural(attempt, { ...structuralContext, configurationSha256: structuralValue.profile.configurationSha256 }, structuralValue);
+        ledger.commitStructural(attempt, structuralContext, structuralValue);
       }
       if (structural) {
         const structuralValue = structuralResult; if (!structuralValue || structuralValue.inventory.eligibleMembers < 1 || structuralValue.inventory.coverage !== 'partial') throw new WinbinError('INTEGRITY_FAILURE', 'Structural worker result differs from fixed bounds.');

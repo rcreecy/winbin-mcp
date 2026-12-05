@@ -101,6 +101,21 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     assert.equal(observed, 1); assert.deepEqual(ledger.summary(), { packages: 1, artifacts: 1, observations: 1, extractions: 0, attempts: 1 });
     assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_imports: 1, structural_delay_imports: 0, structural_exports: 2, structural_debug: 0, structural_versions: 0, structural_load_configuration: 0, structural_certificates: 0, structural_similarity: 0, structural_checksums: 0, structural_extractions: 2 });
     assert.equal(ledger.hasStructuralExtraction(context), true);
+    const wrongDescriptor = structuredClone(result) as HistoricalStructuralResult;
+    if (wrongDescriptor.input.descriptor.sourceUrl !== input.sourceUrl) throw new Error('descriptor fixture source changed');
+    wrongDescriptor.input.descriptor.sourceUrl = `${input.sourceUrl.slice(0, -8)}other.cab`;
+    const descriptorAttempt = ledger.reserve(input.packageSha256);
+    assert.throws(() => ledger.commitStructural(descriptorAttempt, context, wrongDescriptor), { code: 'SNAPSHOT_UNAVAILABLE' });
+    assert.deepEqual(ledger.summary(), { packages: 1, artifacts: 1, observations: 1, extractions: 0, attempts: 2 });
+    ledger.interrupt(descriptorAttempt);
+    const wrongConfiguration = structuredClone(result) as HistoricalStructuralResult;
+    wrongConfiguration.profile.configurationSha256 = '1'.repeat(64);
+    wrongConfiguration.extractionKey = createHash('sha256').update(JSON.stringify({ profile: wrongConfiguration.profile.id,
+      inputSha256: input.packageSha256, configurationSha256: wrongConfiguration.profile.configurationSha256 })).digest('hex');
+    const configurationAttempt = ledger.reserve(input.packageSha256);
+    assert.throws(() => ledger.commitStructural(configurationAttempt, context, wrongConfiguration), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(ledger.summary(), { packages: 1, artifacts: 1, observations: 1, extractions: 0, attempts: 3 });
+    ledger.interrupt(configurationAttempt);
     assert.equal(ledger.hasStructuralExtraction({ ...context, sourceEvidenceSha256: 'f'.repeat(64) }), false);
     for (const changed of [
       { product: 'Other product' }, { branch: 'other-branch' }, { architecture: 'arm64' }, { build: '2' }, { kb: 'KB9999999' },
