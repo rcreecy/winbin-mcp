@@ -177,4 +177,7 @@ test('bounded load-configuration profile preserves absent groups without changin
   assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v5');
   const v4 = inspectHistoricalPackageMembers(bytes, descriptor(bytes), 'version');
   assert.equal(v4.profile.id, 'cab-structural-v4'); assert.equal(v4.members[0]!.pe!.profile, 'pe-structure-v4');
+  const legacyStatus = structuredClone(v4); const legacyPe = legacyStatus.members[0]!.pe;
+  if (legacyPe?.profile === 'pe-structure-v4') legacyPe.fieldGroups.imports = 'resource-limited' as never;
+  assert.throws(() => admitHistoricalStructuralResult(legacyStatus, descriptor(bytes)), code('INTEGRITY_FAILURE'));
 });
