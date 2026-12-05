@@ -22,7 +22,7 @@ const descriptor = { schemaVersion: 1 as const, packageId: null, updateId: packa
   revision: null, sourceUrl: packageIdentity.url, sha256: packageIdentity.sha256, size: 9333093 };
 const artifactSha256 = '53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160';
 const args = process.argv.slice(2);
-if ((args.length === 3 || args.length === 4) && args[0] === '--offline' && (!args[3] || ['--structural', '--structural-intelligence', '--structural-debug', '--structural-version', '--structural-load-configuration', '--structural-signed-envelope', '--structural-similarity'].includes(args[3]))) {
+if ((args.length === 3 || args.length === 4) && args[0] === '--offline' && (!args[3] || ['--structural', '--structural-intelligence', '--structural-debug', '--structural-version', '--structural-load-configuration', '--structural-signed-envelope', '--structural-similarity', '--structural-checksum'].includes(args[3]))) {
   // Supervisor assigns this process to its bounded native job before releasing this barrier.
   const input = createInterface({ input: process.stdin, terminal: false });
   const line = await new Promise<string>(resolveLine => { input.once('line', resolveLine); input.once('close', () => resolveLine('')); });
@@ -30,13 +30,14 @@ if ((args.length === 3 || args.length === 4) && args[0] === '--offline' && (!arg
   if (line !== 'B0-JOB-ASSIGNED') throw new WinbinError('UNSUPPORTED', 'Run B0 through the reviewed native resource supervisor.');
   const started = performance.now(), cpu = process.cpuUsage();
   const packageRoot = await safeRoot(args[1]!), root = await safeRoot(args[2]!);
-  const structural = args[3] === '--structural' || args[3] === '--structural-intelligence' || args[3] === '--structural-debug' || args[3] === '--structural-version' || args[3] === '--structural-load-configuration' || args[3] === '--structural-signed-envelope' || args[3] === '--structural-similarity';
+  const structural = args[3] === '--structural' || args[3] === '--structural-intelligence' || args[3] === '--structural-debug' || args[3] === '--structural-version' || args[3] === '--structural-load-configuration' || args[3] === '--structural-signed-envelope' || args[3] === '--structural-similarity' || args[3] === '--structural-checksum';
   const intelligence = args[3] === '--structural-intelligence';
   const debug = args[3] === '--structural-debug';
   const version = args[3] === '--structural-version';
   const loadConfiguration = args[3] === '--structural-load-configuration';
   const signedEnvelope = args[3] === '--structural-signed-envelope';
   const similarity = args[3] === '--structural-similarity';
+  const checksum = args[3] === '--structural-checksum';
   const capacity = await statfs(root);
   if (capacity.bavail * capacity.bsize < 26 * 1024 ** 3) throw new WinbinError('RESOURCE_LIMIT', 'B0 needs its 2 GiB reservation plus 24 GiB free-space floor.');
   const lockPath = join(root, '.b0.lock');
@@ -47,11 +48,11 @@ if ((args.length === 3 || args.length === 4) && args[0] === '--offline' && (!arg
     const packagePath = join(packageRoot, 'package.cab');
     const verificationStart = performance.now(); readHistoricalPackage(packagePath, descriptor.size, descriptor.sha256);
     const verificationMs = performance.now() - verificationStart;
-    const modules = ['b0-offline.js', 'b0-package.js', '../src/historical-input.js', '../src/historical-package.js', '../src/historical-result.js', '../src/historical-structural.js', '../src/historical-ledger.js', '../src/cab.js', '../src/pe.js', '../src/package-source.js', '../src/download.js', '../src/acquisition.js', '../src/errors.js', 'parse-package.js'];
+    const modules = ['b0-offline.js', 'b0-package.js', '../src/historical-input.js', '../src/historical-package.js', '../src/historical-result.js', '../src/historical-structural.js', '../src/historical-ledger.js', '../src/cab.js', '../src/pe.js', '../src/pe-checksum.js', '../src/package-source.js', '../src/download.js', '../src/acquisition.js', '../src/errors.js', 'parse-package.js'];
     const implementation = await Promise.all(modules.map(async module => ({ module, sha256: hash(await readFile(new URL(module, import.meta.url))) })));
     const extractorSha256 = hash(JSON.stringify({ modules: implementation, node: process.version, lockSha256: hash(await readFile('package-lock.json')) }));
     const configurationSha256 = hash(JSON.stringify({ profile: 'cab-selected-pe-v1', selectedFilename: 'compatctrl.dll' }));
-    const structuralProfile = similarity ? 'cab-structural-v7' : signedEnvelope ? 'cab-structural-v6' : loadConfiguration ? 'cab-structural-v5' : version ? 'cab-structural-v4' : debug ? 'cab-structural-v3' : intelligence ? 'cab-structural-v2' : 'cab-structural-v1';
+    const structuralProfile = checksum ? 'cab-structural-v8' : similarity ? 'cab-structural-v7' : signedEnvelope ? 'cab-structural-v6' : loadConfiguration ? 'cab-structural-v5' : version ? 'cab-structural-v4' : debug ? 'cab-structural-v3' : intelligence ? 'cab-structural-v2' : 'cab-structural-v1';
     const structuralConfigurationSha256 = hash(JSON.stringify({ profile: structuralProfile, eligibleExtensions: ['.cpl', '.dll', '.exe', '.ocx', '.scr', '.sys'], maxBytes: 32 * 1024 * 1024 }));
     const sourceEvidenceSha256 = hash(await readFile('docs/development/evidence/m1-package-first.json'));
     const structuralContext = { packageSha256: descriptor.sha256, packageSize: descriptor.size, upstreamPackageId: descriptor.packageId, updateId: descriptor.updateId, upstreamRevision: descriptor.revision,
@@ -74,9 +75,9 @@ if ((args.length === 3 || args.length === 4) && args[0] === '--offline' && (!arg
       if (!structural) baseline = JSON.parse((await parseKnownPackage(packageRoot, 'metadata')).toString('utf8')) as unknown;
       const script = fileURLToPath(new URL('b0-package.js', import.meta.url)), compiled = fileURLToPath(new URL('../', import.meta.url));
       const childArgs = ['--permission', `--allow-fs-read=${compiled}`, `--allow-fs-read=${packagePath}`, '--max-old-space-size=96', '--disable-proto=throw', '--disallow-code-generation-from-strings', script, packagePath];
-      if (structural) childArgs.push(similarity ? '--structural-similarity' : signedEnvelope ? '--structural-signed-envelope' : loadConfiguration ? '--structural-load-configuration' : version ? '--structural-version' : debug ? '--structural-debug' : intelligence ? '--structural-intelligence' : '--structural');
+      if (structural) childArgs.push(checksum ? '--structural-checksum' : similarity ? '--structural-similarity' : signedEnvelope ? '--structural-signed-envelope' : loadConfiguration ? '--structural-load-configuration' : version ? '--structural-version' : debug ? '--structural-debug' : intelligence ? '--structural-intelligence' : '--structural');
       const output = await promisify(execFile)(process.execPath, childArgs,
-      { timeout: 15000, maxBuffer: intelligence || debug || version || loadConfiguration || signedEnvelope || similarity ? 4 * 1024 * 1024 : 65536, windowsHide: true, env: { ...process.env, NODE_OPTIONS: '' } });
+      { timeout: 15000, maxBuffer: intelligence || debug || version || loadConfiguration || signedEnvelope || similarity || checksum ? 4 * 1024 * 1024 : 65536, windowsHide: true, env: { ...process.env, NODE_OPTIONS: '' } });
       const persist = performance.now();
       if (structural) structuralResult = admitHistoricalStructuralResult(JSON.parse(output.stdout), descriptor);
       else result = admitHistoricalPackageResult(JSON.parse(output.stdout), descriptor, baseline);
@@ -103,7 +104,7 @@ if ((args.length === 3 || args.length === 4) && args[0] === '--offline' && (!arg
     const usage = process.cpuUsage(cpu);
     console.log(JSON.stringify({ experiment: 'B0-OFFLINE', schemaVersion: 1, networkRequests: 0, payloadDownloads: 0,
       packageSha256: descriptor.sha256, artifactSha256: structural ? null : artifactSha256, sourceRevision: process.env.B0_SOURCE_REVISION ?? null,
-      extractorSha256, implementation, reused, workerRuns: reused ? 0 : structural ? 1 : 2, mode: similarity ? 'structural-similarity' : signedEnvelope ? 'structural-signed-envelope' : loadConfiguration ? 'structural-load-configuration' : version ? 'structural-version' : debug ? 'structural-debug' : intelligence ? 'structural-intelligence' : structural ? 'structural' : 'selected-pe', summary,
+      extractorSha256, implementation, reused, workerRuns: reused ? 0 : structural ? 1 : 2, mode: checksum ? 'structural-checksum' : similarity ? 'structural-similarity' : signedEnvelope ? 'structural-signed-envelope' : loadConfiguration ? 'structural-load-configuration' : version ? 'structural-version' : debug ? 'structural-debug' : intelligence ? 'structural-intelligence' : structural ? 'structural' : 'selected-pe', summary,
       structuralSummary, databaseBytes, databaseMs,
       packageVerificationMs: verificationMs, wallMs: performance.now() - started,
       coordinatorCpuMicros: usage.user + usage.system, result: structural ? structuralResult : result, baseline,

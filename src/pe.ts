@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { WinbinError } from './errors.js';
 import { capturePeSimilarity } from './pe-similarity.js';
 import type { PeSimilarityGroup } from './pe-similarity.js';
+import { inspectPeChecksum } from './pe-checksum.js';
+import type { PeChecksumObservation } from './pe-checksum.js';
 
 const MAX_PE_BYTES = 32 * 1024 * 1024;
 
@@ -165,6 +167,16 @@ export interface PeSimilarityIntelligenceObservation extends Omit<PeSignedEnvelo
     sections: 'observed'; imports: PeIntelligenceGroupStatus; delayImports: PeIntelligenceGroupStatus; exports: PeIntelligenceGroupStatus;
     debug: PeIntelligenceGroupStatus; version: PeIntelligenceGroupStatus; loadConfiguration: PeIntelligenceGroupStatus;
     signing: PeIntelligenceGroupStatus; similarity: PeSimilarityGroup['status']; instrumentation: 'deferred';
+  };
+}
+
+export interface PeChecksumIntelligenceObservation extends Omit<PeSimilarityIntelligenceObservation, 'profile' | 'fieldGroups'> {
+  profile: 'pe-structure-v8';
+  checksum: PeChecksumObservation;
+  fieldGroups: {
+    sections: 'observed'; imports: PeIntelligenceGroupStatus; delayImports: PeIntelligenceGroupStatus; exports: PeIntelligenceGroupStatus;
+    debug: PeIntelligenceGroupStatus; version: PeIntelligenceGroupStatus; loadConfiguration: PeIntelligenceGroupStatus;
+    signing: PeIntelligenceGroupStatus; similarity: PeSimilarityGroup['status']; checksum: 'observed'; instrumentation: 'deferred';
   };
 }
 
@@ -667,4 +679,10 @@ export function inspectPeSimilarityIntelligence(buffer: Buffer): PeSimilarityInt
   const signedEnvelope = inspectPeSignedEnvelopeIntelligence(buffer), similarity = capturePeSimilarity(buffer, signedEnvelope.sections);
   return { ...signedEnvelope, profile: 'pe-structure-v7', similarity,
     fieldGroups: { ...signedEnvelope.fieldGroups, similarity: similarity.status } };
+}
+
+export function inspectPeChecksumIntelligence(buffer: Buffer): PeChecksumIntelligenceObservation {
+  const similarity = inspectPeSimilarityIntelligence(buffer), checksum = inspectPeChecksum(buffer);
+  return { ...similarity, profile: 'pe-structure-v8', checksum,
+    fieldGroups: { ...similarity.fieldGroups, checksum: 'observed' } };
 }

@@ -99,7 +99,7 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
   try {
     const observed = ledger.commitStructural(ledger.reserve(input.packageSha256), context, result);
     assert.equal(observed, 1); assert.deepEqual(ledger.summary(), { packages: 1, artifacts: 1, observations: 1, extractions: 0, attempts: 1 });
-    assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_imports: 1, structural_delay_imports: 0, structural_exports: 2, structural_debug: 0, structural_versions: 0, structural_load_configuration: 0, structural_certificates: 0, structural_similarity: 0, structural_extractions: 2 });
+    assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_imports: 1, structural_delay_imports: 0, structural_exports: 2, structural_debug: 0, structural_versions: 0, structural_load_configuration: 0, structural_certificates: 0, structural_similarity: 0, structural_checksums: 0, structural_extractions: 2 });
     assert.equal(ledger.hasStructuralExtraction(context), true);
     assert.equal(ledger.hasStructuralExtraction({ ...context, sourceEvidenceSha256: 'f'.repeat(64) }), false);
     for (const changed of [
@@ -168,14 +168,14 @@ test('signed-envelope profile persists certificate rows, reuses them, and rolls 
     metrics: { validation: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, inventory: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, extraction: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, structure: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 } }, limitations: ['signed_envelope_only'] } as unknown as HistoricalStructuralResult;
   try {
     ledger.commitStructural(ledger.reserve(input.packageSha256), context, result);
-    assert.deepEqual(ledger.structuralSummary(), { structural_members: 1, structural_sections: 1, structural_imports: 1, structural_delay_imports: 1, structural_exports: 1, structural_debug: 1, structural_versions: 1, structural_load_configuration: 1, structural_certificates: 1, structural_similarity: 0, structural_extractions: 1 });
+    assert.deepEqual(ledger.structuralSummary(), { structural_members: 1, structural_sections: 1, structural_imports: 1, structural_delay_imports: 1, structural_exports: 1, structural_debug: 1, structural_versions: 1, structural_load_configuration: 1, structural_certificates: 1, structural_similarity: 0, structural_checksums: 0, structural_extractions: 1 });
     assert.equal(ledger.hasStructuralExtraction(context), true);
     const conflicting = structuredClone(result) as HistoricalStructuralResult;
     if (conflicting.members[0]!.pe?.profile !== 'pe-structure-v6') throw new Error('signed fixture profile changed');
     conflicting.members[0]!.pe.signing.entries[0]!.payloadSha256 = '3'.repeat(64);
     const retry = ledger.reserve(input.packageSha256);
     assert.throws(() => ledger.commitStructural(retry, context, conflicting), { code: 'INTEGRITY_FAILURE' });
-    assert.deepEqual(ledger.structuralSummary(), { structural_members: 1, structural_sections: 1, structural_imports: 1, structural_delay_imports: 1, structural_exports: 1, structural_debug: 1, structural_versions: 1, structural_load_configuration: 1, structural_certificates: 1, structural_similarity: 0, structural_extractions: 1 }); ledger.interrupt(retry);
+    assert.deepEqual(ledger.structuralSummary(), { structural_members: 1, structural_sections: 1, structural_imports: 1, structural_delay_imports: 1, structural_exports: 1, structural_debug: 1, structural_versions: 1, structural_load_configuration: 1, structural_certificates: 1, structural_similarity: 0, structural_checksums: 0, structural_extractions: 1 }); ledger.interrupt(retry);
 
     const similarity = structuredClone(result) as HistoricalStructuralResult;
     similarity.profile.id = 'cab-structural-v7';
@@ -188,5 +188,16 @@ test('signed-envelope profile persists certificate rows, reuses them, and rolls 
     (similarityPe as unknown as { version: { entries: Array<{ resourceId: number }> } }).version.entries[0]!.resourceId = 0;
     ledger.commitStructural(ledger.reserve(input.packageSha256), context, similarity);
     assert.equal(ledger.structuralSummary().structural_similarity, 1);
+
+    const checksum = structuredClone(similarity) as HistoricalStructuralResult;
+    checksum.profile.id = 'cab-structural-v8';
+    checksum.extractionKey = createHash('sha256').update(JSON.stringify({ profile: 'cab-structural-v8', inputSha256: input.packageSha256, configurationSha256: input.configurationSha256 })).digest('hex');
+    const checksumPe = checksum.members[0]!.pe;
+    if (checksumPe?.profile !== 'pe-structure-v7') throw new Error('similarity fixture profile changed');
+    (checksumPe as unknown as { profile: 'pe-structure-v8'; checksum: unknown; fieldGroups: Record<string, string> }).profile = 'pe-structure-v8';
+    (checksumPe as unknown as { checksum: unknown }).checksum = { algorithm: 'pe-checksum-v1', checksumOffset: 80, declared: 0, computed: 29479, status: 'not-provided' };
+    (checksumPe as unknown as { fieldGroups: Record<string, string> }).fieldGroups.checksum = 'observed';
+    ledger.commitStructural(ledger.reserve(input.packageSha256), context, checksum);
+    assert.equal(ledger.structuralSummary().structural_checksums, 1);
   } finally { ledger.close(); }
 });
