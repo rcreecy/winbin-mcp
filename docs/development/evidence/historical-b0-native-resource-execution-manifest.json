@@ -1,0 +1,58 @@
+{
+  "manifestVersion": 1,
+  "experiment": "E-HIST-B0-NATIVE-RESOURCE-EXECUTION-MANIFEST",
+  "sourceRevision": "1f850b6a667a2548e2534effcf924a526883638e",
+  "supervisor": "scripts/b0-offline.ps1",
+  "supervisorSha256": "9ee22504a94d39e6e2fef0a1d8c4b0ec72dcaf93ed4de3bef523b743a58fb71d",
+  "execution": "not-run",
+  "reviewStatus": "pending",
+  "worker": {
+    "kind": "inert-node-child",
+    "script": "Buffer.alloc(100663296); touch each page; remain alive until supervisor cleanup",
+    "packageRead": false,
+    "payloadExecution": false,
+    "networkRequests": 0
+  },
+  "productionLimits": {
+    "memoryBytes": 2147483648,
+    "transientBytes": 2147483648,
+    "activeProcesses": 2,
+    "deadlineSeconds": 1800,
+    "killOnClose": true
+  },
+  "testCaps": {
+    "jobMemoryBytes": 67108864,
+    "allocationAttemptBytes": 100663296,
+    "childTimeoutMs": 2000,
+    "cleanupWaitMs": 5000,
+    "outputBytes": 65536
+  },
+  "strategy": {
+    "jobMemoryCapIsTestOnly": true,
+    "preserveProductionLimitAssertion": true,
+    "allocation": "Buffer.alloc followed by page-touching writes; no file or package input",
+    "assignment": "assign the inert child before allocation and record native assignment success",
+    "outcome": "observe child termination, native job terminated-process accounting and peak job memory; do not infer resource exhaustion from exit code alone",
+    "recovery": "dispose the kill-on-close job, confirm child exit, then admit and clean up a fresh inert child in a new job"
+  },
+  "stopConditions": [
+    "host admission or existing B0 resource floor is not satisfied",
+    "native test cap does not round-trip exactly before child start",
+    "allocation request would exceed 100663296 bytes",
+    "child or job count would exceed the two-process bound",
+    "the child does not terminate within 5000 ms after job disposal",
+    "any network, package read, payload execution, cache mutation or automatic retry is observed"
+  ],
+  "evidencePredicate": [
+    "assignment succeeds before the allocation attempt",
+    "test-only 64 MiB job cap and 96 MiB allocation request are recorded distinctly from the production 2 GiB limit",
+    "native accounting records a bounded terminated-process/resource-limit outcome",
+    "kill-on-close disposal leaves no child and a fresh inert-child admission succeeds",
+    "private create-new evidence binds source revision, supervisor digest, exact caps, counters and cleanup results"
+  ],
+  "limitations": [
+    "This manifest is a review-gated execution scope, not a run or resource-exhaustion result.",
+    "The lowered 64 MiB job cap is test-only; a future run must not claim that it measures exhaustion at the production 2 GiB threshold.",
+    "No execution is admissible until independent review accepts this exact manifest and its implementation path."
+  ]
+}

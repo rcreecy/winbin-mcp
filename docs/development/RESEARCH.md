@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-B0-NATIVE-RESOURCE-MANIFEST — review-gated inert allocation scope (2026-12-05)
+
+The exact manifest [historical-b0-native-resource-execution-manifest.json](evidence/historical-b0-native-resource-execution-manifest.json) freezes a non-production resource probe without running it: an inert Node child would be assigned first, request a page-touched 96 MiB allocation under a test-only 64 MiB native Job Object memory cap, observe native accounting and child termination, dispose the kill-on-close job and admit a fresh inert child. The manifest also binds the unchanged production 2 GiB committed/transient, two-process, 30-minute and kill-on-close limits, 2,000 ms child timeout, 5,000 ms cleanup wait, exact stop conditions, private create-new evidence and explicit no-package/no-network/no-payload rules.
+
+Execution remains `not-run` with review status `pending`. The lowered test cap is a safety mechanism and cannot be reported as exhaustion at the production 2 GiB threshold. Independent reviewer eligibility for this exact manifest is required before any allocation or child start.
+
 ## E-HIST-B0-NATIVE-RESOURCE-PLAN — reviewed safety gate before resource-exhaustion execution (2026-12-05)
 
 The opt-in `scripts/b0-offline.ps1 -SelfTestResourcePlan` mode emits a bounded scope for assignment-success resource exhaustion and forced-allocation handling without allocating memory, starting a child, reading a package or exercising the native limit. At source `33aade7ff8b7da8c244378d61eedbe7c210883d1`, the supervisor SHA-256 is `2666064aeab27278cc05768c4d7e4e5290564421a2109ecb6ed35a26b0df127b`; the plan preserves the production 2 GiB committed/transient, two-process, kill-on-close and 30-minute limits, requires child-exit/job-disposal/fresh-job recovery evidence, and distinguishes test-only caps from the production limit. Portable evidence is [historical-b0-native-resource-plan.json](evidence/historical-b0-native-resource-plan.json).
