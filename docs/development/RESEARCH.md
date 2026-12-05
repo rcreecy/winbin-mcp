@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-B0-NATIVE-RESOURCE-PLAN — reviewed safety gate before resource-exhaustion execution (2026-12-05)
+
+The opt-in `scripts/b0-offline.ps1 -SelfTestResourcePlan` mode emits a bounded scope for assignment-success resource exhaustion and forced-allocation handling without allocating memory, starting a child, reading a package or exercising the native limit. At source `33aade7ff8b7da8c244378d61eedbe7c210883d1`, the supervisor SHA-256 is `2666064aeab27278cc05768c4d7e4e5290564421a2109ecb6ed35a26b0df127b`; the plan preserves the production 2 GiB committed/transient, two-process, kill-on-close and 30-minute limits, requires child-exit/job-disposal/fresh-job recovery evidence, and distinguishes test-only caps from the production limit. Portable evidence is [historical-b0-native-resource-plan.json](evidence/historical-b0-native-resource-plan.json).
+
+This is a safety/design checkpoint only. Independent review must approve the exact inert-child allocation mechanism, safety cap and evidence predicate before any resource-exhaustion execution. No resource exhaustion, package processing, acquisition, publication or M4 operation occurred.
+
 ## E-HIST-B0-NATIVE-TIMEOUT-RECOVERY — bounded timeout, cleanup and fresh-job recovery (2026-12-05)
 
 The opt-in `scripts/b0-offline.ps1 -SelfTestTimeoutRecovery` path assigned an inert Node child to the same native Job Object wrapper, observed a bounded 1,000 ms timeout, disposed the kill-on-close job and confirmed child exit, then admitted and cleaned up a fresh inert child in a new job. At source `2e1a612574f20c8ba9c4f0b14ba6a315c75811f9`, the supervisor SHA-256 was `8fc1bd9794f7f1109b019ed0460ab119ae469a5c2ecda44c2869086b411b1ff0`; the result reported assignment success, timeout observation, first-child cleanup, fresh-job assignment and recovery cleanup, zero network/download/payload execution/package reads and the unchanged 2 GiB/2-process/30-minute bounds. Portable evidence is [historical-b0-native-timeout-recovery.json](evidence/historical-b0-native-timeout-recovery.json).
