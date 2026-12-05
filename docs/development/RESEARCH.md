@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-17 — derived export ordinal range consistency
+
+The parser on merged `3e2a3b2fc819d5db48c9d1ee221d87f83a81623f` emitted an observed ordinal4294967296 from base4294967295 plus index1. An authored 1 KiB PE probe and independent review reproduced the inconsistency with the existing reducer's uint32 ordinal contract. Downstream admission already rejected such rows, but direct callers received invalid observations and a malformed member could invalidate an entire worker result instead of retaining neighboring package evidence. This was not a durable-admission bypass.
+
+The parser now checks each emitted base-plus-index ordinal after skipping zero-RVA holes. Tests preserve the maximum admitted ordinal, allow trailing empty slots and reject an emitted overflow. A package fixture retains the offender as malformed and a valid peer as observed, then passes structural admission. Focused PE/package/ledger results and the final full gate are recorded in STATE after execution. The [Microsoft export ordinal formula](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#export-ordinal-table) supplies base-plus-index interpretation; the uint32 acceptance bound is the existing project contract, not a newly inferred loader restriction. No schema/profile, M4/B0, acquisition, loader or trust scope is added.
+
 ## E-HIST-16 — export forwarder string extent
 
 Primary contract checked 2026-12-05: [Microsoft PE Export Address Table](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#export-address-table) requires the complete null-terminated forwarder string inside the range declared by the export data directory. On merged `5dc566de96d73c48641c89132aaefde27ac3a931`, classification checked that the forwarder began inside that range, but string decoding used the raw-section/256-byte limit alone. An authored 1 KiB PE probe observed the same forwarder when the declared range included the full string or only its first character. Independent review reproduced the boundary defect.

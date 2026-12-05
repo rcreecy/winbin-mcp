@@ -199,6 +199,16 @@ test('preserves multiple export names for one ordinal', () => {
   ]);
 });
 
+test('derived export ordinals stay inside the admitted uint32 range without rejecting sparse holes', () => {
+  const bytes = intelligenceFixture(); bytes.writeUInt32LE(0xfffffffe, 0x510);
+  assert.deepEqual(inspectPeIntelligence(bytes).exports.entries.map(entry => entry.ordinal), [0xfffffffe, 0xffffffff]);
+  const overflow = Buffer.from(bytes); overflow.writeUInt32LE(0xffffffff, 0x510);
+  assert.throws(() => inspectPeIntelligence(overflow),
+    (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+  const sparse = Buffer.from(overflow); sparse.writeUInt32LE(0, 0x544);
+  assert.deepEqual(inspectPeIntelligence(sparse).exports.entries.map(entry => entry.ordinal), [0xffffffff]);
+});
+
 test('present export directories must declare the complete 40-byte header', () => {
   const bytes = intelligenceFixture(); bytes.writeUInt32LE(40, 204);
   assert.equal(inspectPeIntelligence(bytes).exports.status, 'observed');
