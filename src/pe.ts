@@ -575,6 +575,9 @@ function parseCertificateTable(buffer: Buffer, entry: { rva: number; size: numbe
     if (length < 8 || length > tableEnd - offset) throw new WinbinError('INTEGRITY_FAILURE', 'PE certificate entry length is malformed.');
     const alignedLength = (length + 7) & ~7;
     if (alignedLength > tableEnd - offset) throw new WinbinError('INTEGRITY_FAILURE', 'PE certificate entry alignment exceeds the table.');
+    if (buffer.subarray(offset + length, offset + alignedLength).some(byte => byte !== 0)) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'PE certificate entry alignment padding is not zero.');
+    }
     const raw = buffer.subarray(offset, offset + length), payload = raw.subarray(8);
     entries.push({ ordinal: entries.length, offset, length, revision: buffer.readUInt16LE(offset + 4), certificateType: buffer.readUInt16LE(offset + 6),
       rawSha256: createHash('sha256').update(raw).digest('hex'), payloadSha256: createHash('sha256').update(payload).digest('hex'), payloadBytes: payload.length });

@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-013 — certificate envelope skipped padding and admission span checks
+
+Requirements: IDX-004, SEC-001–002, ADR-021. Merged v6 source at 658627a accepted nonzero bytes skipped between rounded certificate entries. Its structural reducer also admitted certificate offsets outside the member and overlapping/gapped or excessive aggregate spans. These are bounded-envelope validation defects, not signature-verification bypasses; v6 never claimed signature verification. No live package incident was observed.
+
+Two separate synthetic regressions failed against the inherited behavior (missing expected exceptions). Repair validates zero skipped padding and validates in-file rounded extents, contiguous ordered rows and the existing 1 MiB table cap before durable admission. Focused PE/package tests passed 39/39. Root cause: original tests exercised entry lengths and coarse file bounds but omitted skipped bytes and cross-entry worker-result consistency. No schema, trust, ASN.1 or network expansion is involved.
+
 ## ESC-012 — contract capture discarded observed HTTP status
 
 Requirements: IDX-002–004, COV-001, VER-001. Prepared source1702d74 passed525 tests locally and on three platforms (CI47404271455); runtime-identical d02ea29 executed the separately approved two-GET contract probe once. It stopped after its first HTTPS request with UPSTREAM_UNAVAILABLE, zero captured body bytes and no second request. The transport's safe error message contained the numeric status but the CLI persisted only error.code. Exact status was lost; no404, access-blocking, missing-resource or transient-outage conclusion is supported. Bounds and stop/no-retry behavior held; this is an evidence-observability defect, not an acceptance bypass.

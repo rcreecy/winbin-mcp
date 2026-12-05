@@ -120,6 +120,12 @@ export function admitHistoricalStructuralResult(input: unknown, descriptor: Hist
           for (let certificateIndex = 0; certificateIndex < item.pe.signing.entries.length; certificateIndex++) {
             const certificate = item.pe.signing.entries[certificateIndex]!;
             if (certificate.ordinal !== certificateIndex || certificate.payloadBytes !== certificate.length - 8 || certificate.offset % 8 !== 0) return fail();
+            const alignedLength = Math.ceil(certificate.length / 8) * 8;
+            if (certificate.offset > item.rawBytes || alignedLength > item.rawBytes - certificate.offset) return fail();
+            const previous = item.pe.signing.entries[certificateIndex - 1];
+            if (previous && certificate.offset !== previous.offset + Math.ceil(previous.length / 8) * 8) return fail();
+            const first = item.pe.signing.entries[0]!;
+            if (certificate.offset + alignedLength - first.offset > 1024 * 1024) return fail();
           }
         }
       }

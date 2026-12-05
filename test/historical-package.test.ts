@@ -181,3 +181,30 @@ test('bounded load-configuration profile preserves absent groups without changin
   if (legacyPe?.profile === 'pe-structure-v4') legacyPe.fieldGroups.imports = 'resource-limited' as never;
   assert.throws(() => admitHistoricalStructuralResult(legacyStatus, descriptor(bytes)), code('INTEGRITY_FAILURE'));
 });
+
+test('certificate admission rejects out-of-file, overlapping, gapped and oversized table spans', () => {
+  const bytes = cab([{ name: 'a.dll', bytes: pe() }]);
+  const result = inspectHistoricalPackageMembers(bytes, descriptor(bytes), 'signed-envelope');
+  const member = result.members[0]!;
+  assert.equal(member.pe?.profile, 'pe-structure-v6');
+  if (member.pe?.profile !== 'pe-structure-v6') assert.fail('Expected signed-envelope profile.');
+  const entry = { ordinal: 0, offset: 64, length: 8, revision: 0x200, certificateType: 2,
+    rawSha256: 'a'.repeat(64), payloadSha256: 'b'.repeat(64), payloadBytes: 0 };
+  member.pe.signing = { status: 'observed', entries: [entry, { ...entry, ordinal: 1, offset: 72 }], outcome: null };
+  member.pe.fieldGroups.signing = 'observed';
+  assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).members.length, 1);
+  for (const offsets of [[33554432, 33554432], [504, 512], [64, 64], [64, 80], [72, 64]]) {
+    const changed = structuredClone(result), observed = changed.members[0]!.pe;
+    if (observed?.profile !== 'pe-structure-v6') assert.fail('Expected signed-envelope profile.');
+    observed.signing.entries.forEach((row, index) => { row.offset = offsets[index]!; });
+    assert.throws(() => admitHistoricalStructuralResult(changed, descriptor(bytes)), code('INTEGRITY_FAILURE'));
+  }
+  const oversized = structuredClone(result), observed = oversized.members[0]!.pe;
+  if (observed?.profile !== 'pe-structure-v6') assert.fail('Expected signed-envelope profile.');
+  oversized.members[0]!.rawBytes = oversized.members[0]!.declaredBytes = 2 * 1024 * 1024;
+  oversized.inventory.declaredExpandedBytes = 2 * 1024 * 1024;
+  assert.equal(admitHistoricalStructuralResult(oversized, descriptor(bytes)).members.length, 1);
+  observed.signing.entries[0]!.length = 1024 * 1024; observed.signing.entries[0]!.payloadBytes = 1024 * 1024 - 8;
+  observed.signing.entries[1]!.offset = 64 + 1024 * 1024;
+  assert.throws(() => admitHistoricalStructuralResult(oversized, descriptor(bytes)), code('INTEGRITY_FAILURE'));
+});

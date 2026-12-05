@@ -157,7 +157,7 @@ test('signed-envelope profile persists certificate rows, reuses them, and rolls 
         sections: [{ ordinal: 0, name: '.text', virtualSize: 16, virtualAddress: 0, rawSize: 16, rawOffset: 0, characteristics: 0x60000020, rawSha256: 'f'.repeat(64) }],
         imports: { status: 'absent', entries: [], outcome: null }, delayImports: { status: 'absent', entries: [], outcome: null }, exports: { status: 'absent', entries: [], outcome: null },
         debug: { status: 'absent', entries: [], outcome: null }, version: { status: 'absent', entries: [], outcome: null }, loadConfiguration: { status: 'absent', entries: [], outcome: null },
-        signing: { status: 'observed', outcome: null, entries: [{ ordinal: 0, offset: 0x1400, length: 16, revision: 0x200, certificateType: 2, rawSha256: '1'.repeat(64), payloadSha256: '2'.repeat(64), payloadBytes: 8 }] },
+        signing: { status: 'observed', outcome: null, entries: [{ ordinal: 0, offset: 80, length: 16, revision: 0x200, certificateType: 2, rawSha256: '1'.repeat(64), payloadSha256: '2'.repeat(64), payloadBytes: 8 }] },
         fieldGroups: { sections: 'observed', imports: 'absent', delayImports: 'absent', exports: 'absent', debug: 'absent', version: 'absent', loadConfiguration: 'absent', signing: 'observed', instrumentation: 'deferred' } } }],
     metrics: { validation: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, inventory: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, extraction: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, structure: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 } }, limitations: ['signed_envelope_only'] } as unknown as HistoricalStructuralResult;
   try {
