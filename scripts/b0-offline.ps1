@@ -165,7 +165,7 @@ if ($SelfTestResourceExecution) {
         experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'resource-execution';
         manifestSha256 = $resourceManifestSha256; sourceRevision = (& git -C $repo rev-parse HEAD); supervisorSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant();
         assignmentSucceeded = $assignmentSucceeded; allocationAttempted = $allocationAttempted; fallbackUsed = $fallbackUsed; resourceOutcome = $resourceOutcome; timeoutObserved = $timeoutObserved; childExited = $childExited; childExitCode = $childExitCode; jobDisposed = $jobDisposed;
-        terminatedProcesses = $terminatedProcesses; peakJobMemoryBytes = $peakJobMemoryBytes; recoveryAssignmentSucceeded = $recoveryAssignmentSucceeded; recoveryChildExited = $recoveryChildExited; recoveryJobDisposed = $recoveryJobDisposed;
+        terminatedProcesses = $terminatedProcesses; peakJobMemoryBytes = $peakJobMemoryBytes; recoveryAssignmentSucceeded = $recoveryAssignmentSucceeded; recoveryFallbackUsed = $recoveryFallbackUsed; recoveryChildExited = $recoveryChildExited; recoveryJobDisposed = $recoveryJobDisposed;
         testCapBytes = $resourceTestMemoryBytes; allocationAttemptBytes = $allocationBytes; childTimeoutMs = $childTimeoutMs; cleanupWaitMs = $cleanupWaitMs; outputBytes = $outputBytes;
         stdout = $stdout; stderr = $stderr; recoveryStdout = $recoveryStdout; recoveryStderr = $recoveryStderr; admission = $admission;
         networkRequests = 0; packageRead = $false; payloadDownloads = 0; payloadExecution = $false;
@@ -247,7 +247,7 @@ if ($SelfTestAssignmentFailure -or $SelfTestTimeoutRecovery) {
         [ordered]@{
             experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'timeout-recovery';
             assignmentSucceeded = $assignmentSucceeded; timeoutObserved = $timeoutObserved; childExited = $timeoutChildExited; jobDisposed = $timeoutJobDisposed;
-        recoveryAssignmentSucceeded = $recoveryAssignmentSucceeded; recoveryFallbackUsed = $recoveryFallbackUsed; recoveryChildExited = $recoveryChildExited; recoveryJobDisposed = $recoveryJobDisposed;
+            recoveryAssignmentSucceeded = $recoveryAssignmentSucceeded; recoveryChildExited = $recoveryChildExited; recoveryJobDisposed = $recoveryJobDisposed;
             testTimeoutMs = $testTimeoutMs; networkRequests = 0; payloadDownloads = 0; payloadExecution = $false;
             limits = @{ memoryBytes = 2GB; activeProcesses = 2; killOnClose = $true; deadlineSeconds = 1800 };
             limitations = @('The children are inert Node self-tests, not acquired binaries or package workers.', 'This proves a bounded supervisor timeout, kill-on-close cleanup and a fresh-job recovery only; the normal 30-minute worker deadline, forced allocation and assignment-success resource exhaustion remain separate limits.')
