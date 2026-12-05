@@ -95,6 +95,29 @@ export interface PeDebugIntelligenceObservation extends Omit<PeIntelligenceObser
   };
 }
 
+export interface PeVersionNumber { major: number; minor: number; build: number; revision: number }
+export interface PeVersionEntry {
+  resourceId: number;
+  dataSha256: string;
+  dataBytes: number;
+  fileVersion: PeVersionNumber;
+  productVersion: PeVersionNumber;
+  fileFlagsMask: number;
+  fileFlags: number;
+  fileOs: number;
+  fileType: number;
+  fileSubtype: number;
+}
+
+export interface PeVersionIntelligenceObservation extends Omit<PeDebugIntelligenceObservation, 'profile' | 'fieldGroups'> {
+  profile: 'pe-structure-v4';
+  version: PeIntelligenceGroup<PeVersionEntry>;
+  fieldGroups: {
+    sections: 'observed'; imports: PeIntelligenceGroupStatus; delayImports: PeIntelligenceGroupStatus; exports: PeIntelligenceGroupStatus;
+    debug: PeIntelligenceGroupStatus; version: PeIntelligenceGroupStatus; loadConfiguration: 'deferred'; signing: 'deferred'; instrumentation: 'deferred';
+  };
+}
+
 /** Observe PE header fields only; this does not validate signing or execution safety. */
 export function inspectPe(buffer: Buffer): PeObservation {
   if (!Buffer.isBuffer(buffer)) {
@@ -214,6 +237,9 @@ const MAX_DEBUG_ENTRIES = 128;
 const MAX_DEBUG_RECORD_BYTES = 64 * 1024;
 const MAX_CODEVIEW_BYTES = 4 * 1024;
 const MAX_DEBUG_BYTES = 512 * 1024;
+const MAX_VERSION_RESOURCES = 16;
+const MAX_VERSION_RESOURCE_BYTES = 64 * 1024;
+const MAX_VERSION_BYTES = 256 * 1024;
 
 function readLayout(buffer: Buffer): PeLayout {
   const base = inspectPe(buffer);
@@ -396,6 +422,87 @@ function parseDebug(layout: PeLayout, buffer: Buffer, entry: { rva: number; size
   return { status: 'observed', entries, outcome: null };
 }
 
+interface ResourceLeaf { dataRva: number; size: number; path: string }
+
+function resourceDirectoryEntries(buffer: Buffer, limit: number, offset: number): Array<{ name: number; child: number; isDirectory: boolean }> {
+  if (offset < 0 || offset + 16 > limit) throw new WinbinError('INTEGRITY_FAILURE', 'PE resource directory is truncated.');
+  const named = buffer.readUInt16LE(offset + 12), ids = buffer.readUInt16LE(offset + 14), count = named + ids;
+  if (count > 4096 || offset + 16 + count * 8 > limit) throw new WinbinError('RESOURCE_LIMIT', 'PE resource directory exceeds the bounded profile.');
+  const entries: Array<{ name: number; child: number; isDirectory: boolean }> = [];
+  for (let index = 0; index < count; index++) {
+    const entry = offset + 16 + index * 8, name = buffer.readUInt32LE(entry), child = buffer.readUInt32LE(entry + 4);
+    entries.push({ name: name & 0x80000000 ? -1 : name, child: child & 0x7fffffff, isDirectory: (child & 0x80000000) !== 0 });
+  }
+  return entries;
+}
+
+function collectResourceLeaves(buffer: Buffer, base: number, limit: number, offset: number, depth: number, path: string, leaves: ResourceLeaf[]): void {
+  if (depth > 3) throw new WinbinError('RESOURCE_LIMIT', 'PE resource directory depth exceeds the bounded profile.');
+  for (const entry of resourceDirectoryEntries(buffer, limit, offset)) {
+    const nextPath = `${path}/${entry.name}`;
+    if (entry.isDirectory) collectResourceLeaves(buffer, base, limit, base + entry.child, depth + 1, nextPath, leaves);
+    else {
+      const dataOffset = base + entry.child;
+      if (dataOffset < base || dataOffset + 16 > limit) throw new WinbinError('INTEGRITY_FAILURE', 'PE resource data entry is truncated.');
+      leaves.push({ dataRva: buffer.readUInt32LE(dataOffset), size: buffer.readUInt32LE(dataOffset + 4), path: nextPath });
+      if (leaves.length > MAX_VERSION_RESOURCES) throw new WinbinError('RESOURCE_LIMIT', 'PE version resources exceed the bounded profile.');
+    }
+  }
+}
+
+function versionNumber(most: number, least: number): PeVersionNumber {
+  return { major: most >>> 16, minor: most & 0xffff, build: least >>> 16, revision: least & 0xffff };
+}
+
+function parseVersionResource(layout: PeLayout, buffer: Buffer, dataRva: number, size: number, resourceId: number): PeVersionEntry {
+  if (size === 0 || size > MAX_VERSION_RESOURCE_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'PE version resource exceeds the bounded profile.');
+  const offset = rvaOffset(layout, buffer, dataRva, size), data = buffer.subarray(offset, offset + size);
+  if (data.length < 6) throw new WinbinError('INTEGRITY_FAILURE', 'PE version resource is truncated.');
+  const length = data.readUInt16LE(0), valueLength = data.readUInt16LE(2), type = data.readUInt16LE(4);
+  if (length < 6 || length > data.length) throw new WinbinError('INTEGRITY_FAILURE', 'PE version resource length is invalid.');
+  let keyEnd = 6;
+  while (keyEnd + 2 <= length && data.readUInt16LE(keyEnd) !== 0) keyEnd += 2;
+  if (keyEnd + 2 > length || data.toString('utf16le', 6, keyEnd) !== 'VS_VERSION_INFO') throw new WinbinError('UNSUPPORTED', 'PE version resource key is unsupported.');
+  if (type !== 0) throw new WinbinError('UNSUPPORTED', 'PE version resource fixed information is not binary.');
+  const valueOffset = (keyEnd + 2 + 3) & ~3, valueBytes = valueLength;
+  if (valueBytes === 0) throw new WinbinError('UNSUPPORTED', 'PE version resource has no fixed file information.');
+  if (valueOffset + valueBytes > length || valueBytes < 52) throw new WinbinError('INTEGRITY_FAILURE', 'PE fixed version information is truncated.');
+  const fixed = data.subarray(valueOffset, valueOffset + valueBytes);
+  if (fixed.readUInt32LE(0) !== 0xfeef04bd) throw new WinbinError('UNSUPPORTED', 'PE version resource has no fixed file information.');
+  return { resourceId, dataSha256: createHash('sha256').update(data).digest('hex'), dataBytes: data.length,
+    fileVersion: versionNumber(fixed.readUInt32LE(8), fixed.readUInt32LE(12)), productVersion: versionNumber(fixed.readUInt32LE(16), fixed.readUInt32LE(20)),
+    fileFlagsMask: fixed.readUInt32LE(24), fileFlags: fixed.readUInt32LE(28), fileOs: fixed.readUInt32LE(32), fileType: fixed.readUInt32LE(36), fileSubtype: fixed.readUInt32LE(40) };
+}
+
+function parseVersion(layout: PeLayout, buffer: Buffer, entry: { rva: number; size: number }): PeIntelligenceGroup<PeVersionEntry> {
+  if (entry.size === 0) return { status: 'absent', entries: [], outcome: null };
+  const base = rvaOffset(layout, buffer, entry.rva, 16), limit = Math.min(buffer.length, base + entry.size, rvaExtent(layout, buffer, entry.rva));
+  if (base + entry.size > limit) throw new WinbinError('INTEGRITY_FAILURE', 'PE resource directory exceeds its raw section.');
+  const root = resourceDirectoryEntries(buffer, limit, base), versionRoot = root.find(item => item.name === 16);
+  if (!versionRoot) return { status: 'absent', entries: [], outcome: null };
+  const leaves: ResourceLeaf[] = [];
+  if (versionRoot.isDirectory) collectResourceLeaves(buffer, base, limit, base + versionRoot.child, 1, '16', leaves);
+  else {
+    const dataOffset = base + versionRoot.child;
+    if (dataOffset + 16 > limit) throw new WinbinError('INTEGRITY_FAILURE', 'PE version data entry is truncated.');
+    leaves.push({ dataRva: buffer.readUInt32LE(dataOffset), size: buffer.readUInt32LE(dataOffset + 4), path: '16' });
+  }
+  leaves.sort((left, right) => left.path.localeCompare(right.path));
+  let totalBytes = 0;
+  const entries: PeVersionEntry[] = [];
+  try {
+    for (const [index, leaf] of leaves.entries()) {
+      totalBytes += leaf.size;
+      if (totalBytes > MAX_VERSION_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'PE version resources exceed the aggregate bound.');
+      entries.push(parseVersionResource(layout, buffer, leaf.dataRva, leaf.size, index));
+    }
+  } catch (error) {
+    if (error instanceof WinbinError && error.code === 'UNSUPPORTED') return { status: 'unsupported', entries: [], outcome: 'fixed-version-information-required' };
+    throw error;
+  }
+  return entries.length ? { status: 'observed', entries, outcome: null } : { status: 'unsupported', entries: [], outcome: 'version-resource-empty' };
+}
+
 /** Capture bounded static import, delay-import and export declarations without loading or executing PE content. */
 export function inspectPeIntelligence(buffer: Buffer): PeIntelligenceObservation {
   const layout = readLayout(buffer), importDirectory = directory(layout, buffer, 1), delayDirectory = directory(layout, buffer, 13), exportDirectory = directory(layout, buffer, 0);
@@ -417,4 +524,12 @@ export function inspectPeDebugIntelligence(buffer: Buffer): PeDebugIntelligenceO
   return { schemaVersion: 1, profile: 'pe-structure-v3', base: layout.base, sections: layout.sections, imports, delayImports, exports, debug,
     fieldGroups: { sections: 'observed', imports: imports.status, delayImports: delayImports.status, exports: exports.status, debug: debug.status,
       version: 'deferred', loadConfiguration: 'deferred', signing: 'deferred', instrumentation: 'deferred' } };
+}
+
+/** Capture bounded fixed PE version-resource fields without executing or retaining resource strings. */
+export function inspectPeVersionIntelligence(buffer: Buffer): PeVersionIntelligenceObservation {
+  const debug = inspectPeDebugIntelligence(buffer), layout = readLayout(buffer), versionDirectory = directory(layout, buffer, 2);
+  const version = versionDirectory ? parseVersion(layout, buffer, versionDirectory) : { status: 'absent' as const, entries: [], outcome: null };
+  return { ...debug, profile: 'pe-structure-v4', version,
+    fieldGroups: { ...debug.fieldGroups, version: version.status, loadConfiguration: 'deferred' } };
 }
