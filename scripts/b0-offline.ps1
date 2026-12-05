@@ -4,9 +4,11 @@ param(
     [Parameter(Mandatory)][string]$Workspace,
     [Parameter(Mandatory)][string]$Report,
     [switch]$Structural,
-    [switch]$StructuralIntelligence
+    [switch]$StructuralIntelligence,
+    [switch]$StructuralDebug
 )
 $ErrorActionPreference = 'Stop'
+if ($StructuralIntelligence -and $StructuralDebug) { throw 'Choose one structural intelligence profile.' }
 if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'B0 requires 64-bit Windows PowerShell 7.' }
 $repo = Split-Path $PSScriptRoot -Parent
 $worker = Join-Path $repo 'dist/scripts/b0-offline.js'
@@ -69,7 +71,7 @@ $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
 $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
 $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
 $workerArgs = @('--max-old-space-size=128', $worker, '--offline', $packagePath, $workspacePath)
-if ($StructuralIntelligence) { $workerArgs += '--structural-intelligence' } elseif ($Structural) { $workerArgs += '--structural' }
+if ($StructuralDebug) { $workerArgs += '--structural-debug' } elseif ($StructuralIntelligence) { $workerArgs += '--structural-intelligence' } elseif ($Structural) { $workerArgs += '--structural' }
 $workerArgs | ForEach-Object { $start.ArgumentList.Add($_) }
 $start.Environment['NODE_OPTIONS'] = ''
 $start.Environment['TEMP'] = $workspacePath; $start.Environment['TMP'] = $workspacePath
@@ -105,7 +107,7 @@ try {
         throw "B0 failed with exit code $($process.ExitCode); private diagnostics and state require inspection."
     }
     $text = $output.GetAwaiter().GetResult(); $null = $errors.GetAwaiter().GetResult()
-    $reportLimit = if ($StructuralIntelligence) { 4MB } else { 65536 }
+    $reportLimit = if ($StructuralIntelligence -or $StructuralDebug) { 4MB } else { 65536 }
     if ([Text.Encoding]::UTF8.GetByteCount($text) -gt $reportLimit) { throw 'B0 report exceeded metadata bound.' }
     $result = $text | ConvertFrom-Json
     $counters = $job.Counters(); $limits = $job.Limits()

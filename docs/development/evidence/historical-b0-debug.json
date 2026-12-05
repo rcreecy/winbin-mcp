@@ -1,0 +1,90 @@
+{
+  "experiment": "E-HIST-B0-STRUCTURAL",
+  "sourceRevision": "47488e62ef2f158a131def4a3bb854a0b0841217",
+  "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+  "extractorSha256": "18928c0d69921efa68ada522a6dc6fd9e3241ae41d5eb9cb600acd0191d3d117",
+  "mode": "structural-debug",
+  "profile": {
+    "id": "cab-structural-v3",
+    "version": 1,
+    "configurationSha256": "65e6865c510e36ffa85c72c32f1c4bbc716c32defb088bf0eefe8035fca5c45b"
+  },
+  "inventory": {
+    "files": 57,
+    "eligibleMembers": 11,
+    "observedPe": 11,
+    "unsupported": 0,
+    "malformed": 0,
+    "uniqueContent": 11,
+    "coverage": "partial"
+  },
+  "structuralCounts": {
+    "structural_members": 11,
+    "structural_sections": 89,
+    "structural_imports": 3265,
+    "structural_delay_imports": 356,
+    "structural_exports": 81,
+    "structural_debug": 44,
+    "structural_extractions": 11
+  },
+  "debugIdentityCounts": {
+    "debugEntries": 44,
+    "codeViewRsdsIdentities": 11,
+    "unsupportedDebugMembers": 0,
+    "uniquePathDigests": 10,
+    "pathBytesMin": 12,
+    "pathBytesMax": 24
+  },
+  "reports": {
+    "cFirst": {
+      "sha256": "22bb2ae7cd62d739afe72ca67369dc2156f1740b8ee8edc815517d776417f748",
+      "reused": false,
+      "workerRuns": 1,
+      "wallMs": 882.2773,
+      "databaseBytes": 913408,
+      "familyPeakCommittedBytes": 184537088,
+      "structureWallMs": 101.4268
+    },
+    "cRepeat": {
+      "sha256": "a0a7e6bd20d8c68f75fe975d05cd542ada61eb5fd13c55cf81fe76c0de268d03",
+      "reused": true,
+      "workerRuns": 0,
+      "wallMs": 261.5263,
+      "databaseBytes": 913408,
+      "familyPeakCommittedBytes": 81219584,
+      "structureWallMs": null
+    },
+    "kFirst": {
+      "sha256": "605031e3b52bf785c92786e9b379a96fefdf4aaba22cb98018e0455291a2382b",
+      "reused": false,
+      "workerRuns": 1,
+      "wallMs": 906.5423,
+      "databaseBytes": 913408,
+      "familyPeakCommittedBytes": 187793408,
+      "structureWallMs": 110.4397
+    },
+    "kRepeat": {
+      "sha256": "6a3ef6657a9399a375a8580901b696e73769880b2b120c407a84eac5461c841e",
+      "reused": true,
+      "workerRuns": 0,
+      "wallMs": 237.8583,
+      "databaseBytes": 913408,
+      "familyPeakCommittedBytes": 81195008,
+      "structureWallMs": null
+    }
+  },
+  "actualCoverage": {
+    "packages": 1,
+    "selectedArtifacts": 11,
+    "historicalPairs": 0,
+    "newPayloadDownloads": 0
+  },
+  "limitations": [
+    "PDB identities are declarations from CodeView RSDS records, not proof of symbol availability, authenticity or content equivalence.",
+    "Full PDB paths and identity hashes remain in private reports only; no symbol request or PDB acquisition was attempted.",
+    "One existing Setup Dynamic Update only; not a historical pair or representative corpus.",
+    "Version resources, load configuration, signing and ETW remain deferred; no binary content was executed.",
+    "C: and K: compare metadata workspace placement with warm-cache effects uncontrolled; no placement advantage is inferred.",
+    "No package payload download, publication, historical pair or V-HIST-01 acceptance."
+  ]
+}

@@ -68,6 +68,33 @@ export interface PeIntelligenceObservation {
   };
 }
 
+export interface PeCodeViewIdentity {
+  format: 'RSDS';
+  guid: string;
+  age: number;
+  pathSha256: string;
+  pathBytes: number;
+}
+
+export interface PeDebugEntry {
+  type: number;
+  timestamp: number;
+  majorVersion: number;
+  minorVersion: number;
+  sizeOfData: number;
+  dataSha256: string;
+  codeView: PeCodeViewIdentity | null;
+}
+
+export interface PeDebugIntelligenceObservation extends Omit<PeIntelligenceObservation, 'profile' | 'fieldGroups'> {
+  profile: 'pe-structure-v3';
+  debug: PeIntelligenceGroup<PeDebugEntry>;
+  fieldGroups: {
+    sections: 'observed'; imports: PeIntelligenceGroupStatus; delayImports: PeIntelligenceGroupStatus; exports: PeIntelligenceGroupStatus;
+    debug: PeIntelligenceGroupStatus; version: 'deferred'; loadConfiguration: 'deferred'; signing: 'deferred'; instrumentation: 'deferred';
+  };
+}
+
 /** Observe PE header fields only; this does not validate signing or execution safety. */
 export function inspectPe(buffer: Buffer): PeObservation {
   if (!Buffer.isBuffer(buffer)) {
@@ -183,6 +210,10 @@ const MAX_IMPORT_ENTRIES = 4096;
 const MAX_IMPORT_DESCRIPTORS = 512;
 const MAX_EXPORT_ENTRIES = 4096;
 const MAX_EXPORT_DECLARATIONS = MAX_EXPORT_ENTRIES * 2;
+const MAX_DEBUG_ENTRIES = 128;
+const MAX_DEBUG_RECORD_BYTES = 64 * 1024;
+const MAX_CODEVIEW_BYTES = 4 * 1024;
+const MAX_DEBUG_BYTES = 512 * 1024;
 
 function readLayout(buffer: Buffer): PeLayout {
   const base = inspectPe(buffer);
@@ -308,6 +339,63 @@ function parseExports(layout: PeLayout, buffer: Buffer, entry: { rva: number; si
   return { status: 'observed', entries: exports, outcome: null };
 }
 
+function canonicalGuid(bytes: Buffer): string {
+  const first = bytes.readUInt32LE(0).toString(16).padStart(8, '0');
+  const second = bytes.readUInt16LE(4).toString(16).padStart(4, '0');
+  const third = bytes.readUInt16LE(6).toString(16).padStart(4, '0');
+  const tail = bytes.subarray(8, 16).toString('hex');
+  return `${first}-${second}-${third}-${tail.slice(0, 4)}-${tail.slice(4)}`;
+}
+
+function debugDataOffset(layout: PeLayout, buffer: Buffer, address: number, pointer: number, size: number): number {
+  if (size > MAX_DEBUG_RECORD_BYTES || pointer > buffer.length || size > buffer.length - pointer) {
+    throw new WinbinError('RESOURCE_LIMIT', 'PE debug data exceeds the bounded profile.');
+  }
+  if (address !== 0) {
+    const mapped = rvaOffset(layout, buffer, address, size || 1);
+    if (pointer !== 0 && mapped !== pointer) throw new WinbinError('INTEGRITY_FAILURE', 'PE debug RVA and raw pointer disagree.');
+    return mapped;
+  }
+  if (pointer === 0) throw new WinbinError('INTEGRITY_FAILURE', 'PE debug data has no raw location.');
+  return pointer;
+}
+
+function parseDebug(layout: PeLayout, buffer: Buffer, entry: { rva: number; size: number }): PeIntelligenceGroup<PeDebugEntry> {
+  if (entry.size === 0 || entry.size % 28 !== 0 || entry.size / 28 > MAX_DEBUG_ENTRIES) {
+    throw new WinbinError('RESOURCE_LIMIT', 'PE debug directory exceeds the bounded profile.');
+  }
+  const directoryOffset = rvaOffset(layout, buffer, entry.rva, entry.size), directoryEnd = Math.min(buffer.length, rvaExtent(layout, buffer, entry.rva));
+  if (directoryOffset + entry.size > directoryEnd) throw new WinbinError('INTEGRITY_FAILURE', 'PE debug directory exceeds its raw section.');
+  const entries: PeDebugEntry[] = [];
+  let totalDataBytes = 0;
+  let unsupportedCodeView = false;
+  for (let index = 0; index < entry.size / 28; index++) {
+    const offset = directoryOffset + index * 28;
+    const type = buffer.readUInt32LE(offset + 12), sizeOfData = buffer.readUInt32LE(offset + 16);
+    totalDataBytes += sizeOfData;
+    if (totalDataBytes > MAX_DEBUG_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'PE debug data exceeds the aggregate bound.');
+    const address = buffer.readUInt32LE(offset + 20), pointer = buffer.readUInt32LE(offset + 24);
+    let codeView: PeCodeViewIdentity | null = null, dataSha256 = createHash('sha256').update(Buffer.alloc(0)).digest('hex');
+    if (sizeOfData > 0) {
+      const dataOffset = debugDataOffset(layout, buffer, address, pointer, sizeOfData), data = buffer.subarray(dataOffset, dataOffset + sizeOfData);
+      dataSha256 = createHash('sha256').update(data).digest('hex');
+      if (type === 2) {
+        if (sizeOfData > MAX_CODEVIEW_BYTES || data.length < 24 || data.toString('ascii', 0, 4) !== 'RSDS') { unsupportedCodeView = true; }
+        else {
+          const nul = data.indexOf(0, 24);
+          if (nul < 24) throw new WinbinError('INTEGRITY_FAILURE', 'PE CodeView path is unterminated.');
+          const path = data.subarray(24, nul);
+          if (path.length > 4096 || path.some(byte => byte < 32 || byte > 126)) throw new WinbinError('INTEGRITY_FAILURE', 'PE CodeView path is not bounded printable text.');
+          codeView = { format: 'RSDS', guid: canonicalGuid(data.subarray(4, 20)), age: data.readUInt32LE(20), pathSha256: createHash('sha256').update(path).digest('hex'), pathBytes: path.length };
+        }
+      }
+    } else if (type === 2) unsupportedCodeView = true;
+    entries.push({ type, timestamp: buffer.readUInt32LE(offset + 4), majorVersion: buffer.readUInt16LE(offset + 8), minorVersion: buffer.readUInt16LE(offset + 10), sizeOfData, dataSha256, codeView });
+  }
+  if (unsupportedCodeView) return { status: 'unsupported', entries: [], outcome: 'codeview-rsds-required' };
+  return { status: 'observed', entries, outcome: null };
+}
+
 /** Capture bounded static import, delay-import and export declarations without loading or executing PE content. */
 export function inspectPeIntelligence(buffer: Buffer): PeIntelligenceObservation {
   const layout = readLayout(buffer), importDirectory = directory(layout, buffer, 1), delayDirectory = directory(layout, buffer, 13), exportDirectory = directory(layout, buffer, 0);
@@ -317,4 +405,16 @@ export function inspectPeIntelligence(buffer: Buffer): PeIntelligenceObservation
   return { schemaVersion: 1, profile: 'pe-structure-v2', base: layout.base, sections: layout.sections, imports, delayImports, exports,
     fieldGroups: { sections: 'observed', imports: imports.status, delayImports: delayImports.status, exports: exports.status,
       debug: 'deferred', version: 'deferred', loadConfiguration: 'deferred', signing: 'deferred', instrumentation: 'deferred' } };
+}
+
+/** Capture bounded PE debug directory descriptors and RSDS PDB identities without reading symbols or executing content. */
+export function inspectPeDebugIntelligence(buffer: Buffer): PeDebugIntelligenceObservation {
+  const layout = readLayout(buffer), importDirectory = directory(layout, buffer, 1), delayDirectory = directory(layout, buffer, 13), exportDirectory = directory(layout, buffer, 0), debugDirectory = directory(layout, buffer, 6);
+  const imports = importDirectory ? parseImports(layout, buffer, importDirectory, false) : { status: 'absent' as const, entries: [], outcome: null };
+  const delayImports = delayDirectory ? parseImports(layout, buffer, delayDirectory, true) : { status: 'absent' as const, entries: [], outcome: null };
+  const exports = exportDirectory ? parseExports(layout, buffer, exportDirectory) : { status: 'absent' as const, entries: [], outcome: null };
+  const debug = debugDirectory ? parseDebug(layout, buffer, debugDirectory) : { status: 'absent' as const, entries: [], outcome: null };
+  return { schemaVersion: 1, profile: 'pe-structure-v3', base: layout.base, sections: layout.sections, imports, delayImports, exports, debug,
+    fieldGroups: { sections: 'observed', imports: imports.status, delayImports: delayImports.status, exports: exports.status, debug: debug.status,
+      version: 'deferred', loadConfiguration: 'deferred', signing: 'deferred', instrumentation: 'deferred' } };
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { WinbinError } from '../src/errors.js';
-import { inspectPe, inspectPeIntelligence, inspectPeStructure } from '../src/pe.js';
+import { inspectPe, inspectPeDebugIntelligence, inspectPeIntelligence, inspectPeStructure } from '../src/pe.js';
 
 // Synthetic structural fixtures, not Microsoft payloads or loadable programs.
 function fixture(plus = false): Buffer {
@@ -37,6 +37,19 @@ function intelligenceFixture(): Buffer {
   buffer.writeUInt32LE(0x1260, 0x640); buffer.writeUInt16LE(7, 0x660); buffer.write('CreateFileA', 0x662, 'ascii');
   buffer.writeUInt32LE(1, 0x700); buffer.writeUInt32LE(0x1360, 0x704); buffer.writeUInt32LE(0x1380, 0x70c); buffer.writeUInt32LE(0x1370, 0x710); buffer.write('DELAY.dll', 0x760, 'ascii');
   buffer.writeUInt32LE(0x1390, 0x770); buffer.writeUInt16LE(2, 0x790); buffer.write('Delayed', 0x792, 'ascii');
+  return buffer;
+}
+
+function debugFixture(): Buffer {
+  const buffer = intelligenceFixture();
+  buffer.writeUInt32LE(0x1000, 344); // Permit the bounded debug payload in the existing raw section.
+  const directory = (index: number, rva: number, size: number) => { buffer.writeUInt32LE(rva, 200 + index * 8); buffer.writeUInt32LE(size, 204 + index * 8); };
+  directory(6, 0x13c0, 28);
+  const record = 0x7c0, data = 0x800, path = Buffer.from('C:\\symbols\\sample.pdb', 'ascii');
+  buffer.writeUInt32LE(0x11223344, record + 4); buffer.writeUInt16LE(1, record + 8); buffer.writeUInt16LE(2, record + 10); buffer.writeUInt32LE(2, record + 12);
+  buffer.writeUInt32LE(24 + path.length + 1, record + 16); buffer.writeUInt32LE(0x1400, record + 20); buffer.writeUInt32LE(data, record + 24);
+  buffer.write('RSDS', data, 'ascii'); buffer.writeUInt32LE(0x12345678, data + 4); buffer.writeUInt16LE(0x9abc, data + 8); buffer.writeUInt16LE(0xdef0, data + 10);
+  Buffer.from('1122334455667788', 'hex').copy(buffer, data + 12); buffer.writeUInt32LE(7, data + 20); path.copy(buffer, data + 24); buffer[data + 24 + path.length] = 0;
   return buffer;
 }
 
@@ -147,4 +160,25 @@ test('keeps unsupported delay-import VA mode explicit and rejects unmapped impor
   assert.equal(inspectPeIntelligence(unsupported).delayImports.status, 'unsupported');
   const malformed = intelligenceFixture(); malformed.writeUInt32LE(0x7fffffff, 0x640);
   assert.throws(() => inspectPeIntelligence(malformed), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+});
+
+test('captures bounded RSDS debug identity without retaining the PDB path', () => {
+  const bytes = debugFixture(), result = inspectPeDebugIntelligence(bytes);
+  assert.equal(result.profile, 'pe-structure-v3');
+  assert.equal(result.debug.status, 'observed');
+  assert.deepEqual(result.debug.entries[0], {
+    type: 2, timestamp: 0x11223344, majorVersion: 1, minorVersion: 2, sizeOfData: 46,
+    dataSha256: createHash('sha256').update(bytes.subarray(0x800, 0x800 + 46)).digest('hex'),
+    codeView: { format: 'RSDS', guid: '12345678-9abc-def0-1122-334455667788', age: 7,
+      pathSha256: createHash('sha256').update(Buffer.from('C:\\symbols\\sample.pdb', 'ascii')).digest('hex'), pathBytes: 21 }
+  });
+  assert.equal(result.fieldGroups.debug, 'observed');
+  assert.equal(JSON.stringify(result).includes('sample.pdb'), false);
+});
+
+test('keeps absent and unsupported debug directories explicit', () => {
+  const absent = inspectPeDebugIntelligence(intelligenceFixture());
+  assert.deepEqual(absent.debug, { status: 'absent', entries: [], outcome: null });
+  const unsupported = debugFixture(); unsupported.write('NB10', 0x800, 'ascii');
+  assert.deepEqual(inspectPeDebugIntelligence(unsupported).debug, { status: 'unsupported', entries: [], outcome: 'codeview-rsds-required' });
 });
