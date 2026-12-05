@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory)][string]$PackageRoot,
     [Parameter(Mandatory)][string]$Workspace,
     [Parameter(Mandatory)][string]$Report,
+    [string]$Manifest,
     [switch]$Structural,
     [switch]$StructuralIntelligence,
     [switch]$StructuralDebug,
@@ -66,6 +67,9 @@ public sealed class B0Job : IDisposable {
 $workspacePath = [IO.Path]::GetFullPath($Workspace)
 $packagePath = [IO.Path]::GetFullPath($PackageRoot)
 $reportPath = [IO.Path]::GetFullPath($Report)
+$manifestPath = if ($Manifest) { [IO.Path]::GetFullPath($Manifest) } else { $null }
+if ($manifestPath -and -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'B1 package manifest must be an existing regular file.' }
+if ($manifestPath -and -not ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'A B1 package manifest requires a structural profile.' }
 # Admission is refreshed for each actual run; prior snapshots do not supply capacity credits.
 $memory = Get-CimInstance Win32_OperatingSystem
 $pressure = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'"
@@ -77,6 +81,7 @@ $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateN
 $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
 $workerArgs = @('--max-old-space-size=128', $worker, '--offline', $packagePath, $workspacePath)
 if ($StructuralChecksum) { $workerArgs += '--structural-checksum' } elseif ($StructuralSimilarity) { $workerArgs += '--structural-similarity' } elseif ($StructuralSignedEnvelope) { $workerArgs += '--structural-signed-envelope' } elseif ($StructuralLoadConfiguration) { $workerArgs += '--structural-load-configuration' } elseif ($StructuralVersion) { $workerArgs += '--structural-version' } elseif ($StructuralDebug) { $workerArgs += '--structural-debug' } elseif ($StructuralIntelligence) { $workerArgs += '--structural-intelligence' } elseif ($Structural) { $workerArgs += '--structural' }
+if ($manifestPath) { $workerArgs += '--manifest'; $workerArgs += $manifestPath }
 $workerArgs | ForEach-Object { $start.ArgumentList.Add($_) }
 $start.Environment['NODE_OPTIONS'] = ''
 $start.Environment['TEMP'] = $workspacePath; $start.Environment['TMP'] = $workspacePath

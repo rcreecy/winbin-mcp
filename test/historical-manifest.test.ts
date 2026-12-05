@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { link as hardlink, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { assertB0StructuralResultBounds, historicalManifestContext, readHistoricalPackageManifest, requireProcessableHistoricalPackageManifest, validateHistoricalPackageManifest } from '../src/historical-manifest.js';
+import type { HistoricalPackageManifest } from '../src/historical-manifest.js';
+import type { HistoricalStructuralResult } from '../src/historical-package.js';
+import { HistoricalLedger } from '../src/historical-ledger.js';
+
+const descriptor = {
+  schemaVersion: 1 as const,
+  packageId: null,
+  updateId: '12345678-1234-4234-8234-123456789abc',
+  revision: '2',
+  sourceUrl: 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/12345678-1234-4234-8234-123456789abc/public/second.cab',
+  sha256: 'a'.repeat(64),
+  size: 1000,
+};
+function fixture(): HistoricalPackageManifest {
+  return {
+    schemaVersion: 1,
+    packageFile: 'second.cab',
+    descriptor,
+    context: { sourceEvidenceSha256: 'b'.repeat(64), observedAt: '2026-12-05T12:00:00.000Z', product: 'Windows 11', branch: '24H2', architecture: 'x64', build: null, kb: 'KB5126056' },
+    prerequisites: { status: 'none', evidenceSha256: 'c'.repeat(64), ids: [] },
+  };
+}
+test('historical package manifest binds exact descriptor, context and complete prerequisite evidence', () => {
+  const manifest = validateHistoricalPackageManifest(fixture());
+  assert.equal(manifest.packageFile, 'second.cab');
+  assert.deepEqual(historicalManifestContext(manifest, 'd'.repeat(64), 'e'.repeat(64)), {
+    packageSha256: descriptor.sha256, packageSize: descriptor.size, upstreamPackageId: null, updateId: descriptor.updateId,
+    upstreamRevision: descriptor.revision, sourceUrl: descriptor.sourceUrl, sourceEvidenceSha256: 'b'.repeat(64),
+    product: 'Windows 11', branch: '24H2', architecture: 'x64', build: null, kb: 'KB5126056', extractorSha256: 'd'.repeat(64), configurationSha256: 'e'.repeat(64),
+  });
+});
+test('historical package manifest rejects path/shape drift and unresolved prerequisites before processing', () => {
+  for (const changed of [
+    { ...fixture(), packageFile: '../second.cab' },
+    { ...fixture(), unexpected: true },
+    { ...fixture(), context: { ...fixture().context, sourceEvidenceSha256: 'not-a-digest' } },
+  ]) assert.throws(() => validateHistoricalPackageManifest(changed), { code: 'INVALID_INPUT' });
+  const unresolved = { ...fixture(), prerequisites: { status: 'unresolved' as const, evidenceSha256: null, ids: [] } };
+  assert.equal(validateHistoricalPackageManifest(unresolved).prerequisites.status, 'unresolved');
+  assert.throws(() => requireProcessableHistoricalPackageManifest(unresolved), { code: 'UNSUPPORTED' });
+});
+test('historical package manifest reader uses one bounded safe file and preserves exact bytes', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'winbin-manifest-'));
+  t.after(async () => { await rm(root, { recursive: true, force: true }); });
+  const path = join(root, 'manifest.json'), bytes = Buffer.from(JSON.stringify(fixture()));
+  await writeFile(path, bytes, { flag: 'wx' });
+  const read = readHistoricalPackageManifest(path);
+  assert.deepEqual(JSON.parse((await readFile(path)).toString('utf8')), read);
+});
+test('historical package manifest reader refuses oversized and redirected leaves', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'winbin-manifest-bounds-'));
+  t.after(async () => { await rm(root, { recursive: true, force: true }); });
+  const validPath = join(root, 'valid.json'), targetPath = join(root, 'target.json'), hardPath = join(root, 'hard.json'), oversizedPath = join(root, 'oversized.json');
+  await writeFile(validPath, JSON.stringify(fixture()), { flag: 'wx' });
+  await hardlink(validPath, hardPath);
+  assert.throws(() => readHistoricalPackageManifest(hardPath), { code: 'INTEGRITY_FAILURE' });
+  await writeFile(oversizedPath, Buffer.alloc(64 * 1024 + 1, 0x20), { flag: 'wx' });
+  assert.throws(() => readHistoricalPackageManifest(oversizedPath), { code: 'INTEGRITY_FAILURE' });
+  await writeFile(targetPath, JSON.stringify(fixture()), { flag: 'wx' });
+  const symlinkPath = join(root, 'link.json');
+  try { await symlink(targetPath, symlinkPath); }
+  catch (error) {
+    if (['EPERM', 'EACCES', 'UNKNOWN'].includes((error as NodeJS.ErrnoException).code ?? '')) return;
+    throw error;
+  }
+  assert.throws(() => readHistoricalPackageManifest(symlinkPath), { code: 'INTEGRITY_FAILURE' });
+});
+test('B0 rejects an empty eligible inventory before durable reduction', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'winbin-b0-empty-'));
+  t.after(async () => { await rm(root, { recursive: true, force: true }); });
+  const ledger = new HistoricalLedger(join(root, 'construction.sqlite'));
+  try {
+    const packageSha256 = 'a'.repeat(64), attempt = ledger.reserve(packageSha256);
+    const empty = { inventory: { eligibleMembers: 0, coverage: 'partial' } } as unknown as HistoricalStructuralResult;
+    assert.throws(() => {
+      assertB0StructuralResultBounds(empty);
+      throw new Error('unreachable commit');
+    }, { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(ledger.summary(), { packages: 0, artifacts: 0, observations: 0, extractions: 0, attempts: 1 });
+    ledger.interrupt(attempt);
+  } finally { ledger.close(); }
+});
