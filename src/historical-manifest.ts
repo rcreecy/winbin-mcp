@@ -151,6 +151,20 @@ export function buildHistoricalPackageManifestFromInventory(input: unknown, sele
       (selection.kb !== null && !update.kbs.includes(selection.kb))) {
     throw new WinbinError('INTEGRITY_FAILURE', 'The package-file assertion does not bind to the requested product, architecture or KB context.');
   }
+  const releaseCandidates = inventory.releases.filter(release =>
+    release.product === selection.product && update.kbs.includes(release.kb) &&
+    (selection.kb === null || release.kb === selection.kb));
+  const releaseContexts = new Map(releaseCandidates.map(release => [`${release.branch}\u0000${release.build}`, release]));
+  if (releaseContexts.size === 0) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'The package-file assertion has no bound branch/build release context.');
+  }
+  if (releaseContexts.size !== 1) {
+    throw new WinbinError('AMBIGUOUS', 'The package-file assertion has conflicting branch/build release contexts.');
+  }
+  const release = [...releaseContexts.values()][0]!;
+  if (selection.branch !== release.branch || (selection.build !== null && selection.build !== release.build)) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'The requested branch/build context is not bound to the package-file assertion.');
+  }
   if (file.url === null || file.bytes === null || file.digest === null) {
     throw new WinbinError('INCOMPLETE_IDENTITY', 'The package-file assertion lacks a locator, byte count or expected digest.');
   }
@@ -161,7 +175,7 @@ export function buildHistoricalPackageManifestFromInventory(input: unknown, sele
     schemaVersion: 1,
     packageFile: file.filename,
     descriptor: { schemaVersion: 1, packageId: null, updateId: update.updateId, revision: update.revision === null ? null : String(update.revision), sourceUrl: file.url, sha256: file.digest.value, size: file.bytes },
-    context: { sourceEvidenceSha256: evidence.sha256, observedAt: evidence.retrievedAt, product: selection.product, branch: selection.branch, architecture: selection.architecture, build: selection.build, kb: selection.kb },
+    context: { sourceEvidenceSha256: evidence.sha256, observedAt: evidence.retrievedAt, product: selection.product, branch: release.branch, architecture: selection.architecture, build: release.build, kb: selection.kb },
     prerequisites: selection.prerequisites,
   };
   return validateHistoricalPackageManifest(manifest);

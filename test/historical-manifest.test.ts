@@ -30,7 +30,7 @@ function inventoryFixture() {
   return {
     schemaVersion: 1 as const,
     evidence: [{ id: 'evidence-1', url: 'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=12345678-1234-4234-8234-123456789abc', sha256: 'f'.repeat(64), bytes: 512, retrievedAt: '2026-12-05T12:00:00.000Z', parserRevision: 'parser-v1', extraction: 'parsed' as const, pagination: 'terminal' as const }],
-    releases: [],
+    releases: [{ evidenceId: 'evidence-1', recordId: 'release-1', product: 'Windows 11', branch: '24H2', build: '26100.1', kb: 'KB5126056', releaseDate: '2026-12-01' }],
     updates: [{ evidenceId: 'evidence-1', recordId: 'update-1', updateId: '12345678-1234-4234-8234-123456789abc', revision: 2, kbs: ['KB5126056'], title: 'Windows 11 24H2 x64 Dynamic Update', products: ['Windows 11'], architecture: 'x64', packageFiles: [{ id: 'file-1', filename: 'second.cab', url: 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/12345678-1234-4234-8234-123456789abc/public/second.cab', bytes: 1000, digest: { algorithm: 'sha256' as const, value: 'a'.repeat(64), semantics: 'raw-package' as const } }] }],
   };
 }
@@ -61,7 +61,13 @@ test('inventory file resolution generates an exact processable manifest without 
   assert.equal(manifest.descriptor.sha256, 'a'.repeat(64));
   assert.equal(manifest.descriptor.revision, '2');
   assert.equal(manifest.context.sourceEvidenceSha256, 'f'.repeat(64));
+  assert.equal(manifest.context.build, '26100.1');
   assert.equal(requireProcessableHistoricalPackageManifest(manifest).packageFile, 'second.cab');
+});
+test('inventory resolution rejects caller-supplied branch/build that is not bound by release evidence', () => {
+  const base = inventoryFixture();
+  const selection = { updateId: '12345678-1234-4234-8234-123456789abc', revision: 2, fileId: 'file-1', filename: 'second.cab', product: 'Windows 11', branch: '25H2', architecture: 'x64', build: '99999', kb: 'KB5126056', prerequisites: { status: 'none' as const, evidenceSha256: 'c'.repeat(64), ids: [] } };
+  assert.throws(() => buildHistoricalPackageManifestFromInventory(base, selection), { code: 'INTEGRITY_FAILURE' });
 });
 test('inventory resolution fails closed for weak digests, missing files and unresolved prerequisites', () => {
   const base = inventoryFixture();
