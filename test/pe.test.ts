@@ -204,6 +204,37 @@ test('keeps absent and unsupported debug directories explicit', () => {
   assert.deepEqual(inspectPeDebugIntelligence(unsupported).debug, { status: 'unsupported', entries: [], outcome: 'codeview-rsds-required' });
 });
 
+test('maps pointer-only debug overlays and rejects conflicting RVA pointers', () => {
+  const overlay = debugFixture(); overlay.writeUInt32LE(0, 0x7c0 + 20);
+  assert.equal(inspectPeDebugIntelligence(overlay).debug.status, 'observed');
+  const conflict = debugFixture(); conflict.writeUInt32LE(0x801, 0x7c0 + 24);
+  assert.throws(() => inspectPeDebugIntelligence(conflict), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+});
+
+test('rejects malformed debug directories, every parser cap, and unsafe RSDS paths', () => {
+  for (const size of [27, 29]) {
+    const malformed = debugFixture(); malformed.writeUInt32LE(size, 204 + 6 * 8);
+    assert.throws(() => inspectPeDebugIntelligence(malformed), (error: unknown) => error instanceof WinbinError && error.code === 'RESOURCE_LIMIT');
+  }
+  const tooMany = debugFixture(); tooMany.writeUInt32LE(28 * 129, 204 + 6 * 8);
+  assert.throws(() => inspectPeDebugIntelligence(tooMany), (error: unknown) => error instanceof WinbinError && error.code === 'RESOURCE_LIMIT');
+  const oversizedRecord = debugFixture(); oversizedRecord.writeUInt32LE(64 * 1024 + 1, 0x7c0 + 16);
+  assert.throws(() => inspectPeDebugIntelligence(oversizedRecord), (error: unknown) => error instanceof WinbinError && error.code === 'RESOURCE_LIMIT');
+  const unterminated = debugFixture(); unterminated[0x800 + 45] = 0x41;
+  assert.throws(() => inspectPeDebugIntelligence(unterminated), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+  const oversizedPath = Buffer.concat([debugFixture(), Buffer.alloc(4097)]); oversizedPath.writeUInt32LE(4097, 0x7c0 + 16); oversizedPath.writeUInt32LE(0, 0x7c0 + 20);
+  assert.deepEqual(inspectPeDebugIntelligence(oversizedPath).debug, { status: 'unsupported', entries: [], outcome: 'codeview-rsds-required' });
+  const aggregate = Buffer.concat([debugFixture(), Buffer.alloc(9 * 65536)]); aggregate.writeUInt32LE(28 * 9, 204 + 6 * 8);
+  for (let index = 0; index < 9; index++) { const offset = 0x7c0 + index * 28; aggregate.writeUInt32LE(1, offset + 12); aggregate.writeUInt32LE(65536, offset + 16); aggregate.writeUInt32LE(0, offset + 20); aggregate.writeUInt32LE(0x1400 + index * 65536, offset + 24); }
+  assert.throws(() => inspectPeDebugIntelligence(aggregate), (error: unknown) => error instanceof WinbinError && error.code === 'RESOURCE_LIMIT');
+});
+
+test('mixed supported and unsupported CodeView entries fail closed', () => {
+  const mixed = debugFixture(); mixed.writeUInt32LE(56, 204 + 6 * 8);
+  const second = 0x7c0 + 28; mixed.writeUInt32LE(2, second + 12); mixed.writeUInt32LE(4, second + 16); mixed.writeUInt32LE(0, second + 20); mixed.writeUInt32LE(0x840, second + 24); mixed.write('NB10', 0x840, 'ascii');
+  assert.deepEqual(inspectPeDebugIntelligence(mixed).debug, { status: 'unsupported', entries: [], outcome: 'codeview-rsds-required' });
+});
+
 test('captures bounded fixed version-resource fields without retaining version strings', () => {
   const bytes = versionFixture(), result = inspectPeVersionIntelligence(bytes);
   assert.equal(result.profile, 'pe-structure-v4');
