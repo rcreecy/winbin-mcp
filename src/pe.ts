@@ -401,10 +401,12 @@ function parseExports(layout: PeLayout, buffer: Buffer, entry: { rva: number; si
   for (let index = 0; index < functionCount; index++) {
     const rva = buffer.readUInt32LE(rvaOffset(layout, buffer, functionsRva + index * 4, 4));
     if (rva === 0) continue;
+    const ordinal = base + index;
+    if (ordinal > 0xffffffff) throw new WinbinError('INTEGRITY_FAILURE', 'PE export ordinal exceeds its admitted field range.');
     const forwarder = rva >= entry.rva && rva < entry.rva + entry.size
       ? asciiString(layout, buffer, rva, Math.min(256, entry.rva + entry.size - rva)) : null;
     const aliases = names.get(index) ?? [null];
-    for (const name of aliases) exports.push({ name, ordinal: base + index, rva, forwarder });
+    for (const name of aliases) exports.push({ name, ordinal, rva, forwarder });
     if (exports.length > MAX_EXPORT_DECLARATIONS) throw new WinbinError('RESOURCE_LIMIT', 'PE export declarations exceed the bounded profile.');
   }
   return { status: 'observed', entries: exports, outcome: null };

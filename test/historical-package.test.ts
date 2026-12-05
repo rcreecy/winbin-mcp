@@ -153,6 +153,20 @@ test('versioned structural intelligence profile preserves absent groups without 
   assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v2');
 });
 
+test('overflowing export ordinals remain a malformed member beside valid package evidence', () => {
+  const invalid = Buffer.alloc(1024); pe().copy(invalid);
+  invalid.writeUInt32LE(512, 336); invalid.writeUInt32LE(4096, 340);
+  invalid.writeUInt32LE(512, 344); invalid.writeUInt32LE(512, 348);
+  invalid.writeUInt32LE(4096, 200); invalid.writeUInt32LE(40, 204);
+  invalid.writeUInt32LE(0xffffffff, 528); invalid.writeUInt32LE(2, 532); invalid.writeUInt32LE(0x1040, 540);
+  invalid.writeUInt32LE(0x2000, 576); invalid.writeUInt32LE(0x2010, 580);
+  const bytes = cab([{ name: 'bad.dll', bytes: invalid }, { name: 'good.dll', bytes: pe() }]);
+  const result = inspectHistoricalPackageMembers(bytes, descriptor(bytes), true);
+  assert.deepEqual(result.members.map(member => member.status), ['malformed', 'observed-pe']);
+  assert.equal(result.inventory.malformedMembers, 1);
+  assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).members.length, 2);
+});
+
 test('versioned debug profile preserves absent debug groups and v2 compatibility', () => {
   const bytes = cab([{ name: 'a.dll', bytes: pe() }]), result = inspectHistoricalPackageMembers(bytes, descriptor(bytes), 'debug');
   assert.equal(result.profile.id, 'cab-structural-v3'); assert.equal(result.members[0]!.pe!.profile, 'pe-structure-v3');
