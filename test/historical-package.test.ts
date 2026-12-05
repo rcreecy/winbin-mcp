@@ -207,6 +207,17 @@ test('similarity profile captures an executable block sketch and preserves v6 fi
   assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v7');
 });
 
+test('checksum profile captures weak PE checksum consistency without trust claims', () => {
+  const bytes = cab([{ name: 'a.dll', bytes: pe() }]), result = inspectHistoricalPackageMembers(bytes, descriptor(bytes), 'checksum');
+  assert.equal(result.profile.id, 'cab-structural-v8');
+  const observed = result.members[0]!.pe;
+  if (observed?.profile !== 'pe-structure-v8') assert.fail('Expected checksum profile.');
+  assert.equal(observed.checksum.algorithm, 'pe-checksum-v1');
+  assert.equal(observed.checksum.status, 'not-provided');
+  assert.equal(observed.fieldGroups.checksum, 'observed');
+  assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v8');
+});
+
 test('certificate admission rejects out-of-file, overlapping, gapped and oversized table spans', () => {
   const bytes = cab([{ name: 'a.dll', bytes: pe() }]);
   const result = inspectHistoricalPackageMembers(bytes, descriptor(bytes), 'signed-envelope');

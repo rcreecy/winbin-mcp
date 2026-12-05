@@ -1,0 +1,158 @@
+{
+  "experiment": "E-HIST-B0-STRUCTURAL",
+  "collectedAt": "2026-12-05T13:06:47.5989367Z",
+  "sourceRevision": "6545d31ed10e0acd8b0224a7527c334fbaa9b5bc",
+  "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+  "extractorSha256": "6a6ebc288106557d1cda67654b3f84aa7eb91361506512e151eb99efd449a3ed",
+  "mode": "structural-checksum",
+  "profile": {
+    "id": "cab-structural-v8",
+    "version": 1,
+    "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c"
+  },
+  "inventory": {
+    "files": 57,
+    "eligibleMembers": 11,
+    "observedPe": 11,
+    "unsupported": 0,
+    "malformed": 0,
+    "uniqueContent": 11,
+    "coverage": "partial"
+  },
+  "structuralCounts": {
+    "structural_members": 11,
+    "structural_sections": 89,
+    "structural_imports": 3265,
+    "structural_delay_imports": 356,
+    "structural_exports": 81,
+    "structural_debug": 0,
+    "structural_versions": 0,
+    "structural_load_configuration": 0,
+    "structural_certificates": 11,
+    "structural_similarity": 0,
+    "structural_checksums": 11,
+    "structural_extractions": 11
+  },
+  "reports": {
+    "cFirst": {
+      "sha256": "2a83a8e98919263487b31f9be7d7c8e289577ec0c6b9978ddcee55b5802c4518",
+      "sourceRevision": "6545d31ed10e0acd8b0224a7527c334fbaa9b5bc",
+      "reused": false,
+      "workerRuns": 1,
+      "wallMs": 1188.0895,
+      "databaseBytes": 991232,
+      "familyPeakCommittedBytes": 207826944,
+      "structureWallMs": 343.5122,
+      "structuralCounts": {
+        "structural_members": 11,
+        "structural_sections": 89,
+        "structural_imports": 3265,
+        "structural_delay_imports": 356,
+        "structural_exports": 81,
+        "structural_debug": 0,
+        "structural_versions": 0,
+        "structural_load_configuration": 0,
+        "structural_certificates": 11,
+        "structural_similarity": 0,
+        "structural_checksums": 11,
+        "structural_extractions": 11
+      },
+      "nativeJobMemoryLimit": 2147483648,
+      "activeProcessesAtEnd": 0,
+      "limitTerminatedProcesses": 0
+    },
+    "cRepeat": {
+      "sha256": "88b13e274760ff6f50d6d0f841d0f49772c703bfd624038bf1d7c5b33b3d25f9",
+      "sourceRevision": "6545d31ed10e0acd8b0224a7527c334fbaa9b5bc",
+      "reused": true,
+      "workerRuns": 0,
+      "wallMs": 247.9196,
+      "databaseBytes": 991232,
+      "familyPeakCommittedBytes": 91111424,
+      "structuralCounts": {
+        "structural_members": 11,
+        "structural_sections": 89,
+        "structural_imports": 3265,
+        "structural_delay_imports": 356,
+        "structural_exports": 81,
+        "structural_debug": 0,
+        "structural_versions": 0,
+        "structural_load_configuration": 0,
+        "structural_certificates": 11,
+        "structural_similarity": 0,
+        "structural_checksums": 11,
+        "structural_extractions": 11
+      },
+      "nativeJobMemoryLimit": 2147483648,
+      "activeProcessesAtEnd": 0,
+      "limitTerminatedProcesses": 0
+    },
+    "kFirst": {
+      "sha256": "09b776cc2825f230ce9b1dfa26c3652264a44112d54488ba0601a44d73284c46",
+      "sourceRevision": "6545d31ed10e0acd8b0224a7527c334fbaa9b5bc",
+      "reused": false,
+      "workerRuns": 1,
+      "wallMs": 1143.9796,
+      "databaseBytes": 991232,
+      "familyPeakCommittedBytes": 206397440,
+      "structureWallMs": 366.4979,
+      "structuralCounts": {
+        "structural_members": 11,
+        "structural_sections": 89,
+        "structural_imports": 3265,
+        "structural_delay_imports": 356,
+        "structural_exports": 81,
+        "structural_debug": 0,
+        "structural_versions": 0,
+        "structural_load_configuration": 0,
+        "structural_certificates": 11,
+        "structural_similarity": 0,
+        "structural_checksums": 11,
+        "structural_extractions": 11
+      },
+      "nativeJobMemoryLimit": 2147483648,
+      "activeProcessesAtEnd": 0,
+      "limitTerminatedProcesses": 0
+    },
+    "kRepeat": {
+      "sha256": "b169ef5dacb03f451ccda752cbee327a9ce9d9c0dcb6f0cb537ecccf13a0c5da",
+      "sourceRevision": "6545d31ed10e0acd8b0224a7527c334fbaa9b5bc",
+      "reused": true,
+      "workerRuns": 0,
+      "wallMs": 238.53,
+      "databaseBytes": 991232,
+      "familyPeakCommittedBytes": 91836416,
+      "structuralCounts": {
+        "structural_members": 11,
+        "structural_sections": 89,
+        "structural_imports": 3265,
+        "structural_delay_imports": 356,
+        "structural_exports": 81,
+        "structural_debug": 0,
+        "structural_versions": 0,
+        "structural_load_configuration": 0,
+        "structural_certificates": 11,
+        "structural_similarity": 0,
+        "structural_checksums": 11,
+        "structural_extractions": 11
+      },
+      "nativeJobMemoryLimit": 2147483648,
+      "activeProcessesAtEnd": 0,
+      "limitTerminatedProcesses": 0
+    }
+  },
+  "actualCoverage": {
+    "selectedArtifacts": 11,
+    "packages": 1,
+    "historicalPairs": 0,
+    "newPayloadDownloads": 0
+  },
+  "limitations": [
+    "One existing Setup Dynamic Update only; not a historical pair or representative corpus.",
+    "Section descriptors, raw-section hashes, static imports, exports, bounded RSDS debug identities, fixed version-resource fields, load-configuration metadata, raw certificate-table envelope metadata, executable-section block sketches and weak PE checksum consistency are observed; no signer, trust, Authenticode or ETW claim is made.",
+    "All eligible members were unique in this package; duplicate-content behavior is fixture-tested, not observed in this package.",
+    "C: and K: compare metadata workspace placement with warm-cache effects uncontrolled; no placement advantage is inferred.",
+    "Native job counters distinguish kernel committed memory from resident memory; workspace size is sampled.",
+    "No package payload download, acquired-code execution, publication, historical pair or V-HIST-01 acceptance."
+  ]
+}

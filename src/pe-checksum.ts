@@ -1,5 +1,4 @@
 import { WinbinError } from './errors.js';
-import { inspectPe } from './pe.js';
 
 const CHECKSUM_FIELD_BYTES = 4;
 const MAX_PE_BYTES = 32 * 1024 * 1024;
@@ -46,14 +45,17 @@ export function computePeChecksum(buffer: Buffer, checksumOffset: number): numbe
 
 /** Observe the optional-header checksum without asserting signature validity or trust. */
 export function inspectPeChecksum(buffer: Buffer): PeChecksumObservation {
-  inspectPe(buffer);
+  if (!Buffer.isBuffer(buffer)) throw new WinbinError('INVALID_INPUT', 'PE input must be a Buffer.');
+  if (buffer.length > MAX_PE_BYTES) throw new WinbinError('RESOURCE_LIMIT', 'PE input exceeds 32 MiB.');
+  if (buffer.length < 64 || buffer.readUInt16LE(0) !== 0x5a4d) throw new WinbinError('INTEGRITY_FAILURE', 'Missing or truncated DOS header.');
   const peOffset = buffer.readUInt32LE(0x3c);
+  if (peOffset < 64 || peOffset > buffer.length - 24 || buffer.readUInt32LE(peOffset) !== 0x00004550) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'Missing or truncated PE header.');
+  }
   const optionalOffset = peOffset + 4 + 20;
   const optionalSize = buffer.readUInt16LE(peOffset + 4 + 16);
+  if (optionalSize < 68 || optionalSize > buffer.length - optionalOffset) throw new WinbinError('INTEGRITY_FAILURE', 'PE optional header omits the checksum field.');
   const checksumOffset = optionalOffset + 64;
-  if (optionalSize < 68 || checksumOffset + CHECKSUM_FIELD_BYTES > buffer.length) {
-    throw new WinbinError('INTEGRITY_FAILURE', 'PE optional header omits the checksum field.');
-  }
   const declared = buffer.readUInt32LE(checksumOffset);
   const computed = computePeChecksum(buffer, checksumOffset);
   return {
