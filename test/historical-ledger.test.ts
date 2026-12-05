@@ -102,6 +102,9 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_imports: 1, structural_delay_imports: 0, structural_exports: 2, structural_debug: 0, structural_extractions: 2 });
     assert.equal(ledger.hasStructuralExtraction(context), true);
     assert.equal(ledger.hasStructuralExtraction({ ...context, sourceEvidenceSha256: 'f'.repeat(64) }), false);
+    for (const changed of [
+      { product: 'Other product' }, { branch: 'other-branch' }, { architecture: 'arm64' }, { build: '2' }, { kb: 'KB9999999' },
+    ]) assert.equal(ledger.hasStructuralExtraction({ ...context, ...changed }), false);
     const conflicting = { ...result, members: [{ ...result.members[0]!, pe: { ...result.members[0]!.pe!, sections: [{ ...result.members[0]!.pe!.sections[0]!, rawSha256: 'a'.repeat(64) }] } }, result.members[1]!] };
     const retry = ledger.reserve(input.packageSha256);
     assert.throws(() => ledger.commitStructural(retry, context, conflicting), { code: 'INTEGRITY_FAILURE' });

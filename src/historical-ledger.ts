@@ -238,6 +238,20 @@ export class HistoricalLedger {
   hasStructuralExtraction(context: HistoricalStructuralContext): boolean {
     [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256].forEach(value => sha.parse(value));
     const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256]);
-    return !!this.db.prepare("SELECT e.id FROM structural_extractions e JOIN structural_members m ON m.id=e.member_id JOIN packages p ON p.id=m.package_id WHERE p.id=? AND p.sha256=? AND p.size=? AND p.source_url=? AND p.evidence_sha256=? AND e.extractor_sha256=? AND e.configuration_sha256=? AND e.status='complete' LIMIT 1").get(packageId, context.packageSha256, context.packageSize, context.sourceUrl, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256);
+    const row = this.db.prepare(`SELECT COUNT(*) AS total,
+      SUM(CASE WHEN EXISTS (
+        SELECT 1 FROM observations o
+        WHERE o.package_id=p.id AND o.artifact_sha256=m.raw_sha256 AND o.filename=m.filename
+          AND o.product=? AND o.branch=? AND o.architecture=? AND o.build IS ? AND o.kb IS ?
+      ) THEN 1 ELSE 0 END) AS matched
+      FROM structural_extractions e
+      JOIN structural_members m ON m.id=e.member_id
+      JOIN packages p ON p.id=m.package_id
+      WHERE p.id=? AND p.sha256=? AND p.size=? AND p.source_url=? AND p.evidence_sha256=?
+        AND e.extractor_sha256=? AND e.configuration_sha256=? AND e.status='complete'`).get(
+      context.product, context.branch, context.architecture, context.build, context.kb,
+      packageId, context.packageSha256, context.packageSize, context.sourceUrl, context.sourceEvidenceSha256,
+      context.extractorSha256, context.configurationSha256) as { total: number; matched: number | null };
+    return row.total > 0 && row.matched === row.total;
   }
 }
