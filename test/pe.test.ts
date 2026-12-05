@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { WinbinError } from '../src/errors.js';
-import { inspectPe, inspectPeDebugIntelligence, inspectPeIntelligence, inspectPeLoadConfigurationIntelligence, inspectPeStructure, inspectPeVersionIntelligence } from '../src/pe.js';
+import { inspectPe, inspectPeDebugIntelligence, inspectPeIntelligence, inspectPeLoadConfigurationIntelligence, inspectPeSignedEnvelopeIntelligence, inspectPeStructure, inspectPeVersionIntelligence } from '../src/pe.js';
 
 // Synthetic structural fixtures, not Microsoft payloads or loadable programs.
 function fixture(plus = false): Buffer {
@@ -71,6 +71,14 @@ function versionFixture(): Buffer {
   buffer.writeUInt32LE(0x3f, fixed + 24); buffer.writeUInt32LE(1, fixed + 28); buffer.writeUInt32LE(0x40004, fixed + 32);
   buffer.writeUInt32LE(2, fixed + 36); buffer.writeUInt32LE(7, fixed + 40);
   buffer.writeUInt32LE(0x1600, base + 0x60); buffer.writeUInt32LE(length, base + 0x64);
+  return buffer;
+}
+
+function certificateFixture(): Buffer {
+  const buffer = Buffer.alloc(0x1480); intelligenceFixture().copy(buffer);
+  buffer.writeUInt32LE(0x1400, 200 + 4 * 8); buffer.writeUInt32LE(0x18, 204 + 4 * 8);
+  buffer.writeUInt32LE(16, 0x1400); buffer.writeUInt16LE(0x200, 0x1404); buffer.writeUInt16LE(2, 0x1406); Buffer.from('CERTDATA').copy(buffer, 0x1408);
+  buffer.writeUInt32LE(8, 0x1410); buffer.writeUInt16LE(0x100, 0x1414); buffer.writeUInt16LE(0x1234, 0x1416);
   return buffer;
 }
 
@@ -274,4 +282,28 @@ test('captures only bounded load-configuration version and GuardFlags', () => {
     const undersized = Buffer.from(buffer); undersized.writeUInt32LE(declaredSize, 0x900);
     assert.deepEqual(inspectPeLoadConfigurationIntelligence(undersized).loadConfiguration, { status: 'unsupported', entries: [], outcome: 'load-configuration-version-fields-unavailable' });
   }
+});
+
+test('captures the raw certificate-table envelope at an overlay file offset without trust claims', () => {
+  const bytes = certificateFixture(), result = inspectPeSignedEnvelopeIntelligence(bytes);
+  assert.equal(result.profile, 'pe-structure-v6');
+  assert.equal(result.signing.status, 'observed');
+  assert.deepEqual(result.signing.entries.map(entry => ({ ordinal: entry.ordinal, offset: entry.offset, length: entry.length, revision: entry.revision, certificateType: entry.certificateType, payloadBytes: entry.payloadBytes })), [
+    { ordinal: 0, offset: 0x1400, length: 16, revision: 0x200, certificateType: 2, payloadBytes: 8 },
+    { ordinal: 1, offset: 0x1410, length: 8, revision: 0x100, certificateType: 0x1234, payloadBytes: 0 },
+  ]);
+  assert.equal(result.fieldGroups.signing, 'observed');
+  assert.equal(JSON.stringify(result).includes('CERTDATA'), false);
+});
+
+test('certificate-table absence, caps and malformed bounds are explicit', () => {
+  assert.deepEqual(inspectPeSignedEnvelopeIntelligence(intelligenceFixture()).signing, { status: 'absent', entries: [], outcome: null });
+  const limited = certificateFixture(); limited.writeUInt32LE(0x100001, 204 + 4 * 8);
+  assert.deepEqual(inspectPeSignedEnvelopeIntelligence(limited).signing, { status: 'resource-limited', entries: [], outcome: 'certificate-table-size-cap' });
+  for (const length of [0, 7, 0x100]) {
+    const malformed = certificateFixture(); malformed.writeUInt32LE(length, 0x1400);
+    assert.throws(() => inspectPeSignedEnvelopeIntelligence(malformed), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+  }
+  const truncated = certificateFixture(); truncated.writeUInt32LE(0x100, 204 + 4 * 8);
+  assert.throws(() => inspectPeSignedEnvelopeIntelligence(truncated), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
 });

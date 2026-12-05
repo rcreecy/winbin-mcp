@@ -135,6 +135,27 @@ export interface PeLoadConfigurationIntelligenceObservation extends Omit<PeVersi
   };
 }
 
+export interface PeCertificateEntry {
+  ordinal: number;
+  offset: number;
+  length: number;
+  revision: number;
+  certificateType: number;
+  rawSha256: string;
+  payloadSha256: string;
+  payloadBytes: number;
+}
+
+export interface PeSignedEnvelopeIntelligenceObservation extends Omit<PeLoadConfigurationIntelligenceObservation, 'profile' | 'fieldGroups'> {
+  profile: 'pe-structure-v6';
+  signing: PeIntelligenceGroup<PeCertificateEntry>;
+  fieldGroups: {
+    sections: 'observed'; imports: PeIntelligenceGroupStatus; delayImports: PeIntelligenceGroupStatus; exports: PeIntelligenceGroupStatus;
+    debug: PeIntelligenceGroupStatus; version: PeIntelligenceGroupStatus; loadConfiguration: PeIntelligenceGroupStatus;
+    signing: PeIntelligenceGroupStatus; instrumentation: 'deferred';
+  };
+}
+
 /** Observe PE header fields only; this does not validate signing or execution safety. */
 export function inspectPe(buffer: Buffer): PeObservation {
   if (!Buffer.isBuffer(buffer)) {
@@ -534,6 +555,35 @@ function parseLoadConfiguration(layout: PeLayout, buffer: Buffer, entry: { rva: 
   return { status: 'observed', entries: [{ size: declaredSize, majorVersion: buffer.readUInt16LE(base + 4), minorVersion: buffer.readUInt16LE(base + 6), guardFlags }], outcome: null };
 }
 
+const MAX_CERTIFICATE_TABLE_BYTES = 1024 * 1024;
+const MAX_CERTIFICATE_ENTRIES = 16;
+
+/** Capture only the bounded PE certificate-table envelope. The security directory value is a file offset, never an RVA. */
+function parseCertificateTable(buffer: Buffer, entry: { rva: number; size: number }): PeIntelligenceGroup<PeCertificateEntry> {
+  if (entry.size === 0) return { status: 'absent', entries: [], outcome: null };
+  if (entry.size > MAX_CERTIFICATE_TABLE_BYTES) return { status: 'resource-limited', entries: [], outcome: 'certificate-table-size-cap' };
+  const tableOffset = entry.rva;
+  if (tableOffset % 8 !== 0 || tableOffset > buffer.length || entry.size > buffer.length - tableOffset) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'PE certificate table is outside the file or is not 8-byte aligned.');
+  }
+  const tableEnd = tableOffset + entry.size, entries: PeCertificateEntry[] = [];
+  for (let offset = tableOffset; offset < tableEnd;) {
+    if (tableEnd - offset < 8 || entries.length >= MAX_CERTIFICATE_ENTRIES) {
+      throw new WinbinError(entries.length >= MAX_CERTIFICATE_ENTRIES ? 'RESOURCE_LIMIT' : 'INTEGRITY_FAILURE', 'PE certificate table entry bounds exceed the bounded profile.');
+    }
+    const length = buffer.readUInt32LE(offset);
+    if (length < 8 || length > tableEnd - offset) throw new WinbinError('INTEGRITY_FAILURE', 'PE certificate entry length is malformed.');
+    const alignedLength = (length + 7) & ~7;
+    if (alignedLength > tableEnd - offset) throw new WinbinError('INTEGRITY_FAILURE', 'PE certificate entry alignment exceeds the table.');
+    const raw = buffer.subarray(offset, offset + length), payload = raw.subarray(8);
+    entries.push({ ordinal: entries.length, offset, length, revision: buffer.readUInt16LE(offset + 4), certificateType: buffer.readUInt16LE(offset + 6),
+      rawSha256: createHash('sha256').update(raw).digest('hex'), payloadSha256: createHash('sha256').update(payload).digest('hex'), payloadBytes: payload.length });
+    offset += alignedLength;
+  }
+  if (entries.length === 0) return { status: 'unsupported', entries: [], outcome: 'certificate-table-empty' };
+  return { status: 'observed', entries, outcome: null };
+}
+
 /** Capture bounded static import, delay-import and export declarations without loading or executing PE content. */
 export function inspectPeIntelligence(buffer: Buffer): PeIntelligenceObservation {
   const layout = readLayout(buffer), importDirectory = directory(layout, buffer, 1), delayDirectory = directory(layout, buffer, 13), exportDirectory = directory(layout, buffer, 0);
@@ -571,4 +621,12 @@ export function inspectPeLoadConfigurationIntelligence(buffer: Buffer): PeLoadCo
   const loadConfiguration = directoryEntry ? parseLoadConfiguration(layout, buffer, directoryEntry) : { status: 'absent' as const, entries: [], outcome: null };
   return { ...version, profile: 'pe-structure-v5', loadConfiguration,
     fieldGroups: { ...version.fieldGroups, loadConfiguration: loadConfiguration.status } };
+}
+
+/** Capture the raw certificate-table envelope only; no ASN.1, signer, trust or Authenticode claims are made. */
+export function inspectPeSignedEnvelopeIntelligence(buffer: Buffer): PeSignedEnvelopeIntelligenceObservation {
+  const loadConfiguration = inspectPeLoadConfigurationIntelligence(buffer), layout = readLayout(buffer), directoryEntry = directory(layout, buffer, 4);
+  const signing = directoryEntry ? parseCertificateTable(buffer, directoryEntry) : { status: 'absent' as const, entries: [], outcome: null };
+  return { ...loadConfiguration, profile: 'pe-structure-v6', signing,
+    fieldGroups: { ...loadConfiguration.fieldGroups, signing: signing.status } };
 }
