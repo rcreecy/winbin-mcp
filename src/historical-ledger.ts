@@ -92,6 +92,9 @@ export class HistoricalLedger {
       CREATE TABLE IF NOT EXISTS structural_certificates(member_id TEXT NOT NULL REFERENCES structural_members, ordinal INTEGER NOT NULL,
         offset INTEGER NOT NULL, length INTEGER NOT NULL, revision INTEGER NOT NULL, certificate_type INTEGER NOT NULL,
         raw_sha256 TEXT NOT NULL, payload_sha256 TEXT NOT NULL, payload_bytes INTEGER NOT NULL, PRIMARY KEY(member_id, ordinal)) STRICT;
+      CREATE TABLE IF NOT EXISTS structural_similarity(member_id TEXT PRIMARY KEY REFERENCES structural_members,
+        algorithm TEXT NOT NULL, input TEXT NOT NULL, block_bytes INTEGER NOT NULL, max_hashes INTEGER NOT NULL,
+        section_count INTEGER NOT NULL, block_count INTEGER NOT NULL, hashes TEXT NOT NULL) STRICT;
       CREATE TABLE IF NOT EXISTS structural_extractions(id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES structural_members,
         extractor_sha256 TEXT NOT NULL, configuration_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('complete','partial','absent','unsupported','resource-limited','failed','deferred')),
         output_sha256 TEXT NOT NULL, field_group TEXT NOT NULL, deferred TEXT NOT NULL) STRICT;
@@ -185,7 +188,7 @@ export class HistoricalLedger {
           if (existingSections.length && JSON.stringify(existingSections) !== JSON.stringify(expectedSections)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural section evidence requires explicit reconciliation.');
           if (!existingSections.length) for (const section of expectedSections) this.db.prepare('INSERT INTO structural_sections VALUES(?,?,?,?,?,?,?,?,?)').run(section.member_id, section.ordinal, section.name,
             section.virtual_size, section.virtual_address, section.raw_size, section.raw_offset, section.characteristics, section.raw_sha256);
-          if (member.pe.profile === 'pe-structure-v2' || member.pe.profile === 'pe-structure-v3' || member.pe.profile === 'pe-structure-v4' || member.pe.profile === 'pe-structure-v5' || member.pe.profile === 'pe-structure-v6') {
+          if (member.pe.profile === 'pe-structure-v2' || member.pe.profile === 'pe-structure-v3' || member.pe.profile === 'pe-structure-v4' || member.pe.profile === 'pe-structure-v5' || member.pe.profile === 'pe-structure-v6' || member.pe.profile === 'pe-structure-v7') {
             const importRows = member.pe.imports.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, library: entry.library, name: entry.name, hint: entry.hint, ordinal_value: entry.ordinal }));
             const delayRows = member.pe.delayImports.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, library: entry.library, name: entry.name, hint: entry.hint, ordinal_value: entry.ordinal }));
             const exportRows = member.pe.exports.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, name: entry.name, ordinal_value: entry.ordinal, rva: entry.rva, forwarder: entry.forwarder }));
@@ -197,7 +200,7 @@ export class HistoricalLedger {
             compareRows('structural_imports', 'member_id, ordinal, library, name, hint, ordinal_value', importRows);
             compareRows('structural_delay_imports', 'member_id, ordinal, library, name, hint, ordinal_value', delayRows);
             compareRows('structural_exports', 'member_id, ordinal, name, ordinal_value, rva, forwarder', exportRows);
-            if (member.pe.profile === 'pe-structure-v3' || member.pe.profile === 'pe-structure-v4' || member.pe.profile === 'pe-structure-v5' || member.pe.profile === 'pe-structure-v6') {
+            if (member.pe.profile === 'pe-structure-v3' || member.pe.profile === 'pe-structure-v4' || member.pe.profile === 'pe-structure-v5' || member.pe.profile === 'pe-structure-v6' || member.pe.profile === 'pe-structure-v7') {
               const debugRows = member.pe.debug.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, type: entry.type, timestamp: entry.timestamp,
                 major_version: entry.majorVersion, minor_version: entry.minorVersion, size_of_data: entry.sizeOfData, data_sha256: entry.dataSha256,
                 codeview_guid: entry.codeView?.guid ?? null, codeview_age: entry.codeView?.age ?? null, codeview_path_sha256: entry.codeView?.pathSha256 ?? null,
@@ -206,7 +209,7 @@ export class HistoricalLedger {
             } else if (this.db.prepare('SELECT 1 FROM structural_debug WHERE member_id=? LIMIT 1').get(memberId)) {
               throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural debug evidence requires explicit reconciliation.');
             }
-            if (member.pe.profile === 'pe-structure-v4' || member.pe.profile === 'pe-structure-v5' || member.pe.profile === 'pe-structure-v6') {
+            if (member.pe.profile === 'pe-structure-v4' || member.pe.profile === 'pe-structure-v5' || member.pe.profile === 'pe-structure-v6' || member.pe.profile === 'pe-structure-v7') {
               const versionRows = member.pe.version.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, resource_id: entry.resourceId,
                 data_sha256: entry.dataSha256, data_bytes: entry.dataBytes, file_major: entry.fileVersion.major, file_minor: entry.fileVersion.minor,
                 file_build: entry.fileVersion.build, file_revision: entry.fileVersion.revision, product_major: entry.productVersion.major,
@@ -216,21 +219,31 @@ export class HistoricalLedger {
             } else if (this.db.prepare('SELECT 1 FROM structural_versions WHERE member_id=? LIMIT 1').get(memberId)) {
               throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural version evidence requires explicit reconciliation.');
             }
-            if (member.pe.profile === 'pe-structure-v5' || member.pe.profile === 'pe-structure-v6') {
+            if (member.pe.profile === 'pe-structure-v5' || member.pe.profile === 'pe-structure-v6' || member.pe.profile === 'pe-structure-v7') {
               const loadRows = member.pe.loadConfiguration.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, size: entry.size,
                 major_version: entry.majorVersion, minor_version: entry.minorVersion, guard_flags: entry.guardFlags }));
               compareRows('structural_load_configuration', 'member_id, ordinal, size, major_version, minor_version, guard_flags', loadRows);
             } else if (this.db.prepare('SELECT 1 FROM structural_load_configuration WHERE member_id=? LIMIT 1').get(memberId)) {
               throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural load-configuration evidence requires explicit reconciliation.');
             }
-            if (member.pe.profile === 'pe-structure-v6') {
+            if (member.pe.profile === 'pe-structure-v6' || member.pe.profile === 'pe-structure-v7') {
               const certificateRows = member.pe.signing.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, offset: entry.offset, length: entry.length,
                 revision: entry.revision, certificate_type: entry.certificateType, raw_sha256: entry.rawSha256, payload_sha256: entry.payloadSha256, payload_bytes: entry.payloadBytes }));
               compareRows('structural_certificates', 'member_id, ordinal, offset, length, revision, certificate_type, raw_sha256, payload_sha256, payload_bytes', certificateRows);
             } else if (this.db.prepare('SELECT 1 FROM structural_certificates WHERE member_id=? LIMIT 1').get(memberId)) {
               throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural certificate evidence requires explicit reconciliation.');
             }
-          } else if (this.db.prepare('SELECT 1 FROM structural_imports WHERE member_id=? UNION ALL SELECT 1 FROM structural_delay_imports WHERE member_id=? UNION ALL SELECT 1 FROM structural_exports WHERE member_id=? UNION ALL SELECT 1 FROM structural_debug WHERE member_id=? UNION ALL SELECT 1 FROM structural_versions WHERE member_id=? UNION ALL SELECT 1 FROM structural_load_configuration WHERE member_id=? UNION ALL SELECT 1 FROM structural_certificates WHERE member_id=? LIMIT 1').get(memberId, memberId, memberId, memberId, memberId, memberId, memberId)) {
+            if (member.pe.profile === 'pe-structure-v7') {
+              const similarityRows = member.pe.similarity.entries.map(entry => ({ member_id: memberId, algorithm: entry.algorithm, input: entry.input,
+                block_bytes: entry.blockBytes, max_hashes: entry.maxHashes, section_count: entry.sectionCount, block_count: entry.blockCount,
+                hashes: JSON.stringify(entry.hashes) }));
+              const existingRows = this.db.prepare('SELECT member_id, algorithm, input, block_bytes, max_hashes, section_count, block_count, hashes FROM structural_similarity WHERE member_id=?').all(memberId);
+              if (existingRows.length && JSON.stringify(existingRows) !== JSON.stringify(similarityRows)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural similarity evidence requires explicit reconciliation.');
+              if (!existingRows.length && similarityRows.length) for (const row of similarityRows) this.db.prepare('INSERT INTO structural_similarity VALUES(?,?,?,?,?,?,?,?)').run(row.member_id, row.algorithm, row.input, row.block_bytes, row.max_hashes, row.section_count, row.block_count, row.hashes);
+            } else if (this.db.prepare('SELECT 1 FROM structural_similarity WHERE member_id=? LIMIT 1').get(memberId)) {
+              throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural similarity evidence requires explicit reconciliation.');
+            }
+          } else if (this.db.prepare('SELECT 1 FROM structural_imports WHERE member_id=? UNION ALL SELECT 1 FROM structural_delay_imports WHERE member_id=? UNION ALL SELECT 1 FROM structural_exports WHERE member_id=? UNION ALL SELECT 1 FROM structural_debug WHERE member_id=? UNION ALL SELECT 1 FROM structural_versions WHERE member_id=? UNION ALL SELECT 1 FROM structural_load_configuration WHERE member_id=? UNION ALL SELECT 1 FROM structural_certificates WHERE member_id=? UNION ALL SELECT 1 FROM structural_similarity WHERE member_id=? LIMIT 1').get(memberId, memberId, memberId, memberId, memberId, memberId, memberId, memberId)) {
             throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural intelligence evidence requires explicit reconciliation.');
           }
         } else if (this.db.prepare('SELECT 1 FROM structural_sections WHERE member_id=? LIMIT 1').get(memberId)) {
@@ -239,8 +252,8 @@ export class HistoricalLedger {
         const outputSha256 = hash(member.pe ?? { status: member.status, rawSha256: member.rawSha256, outcome: member.outcome });
         const status = member.status === 'observed-pe' ? 'complete' : member.status === 'unsupported-format' ? 'unsupported' : 'failed';
         const extractionId = hash([memberId, context.extractorSha256, context.configurationSha256]);
-        const fieldGroup = member.status !== 'observed-pe' ? 'none' : member.pe?.profile === 'pe-structure-v2' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status}` : member.pe?.profile === 'pe-structure-v3' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status};debug:${member.pe.debug.status}` : member.pe?.profile === 'pe-structure-v4' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status};debug:${member.pe.debug.status};version:${member.pe.version.status}` : member.pe?.profile === 'pe-structure-v5' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status};debug:${member.pe.debug.status};version:${member.pe.version.status};load-configuration:${member.pe.loadConfiguration.status}` : member.pe?.profile === 'pe-structure-v6' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status};debug:${member.pe.debug.status};version:${member.pe.version.status};load-configuration:${member.pe.loadConfiguration.status};signing:${member.pe.signing.status}` : 'sections';
-        const deferred = member.status !== 'observed-pe' ? 'sections' : member.pe?.profile === 'pe-structure-v2' ? 'debug;version;load-configuration;signing;instrumentation' : member.pe?.profile === 'pe-structure-v3' ? 'version;load-configuration;signing;instrumentation' : member.pe?.profile === 'pe-structure-v4' ? 'load-configuration;signing;instrumentation' : member.pe?.profile === 'pe-structure-v5' ? 'signing;instrumentation' : member.pe?.profile === 'pe-structure-v6' ? 'instrumentation' : 'imports;exports;debug;version;load-configuration;signing;instrumentation';
+        const fieldGroup = member.status !== 'observed-pe' ? 'none' : member.pe?.profile === 'pe-structure-v2' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status}` : member.pe?.profile === 'pe-structure-v3' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status};debug:${member.pe.debug.status}` : member.pe?.profile === 'pe-structure-v4' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status};debug:${member.pe.debug.status};version:${member.pe.version.status}` : member.pe?.profile === 'pe-structure-v5' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status};debug:${member.pe.debug.status};version:${member.pe.version.status};load-configuration:${member.pe.loadConfiguration.status}` : member.pe?.profile === 'pe-structure-v6' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status};debug:${member.pe.debug.status};version:${member.pe.version.status};load-configuration:${member.pe.loadConfiguration.status};signing:${member.pe.signing.status}` : member.pe?.profile === 'pe-structure-v7' ? `sections;imports:${member.pe.imports.status};delay-imports:${member.pe.delayImports.status};exports:${member.pe.exports.status};debug:${member.pe.debug.status};version:${member.pe.version.status};load-configuration:${member.pe.loadConfiguration.status};signing:${member.pe.signing.status};similarity:${member.pe.similarity.status}` : 'sections';
+        const deferred = member.status !== 'observed-pe' ? 'sections' : member.pe?.profile === 'pe-structure-v2' ? 'debug;version;load-configuration;signing;instrumentation' : member.pe?.profile === 'pe-structure-v3' ? 'version;load-configuration;signing;instrumentation' : member.pe?.profile === 'pe-structure-v4' ? 'load-configuration;signing;instrumentation' : member.pe?.profile === 'pe-structure-v5' ? 'signing;instrumentation' : member.pe?.profile === 'pe-structure-v6' ? 'instrumentation' : member.pe?.profile === 'pe-structure-v7' ? 'instrumentation' : 'imports;exports;debug;version;load-configuration;signing;instrumentation';
         const extractionRecord = [extractionId, memberId, context.extractorSha256, context.configurationSha256, status, outputSha256, fieldGroup, deferred] as const;
         const existingExtraction = this.db.prepare('SELECT id, member_id, extractor_sha256, configuration_sha256, status, output_sha256, field_group, deferred FROM structural_extractions WHERE id=?').get(extractionId);
         if (existingExtraction && JSON.stringify(Object.values(existingExtraction)) !== JSON.stringify(extractionRecord)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural extraction evidence requires explicit reconciliation.');
@@ -268,7 +281,7 @@ export class HistoricalLedger {
     return Object.fromEntries(['packages', 'artifacts', 'observations', 'extractions', 'attempts'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
   }
   structuralSummary(): Record<string, number> {
-    return Object.fromEntries(['structural_members', 'structural_sections', 'structural_imports', 'structural_delay_imports', 'structural_exports', 'structural_debug', 'structural_versions', 'structural_load_configuration', 'structural_certificates', 'structural_extractions'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
+    return Object.fromEntries(['structural_members', 'structural_sections', 'structural_imports', 'structural_delay_imports', 'structural_exports', 'structural_debug', 'structural_versions', 'structural_load_configuration', 'structural_certificates', 'structural_similarity', 'structural_extractions'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
   }
   hasStructuralExtraction(context: HistoricalStructuralContext): boolean {
     [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256].forEach(value => sha.parse(value));
