@@ -1,0 +1,46 @@
+{
+  "experiment": "E-HIST-B0-NATIVE-RESOURCE-PLAN",
+  "sourceRevision": "33aade7ff8b7da8c244378d61eedbe7c210883d1",
+  "supervisorSha256": "2666064aeab27278cc05768c4d7e4e5290564421a2109ecb6ed35a26b0df127b",
+  "case": "resource-exhaustion-plan",
+  "execution": "not-run",
+  "reviewRequired": true,
+  "target": [
+    "assignment-success resource exhaustion",
+    "forced-allocation handling"
+  ],
+  "worker": "inert Node child",
+  "networkRequests": 0,
+  "payloadDownloads": 0,
+  "payloadExecution": false,
+  "packageRead": false,
+  "limits": {
+    "memoryBytes": 2147483648,
+    "transientBytes": 2147483648,
+    "activeProcesses": 2,
+    "killOnClose": true,
+    "deadlineSeconds": 1800
+  },
+  "safety": {
+    "noAllocationAttempted": true,
+    "noPackageRead": true,
+    "noNetwork": true,
+    "noAutomaticRetry": true,
+    "cleanupRequired": [
+      "child exit",
+      "job disposal",
+      "fresh-job recovery"
+    ]
+  },
+  "evidencePredicate": [
+    "assignment to the native job succeeds before the probe",
+    "the child allocation outcome is observed without trusting exit code alone",
+    "native job accounting records the bounded resource-limit outcome",
+    "kill-on-close leaves no child and disposal permits a fresh inert-child admission",
+    "the result reports the exact test cap and distinguishes test-only caps from the production 2 GiB limit"
+  ],
+  "limitations": [
+    "This mode only emits the reviewed scope; it does not allocate memory, start a child, read a package or exercise the native limit.",
+    "A separate independent review must approve the child allocation mechanism, exact safety cap and evidence predicate before any resource-exhaustion execution."
+  ]
+}
