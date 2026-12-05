@@ -22,6 +22,8 @@ test('resource outcome requires allocation acknowledgement and retains bounded d
   assert.match(source, /ALLOCATE-START/);
   assert.match(source, /\$allocationAttempted = \$stdout -match/);
   assert.match(source, /\$resourceOutcome = if \(-not \$allocationAttempted\)/);
+  assert.match(source, /\$fallbackUsed -or/);
+  assert.match(source, /\$recoveryFallbackUsed -or/);
   assert.match(source, /stdout = \$stdout; stderr = \$stderr/);
   assert.match(source, /recoveryStdout = \$recoveryStdout; recoveryStderr = \$recoveryStderr/);
 });
