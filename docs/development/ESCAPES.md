@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-014 — version-resource traversal lacked aggregate work admission
+
+Requirements: IDX-004, SEC-001–002, ADR-021. Accepted resource parsing on merged `da569e3` limited each directory, depth and collected leaves, but repeatedly traversed aliased empty subdirectories without an aggregate work limit. The new synthetic alias regression failed with a missing expected RESOURCE_LIMIT exception. No live package incident was observed; native worker deadlines remained separate containment.
+
+Repair shares 128-directory/4,096-entry budgets across each version-resource parse, including root and repeated references, and rejects excess before allocation/recursion. Existing normal and nearby-boundary fixtures pass; focused PE/package/ledger tests passed 50/50. Root cause: leaf/depth bounds were treated as sufficient despite directory reuse amplifying work without producing leaves. No schema or output-profile expansion is involved.
+
 ## ESC-013 — certificate envelope skipped padding and admission span checks
 
 Requirements: IDX-004, SEC-001–002, ADR-021. Merged v6 source at 658627a accepted nonzero bytes skipped between rounded certificate entries. Its structural reducer also admitted certificate offsets outside the member and overlapping/gapped or excessive aggregate spans. These are bounded-envelope validation defects, not signature-verification bypasses; v6 never claimed signature verification. No live package incident was observed.

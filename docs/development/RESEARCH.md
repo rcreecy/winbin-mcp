@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-13 — aggregate version-resource traversal budget
+
+Read-only inspection of merged `da569e31f23290157e9a2b54835989b06fc485d0` found that per-directory 4,096-entry, recursion-depth and leaf-count caps did not bound repeated visits through aliased empty resource directories. A 5,120-byte authored PE fixture with two 45-wide alias levels returned an unsupported empty-version outcome instead of rejecting amplified traversal; the new RESOURCE_LIMIT regression failed before repair. This is synthetic parser evidence, not a Microsoft package observation or availability claim.
+
+The parser now shares limits of 128 directory visits and 4,096 entries across the root and traversed version-resource children. Repeated offsets consume budget on every visit, and entry budget is checked before array allocation. Existing depth, leaf and byte limits remain. Boundary fixtures preserve a smaller aliased empty layout and exactly 4,096 root entries, while rejecting directory/entry aggregate excess. Focused PE/package/ledger tests passed 50/50. Schema/profile shapes and normal fixture output remain unchanged; no new acquisition, trust, network, M4 or intelligence domain is introduced. Full-gate outcome is recorded in STATE after completion.
+
 ## E-HIST-12 — certificate-envelope boundary hardening
 
 Primary source checked 2026-12-05: [Microsoft PE Attribute Certificate Table](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#the-attribute-certificate-table-image-only) requires zero alignment padding and traversal by rounded entry lengths until the declared table size is consumed. The bounded v6 parser previously skipped inter-entry alignment bytes without checking them. An authored two-entry fixture with a nine-byte first entry accepted nonzero skipped bytes; its regression failed before repair. The parser now rejects nonzero skipped padding without interpreting certificate payloads.

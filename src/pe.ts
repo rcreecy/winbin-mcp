@@ -462,11 +462,15 @@ function parseDebug(layout: PeLayout, buffer: Buffer, entry: { rva: number; size
 }
 
 interface ResourceLeaf { dataRva: number; size: number; path: string }
+interface ResourceTraversalBudget { directories: number; entries: number }
 
-function resourceDirectoryEntries(buffer: Buffer, limit: number, offset: number): Array<{ name: number; child: number; isDirectory: boolean }> {
+function resourceDirectoryEntries(buffer: Buffer, limit: number, offset: number, budget: ResourceTraversalBudget): Array<{ name: number; child: number; isDirectory: boolean }> {
+  if (++budget.directories > 128) throw new WinbinError('RESOURCE_LIMIT', 'PE resource directory traversal exceeds the bounded profile.');
   if (offset < 0 || offset + 16 > limit) throw new WinbinError('INTEGRITY_FAILURE', 'PE resource directory is truncated.');
   const named = buffer.readUInt16LE(offset + 12), ids = buffer.readUInt16LE(offset + 14), count = named + ids;
   if (count > 4096 || offset + 16 + count * 8 > limit) throw new WinbinError('RESOURCE_LIMIT', 'PE resource directory exceeds the bounded profile.');
+  budget.entries += count;
+  if (budget.entries > 4096) throw new WinbinError('RESOURCE_LIMIT', 'PE resource directory entries exceed the aggregate bound.');
   const entries: Array<{ name: number; child: number; isDirectory: boolean }> = [];
   for (let index = 0; index < count; index++) {
     const entry = offset + 16 + index * 8, name = buffer.readUInt32LE(entry), child = buffer.readUInt32LE(entry + 4);
@@ -475,11 +479,11 @@ function resourceDirectoryEntries(buffer: Buffer, limit: number, offset: number)
   return entries;
 }
 
-function collectResourceLeaves(buffer: Buffer, base: number, limit: number, offset: number, depth: number, path: string, leaves: ResourceLeaf[]): void {
+function collectResourceLeaves(buffer: Buffer, base: number, limit: number, offset: number, depth: number, path: string, leaves: ResourceLeaf[], budget: ResourceTraversalBudget): void {
   if (depth > 3) throw new WinbinError('RESOURCE_LIMIT', 'PE resource directory depth exceeds the bounded profile.');
-  for (const entry of resourceDirectoryEntries(buffer, limit, offset)) {
+  for (const entry of resourceDirectoryEntries(buffer, limit, offset, budget)) {
     const nextPath = `${path}/${entry.name}`;
-    if (entry.isDirectory) collectResourceLeaves(buffer, base, limit, base + entry.child, depth + 1, nextPath, leaves);
+    if (entry.isDirectory) collectResourceLeaves(buffer, base, limit, base + entry.child, depth + 1, nextPath, leaves, budget);
     else {
       const dataOffset = base + entry.child;
       if (dataOffset < base || dataOffset + 16 > limit) throw new WinbinError('INTEGRITY_FAILURE', 'PE resource data entry is truncated.');
@@ -517,10 +521,11 @@ function parseVersion(layout: PeLayout, buffer: Buffer, entry: { rva: number; si
   if (entry.size === 0) return { status: 'absent', entries: [], outcome: null };
   const base = rvaOffset(layout, buffer, entry.rva, 16), limit = Math.min(buffer.length, base + entry.size, rvaExtent(layout, buffer, entry.rva));
   if (base + entry.size > limit) throw new WinbinError('INTEGRITY_FAILURE', 'PE resource directory exceeds its raw section.');
-  const root = resourceDirectoryEntries(buffer, limit, base), versionRoot = root.find(item => item.name === 16);
+  const budget: ResourceTraversalBudget = { directories: 0, entries: 0 };
+  const root = resourceDirectoryEntries(buffer, limit, base, budget), versionRoot = root.find(item => item.name === 16);
   if (!versionRoot) return { status: 'absent', entries: [], outcome: null };
   const leaves: ResourceLeaf[] = [];
-  if (versionRoot.isDirectory) collectResourceLeaves(buffer, base, limit, base + versionRoot.child, 1, '16', leaves);
+  if (versionRoot.isDirectory) collectResourceLeaves(buffer, base, limit, base + versionRoot.child, 1, '16', leaves, budget);
   else {
     const dataOffset = base + versionRoot.child;
     if (dataOffset + 16 > limit) throw new WinbinError('INTEGRITY_FAILURE', 'PE version data entry is truncated.');
