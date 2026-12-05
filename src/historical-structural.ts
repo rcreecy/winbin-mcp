@@ -9,7 +9,7 @@ const phase = z.object({ wallMs: z.number().min(0).max(1800000), cpuUserMicros: 
 const section = z.object({ ordinal: z.number().int().nonnegative().max(95), name: z.string().max(8), virtualSize: z.number().int().nonnegative().max(0xffffffff), virtualAddress: z.number().int().nonnegative().max(0xffffffff), rawSize: z.number().int().nonnegative().max(32 * 1024 * 1024), rawOffset: z.number().int().nonnegative().max(32 * 1024 * 1024), characteristics: z.number().int().nonnegative().max(0xffffffff), rawSha256: sha }).strict();
 const base = z.object({ sha256: sha, machine: z.number().int().nonnegative().max(65535), timestamp: z.number().int().nonnegative(), sizeOfImage: z.number().int().positive(), format: z.enum(['PE32', 'PE32+']) }).strict();
 const peV1 = z.object({ schemaVersion: z.literal(1), profile: z.literal('pe-structure-v1'), base, sections: z.array(section).max(96), fieldGroups: z.object({ sections: z.literal('observed'), imports: z.literal('deferred'), exports: z.literal('deferred'), debug: z.literal('deferred'), version: z.literal('deferred'), loadConfiguration: z.literal('deferred'), signing: z.literal('deferred'), instrumentation: z.literal('deferred') }).strict() }).strict();
-const groupStatus = z.enum(['observed', 'absent', 'unsupported']);
+const groupStatus = z.enum(['observed', 'absent', 'unsupported', 'resource-limited']);
 const importEntry = z.object({ library: z.string().min(1).max(128), name: z.string().min(1).max(256).nullable(), hint: z.number().int().nonnegative().max(65535).nullable(), ordinal: z.number().int().nonnegative().max(65535).nullable() }).strict();
 const exportEntry = z.object({ name: z.string().min(1).max(256).nullable(), ordinal: z.number().int().nonnegative().max(0xffffffff), rva: z.number().int().nonnegative().max(0xffffffff), forwarder: z.string().min(1).max(256).nullable() }).strict();
 const importGroup = z.object({ status: groupStatus, entries: z.array(importEntry).max(4096), outcome: z.string().min(1).max(64).nullable() }).strict();
@@ -104,7 +104,7 @@ export function admitHistoricalStructuralResult(input: unknown, descriptor: Hist
           if (item.pe.fieldGroups.loadConfiguration !== item.pe.loadConfiguration.status) return fail();
           if (item.pe.loadConfiguration.status === 'absent' && (item.pe.loadConfiguration.entries.length !== 0 || item.pe.loadConfiguration.outcome !== null)) return fail();
           if (item.pe.loadConfiguration.status === 'observed' && (item.pe.loadConfiguration.entries.length !== 1 || item.pe.loadConfiguration.outcome !== null)) return fail();
-          if (item.pe.loadConfiguration.status !== 'observed' && (item.pe.loadConfiguration.entries.length !== 0 || !item.pe.loadConfiguration.outcome)) return fail();
+          if ((item.pe.loadConfiguration.status === 'unsupported' || item.pe.loadConfiguration.status === 'resource-limited') && (item.pe.loadConfiguration.entries.length !== 0 || !item.pe.loadConfiguration.outcome)) return fail();
         }
       }
       seenNames.set(item.inventoryName, { index, rawSha256: item.rawSha256 });

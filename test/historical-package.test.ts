@@ -169,3 +169,12 @@ test('versioned fixed metadata profile preserves absent version groups and v3 co
   if (observed?.profile === 'pe-structure-v4') observed.fieldGroups.debug = 'observed';
   assert.throws(() => admitHistoricalStructuralResult(inconsistent, descriptor(bytes)), code('INTEGRITY_FAILURE'));
 });
+
+test('bounded load-configuration profile preserves absent groups without changing v4', () => {
+  const bytes = cab([{ name: 'a.dll', bytes: pe() }]), result = inspectHistoricalPackageMembers(bytes, descriptor(bytes), 'load-configuration');
+  assert.equal(result.profile.id, 'cab-structural-v5'); assert.equal(result.members[0]!.pe!.profile, 'pe-structure-v5');
+  assert.equal(result.members[0]!.pe!.loadConfiguration.status, 'absent');
+  assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v5');
+  const v4 = inspectHistoricalPackageMembers(bytes, descriptor(bytes), 'version');
+  assert.equal(v4.profile.id, 'cab-structural-v4'); assert.equal(v4.members[0]!.pe!.profile, 'pe-structure-v4');
+});
