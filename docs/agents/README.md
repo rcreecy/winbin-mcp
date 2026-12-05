@@ -9,7 +9,6 @@ Consolidates the maintainer-dispatched WINBIN-AGENT v1 PR workflow. Read [AGENTS
 | [Implementation](implementation.md) | Assume docs/agents/implementation.md. Resume the current authorized implementation mission. |
 | [Reviewer](reviewer.md) | Assume docs/agents/reviewer.md. Reconcile state and execute one review pass. |
 | [Coordinator](coordinator.md) | Assume docs/agents/coordinator.md. Reconcile state and execute one fix/merge pass. |
-
 | [Watchdog](watchdog.md) | Assume docs/agents/watchdog.md. Register peers on initial dispatch or policy revision; otherwise reconcile one supported event. |
 
 One active session per role. Prefer direct thread-addressed semantic notifications and explicit dispatch; reviewer/coordinator may use a supported nonoverlapping scheduler only if actually available. The current watchdog heartbeat attempt did not establish future runs; watchdog activation is event-driven. Skip or queue if a pass is active. A prompt alone does not schedule execution. No perpetual polling, new services or external harness. Use existing tooling and applicable installed Caveman/Cavecrew/Lean Build skills.
