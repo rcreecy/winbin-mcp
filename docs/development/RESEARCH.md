@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-21 — bounded two-stage offline WUA observer (prepared, not executed)
+
+The current campaign authorizes a fixed local observer for three previously evidenced update IDs: `8cea1349-3ff8-4482-af64-9db80cb71ffb`, `4e985229-0105-412d-b51f-375761b88d42` and `7e7e5118-da98-4337-bd58-690d91d98c12`. `scripts/historical-wua-offline.ps1` performs one offline discovery search per ID and, only for exactly one locally observed revision, one exact revision-bound observation. The parent supervises each child for 60 seconds, sets and reads back `Online=false` and `CanAutomaticallyUpgradeService=false`, caps content at 16 records and output at 64 KiB, and never dereferences locators or acquires content.
+
+This profile preserves the discovery prerequisite rather than inventing revisions: local revision observations are not independently corroborated Microsoft assertions. It records locator metadata and update-level sizes while retaining file size, digest, prerequisite closure and package-file assertions as unknown/zero. Network activity is `not-measured`; child termination does not claim WUA service cancellation. Reports are private create-new files under ignored `.local/historical-wua-offline/<sourceRevision>/`. The implementation is prepared for independent review and has not been executed, so the 44 Catalog identities remain at zero package-file assertions.
+
 ## E-HIST-19 — bounded WUA metadata follow-up (2026-12-05)
 
 The reviewed fixed profile at merged source `eed41fc9eaf86ff9c0ce9c0c95e6781f93de76c6` made exactly two serial GETs to the previously unattempted Microsoft Open Specifications URLs. Both returned HTTP 200 HTML bodies: 36,845 and 45,310 bytes; total 82,155 bytes and 618 ms elapsed. The profile enforced 1 MiB per response, 2 MiB aggregate, 30 seconds per request and 90 seconds overall, with no redirects, retries, credentials, cookies, POST, code evaluation, package download or mutation. Public receipts and hashes are recorded in [historical-wua-research.json](evidence/historical-wua-research.json); raw bodies remain private.
