@@ -28,9 +28,10 @@ const peV3 = z.object({ schemaVersion: z.literal(1), profile: z.literal('pe-stru
 const peV4 = z.object({ schemaVersion: z.literal(1), profile: z.literal('pe-structure-v4'), base, sections: z.array(section).max(96), imports: importGroup, delayImports: importGroup, exports: exportGroup, debug: debugGroup, version: versionGroup,
   fieldGroups: z.object({ sections: z.literal('observed'), imports: groupStatus, delayImports: groupStatus, exports: groupStatus, debug: groupStatus, version: groupStatus, loadConfiguration: z.literal('deferred'), signing: z.literal('deferred'), instrumentation: z.literal('deferred') }).strict() }).strict();
 const loadConfigurationEntry = z.object({ size: z.number().int().positive().max(64 * 1024), majorVersion: z.number().int().nonnegative().max(0xffff), minorVersion: z.number().int().nonnegative().max(0xffff), guardFlags: z.number().int().nonnegative().max(0xffffffff).nullable() }).strict();
-const loadConfigurationGroup = z.object({ status: groupStatus, entries: z.array(loadConfigurationEntry).max(1), outcome: z.string().min(1).max(64).nullable() }).strict();
+const loadConfigurationStatus = z.enum(['observed', 'absent', 'unsupported', 'resource-limited']);
+const loadConfigurationGroup = z.object({ status: loadConfigurationStatus, entries: z.array(loadConfigurationEntry).max(1), outcome: z.string().min(1).max(64).nullable() }).strict();
 const peV5 = z.object({ schemaVersion: z.literal(1), profile: z.literal('pe-structure-v5'), base, sections: z.array(section).max(96), imports: importGroup, delayImports: importGroup, exports: exportGroup, debug: debugGroup, version: versionGroup, loadConfiguration: loadConfigurationGroup,
-  fieldGroups: z.object({ sections: z.literal('observed'), imports: groupStatus, delayImports: groupStatus, exports: groupStatus, debug: groupStatus, version: groupStatus, loadConfiguration: groupStatus, signing: z.literal('deferred'), instrumentation: z.literal('deferred') }).strict() }).strict();
+  fieldGroups: z.object({ sections: z.literal('observed'), imports: groupStatus, delayImports: groupStatus, exports: groupStatus, debug: groupStatus, version: groupStatus, loadConfiguration: loadConfigurationStatus, signing: z.literal('deferred'), instrumentation: z.literal('deferred') }).strict() }).strict();
 const pe = z.union([peV1, peV2, peV3, peV4, peV5]);
 const member = z.object({ filename: z.string().min(1).max(128), inventoryName: z.string().min(1).max(240), folder: z.number().int().nonnegative().max(63), declaredBytes: z.number().int().positive().max(32 * 1024 * 1024), rawSha256: sha, rawBytes: z.number().int().positive().max(32 * 1024 * 1024), status: z.enum(['observed-pe', 'unsupported-format', 'malformed']), duplicateOf: z.string().min(1).max(240).nullable(), pe: pe.nullable(), outcome: z.string().max(64).nullable() }).strict();
 const result = z.object({ schemaVersion: z.literal(1), profile: z.object({ id: z.enum(['cab-structural-v1', 'cab-structural-v2', 'cab-structural-v3', 'cab-structural-v4', 'cab-structural-v5']), version: z.literal(1), configurationSha256: sha }).strict(), extractionKey: sha,
@@ -104,7 +105,7 @@ export function admitHistoricalStructuralResult(input: unknown, descriptor: Hist
           if (item.pe.fieldGroups.loadConfiguration !== item.pe.loadConfiguration.status) return fail();
           if (item.pe.loadConfiguration.status === 'absent' && (item.pe.loadConfiguration.entries.length !== 0 || item.pe.loadConfiguration.outcome !== null)) return fail();
           if (item.pe.loadConfiguration.status === 'observed' && (item.pe.loadConfiguration.entries.length !== 1 || item.pe.loadConfiguration.outcome !== null)) return fail();
-          if (item.pe.loadConfiguration.status !== 'observed' && (item.pe.loadConfiguration.entries.length !== 0 || !item.pe.loadConfiguration.outcome)) return fail();
+          if ((item.pe.loadConfiguration.status === 'unsupported' || item.pe.loadConfiguration.status === 'resource-limited') && (item.pe.loadConfiguration.entries.length !== 0 || !item.pe.loadConfiguration.outcome)) return fail();
         }
       }
       seenNames.set(item.inventoryName, { index, rawSha256: item.rawSha256 });
