@@ -1,0 +1,61 @@
+# Operator-assisted WUA metadata procedure
+
+Status: prepared, not executed. This document describes a bounded local observation for a Windows operator. It is not a runtime dependency, a hosted worker, a Catalog automation contract or permission to acquire package bytes.
+
+## Purpose and evidence boundary
+
+The Microsoft Open Specifications evidence captured by E-HIST-19 establishes that `IUpdate::DownloadContents` exposes a collection of download-content URLs and that `MaxDownloadSize` is an update-level size value. The Microsoft WUA interfaces also expose an update identity and revision and an `IUpdateDownloadContent::DownloadUrl` property. Those contracts justify a local, operator-assisted metadata observation, but they do not establish historical Catalog availability, individual package-file identity, file-specific size, a raw-file digest or prerequisite closure.
+
+Primary references:
+
+- [IUpdate properties](https://learn.microsoft.com/en-us/windows/win32/wua_sdk/iupdate-properties)
+- [IUpdateDownloadContent properties](https://learn.microsoft.com/en-us/windows/win32/wua_sdk/iupdatedownloadcontent-properties)
+- [IUpdateDownloadContent::DownloadUrl](https://learn.microsoft.com/en-us/windows/desktop/api/Wuapi/nf-wuapi-iupdatedownloadcontent-get_downloadurl)
+- [IUpdateSearcher properties](https://learn.microsoft.com/en-us/windows/win32/wua_sdk/iupdatesearcher-properties)
+- [WUA interfaces](https://learn.microsoft.com/en-us/windows/win32/wua_sdk/interfaces)
+- [MS-UAMG `DownloadContents`](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-uamg/1ff68683-b0a6-4c1a-9044-38ad18abf720)
+- [MS-UAMG update content size semantics](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-uamg/52da3a07-e6a5-45c4-8d81-2209a52ced6f)
+
+The procedure must start with an exact Microsoft update identity (`UpdateID`, a GUID) and `RevisionNumber` supplied by an already reviewed primary-source record. A KB title, filename, timestamp, URL or guessed revision is not an acceptable substitute. If no exact pair is available, record `no-authorized-input` and stop.
+
+## Bounded read-only operation
+
+Run once on a Windows host with the installed Windows Update Agent COM interfaces. The operator must use the default local WUA session and documented `IUpdateSearcher::Search` criteria for the exact supplied update ID; do not broaden the query when the exact criteria are unsupported. Record the selected search scope/service without changing service configuration.
+
+1. Create one `Microsoft.Update.Session` and one `IUpdateSearcher`.
+2. Issue one exact search for the supplied update ID. Do not enumerate a broad history, change service selection, or retry a failed search.
+3. For each returned update, compare `Identity.UpdateID` and `Identity.RevisionNumber` to the supplied pair. Accept at most one exact match. A missing exact match, a revision mismatch or multiple exact matches is a terminal outcome.
+4. For the exact match only, read `DownloadContents`, `MinDownloadSize` and `MaxDownloadSize`. Read no other collection beyond the bounds below.
+5. For each returned content object, read `DownloadUrl` and retain the full locator only in the operator-private output. Public or repository evidence must redact query values and credentials; it may retain the URL scheme/host and a digest of the normalized locator.
+6. Stop and write the bounded result. Do not dereference a locator or invoke `Download`, `Install`, `AcceptEula`, servicing, update approval, cache mutation or any other state-changing operation.
+
+The operation is bounded to one search session, one exact identity/revision pair, one accepted update, at most 16 content records, at most 64 KiB of serialized result and at most 60 seconds wall-clock time. On a timeout or property/COM error, stop without retry and record the corresponding terminal outcome. The procedure performs zero package requests and must not be used to execute or stage acquired content.
+
+## Portable result shape
+
+The operator-private result should include only the following typed fields:
+
+```text
+procedureVersion: "wua-read-v1"
+outcome: exact-match | no-authorized-input | not-found | revision-mismatch |
+         ambiguous | unsupported | resource-limited | failed
+requested: { updateId, revisionNumber, sourceEvidenceRef }
+observed: { updateId?, revisionNumber?, minDownloadSizeBytes?, maxDownloadSizeBytes?,
+            contentCount?, locators[] }
+locators[]: { ordinal, scheme, host, normalizedLocatorSha256, queryPresent }
+limits: { maxContentRecords: 16, maxOutputBytes: 65536, maxWallClockMs: 60000 }
+payloadRequests: 0
+packageFileAssertions: 0
+fileSpecificSize: unknown
+fileDigest: unknown
+prerequisiteClosure: unknown
+serviceScope: recorded, not changed
+```
+
+`MaxDownloadSize` and `MinDownloadSize` are update-level values. They must not be copied into a package-file size field. A `DownloadUrl` is a locator, not proof that a package exists, is historically available, has a particular filename, or has a particular digest. The procedure therefore cannot by itself create a package-file assertion or a B1 input.
+
+## Refusal and evidence handling
+
+Refuse the observation when the input pair is incomplete, the WUA interface is unavailable, the search result cannot be bound exactly, the content count exceeds 16, output would exceed 64 KiB, or a caller requests URL dereferencing, package download, service changes, credentials, retries or broader enumeration. Preserve the private operator result and its timestamp; publish only the bounded fields and hashes needed for reproducibility. Treat all other fields as unknown rather than inferring them from names, URLs, KB chronology or aggregate sizes.
+
+This procedure remains unexecuted until a separately reviewed exact identity/revision input and operator-run evidence are available. It does not alter the existing 44 Catalog update identities, which still have zero resolved package-file assertions.

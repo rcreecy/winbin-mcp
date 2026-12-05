@@ -39,6 +39,12 @@ The captured Open Specifications describe `IUpdate::DownloadContents` as returni
 
 The two successful documentation bodies support an operator-assisted WUA research path and document content/download interfaces, but do not establish historical Catalog file identities, locators, sizes, digest semantics or prerequisite closure. No new package-file assertion was obtained; existing 44 Catalog update identities remain unresolved at the package-file level.
 
+## Operator-assisted follow-up (prepared, not executed)
+
+The next legitimate alternative is a local, read-only Windows Update Agent observation rather than another Catalog HTTP probe. [HISTORICAL-WUA-PROCEDURE.md](HISTORICAL-WUA-PROCEDURE.md) fixes the input to a reviewed `UpdateID`/`RevisionNumber` pair, bounds one search session and one exact match, reads only `DownloadContents`, `DownloadUrl`, `MinDownloadSize` and `MaxDownloadSize`, and forbids URL dereferencing, package acquisition, service changes, retries and execution. It records full locators only in a private operator result and emits redacted locator metadata for public evidence.
+
+The procedure is not executed in this checkpoint. It cannot establish individual package-file identity, file-specific size or digest, prerequisite closure or historical availability; `MaxDownloadSize` remains update-level metadata. A future run requires an exact reviewed identity/revision input and separate operator evidence handling. Until then, the 44 discovered Catalog identities retain zero package-file assertions.
+
 ## Explicit exclusions
 
 The campaign does not replay `DownloadDialog.js?7`/`CommonTypes.js?7`, does not fetch Catalog payload locators, does not infer a POST body, and does not use third-party binary indexes. If a documented WUA interface requires local COM/service access rather than a public GET, record that as an operator-assisted procedure instead of widening network scope.
