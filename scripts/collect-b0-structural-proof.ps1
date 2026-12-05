@@ -6,10 +6,11 @@ param(
     [Parameter(Mandatory)][string]$KRepeat,
     [switch]$Intelligence,
     [switch]$DebugIntelligence,
-    [switch]$VersionIntelligence
+    [switch]$VersionIntelligence,
+    [switch]$LoadConfiguration
 )
 $ErrorActionPreference = 'Stop'
-if ((@($Intelligence, $DebugIntelligence, $VersionIntelligence) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one intelligence profile.' }
+if ((@($Intelligence, $DebugIntelligence, $VersionIntelligence, $LoadConfiguration) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one intelligence profile.' }
 function Require-String([object]$Value, [string]$Pattern, [string]$Label) {
     if ($Value -isnot [string] -or $Value -notmatch $Pattern) { throw "Invalid $Label." }
     [string]$Value
@@ -31,9 +32,15 @@ function Require-Bool([object]$Value, [string]$Label) {
     if ($Value -isnot [bool]) { throw "Invalid $Label." }
     [bool]$Value
 }
+function Get-CanonicalSha256([string]$Path) {
+    $text = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($Path)).Replace("`r`n", "`n")
+    $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+    $hash = [Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
+    ([BitConverter]::ToString($hash) -replace '-', '').ToLowerInvariant()
+}
 function Read-Report([string]$Path) {
     $file = Get-Item -LiteralPath $Path
-    $maxReport = if ($Intelligence -or $DebugIntelligence -or $VersionIntelligence) { 4MB } else { 65536 }
+    $maxReport = if ($Intelligence -or $DebugIntelligence -or $VersionIntelligence -or $LoadConfiguration) { 4MB } else { 65536 }
     if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint -or $file.Length -gt $maxReport) { throw 'Unsafe structural B0 report.' }
     $value = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
     $sourceRevision = Require-String $value.result.sourceRevision '^[a-f0-9]{40}$' 'source revision'
@@ -48,32 +55,34 @@ function Read-Report([string]$Path) {
     $databaseBytes = Require-Integer $value.result.databaseBytes 'database size'
     $structuralMembers = Require-Integer $value.result.structuralSummary.structural_members 'member count'
     $structuralSections = Require-Integer $value.result.structuralSummary.structural_sections 'section count'
-    $structuralImports = if ($Intelligence -or $DebugIntelligence -or $VersionIntelligence) { Require-Integer $value.result.structuralSummary.structural_imports 'import count' } else { 0 }
-    $structuralDelayImports = if ($Intelligence -or $DebugIntelligence -or $VersionIntelligence) { Require-Integer $value.result.structuralSummary.structural_delay_imports 'delay import count' } else { 0 }
-    $structuralExports = if ($Intelligence -or $DebugIntelligence -or $VersionIntelligence) { Require-Integer $value.result.structuralSummary.structural_exports 'export count' } else { 0 }
-    $structuralDebug = if ($DebugIntelligence -or $VersionIntelligence) { Require-Integer $value.result.structuralSummary.structural_debug 'debug count' } else { 0 }
-    $structuralVersions = if ($VersionIntelligence) { Require-Integer $value.result.structuralSummary.structural_versions 'version count' } else { 0 }
+    $structuralImports = if ($Intelligence -or $DebugIntelligence -or $VersionIntelligence -or $LoadConfiguration) { Require-Integer $value.result.structuralSummary.structural_imports 'import count' } else { 0 }
+    $structuralDelayImports = if ($Intelligence -or $DebugIntelligence -or $VersionIntelligence -or $LoadConfiguration) { Require-Integer $value.result.structuralSummary.structural_delay_imports 'delay import count' } else { 0 }
+    $structuralExports = if ($Intelligence -or $DebugIntelligence -or $VersionIntelligence -or $LoadConfiguration) { Require-Integer $value.result.structuralSummary.structural_exports 'export count' } else { 0 }
+    $structuralDebug = if ($DebugIntelligence -or $VersionIntelligence -or $LoadConfiguration) { Require-Integer $value.result.structuralSummary.structural_debug 'debug count' } else { 0 }
+    $structuralVersions = if ($VersionIntelligence -or $LoadConfiguration) { Require-Integer $value.result.structuralSummary.structural_versions 'version count' } else { 0 }
+    $structuralLoadConfiguration = if ($LoadConfiguration) { Require-Integer $value.result.structuralSummary.structural_load_configuration 'load configuration count' } else { 0 }
     $structuralExtractions = Require-Integer $value.result.structuralSummary.structural_extractions 'extraction count'
-    $expectedMode = if ($VersionIntelligence) { 'structural-version' } elseif ($DebugIntelligence) { 'structural-debug' } elseif ($Intelligence) { 'structural-intelligence' } else { 'structural' }
+    $expectedMode = if ($LoadConfiguration) { 'structural-load-configuration' } elseif ($VersionIntelligence) { 'structural-version' } elseif ($DebugIntelligence) { 'structural-debug' } elseif ($Intelligence) { 'structural-intelligence' } else { 'structural' }
     if ($value.experiment -ne 'B0-NATIVE-JOB' -or $value.result.mode -ne $expectedMode -or $value.result.networkRequests -ne 0 -or $value.result.payloadDownloads -ne 0 -or
         $dirty -ne $false -or $value.nativeJobMemoryLimit -ne 2GB -or $value.nativeActiveProcessLimit -ne 2 -or $value.nativeLimitFlags -ne 8712 -or
         $value.activeProcessesAtEnd -ne 0 -or $value.limitTerminatedProcesses -ne 0 -or $value.familyPeakCommittedBytes -le 0 -or $value.familyPeakCommittedBytes -gt 2GB -or
         $value.wallMs -le 0 -or $value.wallMs -gt 1800000 -or $value.result.databaseBytes -gt 16MB -or
         $value.result.summary.packages -ne 1 -or $value.result.summary.artifacts -ne 11 -or $value.result.summary.observations -ne 11 -or
         $structuralMembers -ne 11 -or $structuralSections -le 0 -or $structuralExtractions -ne 11) { throw 'Structural B0 report violates source/scope/resource/outcome constraints.' }
-    if (($Intelligence -or $DebugIntelligence -or $VersionIntelligence) -and ($structuralImports -lt 0 -or $structuralDelayImports -lt 0 -or $structuralExports -lt 0)) { throw 'Structural intelligence B0 report lacks bounded projections.' }
+    if (($Intelligence -or $DebugIntelligence -or $VersionIntelligence -or $LoadConfiguration) -and ($structuralImports -lt 0 -or $structuralDelayImports -lt 0 -or $structuralExports -lt 0)) { throw 'Structural intelligence B0 report lacks bounded projections.' }
+    if ($LoadConfiguration -and -not $value.result.reused -and $value.result.result.profile.id -ne 'cab-structural-v5') { throw 'Structural load-configuration B0 report lacks the v5 profile.' }
     if ($VersionIntelligence -and -not $value.result.reused -and $value.result.result.profile.id -ne 'cab-structural-v4') { throw 'Structural version B0 report lacks the v4 profile.' }
     if ($DebugIntelligence -and -not $value.result.reused -and $value.result.result.profile.id -ne 'cab-structural-v3') { throw 'Structural debug B0 report lacks the v3 profile.' }
     if ($Intelligence -and -not $value.result.reused -and $value.result.result.profile.id -ne 'cab-structural-v2') { throw 'Structural intelligence B0 report lacks the v2 profile.' }
-    if (-not $Intelligence -and -not $DebugIntelligence -and -not $VersionIntelligence -and -not $value.result.reused -and ($value.result.result.profile.id -ne 'cab-structural-v1')) { throw 'Structural B0 report lacks the v1 profile.' }
+    if (-not $Intelligence -and -not $DebugIntelligence -and -not $VersionIntelligence -and -not $LoadConfiguration -and -not $value.result.reused -and ($value.result.result.profile.id -ne 'cab-structural-v1')) { throw 'Structural B0 report lacks the v1 profile.' }
     if (-not $value.result.reused -and ($value.result.result.inventory.files -ne 57 -or $value.result.result.inventory.eligibleMembers -ne 11 -or
         $value.result.result.inventory.unsupportedMembers -ne 0 -or $value.result.result.inventory.malformedMembers -ne 0 -or
         $value.result.result.inventory.uniqueContent -ne 11 -or $value.result.result.inventory.coverage -ne 'partial')) { throw 'Fresh structural B0 report lacks the fixed package inventory.' }
-    [ordered]@{ sha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant(); report = $value;
+    [ordered]@{ sha256 = Get-CanonicalSha256 $Path; report = $value;
         sourceRevision = $sourceRevision; packageSha256 = $packageSha256; extractorSha256 = $extractorSha256; supervisorSha256 = $supervisorSha256;
         reused = $reused; workerRuns = $workerRuns; familyPeak = $familyPeak; wall = $wall; databaseBytes = $databaseBytes;
-        structuralCounts = [ordered]@{ structural_members = $structuralMembers; structural_sections = $structuralSections; structural_imports = $structuralImports;
-            structural_delay_imports = $structuralDelayImports; structural_exports = $structuralExports; structural_debug = $structuralDebug; structural_versions = $structuralVersions; structural_extractions = $structuralExtractions } }
+            structuralCounts = [ordered]@{ structural_members = $structuralMembers; structural_sections = $structuralSections; structural_imports = $structuralImports;
+            structural_delay_imports = $structuralDelayImports; structural_exports = $structuralExports; structural_debug = $structuralDebug; structural_versions = $structuralVersions; structural_load_configuration = $structuralLoadConfiguration; structural_extractions = $structuralExtractions } }
 }
 $rawReports = [ordered]@{ cFirst = Read-Report $CFirst; cRepeat = Read-Report $CRepeat; kFirst = Read-Report $KFirst; kRepeat = Read-Report $KRepeat }
 $referenceEntry = $rawReports.cFirst
@@ -82,11 +91,12 @@ foreach ($entry in $rawReports.Values) {
     if ($entry.packageSha256 -ne $referenceEntry.packageSha256 -or $entry.extractorSha256 -ne $referenceEntry.extractorSha256 -or
         $entry.supervisorSha256 -ne $referenceEntry.supervisorSha256) { throw 'Structural B0 identities differ across placements/reuse.' }
     if ($entry.reused -eq $false -and $entry.report.result.result.profile.configurationSha256 -ne $reference.result.result.profile.configurationSha256) { throw 'Fresh structural B0 profiles differ.' }
-    if (($Intelligence -or $DebugIntelligence -or $VersionIntelligence) -and ($entry.structuralCounts.structural_imports -ne $referenceEntry.structuralCounts.structural_imports -or
+    if (($Intelligence -or $DebugIntelligence -or $VersionIntelligence -or $LoadConfiguration) -and ($entry.structuralCounts.structural_imports -ne $referenceEntry.structuralCounts.structural_imports -or
         $entry.structuralCounts.structural_delay_imports -ne $referenceEntry.structuralCounts.structural_delay_imports -or
         $entry.structuralCounts.structural_exports -ne $referenceEntry.structuralCounts.structural_exports)) { throw 'Structural intelligence projections differ across placements/reuse.' }
-    if (($DebugIntelligence -or $VersionIntelligence) -and $entry.structuralCounts.structural_debug -ne $referenceEntry.structuralCounts.structural_debug) { throw 'Structural debug projections differ across placements/reuse.' }
+    if (($DebugIntelligence -or $VersionIntelligence -or $LoadConfiguration) -and $entry.structuralCounts.structural_debug -ne $referenceEntry.structuralCounts.structural_debug) { throw 'Structural debug projections differ across placements/reuse.' }
     if ($VersionIntelligence -and $entry.structuralCounts.structural_versions -ne $referenceEntry.structuralCounts.structural_versions) { throw 'Structural version projections differ across placements/reuse.' }
+    if ($LoadConfiguration -and $entry.structuralCounts.structural_load_configuration -ne $referenceEntry.structuralCounts.structural_load_configuration) { throw 'Structural load-configuration projections differ across placements/reuse.' }
 }
 if ($rawReports.cFirst.reused -ne $false -or $rawReports.kFirst.reused -ne $false -or
     $rawReports.cRepeat.reused -ne $true -or $rawReports.kRepeat.reused -ne $true -or
@@ -101,12 +111,12 @@ function Summarize-Report($entry) {
         limitTerminatedProcesses = Require-Integer $r.limitTerminatedProcesses 'terminated process count' }
 }
 $reports = [ordered]@{ cFirst = Summarize-Report $rawReports.cFirst; cRepeat = Summarize-Report $rawReports.cRepeat; kFirst = Summarize-Report $rawReports.kFirst; kRepeat = Summarize-Report $rawReports.kRepeat }
-$profile = [ordered]@{ id = Require-String $reference.result.result.profile.id '^(cab-structural-v1|cab-structural-v2|cab-structural-v3|cab-structural-v4)$' 'profile id'; version = Require-Integer $reference.result.result.profile.version 'profile version'; configurationSha256 = Require-String $reference.result.result.profile.configurationSha256 '^[a-f0-9]{64}$' 'profile configuration digest' }
+$profile = [ordered]@{ id = Require-String $reference.result.result.profile.id '^(cab-structural-v1|cab-structural-v2|cab-structural-v3|cab-structural-v4|cab-structural-v5)$' 'profile id'; version = Require-Integer $reference.result.result.profile.version 'profile version'; configurationSha256 = Require-String $reference.result.result.profile.configurationSha256 '^[a-f0-9]{64}$' 'profile configuration digest' }
 $counts = $referenceEntry.structuralCounts
 [ordered]@{
     experiment = 'E-HIST-B0-STRUCTURAL'; collectedAt = [DateTime]::UtcNow.ToString('o'); sourceRevision = $referenceEntry.sourceRevision
     packageSha256 = $referenceEntry.packageSha256; extractorSha256 = $referenceEntry.extractorSha256
-    mode = if ($VersionIntelligence) { 'structural-version' } elseif ($DebugIntelligence) { 'structural-debug' } elseif ($Intelligence) { 'structural-intelligence' } else { 'structural' }; profile = $profile; inventory = [ordered]@{
+    mode = if ($LoadConfiguration) { 'structural-load-configuration' } elseif ($VersionIntelligence) { 'structural-version' } elseif ($DebugIntelligence) { 'structural-debug' } elseif ($Intelligence) { 'structural-intelligence' } else { 'structural' }; profile = $profile; inventory = [ordered]@{
         files = Require-Integer $reference.result.result.inventory.files 'inventory files'; eligibleMembers = Require-Integer $reference.result.result.inventory.eligibleMembers 'eligible members';
         observedPe = Require-Integer ($reference.result.result.inventory.eligibleMembers - $reference.result.result.inventory.unsupportedMembers - $reference.result.result.inventory.malformedMembers) 'observed PE members';
         unsupported = Require-Integer $reference.result.result.inventory.unsupportedMembers 'unsupported members'; malformed = Require-Integer $reference.result.result.inventory.malformedMembers 'malformed members';
@@ -115,7 +125,7 @@ $counts = $referenceEntry.structuralCounts
     reports = $reports
     actualCoverage = @{ packages = 1; selectedArtifacts = 11; historicalPairs = 0; newPayloadDownloads = 0 }
     limitations = @('One existing Setup Dynamic Update only; not a historical pair or representative corpus.',
-        $(if ($VersionIntelligence) { 'Section descriptors, raw-section hashes, static imports, exports, bounded RSDS debug identities and fixed version-resource fields are observed; load configuration, signing and ETW remain deferred.' } elseif ($DebugIntelligence) { 'Section descriptors, raw-section hashes, static imports, exports and bounded RSDS debug identities are observed; version, load configuration, signing and ETW remain deferred.' } elseif ($Intelligence) { 'Section descriptors, raw-section hashes, static imports and exports are observed; debug/PDB, version, load configuration, signing and ETW remain deferred.' } else { 'Section descriptors and raw-section hashes are observed; imports, exports, debug/PDB, version, load configuration, signing and ETW remain deferred.' }),
+        $(if ($LoadConfiguration) { 'Section descriptors, raw-section hashes, static imports, exports, bounded RSDS debug identities, fixed version-resource fields and bounded load-configuration metadata are observed; signing and ETW remain deferred.' } elseif ($VersionIntelligence) { 'Section descriptors, raw-section hashes, static imports, exports, bounded RSDS debug identities and fixed version-resource fields are observed; load configuration, signing and ETW remain deferred.' } elseif ($DebugIntelligence) { 'Section descriptors, raw-section hashes, static imports, exports and bounded RSDS debug identities are observed; version, load configuration, signing and ETW remain deferred.' } elseif ($Intelligence) { 'Section descriptors, raw-section hashes, static imports and exports are observed; debug/PDB, version, load configuration, signing and ETW remain deferred.' } else { 'Section descriptors and raw-section hashes are observed; imports, exports, debug/PDB, version, load configuration, signing and ETW remain deferred.' }),
         'All eligible members were unique in this package; duplicate-content behavior is fixture-tested, not observed in this package.',
         'C: and K: compare metadata workspace placement with warm-cache effects uncontrolled; no placement advantage is inferred.',
         'Native job counters distinguish kernel committed memory from resident memory; workspace size is sampled.',
