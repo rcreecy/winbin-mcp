@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { parseH0Html, combineH0Inventory } from '../src/historical-html.js';
 import { reconcileHistoricalInventory } from '../src/historical-inventory.js';
-import { h0Urls, h0FollowupUrls } from '../src/historical-source.js';
+import { h0Urls, h0FollowupUrls, historicalCatalogDetailResearchUrls } from '../src/historical-source.js';
 
 const id = '00000000-0000-0000-0000-000000000001';
 function row(title = 'Synthetic x64 (KB5043080)') {
@@ -147,6 +147,18 @@ test('authorized detail page binds observed GUID and KB without fabricating file
   assert.equal(result.detailFields!.architectureRaw, 'n/a');
   assert.equal(result.detailFields!.supersedenceNotNormalized, true);
   assert.equal(result.inventory.releases.length, 0);
+});
+
+test('fresh server detail pages bind their fixed product and KB without promoting update size', () => {
+  const serverId = 'fe12f49d-f2f0-4de3-a2ed-2946a5bbd7ef';
+  const html = detail().replace(detailId, serverId).replace('Synthetic x64 update (KB5043080)', 'Synthetic server x64 update (KB5043080)')
+    .replace('Windows 11', 'Microsoft Server Operating System-24H2');
+  const result = parse(html, historicalCatalogDetailResearchUrls[0]!);
+  assert.equal(result.inventory.evidence[0]!.extraction, 'parsed');
+  assert.equal(result.inventory.updates[0]!.updateId, serverId);
+  assert.deepEqual(result.inventory.updates[0]!.products, ['Microsoft Server Operating System-24H2']);
+  assert.equal(result.inventory.updates[0]!.packageFiles, null);
+  assert.equal(result.detailFields!.declaredUpdateSize, '999 MB');
 });
 
 test('detail URL alone never establishes page identity or selected KB', () => {

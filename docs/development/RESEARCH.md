@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-24 — bounded fresh Catalog detail result (2026-12-05)
+
+The reviewed three-GET profile executed once from merged source `5c2912c27ea2488da43ac826bbe7a724e5cf14c5`. All three fixed detail locations returned HTTP 200 HTML: 48,985, 48,418 and 34,755 bytes, totaling 132,158 application response bytes in 17,518 ms. Capture report SHA-256 is `79a3ac4ec6b25d9bede4e92f6abb48cf3e6afac1a6bfc1b11ed6db123ae123e8`. No failure, redirect, retry, credential, POST, locator dereference or package request occurred; private bodies remain ignored.
+
+Offline replay through the bounded detail parser produced three parsed update identities (`fe12f49d-f2f0-4de3-a2ed-2946a5bbd7ef`, `9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef`, `936e11a3-ab06-481f-83e2-a1a5cfdd5bab`) with title architecture `x64`, update-level dates `11/1/2024`, `12/10/2024`, `11/1/2024` and declared update sizes `509.0 MB`, `1018.0 MB`, `8.9 MB`. The normalized private inventory is 6,513 bytes with SHA-256 `d4dc9b694c68a18c3e063ff1469dd8ff7212a446fbe53f9cabcea9e67ead5a54`. Each record retains `revision: null` and `packageFiles: null`; package-file assertions remain zero. These are update-detail declarations, not raw-file identities, file sizes, digests, prerequisite closure or historical component continuity. This advances real Microsoft metadata evidence but does not establish a B1 package input or V-HIST-01 acceptance.
+
 ## E-HIST-23 — bounded fresh Catalog detail research (prepared, not executed)
 
 The next authorized source slice freezes three ordinary Microsoft Catalog detail GETs for existing primary-source identities whose detail locations were not previously reached: `fe12f49d-f2f0-4de3-a2ed-2946a5bbd7ef` (KB5043080 server 24H2 x64), `9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef` (KB5048667 server 24H2 x64) and `936e11a3-ab06-481f-83e2-a1a5cfdd5bab` (KB5045520 Setup Dynamic Update server 24H2 x64). The fixed profile uses the existing bounded HTTPS GET transport and is a three-request subset of the maintainer-authorized 24-GET campaign: 2 MiB per response, 6 MiB aggregate, 30 seconds per request and five minutes overall.

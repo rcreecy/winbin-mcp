@@ -3,10 +3,17 @@ import { createHash } from 'node:crypto';
 import { WinbinError } from './errors.js';
 import type { HistoricalEvidence, HistoricalInventory, HistoricalRelease, HistoricalUpdate } from './historical-inventory.js';
 import { parseHistoricalInventory } from './historical-inventory.js';
-import { h0Urls, h0FollowupUrls } from './historical-source.js';
+import { h0Urls, h0FollowupUrls, historicalCatalogDetailResearchUrls } from './historical-source.js';
 
 const guid = '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const selectedKbs = ['KB5043080', 'KB5048667', 'KB5045520'];
+const detailExpectations = new Map<string, { kb: string; product: string }>([
+  ['8cea1349-3ff8-4482-af64-9db80cb71ffb', { kb: 'KB5043080', product: 'Windows 11' }],
+  ['4e985229-0105-412d-b51f-375761b88d42', { kb: 'KB5048667', product: 'Windows 11' }],
+  ['fe12f49d-f2f0-4de3-a2ed-2946a5bbd7ef', { kb: 'KB5043080', product: 'Microsoft Server Operating System-24H2' }],
+  ['9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef', { kb: 'KB5048667', product: 'Microsoft Server Operating System-24H2' }],
+  ['936e11a3-ab06-481f-83e2-a1a5cfdd5bab', { kb: 'KB5045520', product: 'Windows 10 and later Dynamic Update' }],
+]);
 function unsupported(): never { throw new WinbinError('UNSUPPORTED', 'H0 HTML layout or field semantics are unsupported.'); }
 function attribute(attributes: string, name: string): string | null {
   const matches = [...attributes.matchAll(new RegExp(`(?:^|\\s)${name}\\s*=\\s*(["'])(.*?)\\1`, 'gi'))];
@@ -84,7 +91,7 @@ function visibleMarkup(html: string): string {
 
 export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sha256: string; retrievedAt: string }, parserRevision: string) {
   if (!Buffer.isBuffer(bytes) || bytes.length > 2 * 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'H0 HTML byte limit exceeded.');
-  if (![...h0Urls, ...h0FollowupUrls].includes(source.url) || createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
+  if (![...h0Urls, ...h0FollowupUrls, ...historicalCatalogDetailResearchUrls].includes(source.url) || createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
     throw new WinbinError('INTEGRITY_FAILURE', 'H0 HTML source binding mismatch.');
   }
   let html: string;
@@ -108,8 +115,8 @@ export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sh
       const expectedId = new URL(source.url).searchParams.get('updateid')!;
       const updateId = text(oneById(html, 'span', 'ScopedViewHandler_UpdateID')).toLowerCase();
       const title = text(oneById(html, 'span', 'ScopedViewHandler_titleText'));
-      const expectedKb = expectedId === '8cea1349-3ff8-4482-af64-9db80cb71ffb' ? 'KB5043080' : 'KB5048667';
-      if (updateId !== expectedId || !new RegExp(`^${guid}$`).test(updateId) || !title.includes(`(${expectedKb})`)) {
+      const expected = detailExpectations.get(expectedId);
+      if (!expected || updateId !== expectedId || !new RegExp(`^${guid}$`).test(updateId) || !title.includes(`(${expected.kb})`)) {
         throw new WinbinError('INTEGRITY_FAILURE', 'Detail page does not match the selected source identity.');
       }
       stage = 'detail-fields';
@@ -123,7 +130,7 @@ export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sh
       const architectureRaw = field('archDiv', 'ScopedViewHandler_labelArchitecture_Separator');
       const product = field('productsDiv', 'ScopedViewHandler_labelSupportedProducts_Separator');
       const kbRaw = field('kbDiv', 'ScopedViewHandler_labelKBArticle_Separator');
-      if (product !== 'Windows 11' || !/^\d{4,10}$/.test(kbRaw) || `KB${kbRaw}` !== expectedKb) return unsupported();
+      if (product !== expected.product || !/^\d{4,10}$/.test(kbRaw) || `KB${kbRaw}` !== expected.kb) return unsupported();
       const declaredArchitecture = /^n\/a$/i.test(architectureRaw) ? null : architectureRaw.toLowerCase();
       if (declaredArchitecture !== null && !['x64', 'arm64', 'x86'].includes(declaredArchitecture)) return unsupported();
       const lastModifiedRaw = text(oneById(html, 'span', 'ScopedViewHandler_date'));
@@ -131,7 +138,7 @@ export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sh
       if (lastModifiedRaw.length > 64 || declaredUpdateSize.length > 64 ||
           !/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(lastModifiedRaw) || !/^\d+(?:\.\d+)? (?:B|KB|MB|GB|TB)$/.test(declaredUpdateSize)) return unsupported();
       updates = [{ evidenceId: source.id, recordId: `catalog-detail:${updateId}`, updateId, revision: null,
-        kbs: [expectedKb], title, products: [product], architecture: declaredArchitecture, packageFiles: null }];
+        kbs: [expected.kb], title, products: [product], architecture: declaredArchitecture, packageFiles: null }];
       detailFields = { updateId, architectureRaw, titleArchitecture: architecture(title),
         lastModifiedRaw, declaredUpdateSize,
         supersedenceNotNormalized: /\bid=["']supersed(?:es|edby)Info["']/.test(html) };
