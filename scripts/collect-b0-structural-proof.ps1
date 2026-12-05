@@ -32,6 +32,12 @@ function Require-Bool([object]$Value, [string]$Label) {
     if ($Value -isnot [bool]) { throw "Invalid $Label." }
     [bool]$Value
 }
+function Get-CanonicalSha256([string]$Path) {
+    $text = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($Path)).Replace("`r`n", "`n")
+    $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+    $hash = [Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
+    ([BitConverter]::ToString($hash) -replace '-', '').ToLowerInvariant()
+}
 function Read-Report([string]$Path) {
     $file = Get-Item -LiteralPath $Path
     $maxReport = if ($Intelligence -or $DebugIntelligence -or $VersionIntelligence -or $LoadConfiguration) { 4MB } else { 65536 }
@@ -72,7 +78,7 @@ function Read-Report([string]$Path) {
     if (-not $value.result.reused -and ($value.result.result.inventory.files -ne 57 -or $value.result.result.inventory.eligibleMembers -ne 11 -or
         $value.result.result.inventory.unsupportedMembers -ne 0 -or $value.result.result.inventory.malformedMembers -ne 0 -or
         $value.result.result.inventory.uniqueContent -ne 11 -or $value.result.result.inventory.coverage -ne 'partial')) { throw 'Fresh structural B0 report lacks the fixed package inventory.' }
-    [ordered]@{ sha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant(); report = $value;
+    [ordered]@{ sha256 = Get-CanonicalSha256 $Path; report = $value;
         sourceRevision = $sourceRevision; packageSha256 = $packageSha256; extractorSha256 = $extractorSha256; supervisorSha256 = $supervisorSha256;
         reused = $reused; workerRuns = $workerRuns; familyPeak = $familyPeak; wall = $wall; databaseBytes = $databaseBytes;
             structuralCounts = [ordered]@{ structural_members = $structuralMembers; structural_sections = $structuralSections; structural_imports = $structuralImports;
