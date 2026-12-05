@@ -307,3 +307,20 @@ test('certificate-table absence, caps and malformed bounds are explicit', () => 
   const truncated = certificateFixture(); truncated.writeUInt32LE(0x100, 204 + 4 * 8);
   assert.throws(() => inspectPeSignedEnvelopeIntelligence(truncated), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
 });
+
+test('certificate entry alignment accepts zero padding and rejects every nonzero padding byte', () => {
+  const bytes = certificateFixture();
+  bytes.writeUInt32LE(9, 0x1400);
+  bytes.fill(0, 0x1409, 0x1410);
+  const observed = inspectPeSignedEnvelopeIntelligence(bytes).signing;
+  assert.equal(observed.status, 'observed');
+  assert.equal(observed.entries.length, 2);
+  assert.equal(observed.entries[0]!.length, 9);
+  assert.equal(observed.entries[0]!.payloadBytes, 1);
+  assert.equal(observed.entries[1]!.offset, 0x1410);
+  for (let offset = 0x1409; offset < 0x1410; offset++) {
+    const malformed = Buffer.from(bytes); malformed[offset] = 1;
+    assert.throws(() => inspectPeSignedEnvelopeIntelligence(malformed),
+      (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+  }
+});
