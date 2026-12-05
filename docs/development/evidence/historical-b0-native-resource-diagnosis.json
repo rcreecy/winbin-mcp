@@ -1,0 +1,51 @@
+{
+  "experiment": "E-HIST-B0-NATIVE-RESOURCE-DIAGNOSIS",
+  "manifestSha256": "25f405d0593778e6064ac8988c19a06167d06447972e2efa1b54c1439fe301e5",
+  "observedSourceRevision": "07556536357c18a5fc0e67ad8c6bd819522e4e5a",
+  "observedSupervisorSha256": "9ee22504a94d39e6e2fef0a1d8c4b0ec72dcaf93ed4de3bef523b743a58fb71d",
+  "privateReceiptSha256": "f95809a9ad1fbe12e01abca7ced5ebbbbba03db0d3e38e74421d7b80037d3d34",
+  "observedReceipt": {
+    "assignmentSucceeded": true,
+    "childExited": true,
+    "jobDisposed": true,
+    "recoveryAssignmentSucceeded": true,
+    "recoveryChildExited": true,
+    "recoveryJobDisposed": true,
+    "timeoutObserved": false,
+    "terminatedProcesses": 0,
+    "peakJobMemoryBytes": 0
+  },
+  "concreteCause": [
+    "The runner copied PeakJobMemory from the Limits snapshot taken immediately after job creation, before child allocation and supervision, so the reported peak was necessarily zero.",
+    "The runner redirected child stdout/stderr but never drained or recorded the streams, and omitted child exit code and bounded stderr, so an early child exit could not be distinguished from native job termination.",
+    "The runner started the allocation script before assigning the process to the Job Object, so allocation was not ordered behind assignment and could race the native admission boundary.",
+    "The receipt therefore preserved cleanup facts but could not satisfy the declared timeout/resource-limit outcome predicate; the child exit cause remains unobserved rather than inferred."
+  ],
+  "remediation": {
+    "implementationRevision": "24b6a325b383c818c1d124949174f8a40fa24e51",
+    "supervisorSha256": "ccea29b14f0f62ad205ebe0c63aebb84a60d1b11fb5df3880e6b9313708ac3a4",
+    "productionJobMemoryDefaultBytes": 2147483648,
+    "testJobMemoryBytes": 67108864,
+    "allocationAttemptBytes": 100663296,
+    "childTimeoutMs": 2000,
+    "cleanupWaitMs": 5000,
+    "changes": [
+      "Production B0Job construction keeps its hard-coded 2 GiB default; only the opt-in resource self-test supplies the 64 MiB cap.",
+      "The inert child output streams are drained under the 64 KiB bound and child exit code/output status are recorded.",
+      "Job counters and limits are sampled after supervision and before disposal, including peak committed memory and terminated-process accounting.",
+      "The child waits for a native-assignment barrier before allocating, eliminating the start-before-assignment race.",
+      "The self-test requires timeout or native resource-limited classification, kill-on-close cleanup and fresh-job recovery before emitting success."
+    ]
+  },
+  "execution": "not-run",
+  "rerun": false,
+  "networkRequests": 0,
+  "packageReads": 0,
+  "payloadExecution": false,
+  "cacheMutation": false,
+  "limitations": [
+    "The private receipt remains preserved as incomplete/non-demonstrative evidence.",
+    "The remediation path was not executed in this slice; no resource-exhaustion result is claimed.",
+    "The test-only cap is not production-threshold exhaustion and production defaults remain unchanged."
+  ]
+}

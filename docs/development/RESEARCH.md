@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-B0-NATIVE-RESOURCE-DIAGNOSIS — receipt observability and accounting remediation (2026-12-05)
+
+The preserved ACQ-NATIVE-RECOVERY-PR55 receipt is authentic but non-demonstrative: assignment, cleanup and fresh recovery are true, while `timeoutObserved:false`, `terminatedProcesses:0` and `peakJobMemoryBytes:0`. The private runner proves the concrete cause without inferring the child exit: it retained the Job Object limits snapshot from before allocation, redirected but never drained stdout/stderr, omitted child exit code/bounded stderr, and started the allocation script before assigning the process to the Job Object. Consequently the peak was necessarily zero, allocation was not ordered behind native assignment, and the early exit could not be classified as a timeout, native limit or child failure.
+
+The smallest remediation at source `24b6a325b383c818c1d124949174f8a40fa24e51` leaves production B0's hard-coded 2 GiB default unchanged and adds only an opt-in 64 MiB test-cap constructor path. The inert resource child waits for an assignment barrier before allocating, is drained under the 64 KiB output bound, and records exit status/output; post-supervision Job counters/limits provide peak and terminated-process values; and success requires timeout or native resource-limited classification plus kill-on-close cleanup and fresh-job recovery. The remediation was not executed and no rerun is authorized. See [diagnosis evidence](evidence/historical-b0-native-resource-diagnosis.json).
+
 ## E-HIST-B0-NATIVE-RESOURCE-MANIFEST — review-gated inert allocation scope (2026-12-05)
 
 The exact manifest [historical-b0-native-resource-execution-manifest.json](evidence/historical-b0-native-resource-execution-manifest.json) freezes a non-production resource probe without running it: an inert Node child would be assigned first, request a page-touched 96 MiB allocation under a test-only 64 MiB native Job Object memory cap, observe native accounting and child termination, dispose the kill-on-close job and admit a fresh inert child. The manifest also binds the unchanged production 2 GiB committed/transient, two-process, 30-minute and kill-on-close limits, 2,000 ms child timeout, 5,000 ms cleanup wait, exact stop conditions, private create-new evidence and explicit no-package/no-network/no-payload rules.

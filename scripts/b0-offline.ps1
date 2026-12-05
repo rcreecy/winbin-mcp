@@ -15,7 +15,8 @@ param(
     [Parameter(ParameterSetName='Process')][switch]$StructuralChecksum,
     [Parameter(Mandatory, ParameterSetName='AssignmentFailure')][switch]$SelfTestAssignmentFailure,
     [Parameter(Mandatory, ParameterSetName='TimeoutRecovery')][switch]$SelfTestTimeoutRecovery,
-    [Parameter(Mandatory, ParameterSetName='ResourcePlan')][switch]$SelfTestResourcePlan
+    [Parameter(Mandatory, ParameterSetName='ResourcePlan')][switch]$SelfTestResourcePlan,
+    [Parameter(Mandatory, ParameterSetName='ResourceExecution')][switch]$SelfTestResourceExecution
 )
 $ErrorActionPreference = 'Stop'
 if ((@($StructuralIntelligence, $StructuralDebug, $StructuralVersion, $StructuralLoadConfiguration, $StructuralSignedEnvelope, $StructuralSimilarity, $StructuralChecksum) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one structural intelligence profile.' }
@@ -33,9 +34,6 @@ $plan = {
 }
 if ($SelfTestResourcePlan) { & $plan; exit 0 }
 if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'B0 requires 64-bit Windows PowerShell 7.' }
-$worker = Join-Path $repo 'dist/scripts/b0-offline.js'
-if (-not (Test-Path -LiteralPath $worker -PathType Leaf)) { throw 'Build B0 before running.' }
-if (Test-Path -LiteralPath $Report) { throw 'B0 report already exists; preserve prior evidence.' }
 # Kernel enforces aggregate committed memory/process count and closes the entire family on failure.
 # Primary contracts: JOBOBJECT_EXTENDED_LIMIT_INFORMATION; BASIC_AND_IO_ACCOUNTING_INFORMATION.
 Add-Type -TypeDefinition @'
@@ -65,14 +63,17 @@ public sealed class B0Job : IDisposable {
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool QueryInformationJobObject(IntPtr job, int kind, out Accounting info, uint size, IntPtr length);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool CloseHandle(IntPtr handle);
   IntPtr handle;
-  public B0Job() {
+  public const ulong ProductionJobMemoryBytes = 2UL * 1024 * 1024 * 1024;
+  public B0Job() : this(ProductionJobMemoryBytes) { }
+  public B0Job(ulong jobMemoryBytes) {
+    if (jobMemoryBytes == 0) throw new ArgumentOutOfRangeException(nameof(jobMemoryBytes));
     handle = CreateJobObjectW(IntPtr.Zero, IntPtr.Zero); if (handle == IntPtr.Zero) throw new Win32Exception();
     var limits = new Extended();
     limits.Basic.Flags = 0x2000 | 0x200 | 0x8; // kill-on-close, aggregate commit, active process bound
-    limits.Basic.ActiveProcesses = 2; limits.JobMemory = (UIntPtr)(2UL * 1024 * 1024 * 1024);
+    limits.Basic.ActiveProcesses = 2; limits.JobMemory = (UIntPtr)jobMemoryBytes;
     if (!SetInformationJobObject(handle, 9, ref limits, (uint)Marshal.SizeOf<Extended>())) { Dispose(); throw new Win32Exception(); }
     var actual = Limits();
-    if (actual.Basic.Flags != limits.Basic.Flags || actual.Basic.ActiveProcesses != 2 || actual.JobMemory.ToUInt64() != 2UL * 1024 * 1024 * 1024) { Dispose(); throw new InvalidOperationException("Native B0 limits did not round-trip."); }
+    if (actual.Basic.Flags != limits.Basic.Flags || actual.Basic.ActiveProcesses != 2 || actual.JobMemory.ToUInt64() != jobMemoryBytes) { Dispose(); throw new InvalidOperationException("Native B0 limits did not round-trip."); }
   }
   public void Assign(IntPtr process) { if (!AssignProcessToJobObject(handle, process)) throw new Win32Exception(); }
   public Extended Limits() { Extended value; if (!QueryInformationJobObject(handle, 9, out value, (uint)Marshal.SizeOf<Extended>(), IntPtr.Zero)) throw new Win32Exception(); return value; }
@@ -80,6 +81,76 @@ public sealed class B0Job : IDisposable {
   public void Dispose() { if (handle != IntPtr.Zero) { CloseHandle(handle); handle = IntPtr.Zero; } }
 }
 '@
+$resourceTestMemoryBytes = [UInt64](64MB)
+if ($SelfTestResourceExecution) {
+    $resourceManifestSha256 = '25f405d0593778e6064ac8988c19a06167d06447972e2efa1b54c1439fe301e5'
+    $allocationBytes = 96MB; $childTimeoutMs = 2000; $cleanupWaitMs = 5000; $outputBytes = 64KB
+    $allocationCode = 'process.stdin.setEncoding("utf8");let input="";process.stdin.on("data",d=>{input+=d;if(input.includes("B0-RESOURCE-ASSIGNED")){const b=Buffer.alloc(100663296);for(let i=0;i<b.length;i+=4096)b[i]=1;process.stdout.write("ALLOCATED\n");setInterval(()=>{},1000)}})'
+    $recoveryCode = 'process.stdin.setEncoding("utf8");process.stdin.on("data",d=>{if(d.includes("B0-RESOURCE-ASSIGNED"))setInterval(()=>{},1000)})'
+    function Start-B0ResourceChild([string]$code) {
+        $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
+        $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
+        $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+        $start.Environment['NODE_OPTIONS'] = ''
+        $start.ArgumentList.Add('-e'); $start.ArgumentList.Add($code)
+        $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
+        if (-not $process.Start()) { throw 'Could not start native resource self-test child.' }
+        return $process
+    }
+    $job = $null; $process = $null; $stdoutTask = $null; $stderrTask = $null; $assignmentSucceeded = $false; $timeoutObserved = $false; $jobDisposed = $false; $childExited = $false; $childExitCode = $null; $counters = $null; $limits = $null; $stdout = ''; $stderr = ''
+    try {
+        $job = [B0Job]::new($resourceTestMemoryBytes); $limits = $job.Limits()
+        if ($limits.JobMemory.ToUInt64() -ne $resourceTestMemoryBytes) { throw 'Native resource self-test memory cap did not round-trip.' }
+        $process = Start-B0ResourceChild $allocationCode
+        $stdoutTask = $process.StandardOutput.ReadToEndAsync(); $stderrTask = $process.StandardError.ReadToEndAsync()
+        $job.Assign($process.Handle); $assignmentSucceeded = $true; $process.StandardInput.WriteLine('B0-RESOURCE-ASSIGNED'); $process.StandardInput.Close()
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        while (-not $process.HasExited -and $timer.ElapsedMilliseconds -lt $childTimeoutMs) { Start-Sleep -Milliseconds 25 }
+        $timeoutObserved = $timer.ElapsedMilliseconds -ge $childTimeoutMs -and -not $process.HasExited
+        $counters = $job.Counters(); $limits = $job.Limits()
+    } finally {
+        if ($job) { $job.Dispose(); $jobDisposed = $true }
+        if ($process) {
+            if (-not $process.HasExited -and -not $process.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test child did not terminate after kill-on-close disposal.' }
+            $childExited = $process.HasExited; if ($childExited) { $childExitCode = $process.ExitCode }
+            $stdout = $stdoutTask.GetAwaiter().GetResult(); $stderr = $stderrTask.GetAwaiter().GetResult()
+            $process.Dispose()
+        }
+    }
+    if ([Text.Encoding]::UTF8.GetByteCount($stdout) -gt $outputBytes -or [Text.Encoding]::UTF8.GetByteCount($stderr) -gt $outputBytes) { throw 'Native resource self-test child output exceeded its bound.' }
+    $terminatedProcesses = if ($counters) { [int]$counters.Basic.TerminatedProcesses } else { 0 }
+    $peakJobMemoryBytes = if ($limits) { [UInt64]$limits.PeakJobMemory.ToUInt64() } else { 0 }
+    $resourceOutcome = if ($terminatedProcesses -gt 0 -and $peakJobMemoryBytes -ge $resourceTestMemoryBytes) { 'resource-limited' } elseif ($timeoutObserved) { 'timeout' } elseif ($childExited) { 'child-exited-before-bound' } else { 'unknown' }
+    $recoveryJob = $null; $recovery = $null; $recoveryStdoutTask = $null; $recoveryStderrTask = $null; $recoveryAssignmentSucceeded = $false; $recoveryJobDisposed = $false; $recoveryChildExited = $false
+    try {
+        $recoveryJob = [B0Job]::new($resourceTestMemoryBytes); $recovery = Start-B0ResourceChild $recoveryCode
+        $recoveryStdoutTask = $recovery.StandardOutput.ReadToEndAsync(); $recoveryStderrTask = $recovery.StandardError.ReadToEndAsync()
+        $recoveryJob.Assign($recovery.Handle); $recoveryAssignmentSucceeded = $true; $recovery.StandardInput.WriteLine('B0-RESOURCE-ASSIGNED'); $recovery.StandardInput.Close()
+    } finally {
+        if ($recoveryJob) { $recoveryJob.Dispose(); $recoveryJobDisposed = $true }
+        if ($recovery) {
+            if (-not $recovery.HasExited -and -not $recovery.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test recovery child did not terminate.' }
+            $recoveryChildExited = $recovery.HasExited
+            $recoveryStdoutTask.GetAwaiter().GetResult() | Out-Null; $recoveryStderrTask.GetAwaiter().GetResult() | Out-Null
+            $recovery.Dispose()
+        }
+    }
+    if (-not $assignmentSucceeded -or -not $childExited -or -not $jobDisposed -or $resourceOutcome -notin @('resource-limited', 'timeout') -or -not $recoveryAssignmentSucceeded -or -not $recoveryJobDisposed -or -not $recoveryChildExited) { throw 'Native resource self-test did not satisfy its timeout/allocation accounting predicate.' }
+    [ordered]@{
+        experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'resource-execution';
+        manifestSha256 = $resourceManifestSha256; sourceRevision = (& git -C $repo rev-parse HEAD); supervisorSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant();
+        assignmentSucceeded = $assignmentSucceeded; allocationAttempted = $true; resourceOutcome = $resourceOutcome; timeoutObserved = $timeoutObserved; childExited = $childExited; childExitCode = $childExitCode; jobDisposed = $jobDisposed;
+        terminatedProcesses = $terminatedProcesses; peakJobMemoryBytes = $peakJobMemoryBytes; recoveryAssignmentSucceeded = $recoveryAssignmentSucceeded; recoveryChildExited = $recoveryChildExited; recoveryJobDisposed = $recoveryJobDisposed;
+        testCapBytes = $resourceTestMemoryBytes; allocationAttemptBytes = $allocationBytes; childTimeoutMs = $childTimeoutMs; cleanupWaitMs = $cleanupWaitMs; outputBytes = $outputBytes;
+        networkRequests = 0; packageRead = $false; payloadDownloads = 0; payloadExecution = $false;
+        productionLimits = @{ memoryBytes = 2GB; transientBytes = 2GB; activeProcesses = 2; killOnClose = $true; deadlineSeconds = 1800 };
+        limitations = @('The child is an inert Node self-test, not an acquired binary or package worker.', 'The test-only cap is not production-threshold exhaustion; production B0 retains its hard-coded 2 GiB default.', 'No package, network, payload or cache operation is permitted.')
+    } | ConvertTo-Json -Depth 12
+    exit 0
+}
+$worker = Join-Path $repo 'dist/scripts/b0-offline.js'
+if (-not (Test-Path -LiteralPath $worker -PathType Leaf)) { throw 'Build B0 before running.' }
+if (Test-Path -LiteralPath $Report) { throw 'B0 report already exists; preserve prior evidence.' }
 $workspacePath = [IO.Path]::GetFullPath($Workspace)
 $packagePath = [IO.Path]::GetFullPath($PackageRoot)
 $reportPath = [IO.Path]::GetFullPath($Report)
