@@ -13,3 +13,7 @@ Read [shared protocol](README.md) and [AGENTS](../../AGENTS.md). Adopt only on e
 On repeated dispatch reconcile local branches, open PRs, current STATE and dependencies, then execute the next authorized slice. Do not repeat completed work or restart planning. Ordinary review/fix/merge rounds are handled by other roles.
 
 Report: PR | head | scope | tests/evidence | handoff | next independent slice.
+
+## Mission continuation
+
+Apply [governance](governance.md) at each completed slice and before stopping. Report completed task evidence, remaining mission gaps and next eligible independent action to the watchdog. Self-select authorized nonoverlapping work or act on a current watchdog directive; a PR handoff is not mission completion. If no eligible work exists, provide dependency/authority/capability and exact unblock condition rather than a generic idle report. Acquisition owns transferred campaign budgets and native empirical runs; coordinate real input dependencies without duplicating its work.

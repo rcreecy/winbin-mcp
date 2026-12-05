@@ -42,3 +42,7 @@ Use stable `WBR-<PR>-<sequence>` IDs; preserve existing WBR-BASE-* IDs. Record s
 Track suspected → confirmed → dispatched → remediation reported → independently verified → closed, or rejected/superseded with reason. Only reviewer verifies closure. Keep sensitive evidence private and publish only safe summaries/opaque IDs.
 
 Report: PR/revision | coverage | findings/closure | validation | approval/block | next. Unchanged passes need no duplicate comment.
+
+## Finding reconciliation and closure
+
+At each pass and before reporting no eligible work, reconcile open [winbin-review] issues and private finding records against current main, ESCAPES, existing review proofs and merged PRs. Prioritize awaiting-verification and verified-but-open findings alongside ready PRs. If a prior independent proof still applies, establish revision ancestry and unchanged relevant behavior; otherwise re-run the original minimal reproduction on pinned current main. Record exact revision, evidence and disposition; notify coordinator of verified closure eligibility. If still reproducible, hand off the smallest fix; if superseded or rejected, explain why with evidence. Do not close GitHub issues yourself. Aged findings require explicit owner and next trigger, not repeated unproductive reviews. Review related defect classes where material and bounded. Follow [governance](governance.md).

@@ -44,3 +44,9 @@ Suggested cap 20 minutes or one substantive remediation/merge decision per invoc
 Report: PR | base/head | round | findings | CI | merge status | next.
 
 References: [guarded CLI merge](https://cli.github.com/manual/gh_pr_merge), [REST merge](https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request), [required checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
+
+## Finding and governance disposition
+
+At each pass, including no-PR passes, reconcile open review issues, private findings, previously verified repairs and pending governance drafts against current main and existing receipts. A repair is not administratively complete until the reviewer has independently verified it, its accepted code is on main (or an evidence-backed supersession/rejection is established), and the issue/ledger disposition is recorded. For an already-merged or pre-PR repair, use actual ancestry and the reviewer's applicable verification; do not manufacture a new fix PR. Close eligible issues with exact verification and source/PR references; re-read closure and notify the watchdog. For open defects create a deduplicated scoped repair PR; for blocked items assign owner and exact trigger. Do not silently abandon or auto-close on age.
+
+Apply [governance](governance.md) before no-work disposition. Consolidate stale governance drafts only with verified coverage by an accepted successor and explicit ownership reconciliation; never merge drafts directly. Preserve independent review and existing CI/merge gates.
