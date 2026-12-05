@@ -74,6 +74,21 @@ function versionFixture(): Buffer {
   return buffer;
 }
 
+function amplifiedResourceFixture(width: number): Buffer {
+  const buffer = intelligenceFixture(), base = 0x900;
+  buffer.writeUInt32LE(0x1500, 216); buffer.writeUInt32LE(0x500, 220);
+  buffer.fill(0, base, base + 0x500);
+  buffer.writeUInt16LE(1, base + 14); buffer.writeUInt32LE(16, base + 16); buffer.writeUInt32LE(0x80000020, base + 20);
+  for (const [offset, child] of [[0x20, 0x200], [0x200, 0x400]]) {
+    buffer.writeUInt16LE(width, base + offset! + 14);
+    for (let index = 0; index < width; index++) {
+      buffer.writeUInt32LE(index, base + offset! + 16 + index * 8);
+      buffer.writeUInt32LE(0x80000000 + child!, base + offset! + 20 + index * 8);
+    }
+  }
+  return buffer;
+}
+
 function certificateFixture(): Buffer {
   const buffer = Buffer.alloc(0x1480); intelligenceFixture().copy(buffer);
   buffer.writeUInt32LE(0x1400, 200 + 4 * 8); buffer.writeUInt32LE(0x18, 204 + 4 * 8);
@@ -253,6 +268,30 @@ test('captures bounded fixed version-resource fields without retaining version s
   }] });
   assert.equal(result.fieldGroups.version, 'observed');
   assert.equal(JSON.stringify(result).includes('VS_VERSION_INFO'), false);
+});
+
+test('version resource traversal caps aggregate work through aliased empty directories', () => {
+  assert.equal(inspectPeVersionIntelligence(amplifiedResourceFixture(10)).version.status, 'unsupported');
+  assert.throws(() => inspectPeVersionIntelligence(amplifiedResourceFixture(11)),
+    (error: unknown) => error instanceof WinbinError && error.code === 'RESOURCE_LIMIT');
+});
+
+test('version resource traversal shares the entry budget across root and children', () => {
+  const buffer = Buffer.alloc(0x9800); intelligenceFixture().copy(buffer);
+  buffer.writeUInt32LE(0x9000, 336); buffer.writeUInt32LE(0x9000, 344);
+  const base = 0x900;
+  buffer.writeUInt32LE(0x1500, 216); buffer.writeUInt32LE(0x8060, 220);
+  buffer.writeUInt16LE(4096, base + 14);
+  for (let index = 0; index < 4096; index++) {
+    buffer.writeUInt32LE(index === 4095 ? 16 : 10000 + index, base + 16 + index * 8);
+    buffer.writeUInt32LE(0x80008020, base + 20 + index * 8);
+  }
+  // Root alone consumes exactly4096 entries; its one child would exceed that cap.
+  assert.equal(inspectPeVersionIntelligence(buffer).version.status, 'unsupported');
+  buffer.writeUInt16LE(1, base + 0x8020 + 14);
+  buffer.writeUInt32LE(1, base + 0x8020 + 16); buffer.writeUInt32LE(0x80008040, base + 0x8020 + 20);
+  assert.throws(() => inspectPeVersionIntelligence(buffer),
+    (error: unknown) => error instanceof WinbinError && error.code === 'RESOURCE_LIMIT');
 });
 
 test('keeps unsupported and malformed version resources fail closed', () => {
