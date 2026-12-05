@@ -55,6 +55,27 @@ test('historical deduplication preserves independent package assertions and buil
     assert.equal(ledger.hasExtraction(input.artifactSha256, '0'.repeat(64), input.configurationSha256), false);
   } finally { ledger.close(); }
 });
+test('bounded component comparison preserves package context and leaves continuity unresolved', async t => {
+  const ledger = new HistoricalLedger(await fixture(t));
+  try {
+    ledger.commit(ledger.reserve(input.packageSha256), input);
+    const sameContent = { ...input, packageSha256: 'f'.repeat(64), sourceEvidenceSha256: '1'.repeat(64), sourceUrl: `${input.sourceUrl}?revision=2`, build: '2' };
+    const changedContent = { ...input, packageSha256: '0'.repeat(64), artifactSha256: '2'.repeat(64), sourceEvidenceSha256: '2'.repeat(64), sourceUrl: `${input.sourceUrl}?revision=3`, build: '3' };
+    ledger.commit(ledger.reserve(sameContent.packageSha256), sameContent);
+    ledger.commit(ledger.reserve(changedContent.packageSha256), changedContent);
+    const pairs = ledger.compareComponent({ filename: input.filename, product: input.product, architecture: input.architecture, branch: input.branch });
+    assert.equal(pairs.length, 3);
+    assert.deepEqual(new Set(pairs.map(pair => pair.content)), new Set(['same', 'different']));
+    for (const pair of pairs) {
+      assert.notEqual(pair.left.packageId, pair.right.packageId);
+      assert.equal(pair.relationship, 'unresolved');
+      assert.match(pair.left.sourceEvidenceSha256, /^[a-f0-9]{64}$/);
+      assert.match(pair.right.sourceEvidenceSha256, /^[a-f0-9]{64}$/);
+    }
+    assert.equal(ledger.compareComponent({ filename: input.filename, product: input.product, architecture: input.architecture, branch: 'other-branch' }).length, 0);
+    assert.equal(ledger.compareComponent({ filename: input.filename, product: input.product, architecture: input.architecture, branch: input.branch, limit: 2 }).length, 2);
+  } finally { ledger.close(); }
+});
 test('historical reduction rejects conflicting content fields atomically and retains reservation', async t => {
   const ledger = new HistoricalLedger(await fixture(t));
   try {
