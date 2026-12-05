@@ -211,6 +211,18 @@ test('present export directories must declare the complete 40-byte header', () =
   assert.deepEqual(inspectPeIntelligence(absent).exports, { status: 'absent', entries: [], outcome: null });
 });
 
+test('export forwarders terminate inside the declared directory including its final byte', () => {
+  const bytes = intelligenceFixture(), forwarder = 'KERNEL32.Sleep';
+  const finalSize = 0x60 + Buffer.byteLength(forwarder) + 1;
+  bytes.writeUInt32LE(finalSize, 204);
+  assert.equal(inspectPeIntelligence(bytes).exports.entries.find(entry => entry.forwarder)?.forwarder, forwarder);
+  for (let size = 0x61; size < finalSize; size++) {
+    const malformed = Buffer.from(bytes); malformed.writeUInt32LE(size, 204);
+    assert.throws(() => inspectPeIntelligence(malformed),
+      (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+  }
+});
+
 test('keeps unsupported delay-import VA mode explicit and rejects unmapped import RVAs', () => {
   const unsupported = intelligenceFixture(); unsupported.writeUInt32LE(0, 0x700);
   assert.equal(inspectPeIntelligence(unsupported).delayImports.status, 'unsupported');
