@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-016 — export parsing exceeded the declared header extent
+
+Requirements: IDX-004, IDN-003, SEC-001–002, ADR-021. Accepted parser source on merged `c897916d` read a 40-byte export header when the declared directory size was smaller, as long as those bytes existed elsewhere in the raw image. This could produce observed exports from bytes outside the claimed directory extent. No live package incident was observed.
+
+The authored boundary regression failed before repair with a missing expected INTEGRITY_FAILURE. Repair adds a declared-size check before header reads. Tests cover every undersized value0–39, valid size40, existing aliases and absent0/0; focused PE/package/ledger tests passed52/52. Root cause: raw-file readability was checked without the corresponding declared-directory minimum. No schema, loader, acquisition, trust or publication scope is added.
+
 ## ESC-015 — import lookup high bits silently aliased declared identities
 
 Requirements: IDX-004, IDN-003, SEC-001–002, ADR-021. Accepted parser source at merged `cefd0af` masked PE32+ name thunks to 32 bits before interpreting their RVA. Nonzero out-of-field bits could therefore produce the same observed import name as a valid low RVA; ordinal entries similarly omitted validation of bits outside the flag and ordinal fields. No live package incident was observed.

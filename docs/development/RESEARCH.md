@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-15 — declared export-directory header extent
+
+Primary contract checked 2026-12-05: [Microsoft PE Export Directory Table](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#export-directory-table) defines fixed fields through a four-byte ordinal-table RVA at offset36, requiring a 40-byte header. The parser on merged `c897916d2f1b288b6266cd4b8a9f51f013fc4a06` checked that 40 bytes were readable in the raw image but did not require that many bytes in the declared export-directory size. An authored 1 KiB PE probe returned the same observed unnamed export for declared sizes40,1 and0; independent review reproduced the issue.
+
+The smallest repair rejects present export directories smaller than40 before header reads. A synthetic regression failed before repair; it now covers all sizes0–39, valid size40 and true absent RVA0/size0. Existing export-alias fixtures remain unchanged. Focused PE/package/ledger tests passed52/52; full-gate outcome is recorded in STATE after completion. No schema/profile expansion, loader resolution, package acquisition, trust interpretation or M4 work is added.
+
 ## E-HIST-14 — import lookup field masks
 
 Primary contract checked 2026-12-05: [Microsoft PE Import Lookup Table](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#import-lookup-table) defines a 31-bit hint/name RVA or a 16-bit ordinal with the format-specific ordinal flag. The PE32+ name form requires the remaining high bits to be zero. On merged `cefd0afa91940126d5bcb157c2e5ba7788ac8313`, a bounded authored 1 KiB PE probe produced the same observed import for valid thunk `0x1080` and invalid thunk `0x100001080`; masking before conversion silently aliased the malformed value to the valid name RVA.

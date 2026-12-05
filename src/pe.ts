@@ -384,6 +384,7 @@ function parseImports(layout: PeLayout, buffer: Buffer, entry: { rva: number; si
 }
 
 function parseExports(layout: PeLayout, buffer: Buffer, entry: { rva: number; size: number }): PeIntelligenceGroup<PeExportDeclaration> {
+  if (entry.size < 40) throw new WinbinError('INTEGRITY_FAILURE', 'PE export directory omits required header fields.');
   const offset = rvaOffset(layout, buffer, entry.rva, 40), base = buffer.readUInt32LE(offset + 16), functionCount = buffer.readUInt32LE(offset + 20), nameCount = buffer.readUInt32LE(offset + 24);
   if (functionCount > MAX_EXPORT_ENTRIES || nameCount > MAX_EXPORT_ENTRIES) throw new WinbinError('RESOURCE_LIMIT', 'PE export declarations exceed the bounded profile.');
   const functionsRva = buffer.readUInt32LE(offset + 28), namesRva = buffer.readUInt32LE(offset + 32), ordinalsRva = buffer.readUInt32LE(offset + 36);
