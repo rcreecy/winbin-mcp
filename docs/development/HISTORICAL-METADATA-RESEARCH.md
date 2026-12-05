@@ -31,6 +31,12 @@ The first execution at `fa1c0a1` wrote the first two bodies, then stopped before
 
 The repaired source `9a08aa2` executed that disjoint tail once. Its first fixed URL, `https://learn.microsoft.com/en-us/windows/desktop/api/Wuapi/nf-wuapi-iupdatedownloadcontent-get_downloadurl`, returned an observed HTTP 301. Redirects are forbidden, so the attempt stopped after one request, zero body bytes and 440 ms; the remaining six locations were not attempted. No retry, credential, cookie, POST, code evaluation or package request occurred. The bounded public receipt is [historical-metadata-research.json](evidence/historical-metadata-research.json); private bodies and dispatch state remain under `.local/historical-research/`. The campaign is intentionally not continued with unused capacity.
 
+## WUA/Open Specifications follow-up
+
+After the earlier campaign stopped at its disjoint tail, the reviewed fixed WUA profile made exactly two serial Microsoft-origin GETs at clean source `eed41fc9eaf86ff9c0ce9c0c95e6781f93de76c6`. Both returned HTTP 200 HTML bodies: 36,845 bytes (`daed7978542c51b018161af1c1653fa0846079d04c3a7e46b7cc971cca5814a5`) and 45,310 bytes (`41990de3bb0d40f7aeff0b107635ec9b232b27ff02ed99cccb93bae237ddbb36`). The bounded transfer totaled 82,155 bytes in 618 ms under the two-request/2 MiB/90-second envelope. No redirect, retry, credential, cookie, POST, evaluation, package request or mutation occurred. Portable receipts and limitations are in [historical-wua-research.json](evidence/historical-wua-research.json); raw bodies remain private under the revision-bound ignored journal.
+
+The captured Open Specifications describe `IUpdate::DownloadContents` as returning a collection of download content URLs for an update and describe `MaxDownloadSize` as the maximum download size of the update in bytes. This supports an operator-assisted WUA path for update-level content locators and aggregate size semantics, but does not provide an individual package-file identity, file-specific size or digest, prerequisite closure, historical availability or Catalog assertion. Package-file assertions remain zero across the 44 discovered update identities.
+
 The two successful documentation bodies support an operator-assisted WUA research path and document content/download interfaces, but do not establish historical Catalog file identities, locators, sizes, digest semantics or prerequisite closure. No new package-file assertion was obtained; existing 44 Catalog update identities remain unresolved at the package-file level.
 
 ## Explicit exclusions

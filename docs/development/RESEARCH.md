@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-19 — bounded WUA metadata follow-up (2026-12-05)
+
+The reviewed fixed profile at merged source `eed41fc9eaf86ff9c0ce9c0c95e6781f93de76c6` made exactly two serial GETs to the previously unattempted Microsoft Open Specifications URLs. Both returned HTTP 200 HTML bodies: 36,845 and 45,310 bytes; total 82,155 bytes and 618 ms elapsed. The profile enforced 1 MiB per response, 2 MiB aggregate, 30 seconds per request and 90 seconds overall, with no redirects, retries, credentials, cookies, POST, code evaluation, package download or mutation. Public receipts and hashes are recorded in [historical-wua-research.json](evidence/historical-wua-research.json); raw bodies remain private.
+
+The captured specifications establish that `IUpdate::DownloadContents` returns a collection of download content URLs for an update and that `MaxDownloadSize` is update-level aggregate size metadata. They do not establish individual package-file identities, file-specific size or digest semantics, prerequisite closure, historical availability or Catalog file assertions. Package-file assertions remain zero across the 44 discovered update identities. No WUA COM/service operation was attempted; the next operator procedure would require local Windows WUA access and separate evidence handling, not another blind HTTP probe.
+
 ## E-HIST-18 — resource name/ID partition consistency
 
 Primary contract checked 2026-12-05: [Microsoft Resource Directory Table and Entries](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#resource-directory-entries) distinguishes an initial named-entry partition from the following numeric-ID partition. Merged `e716d6b65d25948f78ea8808ddfee9b5d2d7b39d` used the name-kind bit when projecting entries, but only summed the declared counts. An authored 1 KiB PE probe and independent review reproduced a numeric-looking entry in a declared named slot being interpreted as numeric RT_VERSION16 and producing observed version data.
