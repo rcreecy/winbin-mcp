@@ -25,3 +25,4 @@ Accepted design direction from the conversation; implementation details remain s
 | [019](ADR-019.md) | Licensing, research citation and shared context | LIC-001, REP-001, DOC-001, DAT-001–003, API-001 |
 | [020](ADR-020.md) | Separate pre-ID staging ownership | DAT-001–003, LIC-001, SEC-001–002, SYN-001–003 |
 | [021](ADR-021.md) | Evidence-gated historical intelligence foundation | IDX-004, IDN-001–003, VER-001, SEC-001–002 |
+| [022](ADR-022.md) | Optional DCO sign-off | LIC-001, VER-001 |
