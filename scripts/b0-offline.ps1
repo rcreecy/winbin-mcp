@@ -12,7 +12,8 @@ param(
     [switch]$StructuralSignedEnvelope,
     [switch]$StructuralSimilarity,
     [switch]$StructuralChecksum,
-    [switch]$SelfTestAssignmentFailure
+    [switch]$SelfTestAssignmentFailure,
+    [switch]$SelfTestTimeoutRecovery
 )
 $ErrorActionPreference = 'Stop'
 if ((@($StructuralIntelligence, $StructuralDebug, $StructuralVersion, $StructuralLoadConfiguration, $StructuralSignedEnvelope, $StructuralSimilarity, $StructuralChecksum) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one structural intelligence profile.' }
@@ -71,32 +72,77 @@ $reportPath = [IO.Path]::GetFullPath($Report)
 $manifestPath = if ($Manifest) { [IO.Path]::GetFullPath($Manifest) } else { $null }
 if ($manifestPath -and -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'B1 package manifest must be an existing regular file.' }
 if ($manifestPath -and -not ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'A B1 package manifest requires a structural profile.' }
-if ($SelfTestAssignmentFailure) {
+if ($SelfTestAssignmentFailure -and $SelfTestTimeoutRecovery) { throw 'Choose one native self-test.' }
+if ($SelfTestAssignmentFailure -or $SelfTestTimeoutRecovery) {
     if ($manifestPath -or ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'The native assignment-failure self-test cannot be combined with a package manifest or processing profile.' }
     $testStart = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
     $testStart.WorkingDirectory = $repo; $testStart.UseShellExecute = $false; $testStart.CreateNoWindow = $true
     $testStart.ArgumentList.Add('-e'); $testStart.ArgumentList.Add('setInterval(() => {}, 1000)')
-    $testJob = [B0Job]::new(); $testProcess = [Diagnostics.Process]::new(); $testProcess.StartInfo = $testStart
-    $testStarted = $false; $assignmentError = $null; $childExited = $false
-    try {
-        if (-not $testProcess.Start()) { throw 'Could not start native assignment-failure self-test child.' }
-        $testStarted = $true
-        try { $testJob.Assign([IntPtr]::Zero) } catch { $assignmentError = $_.Exception.GetType().FullName }
-    } finally {
-        $testJob.Dispose()
+    if ($SelfTestAssignmentFailure) {
+        $testJob = [B0Job]::new(); $testProcess = [Diagnostics.Process]::new(); $testProcess.StartInfo = $testStart
+        $testStarted = $false; $assignmentError = $null; $childExited = $false
         try {
-            if ($testStarted -and -not $testProcess.HasExited) { $testProcess.Kill($true); if (-not $testProcess.WaitForExit(5000)) { throw 'Native assignment-failure self-test child did not terminate.' } }
-            $childExited = $testProcess.HasExited
-        } finally { $testProcess.Dispose() }
+            if (-not $testProcess.Start()) { throw 'Could not start native assignment-failure self-test child.' }
+            $testStarted = $true
+            try { $testJob.Assign([IntPtr]::Zero) } catch { $assignmentError = $_.Exception.GetType().FullName }
+        } finally {
+            $testJob.Dispose()
+            try {
+                if ($testStarted -and -not $testProcess.HasExited) { $testProcess.Kill($true); if (-not $testProcess.WaitForExit(5000)) { throw 'Native assignment-failure self-test child did not terminate.' } }
+                $childExited = $testProcess.HasExited
+            } finally { $testProcess.Dispose() }
+        }
+        if (-not $assignmentError -or -not $childExited) { throw 'Native assignment-failure self-test did not prove rejection and child cleanup.' }
+        [ordered]@{
+            experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'assignment-failure';
+            assignmentRejected = $true; childExited = $childExited; jobDisposed = $true;
+            networkRequests = 0; payloadDownloads = 0; payloadExecution = $false;
+            limits = @{ memoryBytes = 2GB; activeProcesses = 2; killOnClose = $true; deadlineSeconds = 1800 };
+            limitations = @('The child is an inert Node self-test, not an acquired binary or package worker.', 'This proves invalid native assignment rejection and child cleanup only; forced allocation, timeout and assignment-success resource exhaustion remain separate tests.')
+        } | ConvertTo-Json -Depth 8
+    } else {
+        $testTimeoutMs = 1000
+        $timeoutJob = [B0Job]::new(); $timeoutProcess = [Diagnostics.Process]::new(); $timeoutProcess.StartInfo = $testStart
+        $timeoutStarted = $false; $assignmentSucceeded = $false; $timeoutObserved = $false; $timeoutJobDisposed = $false; $timeoutChildExited = $false
+        try {
+            if (-not $timeoutProcess.Start()) { throw 'Could not start native timeout self-test child.' }
+            $timeoutStarted = $true
+            $timeoutJob.Assign($timeoutProcess.Handle); $assignmentSucceeded = $true
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            while (-not $timeoutProcess.HasExited -and $timer.ElapsedMilliseconds -lt $testTimeoutMs) { Start-Sleep -Milliseconds 25 }
+            $timeoutObserved = $timer.ElapsedMilliseconds -ge $testTimeoutMs -and -not $timeoutProcess.HasExited
+        } finally {
+            $timeoutJob.Dispose(); $timeoutJobDisposed = $true
+            try {
+                if ($timeoutStarted -and -not $timeoutProcess.HasExited -and -not $timeoutObserved) { $timeoutProcess.Kill($true) }
+                if ($timeoutStarted -and -not $timeoutProcess.WaitForExit(5000)) { throw 'Native timeout self-test child did not terminate.' }
+                $timeoutChildExited = $timeoutProcess.HasExited
+            } finally { $timeoutProcess.Dispose() }
+        }
+        if (-not $assignmentSucceeded -or -not $timeoutObserved -or -not $timeoutJobDisposed -or -not $timeoutChildExited) { throw 'Native timeout self-test did not prove timeout and cleanup.' }
+        $recoveryJob = [B0Job]::new(); $recoveryProcess = [Diagnostics.Process]::new(); $recoveryProcess.StartInfo = $testStart
+        $recoveryStarted = $false; $recoveryAssignmentSucceeded = $false; $recoveryJobDisposed = $false; $recoveryChildExited = $false
+        try {
+            if (-not $recoveryProcess.Start()) { throw 'Could not start native timeout-recovery self-test child.' }
+            $recoveryStarted = $true
+            $recoveryJob.Assign($recoveryProcess.Handle); $recoveryAssignmentSucceeded = $true
+        } finally {
+            $recoveryJob.Dispose(); $recoveryJobDisposed = $true
+            try {
+                if ($recoveryStarted -and -not $recoveryProcess.HasExited -and -not $recoveryProcess.WaitForExit(5000)) { throw 'Native timeout-recovery child did not terminate.' }
+                $recoveryChildExited = $recoveryProcess.HasExited
+            } finally { $recoveryProcess.Dispose() }
+        }
+        if (-not $recoveryAssignmentSucceeded -or -not $recoveryJobDisposed -or -not $recoveryChildExited) { throw 'Native timeout self-test did not prove recovery after cleanup.' }
+        [ordered]@{
+            experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'timeout-recovery';
+            assignmentSucceeded = $assignmentSucceeded; timeoutObserved = $timeoutObserved; childExited = $timeoutChildExited; jobDisposed = $timeoutJobDisposed;
+            recoveryAssignmentSucceeded = $recoveryAssignmentSucceeded; recoveryChildExited = $recoveryChildExited; recoveryJobDisposed = $recoveryJobDisposed;
+            testTimeoutMs = $testTimeoutMs; networkRequests = 0; payloadDownloads = 0; payloadExecution = $false;
+            limits = @{ memoryBytes = 2GB; activeProcesses = 2; killOnClose = $true; deadlineSeconds = 1800 };
+            limitations = @('The children are inert Node self-tests, not acquired binaries or package workers.', 'This proves a bounded supervisor timeout, kill-on-close cleanup and a fresh-job recovery only; the normal 30-minute worker deadline, forced allocation and assignment-success resource exhaustion remain separate limits.')
+        } | ConvertTo-Json -Depth 8
     }
-    if (-not $assignmentError -or -not $childExited) { throw 'Native assignment-failure self-test did not prove rejection and child cleanup.' }
-    [ordered]@{
-        experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'assignment-failure';
-        assignmentRejected = $true; childExited = $childExited; jobDisposed = $true;
-        networkRequests = 0; payloadDownloads = 0; payloadExecution = $false;
-        limits = @{ memoryBytes = 2GB; activeProcesses = 2; killOnClose = $true; deadlineSeconds = 1800 };
-        limitations = @('The child is an inert Node self-test, not an acquired binary or package worker.', 'This proves invalid native assignment rejection and child cleanup only; forced allocation, timeout and assignment-success resource exhaustion remain separate tests.')
-    } | ConvertTo-Json -Depth 8
     exit 0
 }
 # Admission is refreshed for each actual run; prior snapshots do not supply capacity credits.
