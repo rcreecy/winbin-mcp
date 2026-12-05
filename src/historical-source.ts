@@ -62,6 +62,16 @@ export const historicalWuaResearchUrls = Object.freeze([
 ]);
 export const historicalWuaResearchBudget = Object.freeze({ maxRequests: 2, maxResponseBytes: 1024 * 1024,
   maxBytes: 2 * 1024 * 1024, maxMilliseconds: 90_000, requestMilliseconds: 30_000 });
+// Fresh ordinary Catalog detail reads for three previously evidenced server identities.
+// These locations were not reached by H0 or the earlier detail follow-up.
+export const historicalCatalogDetailResearchUrls = Object.freeze([
+  'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=fe12f49d-f2f0-4de3-a2ed-2946a5bbd7ef',
+  'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef',
+  'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=936e11a3-ab06-481f-83e2-a1a5cfdd5bab',
+]);
+/** Three-GET subset of the bounded campaign envelope; no replay of consumed detail locations. */
+export const historicalCatalogDetailResearchBudget = Object.freeze({ maxRequests: 3, maxResponseBytes: 2 * 1024 * 1024,
+  maxBytes: 6 * 1024 * 1024, maxMilliseconds: 5 * 60 * 1000, requestMilliseconds: 30_000 });
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
@@ -79,6 +89,10 @@ export function createHistoricalResearchCapture() { return createCapture(histori
 export function createHistoricalResearchTailCapture() { return createCapture(historicalResearchTailUrls, historicalResearchTailBudget, [], true, true); }
 /** Fixed two-GET WUA/Open Specifications follow-up; prior campaign locations are excluded. */
 export function createHistoricalWuaResearchCapture() { return createCapture(historicalWuaResearchUrls, historicalWuaResearchBudget, [], true, true); }
+/** Fresh fixed Catalog detail reads; no query discovery, replay or POST contract. */
+export function createHistoricalCatalogDetailResearchCapture() {
+  return createCapture(historicalCatalogDetailResearchUrls, historicalCatalogDetailResearchBudget, [], true, true);
+}
 type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
 function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrls: readonly string[] = [], statusEvidence = false, research = false) {
   const started = performance.now();

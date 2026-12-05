@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-23 — bounded fresh Catalog detail research (prepared, not executed)
+
+The next authorized source slice freezes three ordinary Microsoft Catalog detail GETs for existing primary-source identities whose detail locations were not previously reached: `fe12f49d-f2f0-4de3-a2ed-2946a5bbd7ef` (KB5043080 server 24H2 x64), `9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef` (KB5048667 server 24H2 x64) and `936e11a3-ab06-481f-83e2-a1a5cfdd5bab` (KB5045520 Setup Dynamic Update server 24H2 x64). The fixed profile uses the existing bounded HTTPS GET transport and is a three-request subset of the maintainer-authorized 24-GET campaign: 2 MiB per response, 6 MiB aggregate, 30 seconds per request and five minutes overall.
+
+The requests are serial, credential-free, redirect-free and non-retrying; no upstream code is evaluated and no POST, locator dereference, package request, payload staging, execution or publication is in scope. Bodies remain private under ignored `.local/historical-catalog-detail-research/<sourceRevision>/`. Expected evidence is bounded detail HTML that may expose typed update/file-row fields; it cannot by itself establish raw-file identity, digest semantics, prerequisite closure or historical continuity. The profile is prepared for independent review and has not run; all prior H0/detail locations and their consumed budgets remain unchanged.
+
 ## E-HIST-22 — bounded two-stage offline WUA run (2026-12-05)
 
 After PR #28 merged as `cd62bb19d8819ae48244d3c5e44ccc0827e5725c` and its three-platform post-merge CI run `47486708879` passed 604/604, the reviewed observer ran once from a clean merged checkout. It made three serial local discovery searches, one for each fixed previously evidenced update ID (`8cea1349-3ff8-4482-af64-9db80cb71ffb`, `4e985229-0105-412d-b51f-375761b88d42` and `7e7e5118-da98-4337-bd58-690d91d98c12`). All three returned `not-found` in 8,629 ms total; no unique revision was observed, so no revision-bound observation ran.

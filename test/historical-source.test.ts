@@ -13,6 +13,7 @@ import { createH0Capture, createH0FollowupCapture, createHistoricalContractCaptu
   historicalScriptBudget, createHistoricalResearchCapture, historicalResearchUrls, historicalResearchBudget,
   createHistoricalResearchTailCapture, historicalResearchTailUrls, historicalResearchTailBudget,
   createHistoricalWuaResearchCapture, historicalWuaResearchUrls, historicalWuaResearchBudget,
+  createHistoricalCatalogDetailResearchCapture, historicalCatalogDetailResearchUrls, historicalCatalogDetailResearchBudget,
   h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
@@ -393,4 +394,26 @@ test('WUA research follow-up freezes only the two unattempted Open Specification
   assert.equal(headers.Authorization, undefined); assert.equal(headers.Cookie, undefined);
   await assert.rejects(capture.get(historicalWuaResearchUrls[0]!), code('RESOURCE_LIMIT'));
   assert.equal(network.calls(), 1);
+});
+
+test('Catalog detail research freezes three fresh server identities within the bounded campaign envelope', async t => {
+  const network = transport(t), capture = createHistoricalCatalogDetailResearchCapture();
+  assert.deepEqual(historicalCatalogDetailResearchUrls, [
+    'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=fe12f49d-f2f0-4de3-a2ed-2946a5bbd7ef',
+    'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef',
+    'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=936e11a3-ab06-481f-83e2-a1a5cfdd5bab',
+  ]);
+  assert.equal(Object.isFrozen(historicalCatalogDetailResearchUrls), true);
+  assert.deepEqual(historicalCatalogDetailResearchBudget, { maxRequests: 3, maxResponseBytes: 2 * 1024 * 1024,
+    maxBytes: 6 * 1024 * 1024, maxMilliseconds: 5 * 60 * 1000, requestMilliseconds: 30_000 });
+  for (const value of [...h0Urls, ...h0FollowupUrls, historicalCatalogDetailResearchUrls[0]!.replace('https:', 'http:'),
+    historicalCatalogDetailResearchUrls[0]! + '&retry=1']) await assert.rejects(capture.get(value), code('INVALID_INPUT'));
+  const result = await capture.get(historicalCatalogDetailResearchUrls[0]!);
+  assert.equal(result.bytes.toString(), '<html>synthetic</html>');
+  const headers = network.seen()!.headers as Record<string, string>;
+  assert.equal(network.seen()!.method, 'GET'); assert.equal(headers.Accept, 'text/html');
+  assert.equal(headers.Authorization, undefined); assert.equal(headers.Cookie, undefined);
+  await capture.get(historicalCatalogDetailResearchUrls[1]!); await capture.get(historicalCatalogDetailResearchUrls[2]!);
+  await assert.rejects(capture.get(historicalCatalogDetailResearchUrls[0]!), code('RESOURCE_LIMIT'));
+  assert.equal(capture.summary().requests, 3);
 });

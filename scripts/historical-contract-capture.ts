@@ -11,12 +11,13 @@ import { createHistoricalContractCapture, historicalContractUrls, historicalCont
   createHistoricalScriptCapture, historicalScriptUrls, historicalScriptBudget,
   createHistoricalResearchCapture, historicalResearchUrls, historicalResearchBudget,
   createHistoricalResearchTailCapture, historicalResearchTailUrls, historicalResearchTailBudget,
-  createHistoricalWuaResearchCapture, historicalWuaResearchUrls, historicalWuaResearchBudget } from '../src/historical-source.js';
+  createHistoricalWuaResearchCapture, historicalWuaResearchUrls, historicalWuaResearchBudget,
+  createHistoricalCatalogDetailResearchCapture, historicalCatalogDetailResearchUrls, historicalCatalogDetailResearchBudget } from '../src/historical-source.js';
 import { contractFailureObservation } from '../src/historical-contract-report.js';
 import type { ContractFailureObservation } from '../src/historical-contract-report.js';
 
-if (process.argv.length !== 3 || !['--live-contract', '--live-dialog', '--live-script-contract', '--live-research', '--live-research-tail', '--live-wua-research'].includes(process.argv[2]!)) {
-  console.error('Opt-in required: historical-contract-capture.js --live-contract, --live-dialog, --live-script-contract, --live-research, --live-research-tail or --live-wua-research; separate authorization required for each fixed profile.');
+if (process.argv.length !== 3 || !['--live-contract', '--live-dialog', '--live-script-contract', '--live-research', '--live-research-tail', '--live-wua-research', '--live-catalog-detail-research'].includes(process.argv[2]!)) {
+  console.error('Opt-in required: historical-contract-capture.js --live-contract, --live-dialog, --live-script-contract, --live-research, --live-research-tail, --live-wua-research or --live-catalog-detail-research; separate authorization required for each fixed profile.');
   process.exitCode = 2;
 } else {
   try {
@@ -26,20 +27,21 @@ if (process.argv.length !== 3 || !['--live-contract', '--live-dialog', '--live-s
     const research = process.argv[2] === '--live-research';
     const researchTail = process.argv[2] === '--live-research-tail';
     const wuaResearch = process.argv[2] === '--live-wua-research';
-    const documentationResearch = research || researchTail || wuaResearch;
-    const urls = wuaResearch ? historicalWuaResearchUrls : researchTail ? historicalResearchTailUrls : research ? historicalResearchUrls : script ? historicalScriptUrls : dialog ? historicalDialogUrls : historicalContractUrls;
-    const budget = wuaResearch ? historicalWuaResearchBudget : researchTail ? historicalResearchTailBudget : research ? historicalResearchBudget : script ? historicalScriptBudget : dialog ? historicalDialogBudget : historicalContractBudget;
-    const capture = wuaResearch ? createHistoricalWuaResearchCapture() : researchTail ? createHistoricalResearchTailCapture() : research ? createHistoricalResearchCapture() : script ? createHistoricalScriptCapture() : dialog ? createHistoricalDialogCapture() : createHistoricalContractCapture();
+    const catalogDetailResearch = process.argv[2] === '--live-catalog-detail-research';
+    const documentationResearch = research || researchTail || wuaResearch || catalogDetailResearch;
+    const urls = catalogDetailResearch ? historicalCatalogDetailResearchUrls : wuaResearch ? historicalWuaResearchUrls : researchTail ? historicalResearchTailUrls : research ? historicalResearchUrls : script ? historicalScriptUrls : dialog ? historicalDialogUrls : historicalContractUrls;
+    const budget = catalogDetailResearch ? historicalCatalogDetailResearchBudget : wuaResearch ? historicalWuaResearchBudget : researchTail ? historicalResearchTailBudget : research ? historicalResearchBudget : script ? historicalScriptBudget : dialog ? historicalDialogBudget : historicalContractBudget;
+    const capture = catalogDetailResearch ? createHistoricalCatalogDetailResearchCapture() : wuaResearch ? createHistoricalWuaResearchCapture() : researchTail ? createHistoricalResearchTailCapture() : research ? createHistoricalResearchCapture() : script ? createHistoricalScriptCapture() : dialog ? createHistoricalDialogCapture() : createHistoricalContractCapture();
     const revision = (await run('git', ['rev-parse', 'HEAD'], { timeout: 5000, maxBuffer: 4096, windowsHide: true })).stdout.trim();
     const dirty = (await run('git', ['status', '--porcelain'], { timeout: 5000, maxBuffer: 16384, windowsHide: true })).stdout.length > 0;
     if (!/^[a-f0-9]{40}$/.test(revision) || dirty) throw new WinbinError('UNSUPPORTED', 'Clean committed source required.');
-    const parent = await safeRoot(wuaResearch ? '.local/historical-wua-research' : documentationResearch ? '.local/historical-research' : script ? '.local/historical-script-contract' : dialog ? '.local/historical-dialog' : '.local/historical-contract');
+    const parent = await safeRoot(catalogDetailResearch ? '.local/historical-catalog-detail-research' : wuaResearch ? '.local/historical-wua-research' : documentationResearch ? '.local/historical-research' : script ? '.local/historical-script-contract' : dialog ? '.local/historical-dialog' : '.local/historical-contract');
     const root = join(parent, revision);
     await mkdir(root, { mode: 0o700 }); // Existing/uncertain attempts never replay, reset or overwrite.
     await safeRoot(root);
     const lock = await open(join(root, 'capture.lock'), 'wx', 0o600);
     try {
-      const plan = { experiment: wuaResearch ? 'HISTORICAL-MICROSOFT-WUA-METADATA-RESEARCH' : researchTail ? 'HISTORICAL-MICROSOFT-METADATA-RESEARCH-TAIL' : research ? 'HISTORICAL-MICROSOFT-METADATA-RESEARCH' : script ? 'HISTORICAL-CATALOG-SCRIPTS' : dialog ? 'HISTORICAL-CATALOG-DIALOG' : 'HISTORICAL-CATALOG-CONTRACT', sourceRevision: revision, urls,
+      const plan = { experiment: catalogDetailResearch ? 'HISTORICAL-CATALOG-DETAIL-RESEARCH' : wuaResearch ? 'HISTORICAL-MICROSOFT-WUA-METADATA-RESEARCH' : researchTail ? 'HISTORICAL-MICROSOFT-METADATA-RESEARCH-TAIL' : research ? 'HISTORICAL-MICROSOFT-METADATA-RESEARCH' : script ? 'HISTORICAL-CATALOG-SCRIPTS' : dialog ? 'HISTORICAL-CATALOG-DIALOG' : 'HISTORICAL-CATALOG-CONTRACT', sourceRevision: revision, urls,
         budget, methods: ['GET'], redirects: false, retries: 0, credentials: false, codeEvaluation: false };
       await writeFile(join(root, 'dispatch.json'), JSON.stringify(plan, null, 2), { flag: 'wx', mode: 0o600 });
       const receipts: object[] = [];
@@ -56,7 +58,7 @@ if (process.argv.length !== 3 || !['--live-contract', '--live-dialog', '--live-s
       }
       const report = { ...plan, observedAt: new Date().toISOString(), receipts, transfer: capture.summary(), failure, failureObservations,
         bodiesPrivate: true, payloadDownloads: 0, mutations: 0, publicationAuthorized: false,
-        limitations: [documentationResearch ? 'Documentation bodies are source evidence only; no WUA COM/service operation or Catalog file-list request was performed.' : 'Primary code is data only; constructor/file-list contract has not been interpreted or verified.',
+        limitations: [catalogDetailResearch ? 'Catalog detail HTML is source evidence only; no DownloadDialog POST, locator dereference or package request was performed.' : documentationResearch ? 'Documentation bodies are source evidence only; no WUA COM/service operation or Catalog file-list request was performed.' : 'Primary code is data only; constructor/file-list contract has not been interpreted or verified.',
           'Empty dialog may not expose the required contract; no continuation is authorized.',
           'Counts are application request/body accounting, not packet or account-wide audit.', 'No H0 replay, package inventory/availability, download, execution or publication is established.'] };
       await writeFile(join(root, 'capture.json'), JSON.stringify(report, null, 2), { flag: 'wx', mode: 0o600 });
