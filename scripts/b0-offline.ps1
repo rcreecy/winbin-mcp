@@ -1,25 +1,38 @@
 # Fixed B0 native supervisor. No network, acquisition, acquired-code execution or remote writes.
+[CmdletBinding(DefaultParameterSetName='Process')]
 param(
-    [Parameter(Mandatory)][string]$PackageRoot,
-    [Parameter(Mandatory)][string]$Workspace,
-    [Parameter(Mandatory)][string]$Report,
-    [string]$Manifest,
-    [switch]$Structural,
-    [switch]$StructuralIntelligence,
-    [switch]$StructuralDebug,
-    [switch]$StructuralVersion,
-    [switch]$StructuralLoadConfiguration,
-    [switch]$StructuralSignedEnvelope,
-    [switch]$StructuralSimilarity,
-    [switch]$StructuralChecksum,
-    [switch]$SelfTestAssignmentFailure,
-    [switch]$SelfTestTimeoutRecovery,
-    [switch]$SelfTestResourcePlan
+    [Parameter(Mandatory, ParameterSetName='Process')][string]$PackageRoot,
+    [Parameter(Mandatory, ParameterSetName='Process')][string]$Workspace,
+    [Parameter(Mandatory, ParameterSetName='Process')][string]$Report,
+    [Parameter(ParameterSetName='Process')][string]$Manifest,
+    [Parameter(ParameterSetName='Process')][switch]$Structural,
+    [Parameter(ParameterSetName='Process')][switch]$StructuralIntelligence,
+    [Parameter(ParameterSetName='Process')][switch]$StructuralDebug,
+    [Parameter(ParameterSetName='Process')][switch]$StructuralVersion,
+    [Parameter(ParameterSetName='Process')][switch]$StructuralLoadConfiguration,
+    [Parameter(ParameterSetName='Process')][switch]$StructuralSignedEnvelope,
+    [Parameter(ParameterSetName='Process')][switch]$StructuralSimilarity,
+    [Parameter(ParameterSetName='Process')][switch]$StructuralChecksum,
+    [Parameter(Mandatory, ParameterSetName='AssignmentFailure')][switch]$SelfTestAssignmentFailure,
+    [Parameter(Mandatory, ParameterSetName='TimeoutRecovery')][switch]$SelfTestTimeoutRecovery,
+    [Parameter(Mandatory, ParameterSetName='ResourcePlan')][switch]$SelfTestResourcePlan
 )
 $ErrorActionPreference = 'Stop'
 if ((@($StructuralIntelligence, $StructuralDebug, $StructuralVersion, $StructuralLoadConfiguration, $StructuralSignedEnvelope, $StructuralSimilarity, $StructuralChecksum) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one structural intelligence profile.' }
-if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'B0 requires 64-bit Windows PowerShell 7.' }
 $repo = Split-Path $PSScriptRoot -Parent
+$plan = {
+    [ordered]@{
+        experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'resource-exhaustion-plan'; execution = 'not-run'; reviewRequired = $true;
+        target = @('assignment-success resource exhaustion', 'forced-allocation handling'); worker = 'inert Node child';
+        networkRequests = 0; payloadDownloads = 0; payloadExecution = $false; packageRead = $false;
+        limits = @{ memoryBytes = 2GB; transientBytes = 2GB; activeProcesses = 2; killOnClose = $true; deadlineSeconds = 1800 };
+        safety = @{ noAllocationAttempted = $true; noPackageRead = $true; noNetwork = $true; noAutomaticRetry = $true; cleanupRequired = @('child exit', 'job disposal', 'fresh-job recovery') };
+        evidencePredicate = @('assignment to the native job succeeds before the probe', 'the child allocation outcome is observed without trusting exit code alone', 'native job accounting records the bounded resource-limit outcome', 'kill-on-close leaves no child and disposal permits a fresh inert-child admission', 'the result reports the exact test cap and distinguishes test-only caps from the production 2 GiB limit');
+        limitations = @('This mode only emits the reviewed scope; it does not allocate memory, start a child, read a package or exercise the native limit.', 'A separate independent review must approve the child allocation mechanism, exact safety cap and evidence predicate before any resource-exhaustion execution.')
+    } | ConvertTo-Json -Depth 12
+}
+if ($SelfTestResourcePlan) { & $plan; exit 0 }
+if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'B0 requires 64-bit Windows PowerShell 7.' }
 $worker = Join-Path $repo 'dist/scripts/b0-offline.js'
 if (-not (Test-Path -LiteralPath $worker -PathType Leaf)) { throw 'Build B0 before running.' }
 if (Test-Path -LiteralPath $Report) { throw 'B0 report already exists; preserve prior evidence.' }
@@ -73,19 +86,6 @@ $reportPath = [IO.Path]::GetFullPath($Report)
 $manifestPath = if ($Manifest) { [IO.Path]::GetFullPath($Manifest) } else { $null }
 if ($manifestPath -and -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'B1 package manifest must be an existing regular file.' }
 if ($manifestPath -and -not ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'A B1 package manifest requires a structural profile.' }
-if ((@($SelfTestAssignmentFailure, $SelfTestTimeoutRecovery, $SelfTestResourcePlan) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one native self-test.' }
-if ($SelfTestResourcePlan) {
-    [ordered]@{
-        experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'resource-exhaustion-plan'; execution = 'not-run'; reviewRequired = $true;
-        target = @('assignment-success resource exhaustion', 'forced-allocation handling'); worker = 'inert Node child';
-        networkRequests = 0; payloadDownloads = 0; payloadExecution = $false; packageRead = $false;
-        limits = @{ memoryBytes = 2GB; transientBytes = 2GB; activeProcesses = 2; killOnClose = $true; deadlineSeconds = 1800 };
-        safety = @{ noAllocationAttempted = $true; noPackageRead = $true; noNetwork = $true; noAutomaticRetry = $true; cleanupRequired = @('child exit', 'job disposal', 'fresh-job recovery') };
-        evidencePredicate = @('assignment to the native job succeeds before the probe', 'the child allocation outcome is observed without trusting exit code alone', 'native job accounting records the bounded resource-limit outcome', 'kill-on-close leaves no child and disposal permits a fresh inert-child admission', 'the result reports the exact test cap and distinguishes test-only caps from the production 2 GiB limit');
-        limitations = @('This mode only emits the reviewed scope; it does not allocate memory, start a child, read a package or exercise the native limit.', 'A separate independent review must approve the child allocation mechanism, exact safety cap and evidence predicate before any resource-exhaustion execution.')
-    } | ConvertTo-Json -Depth 12
-    exit 0
-}
 if ($SelfTestAssignmentFailure -or $SelfTestTimeoutRecovery) {
     if ($manifestPath -or ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'The native assignment-failure self-test cannot be combined with a package manifest or processing profile.' }
     $testStart = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
