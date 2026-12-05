@@ -13,7 +13,7 @@ const detailExpectations = new Map<string, { kb: string; product: string }>([
   ['fe12f49d-f2f0-4de3-a2ed-2946a5bbd7ef', { kb: 'KB5043080', product: 'Microsoft Server Operating System-24H2' }],
   ['9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef', { kb: 'KB5048667', product: 'Microsoft Server Operating System-24H2' }],
   ['936e11a3-ab06-481f-83e2-a1a5cfdd5bab', { kb: 'KB5045520', product: 'Windows 10 and later Dynamic Update' }],
-  ['a21d8d4b-3c11-479b-922d-2f50fc9098bd', { kb: 'KB5046339', product: 'Microsoft Server Operating System-24H2' }],
+  ['a21d8d4b-3c11-479b-922d-2f50fc9098bd', { kb: 'KB5046339', product: 'Windows 10 and later Dynamic Update' }],
 ]);
 function unsupported(): never { throw new WinbinError('UNSUPPORTED', 'H0 HTML layout or field semantics are unsupported.'); }
 function attribute(attributes: string, name: string): string | null {
@@ -121,16 +121,17 @@ export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sh
         throw new WinbinError('INTEGRITY_FAILURE', 'Detail page does not match the selected source identity.');
       }
       stage = 'detail-fields';
-      const field = (id: string, labelId: string) => {
+      const field = (id: string, labelId: string, alternateLabels: readonly string[] = []) => {
         const contents = oneById(html, 'div', id);
         const label = text(oneById(contents, 'span', labelId));
         const full = text(contents);
-        if (!label || !full.startsWith(label)) return unsupported();
-        return full.slice(label.length).trim();
+        const matched = [label, ...alternateLabels].find(candidate => candidate.length > 0 && full.startsWith(candidate));
+        if (!matched) return unsupported();
+        return full.slice(matched.length).trim();
       };
       const architectureRaw = field('archDiv', 'ScopedViewHandler_labelArchitecture_Separator');
-      const product = field('productsDiv', 'ScopedViewHandler_labelSupportedProducts_Separator');
-      const kbRaw = field('kbDiv', 'ScopedViewHandler_labelKBArticle_Separator');
+      const product = field('productsDiv', 'ScopedViewHandler_labelSupportedProducts_Separator', ['Supported products:']);
+      const kbRaw = field('kbDiv', 'ScopedViewHandler_labelKBArticle_Separator', ['KB article numbers:']);
       if (product !== expected.product || !/^\d{4,10}$/.test(kbRaw) || `KB${kbRaw}` !== expected.kb) return unsupported();
       const declaredArchitecture = /^n\/a$/i.test(architectureRaw) ? null : architectureRaw.toLowerCase();
       if (declaredArchitecture !== null && !['x64', 'arm64', 'x86'].includes(declaredArchitecture)) return unsupported();
