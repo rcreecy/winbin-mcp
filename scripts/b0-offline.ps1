@@ -85,12 +85,12 @@ $resourceTestMemoryBytes = [UInt64](64MB)
 if ($SelfTestResourceExecution) {
     $resourceManifestSha256 = '25f405d0593778e6064ac8988c19a06167d06447972e2efa1b54c1439fe301e5'
     $allocationBytes = 96MB; $childTimeoutMs = 2000; $cleanupWaitMs = 5000; $outputBytes = 64KB
-    $allocationCode = "const b=Buffer.alloc($allocationBytes);for(let i=0;i<b.length;i+=4096)b[i]=1;process.stdout.write('ALLOCATED\n');setInterval(()=>{},1000)"
-    $recoveryCode = 'setInterval(()=>{},1000)'
+    $allocationCode = 'process.stdin.setEncoding("utf8");let input="";process.stdin.on("data",d=>{input+=d;if(input.includes("B0-RESOURCE-ASSIGNED")){const b=Buffer.alloc(100663296);for(let i=0;i<b.length;i+=4096)b[i]=1;process.stdout.write("ALLOCATED\n");setInterval(()=>{},1000)}})'
+    $recoveryCode = 'process.stdin.setEncoding("utf8");process.stdin.on("data",d=>{if(d.includes("B0-RESOURCE-ASSIGNED"))setInterval(()=>{},1000)})'
     function Start-B0ResourceChild([string]$code) {
         $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
         $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
-        $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+        $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
         $start.Environment['NODE_OPTIONS'] = ''
         $start.ArgumentList.Add('-e'); $start.ArgumentList.Add($code)
         $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
@@ -103,7 +103,7 @@ if ($SelfTestResourceExecution) {
         if ($limits.JobMemory.ToUInt64() -ne $resourceTestMemoryBytes) { throw 'Native resource self-test memory cap did not round-trip.' }
         $process = Start-B0ResourceChild $allocationCode
         $stdoutTask = $process.StandardOutput.ReadToEndAsync(); $stderrTask = $process.StandardError.ReadToEndAsync()
-        $job.Assign($process.Handle); $assignmentSucceeded = $true
+        $job.Assign($process.Handle); $assignmentSucceeded = $true; $process.StandardInput.WriteLine('B0-RESOURCE-ASSIGNED'); $process.StandardInput.Close()
         $timer = [Diagnostics.Stopwatch]::StartNew()
         while (-not $process.HasExited -and $timer.ElapsedMilliseconds -lt $childTimeoutMs) { Start-Sleep -Milliseconds 25 }
         $timeoutObserved = $timer.ElapsedMilliseconds -ge $childTimeoutMs -and -not $process.HasExited
@@ -125,7 +125,7 @@ if ($SelfTestResourceExecution) {
     try {
         $recoveryJob = [B0Job]::new($resourceTestMemoryBytes); $recovery = Start-B0ResourceChild $recoveryCode
         $recoveryStdoutTask = $recovery.StandardOutput.ReadToEndAsync(); $recoveryStderrTask = $recovery.StandardError.ReadToEndAsync()
-        $recoveryJob.Assign($recovery.Handle); $recoveryAssignmentSucceeded = $true
+        $recoveryJob.Assign($recovery.Handle); $recoveryAssignmentSucceeded = $true; $recovery.StandardInput.WriteLine('B0-RESOURCE-ASSIGNED'); $recovery.StandardInput.Close()
     } finally {
         if ($recoveryJob) { $recoveryJob.Dispose(); $recoveryJobDisposed = $true }
         if ($recovery) {
