@@ -528,6 +528,7 @@ function parseLoadConfiguration(layout: PeLayout, buffer: Buffer, entry: { rva: 
   if (entry.size < 8) return { status: 'unsupported', entries: [], outcome: 'load-configuration-version-fields-unavailable' };
   const declaredSize = buffer.readUInt32LE(base);
   if (declaredSize === 0 || declaredSize > entry.size) return { status: 'unsupported', entries: [], outcome: 'load-configuration-size-unavailable' };
+  if (declaredSize < 8) return { status: 'unsupported', entries: [], outcome: 'load-configuration-version-fields-unavailable' };
   const guardFlagsOffset = layout.magic === 0x20b ? 0xa0 : 0x60;
   const guardFlags = declaredSize >= guardFlagsOffset + 4 ? buffer.readUInt32LE(rvaOffset(layout, buffer, entry.rva + guardFlagsOffset, 4)) : null;
   return { status: 'observed', entries: [{ size: declaredSize, majorVersion: buffer.readUInt16LE(base + 4), minorVersion: buffer.readUInt16LE(base + 6), guardFlags }], outcome: null };

@@ -270,4 +270,8 @@ test('captures only bounded load-configuration version and GuardFlags', () => {
   assert.deepEqual(absent.loadConfiguration, { status: 'absent', entries: [], outcome: null });
   const limited = Buffer.from(buffer); limited.writeUInt32LE(0x10001, 204 + 10 * 8);
   assert.deepEqual(inspectPeLoadConfigurationIntelligence(limited).loadConfiguration, { status: 'resource-limited', entries: [], outcome: 'load-configuration-size-cap' });
+  for (const declaredSize of [1, 7]) {
+    const undersized = Buffer.from(buffer); undersized.writeUInt32LE(declaredSize, 0x900);
+    assert.deepEqual(inspectPeLoadConfigurationIntelligence(undersized).loadConfiguration, { status: 'unsupported', entries: [], outcome: 'load-configuration-version-fields-unavailable' });
+  }
 });
