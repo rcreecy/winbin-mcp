@@ -164,11 +164,12 @@ test('fresh server detail pages bind their fixed product and KB without promotin
 test('candidate detail profile binds its previously evidenced server identity', () => {
   const candidateId = 'a21d8d4b-3c11-479b-922d-2f50fc9098bd';
   const html = detail().replace(detailId, candidateId).replace('Synthetic x64 update (KB5043080)', 'Synthetic server x64 update (KB5046339)')
-    .replace('Windows 11', 'Microsoft Server Operating System-24H2').replace('>5043080</div>', '>5046339</div>');
+    .replace('Windows 11', 'Windows 10 and later Dynamic Update').replace('>5043080</div>', '>5046339</div>')
+    .replace('Products:', 'Supported products:').replace('KB:</span>', 'KB article numbers:</span>');
   const result = parse(html, historicalCatalogCandidateDetailUrls[0]!);
   assert.equal(result.inventory.evidence[0]!.extraction, 'parsed');
   assert.equal(result.inventory.updates[0]!.updateId, candidateId);
-  assert.deepEqual(result.inventory.updates[0]!.products, ['Microsoft Server Operating System-24H2']);
+  assert.deepEqual(result.inventory.updates[0]!.products, ['Windows 10 and later Dynamic Update']);
   assert.equal(result.inventory.updates[0]!.packageFiles, null);
 });
 

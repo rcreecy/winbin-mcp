@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-020 — live Catalog detail labels differed from fixture contract
+
+Requirements: IDX-002–004, COV-001, VER-001. The accepted candidate-detail profile on merged `fafcf23` made its one authorized Microsoft GET safely, but the first offline replay returned `unsupported-detail-fields` because the live page labels were `Supported products:` and `KB article numbers:` while the fixture parser recognized only `Products:` and `KB:`. No package-file assertion, locator dereference or payload request occurred; the safe unsupported outcome prevented an incorrect projection.
+
+The repair at `81878993b85e48c9a0ccb64ef5995a3dbfc089de` accepts only those exact observed label alternatives and expects the observed product value `Windows 10 and later Dynamic Update`; the focused replay then parsed one update identity and retained explicit update-level-only limitations. The one-GET capture remains immutable/private with body SHA-256 `b98e772486dfa14dde7bf58d8069672a42864a245e2fd2a34382e4897fb4d3d1`; no live retry was made. Root cause: the fixture encoded a plausible label vocabulary instead of the bounded source contract. Prevention: preserve safe unsupported outcomes, add source-shaped fixtures from each accepted primary capture, and admit only exact known alternatives. No schema, acquisition, trust or publication scope changed.
+
 ## ESC-019 — resource entry kinds ignored declared partitions
 
 Requirements: IDX-004, IDN-003, SEC-001–002, ADR-021. Accepted parser source on merged `e716d6b` summed named/ID entry counts without requiring the per-entry name-kind bit to agree with its partition. A malformed named slot could therefore be selected as numeric RT_VERSION16 and yield observed version data. An authored probe and independent review reproduced the mismatch; no live package incident was observed.
