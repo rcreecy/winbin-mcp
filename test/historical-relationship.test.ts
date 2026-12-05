@@ -19,6 +19,14 @@ const pair: HistoricalComparisonPair = {
 };
 const input = {
   component: { filename: 'compatctrl.dll', product: 'Windows 11', branch: '24H2', architecture: 'x64' }, pair,
+  coverage: {
+    left: { packageSha256: leftPackage, profile: 'cab-selected-pe-v1' as const, files: 57, observedArtifacts: 1, eligibleMembers: null, unsupportedMembers: null, malformedMembers: null, uniqueContent: null, extractionReuse: 0, coverage: 'partial' as const, evidenceSha256: evidence },
+    right: { packageSha256: rightPackage, profile: 'cab-structural-v8' as const, files: 57, observedArtifacts: 11, eligibleMembers: 11, unsupportedMembers: 0, malformedMembers: 0, uniqueContent: 11, extractionReuse: 0, coverage: 'partial' as const, evidenceSha256: evidence },
+  },
+  artifactSizes: {
+    left: { packageSha256: leftPackage, artifactSha256: leftArtifact, status: 'conflicting' as const, vendorDeclaredBytes: 198064, observedBytes: 198088, vendorEvidenceSha256: evidence, observedEvidenceSha256: evidence },
+    right: { packageSha256: rightPackage, artifactSha256: rightArtifact, status: 'unresolved' as const, vendorDeclaredBytes: null, observedBytes: 198088, vendorEvidenceSha256: null, observedEvidenceSha256: evidence },
+  },
   supersedence: { source: 'vendor' as const, status: 'declared' as const,
     predecessor: { packageSha256: leftPackage, updateId: null, kb: 'KB5045520' }, successor: { packageSha256: rightPackage, updateId: null, kb: 'KB5046339' }, evidenceSha256: evidence },
   applicability: {
@@ -37,6 +45,8 @@ test('relationship manifest keeps supersedence, applicability, versions and cont
   assert.equal(manifest.supersedence.status, 'declared');
   assert.equal(manifest.applicability.left.status, 'observed');
   assert.equal(manifest.versions.right.observedFileVersion, '10.0.26100.2154');
+  assert.equal(manifest.coverage.right.observedArtifacts, 11);
+  assert.equal(manifest.artifactSizes.left.status, 'conflicting');
   assert.equal(manifest.continuity.status, 'unresolved');
   assert.deepEqual(verifyHistoricalRelationshipManifest(manifest), manifest);
 });
@@ -48,4 +58,9 @@ test('relationship manifest rejects context drift and preserves explicit conflic
   assert.throws(() => verifyHistoricalRelationshipManifest(drifted), /does not bind|digest mismatch/);
   const tampered = structuredClone(manifest); tampered.continuity.basis = 'tampered';
   assert.throws(() => verifyHistoricalRelationshipManifest(tampered), /digest mismatch/);
+});
+
+test('relationship manifest rejects incomplete v8 coverage and unbound size disagreement', () => {
+  assert.throws(() => buildHistoricalRelationshipManifest('a'.repeat(40), { ...input, coverage: { ...input.coverage, right: { ...input.coverage.right, eligibleMembers: null } } }), /Structural coverage/);
+  assert.throws(() => buildHistoricalRelationshipManifest('a'.repeat(40), { ...input, artifactSizes: { ...input.artifactSizes, left: { ...input.artifactSizes.left, observedBytes: 198064 } } }), /Conflicting artifact-size/);
 });

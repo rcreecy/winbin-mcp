@@ -1,9 +1,11 @@
 import { constants, closeSync, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { WinbinError } from './errors.js';
+import { parseHistoricalInventory } from './historical-inventory.js';
 import { validateHistoricalPackageDescriptor } from './historical-package.js';
 import type { HistoricalPackageDescriptor } from './historical-package.js';
 import type { HistoricalStructuralResult } from './historical-package.js';
 import type { HistoricalStructuralContext } from './historical-ledger.js';
+import type { HistoricalInventory } from './historical-inventory.js';
 
 const MAX_MANIFEST_BYTES = 64 * 1024;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -29,6 +31,21 @@ export interface HistoricalPackageManifest {
     ids: string[];
   };
 }
+
+export interface HistoricalManifestSelection {
+  updateId: string;
+  revision: number | null;
+  fileId: string;
+  filename: string;
+  product: string;
+  branch: string;
+  architecture: string;
+  build: string | null;
+  kb: string | null;
+  prerequisites: HistoricalPackageManifest['prerequisites'];
+}
+
+type HistoricalInventoryPackageFile = NonNullable<HistoricalInventory['updates'][number]['packageFiles']>[number];
 
 function invalid(message = 'Invalid historical package manifest.'): never {
   throw new WinbinError('INVALID_INPUT', message);
@@ -105,6 +122,63 @@ export function requireProcessableHistoricalPackageManifest(input: unknown): His
   const manifest = validateHistoricalPackageManifest(input);
   if (manifest.prerequisites.status === 'unresolved') unsupported('Historical package prerequisite closure is unresolved.');
   return manifest;
+}
+
+/**
+ * Resolve one exact Microsoft file assertion into the bounded worker manifest.
+ * The inventory remains declarative: only a SHA-256 raw-package assertion with
+ * a concrete locator and byte count can become a processable package identity.
+ */
+export function buildHistoricalPackageManifestFromInventory(input: unknown, selection: HistoricalManifestSelection): HistoricalPackageManifest {
+  const inventory = parseHistoricalInventory(input);
+  if (!selection || typeof selection !== 'object' || !text(selection.updateId) ||
+      (selection.revision !== null && (!Number.isSafeInteger(selection.revision) || selection.revision < 0)) ||
+      !text(selection.fileId) || !text(selection.filename) || !text(selection.product) || !text(selection.branch) ||
+      !text(selection.architecture) || (selection.build !== null && !text(selection.build)) ||
+      (selection.kb !== null && !/^KB[0-9]{4,10}$/.test(selection.kb))) return invalid('Invalid historical manifest selection.');
+  const updates = inventory.updates.filter(update => update.updateId === selection.updateId && update.revision === selection.revision);
+  if (updates.length === 0) throw new WinbinError('NO_MATCH', 'The requested update identity is absent from the historical inventory.');
+  if (updates.length !== 1) throw new WinbinError('AMBIGUOUS', 'The requested update identity has conflicting inventory assertions.');
+  const update = updates[0]!;
+  if (update.packageFiles === null) throw new WinbinError('INCOMPLETE_IDENTITY', 'The requested update has no package-file assertions.');
+  const files = update.packageFiles.filter(file => file.id === selection.fileId && file.filename === selection.filename);
+  if (files.length === 0) throw new WinbinError('NO_MATCH', 'The requested package-file assertion is absent from the historical inventory.');
+  if (files.length !== 1) throw new WinbinError('AMBIGUOUS', 'The requested package-file assertion is duplicated.');
+  const file: HistoricalInventoryPackageFile = files[0]!;
+  const evidence = inventory.evidence.find(entry => entry.id === update.evidenceId);
+  if (!evidence) throw new WinbinError('INTEGRITY_FAILURE', 'The package-file assertion has no bound source evidence.');
+  if (!update.products.includes(selection.product) || update.architecture !== selection.architecture ||
+      (selection.kb !== null && !update.kbs.includes(selection.kb))) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'The package-file assertion does not bind to the requested product, architecture or KB context.');
+  }
+  const releaseCandidates = inventory.releases.filter(release =>
+    release.product === selection.product && update.kbs.includes(release.kb) &&
+    (selection.kb === null || release.kb === selection.kb));
+  const releaseContexts = new Map(releaseCandidates.map(release => [`${release.branch}\u0000${release.build}`, release]));
+  if (releaseContexts.size === 0) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'The package-file assertion has no bound branch/build release context.');
+  }
+  if (releaseContexts.size !== 1) {
+    throw new WinbinError('AMBIGUOUS', 'The package-file assertion has conflicting branch/build release contexts.');
+  }
+  const release = [...releaseContexts.values()][0]!;
+  if (selection.branch !== release.branch || (selection.build !== null && selection.build !== release.build)) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'The requested branch/build context is not bound to the package-file assertion.');
+  }
+  if (file.url === null || file.bytes === null || file.digest === null) {
+    throw new WinbinError('INCOMPLETE_IDENTITY', 'The package-file assertion lacks a locator, byte count or expected digest.');
+  }
+  if (file.digest.algorithm !== 'sha256' || file.digest.semantics !== 'raw-package') {
+    throw new WinbinError('UNSUPPORTED', 'A processable package manifest requires an expected raw-package SHA-256 assertion.');
+  }
+  const manifest: HistoricalPackageManifest = {
+    schemaVersion: 1,
+    packageFile: file.filename,
+    descriptor: { schemaVersion: 1, packageId: null, updateId: update.updateId, revision: update.revision === null ? null : String(update.revision), sourceUrl: file.url, sha256: file.digest.value, size: file.bytes },
+    context: { sourceEvidenceSha256: evidence.sha256, observedAt: evidence.retrievedAt, product: selection.product, branch: release.branch, architecture: selection.architecture, build: release.build, kb: selection.kb },
+    prerequisites: selection.prerequisites,
+  };
+  return validateHistoricalPackageManifest(manifest);
 }
 
 /** B0 must reject a structurally valid but empty CAB before opening its durable reduction. */
