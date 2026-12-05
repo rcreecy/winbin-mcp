@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-COHORT-005 — six-package bounded comparison (2026-12-05)
+
+The acquisition agent completed one offline comparison over six privately retained, independently evidenced Microsoft packages with the pinned `cab-structural-v8` processor at `3517e69d3128c24335afe00a8a3d805f6ad2e3bf`. The redacted record [historical-comparison-cohort-005.json](evidence/historical-comparison-cohort-005.json) binds package bytes and raw SHA-256 values for KB5045520, KB5046339, KB5050758, KB5053424, KB5053387 and KB5054981, and queries `compatctrl.dll` for Windows 11/24H2/x64 with the existing 16-pair cap.
+
+The private run produced 67 artifacts/observations and 15 component pairs. All 15 pairs differed by exact artifact content and all 15 relationships remain `unresolved`; package/source/artifact/build/KB context is preserved in the private receipt/database. The private receipt SHA-256 is `ad7d65bf4c9c229f4afb227007ad70b572d0ccd4063bcb3a120f8077655b76f3`, and the private database SHA-256 is `3edd13df28ab3e451c89b917bfd0fe64739c4b88d6b8a4a535d0440154674c2e`. No payload is tracked or published. This is bounded dataset/comparison evidence, not lineage, installed-state, servicing-pair, CVE or V-HIST-01 acceptance; package coverage remains partial.
+
 ## E-HIST-33 — exact cohort manifest resolution and coverage discrepancy (2026-12-05)
 
 The B1 boundary now has a reusable offline resolver from the existing declarative historical inventory: it requires one exact update ID/revision and file assertion, a Microsoft-origin package locator, individual byte count, expected raw-package SHA-256, and source-evidence binding before producing the existing bounded package manifest. SHA-1/unknown digest semantics, null locators/sizes, duplicate assertions and unresolved prerequisite closure remain non-processable; unresolved prerequisites are retained only as explicit blocked state. No network, payload read or cache mutation occurred.

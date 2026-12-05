@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "gate": "EVIDENCE-COHORT-005",
+  "sourceRevision": "3517e69d3128c24335afe00a8a3d805f6ad2e3bf",
+  "profile": "cab-structural-v8",
+  "query": {
+    "filename": "compatctrl.dll",
+    "product": "Windows 11",
+    "branch": "24H2",
+    "architecture": "x64",
+    "limit": 16
+  },
+  "packages": [
+    {"kb":"KB5045520","packageBytes":9333093,"packageSha256":"a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03","sourceEvidence":"existing verified local M1 package"},
+    {"kb":"KB5046339","packageBytes":9336913,"packageSha256":"e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613","sourceEvidence":"WD-ACQ-005 private acquisition and processing receipt"},
+    {"kb":"KB5050758","packageBytes":10220776,"packageSha256":"41128e172ca078f1534a2e726ee2d1ddb81b84319f3b9943269d85dfe4e9d577","sourceEvidence":"private D4/D6 acquisition and processing receipt"},
+    {"kb":"KB5053424","packageBytes":10350384,"packageSha256":"25d834ac69ed4ee37607d79d8cc72733937ab14bf3094b65270dda7608d75299","sourceEvidence":"private D4/D6 acquisition and processing receipt"},
+    {"kb":"KB5053387","packageBytes":10385132,"packageSha256":"b6da84276240355b58e64bcffd582b33884ab9506e5ac8172209ffd571079d2b","sourceEvidence":"private D4/D6 acquisition and processing receipt"},
+    {"kb":"KB5054981","packageBytes":10439181,"packageSha256":"1ed8ad7d710c9f646232ba32dda6947c82cbc39ae1fc5c65c74a2d663fc209d0","sourceEvidence":"private D4/D6 acquisition and processing receipt"}
+  ],
+  "summary": {"packages":6,"artifacts":67,"observations":67,"pairCount":15,"differentPairs":15,"unresolvedPairs":15},
+  "comparison": {"component":"compatctrl.dll","content":"all-different","relationship":"unresolved","context":"package, source, artifact, build and KB context retained in private evidence"},
+  "privateEvidence": {
+    "receipt":"C:\\dev\\winbin-agent-state\\acquisition\\private\\OFFLINE-COMPARE-005\\receipt.json",
+    "database":"C:\\dev\\winbin-agent-state\\acquisition\\private\\OFFLINE-COMPARE-005\\comparison.sqlite",
+    "receiptSha256":"ad7d65bf4c9c229f4afb227007ad70b572d0ccd4063bcb3a120f8077655b76f3",
+    "databaseSha256":"3edd13df28ab3e451c89b917bfd0fe64739c4b88d6b8a4a535d0440154674c2e",
+    "payloadsTracked":false
+  },
+  "limitations":["private_evidence_only","relationship_unresolved","no_lineage_or_CVE_inference","not_installed_state_or_servicing_pair_acceptance","not_V-HIST-01_acceptance","no_payloads_tracked_or_published","partial_package_member_coverage"]
+}
