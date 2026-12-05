@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-18 — resource name/ID partition consistency
+
+Primary contract checked 2026-12-05: [Microsoft Resource Directory Table and Entries](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#resource-directory-entries) distinguishes an initial named-entry partition from the following numeric-ID partition. Merged `e716d6b65d25948f78ea8808ddfee9b5d2d7b39d` used the name-kind bit when projecting entries, but only summed the declared counts. An authored 1 KiB PE probe and independent review reproduced a numeric-looking entry in a declared named slot being interpreted as numeric RT_VERSION16 and producing observed version data.
+
+The parser now checks that NameIsString agrees with the declared partition before projecting each root/child entry. The synthetic regression failed before repair; focused PE/package/ledger tests passed56/56. Tests reject both mismatch directions at root/name/language levels while preserving numeric-only and correctly marked mixed layouts. Named strings remain unparsed and are not emitted. No schema/profile, M4/B0, package, loader or trust expansion is added. Final full-gate results are recorded in STATE after execution.
+
 ## E-HIST-17 — derived export ordinal range consistency
 
 The parser on merged `3e2a3b2fc819d5db48c9d1ee221d87f83a81623f` emitted an observed ordinal4294967296 from base4294967295 plus index1. An authored 1 KiB PE probe and independent review reproduced the inconsistency with the existing reducer's uint32 ordinal contract. Downstream admission already rejected such rows, but direct callers received invalid observations and a malformed member could invalidate an entire worker result instead of retaining neighboring package evidence. This was not a durable-admission bypass.
