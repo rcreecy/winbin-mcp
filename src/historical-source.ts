@@ -54,6 +54,14 @@ export const historicalResearchBudget = Object.freeze({ maxRequests: 12, maxResp
 // Tail excludes all three locations; it is not a retry or continuation of an uncertain URL.
 export const historicalResearchTailUrls = Object.freeze(historicalResearchUrls.slice(3));
 export const historicalResearchTailBudget = Object.freeze({ ...historicalResearchBudget, maxRequests: historicalResearchTailUrls.length });
+// Separate two-GET WUA/Open Specifications follow-up. It intentionally excludes every URL
+// already reached by the documentation campaign and does not reuse that campaign's budget.
+export const historicalWuaResearchUrls = Object.freeze([
+  'https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-uamg/1ff68683-b0a6-4c1a-9044-38ad18abf720',
+  'https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-uamg/52da3a07-e6a5-45c4-8d81-2209a52ced6f',
+]);
+export const historicalWuaResearchBudget = Object.freeze({ maxRequests: 2, maxResponseBytes: 1024 * 1024,
+  maxBytes: 2 * 1024 * 1024, maxMilliseconds: 90_000, requestMilliseconds: 30_000 });
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
@@ -69,6 +77,8 @@ export function createHistoricalScriptCapture() { return createCapture(historica
 export function createHistoricalResearchCapture() { return createCapture(historicalResearchUrls, historicalResearchBudget, [], true, true); }
 /** Fixed tail after the pre-acceptance report-writer defect; excludes all previously attempted locations. */
 export function createHistoricalResearchTailCapture() { return createCapture(historicalResearchTailUrls, historicalResearchTailBudget, [], true, true); }
+/** Fixed two-GET WUA/Open Specifications follow-up; prior campaign locations are excluded. */
+export function createHistoricalWuaResearchCapture() { return createCapture(historicalWuaResearchUrls, historicalWuaResearchBudget, [], true, true); }
 type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
 function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrls: readonly string[] = [], statusEvidence = false, research = false) {
   const started = performance.now();
