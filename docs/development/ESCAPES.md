@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-017 — forwarder decoding exceeded its declared export extent
+
+Requirements: IDX-004, IDN-003, SEC-001–002, ADR-021. Accepted parser source on merged `5dc566d` classified a forwarder by its starting RVA but could read its remaining text and terminator beyond the declared export directory. A bounded authored fixture and independent review reproduced the same declared forwarder for complete and truncated directory ranges. No live package incident was observed.
+
+The regression failed before repair with a missing expected INTEGRITY_FAILURE. Repair constrains string decoding to the remaining directory bytes in addition to the existing string/raw-section caps. A final-byte terminator passes; shorter ranges fail; focused PE/package/ledger tests passed53/53. Root cause: validating the starting pointer did not validate the complete variable-length field. No schema, trust, loader, acquisition or publication expansion is involved.
+
 ## ESC-016 — export parsing exceeded the declared header extent
 
 Requirements: IDX-004, IDN-003, SEC-001–002, ADR-021. Accepted parser source on merged `c897916d` read a 40-byte export header when the declared directory size was smaller, as long as those bytes existed elsewhere in the raw image. This could produce observed exports from bytes outside the claimed directory extent. No live package incident was observed.

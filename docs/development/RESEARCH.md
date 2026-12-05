@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-16 — export forwarder string extent
+
+Primary contract checked 2026-12-05: [Microsoft PE Export Address Table](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#export-address-table) requires the complete null-terminated forwarder string inside the range declared by the export data directory. On merged `5dc566de96d73c48641c89132aaefde27ac3a931`, classification checked that the forwarder began inside that range, but string decoding used the raw-section/256-byte limit alone. An authored 1 KiB PE probe observed the same forwarder when the declared range included the full string or only its first character. Independent review reproduced the boundary defect.
+
+The forwarder string limit is now the minimum of the existing 256-byte cap and the remaining declared directory bytes; existing raw-section bounds remain. A synthetic regression failed before repair, then focused PE/package/ledger tests passed53/53. Coverage accepts a terminator in the final declared byte and rejects every shorter containing range. Existing aliases and normal forwarders retain their observations. No schema/profile, loader resolution, acquisition, trust or M4 scope changes. Full-gate outcome is recorded in STATE after completion.
+
 ## E-HIST-15 — declared export-directory header extent
 
 Primary contract checked 2026-12-05: [Microsoft PE Export Directory Table](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#export-directory-table) defines fixed fields through a four-byte ordinal-table RVA at offset36, requiring a 40-byte header. The parser on merged `c897916d2f1b288b6266cd4b8a9f51f013fc4a06` checked that 40 bytes were readable in the raw image but did not require that many bytes in the declared export-directory size. An authored 1 KiB PE probe returned the same observed unnamed export for declared sizes40,1 and0; independent review reproduced the issue.
