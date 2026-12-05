@@ -47,7 +47,7 @@ export interface PeExportDeclaration {
   forwarder: string | null;
 }
 
-export type PeIntelligenceGroupStatus = 'observed' | 'absent' | 'unsupported';
+export type PeIntelligenceGroupStatus = 'observed' | 'absent' | 'unsupported' | 'resource-limited';
 export interface PeIntelligenceGroup<T> {
   status: PeIntelligenceGroupStatus;
   entries: T[];
@@ -115,6 +115,23 @@ export interface PeVersionIntelligenceObservation extends Omit<PeDebugIntelligen
   fieldGroups: {
     sections: 'observed'; imports: PeIntelligenceGroupStatus; delayImports: PeIntelligenceGroupStatus; exports: PeIntelligenceGroupStatus;
     debug: PeIntelligenceGroupStatus; version: PeIntelligenceGroupStatus; loadConfiguration: 'deferred'; signing: 'deferred'; instrumentation: 'deferred';
+  };
+}
+
+export interface PeLoadConfigurationEntry {
+  size: number;
+  majorVersion: number;
+  minorVersion: number;
+  guardFlags: number | null;
+}
+
+export interface PeLoadConfigurationIntelligenceObservation extends Omit<PeVersionIntelligenceObservation, 'profile' | 'fieldGroups'> {
+  profile: 'pe-structure-v5';
+  loadConfiguration: PeIntelligenceGroup<PeLoadConfigurationEntry>;
+  fieldGroups: {
+    sections: 'observed'; imports: PeIntelligenceGroupStatus; delayImports: PeIntelligenceGroupStatus; exports: PeIntelligenceGroupStatus;
+    debug: PeIntelligenceGroupStatus; version: PeIntelligenceGroupStatus; loadConfiguration: PeIntelligenceGroupStatus;
+    signing: 'deferred'; instrumentation: 'deferred';
   };
 }
 
@@ -240,6 +257,7 @@ const MAX_DEBUG_BYTES = 512 * 1024;
 const MAX_VERSION_RESOURCES = 16;
 const MAX_VERSION_RESOURCE_BYTES = 64 * 1024;
 const MAX_VERSION_BYTES = 256 * 1024;
+const MAX_LOAD_CONFIGURATION_BYTES = 64 * 1024;
 
 function readLayout(buffer: Buffer): PeLayout {
   const base = inspectPe(buffer);
@@ -503,6 +521,19 @@ function parseVersion(layout: PeLayout, buffer: Buffer, entry: { rva: number; si
   return entries.length ? { status: 'observed', entries, outcome: null } : { status: 'unsupported', entries: [], outcome: 'version-resource-empty' };
 }
 
+function parseLoadConfiguration(layout: PeLayout, buffer: Buffer, entry: { rva: number; size: number }): PeIntelligenceGroup<PeLoadConfigurationEntry> {
+  if (entry.size === 0) return { status: 'absent', entries: [], outcome: null };
+  if (entry.size > MAX_LOAD_CONFIGURATION_BYTES) return { status: 'resource-limited', entries: [], outcome: 'load-configuration-size-cap' };
+  const base = rvaOffset(layout, buffer, entry.rva, Math.min(entry.size, 8));
+  if (entry.size < 8) return { status: 'unsupported', entries: [], outcome: 'load-configuration-version-fields-unavailable' };
+  const declaredSize = buffer.readUInt32LE(base);
+  if (declaredSize === 0 || declaredSize > entry.size) return { status: 'unsupported', entries: [], outcome: 'load-configuration-size-unavailable' };
+  if (declaredSize < 8) return { status: 'unsupported', entries: [], outcome: 'load-configuration-version-fields-unavailable' };
+  const guardFlagsOffset = layout.magic === 0x20b ? 0xa0 : 0x60;
+  const guardFlags = declaredSize >= guardFlagsOffset + 4 ? buffer.readUInt32LE(rvaOffset(layout, buffer, entry.rva + guardFlagsOffset, 4)) : null;
+  return { status: 'observed', entries: [{ size: declaredSize, majorVersion: buffer.readUInt16LE(base + 4), minorVersion: buffer.readUInt16LE(base + 6), guardFlags }], outcome: null };
+}
+
 /** Capture bounded static import, delay-import and export declarations without loading or executing PE content. */
 export function inspectPeIntelligence(buffer: Buffer): PeIntelligenceObservation {
   const layout = readLayout(buffer), importDirectory = directory(layout, buffer, 1), delayDirectory = directory(layout, buffer, 13), exportDirectory = directory(layout, buffer, 0);
@@ -532,4 +563,12 @@ export function inspectPeVersionIntelligence(buffer: Buffer): PeVersionIntellige
   const version = versionDirectory ? parseVersion(layout, buffer, versionDirectory) : { status: 'absent' as const, entries: [], outcome: null };
   return { ...debug, profile: 'pe-structure-v4', version,
     fieldGroups: { ...debug.fieldGroups, version: version.status, loadConfiguration: 'deferred' } };
+}
+
+/** Capture only bounded load-configuration size/version and GuardFlags; signing and execution semantics remain deferred. */
+export function inspectPeLoadConfigurationIntelligence(buffer: Buffer): PeLoadConfigurationIntelligenceObservation {
+  const version = inspectPeVersionIntelligence(buffer), layout = readLayout(buffer), directoryEntry = directory(layout, buffer, 10);
+  const loadConfiguration = directoryEntry ? parseLoadConfiguration(layout, buffer, directoryEntry) : { status: 'absent' as const, entries: [], outcome: null };
+  return { ...version, profile: 'pe-structure-v5', loadConfiguration,
+    fieldGroups: { ...version.fieldGroups, loadConfiguration: loadConfiguration.status } };
 }

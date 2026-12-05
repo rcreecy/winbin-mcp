@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { WinbinError } from '../src/errors.js';
-import { inspectPe, inspectPeDebugIntelligence, inspectPeIntelligence, inspectPeStructure, inspectPeVersionIntelligence } from '../src/pe.js';
+import { inspectPe, inspectPeDebugIntelligence, inspectPeIntelligence, inspectPeLoadConfigurationIntelligence, inspectPeStructure, inspectPeVersionIntelligence } from '../src/pe.js';
 
 // Synthetic structural fixtures, not Microsoft payloads or loadable programs.
 function fixture(plus = false): Buffer {
@@ -256,4 +256,22 @@ test('keeps unsupported and malformed version resources fail closed', () => {
   assert.deepEqual(inspectPeVersionIntelligence(textValue).version, { status: 'unsupported', entries: [], outcome: 'fixed-version-information-required' });
   const malformed = versionFixture(); malformed.writeUInt16LE(100, 0xa00 + 2);
   assert.throws(() => inspectPeVersionIntelligence(malformed), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+});
+
+test('captures only bounded load-configuration version and GuardFlags', () => {
+  const buffer = intelligenceFixture();
+  buffer.writeUInt32LE(0x1000, 344);
+  buffer.writeUInt32LE(0x1500, 200 + 10 * 8); buffer.writeUInt32LE(0xa4, 204 + 10 * 8);
+  const load = 0x900; buffer.writeUInt32LE(0xa4, load); buffer.writeUInt16LE(1, load + 4); buffer.writeUInt16LE(2, load + 6); buffer.writeUInt32LE(0x100, load + 0xa0);
+  const result = inspectPeLoadConfigurationIntelligence(buffer);
+  assert.equal(result.profile, 'pe-structure-v5'); assert.deepEqual(result.loadConfiguration, { status: 'observed', entries: [{ size: 0xa4, majorVersion: 1, minorVersion: 2, guardFlags: 0x100 }], outcome: null });
+  assert.equal(result.fieldGroups.loadConfiguration, 'observed');
+  const absent = inspectPeLoadConfigurationIntelligence(intelligenceFixture());
+  assert.deepEqual(absent.loadConfiguration, { status: 'absent', entries: [], outcome: null });
+  const limited = Buffer.from(buffer); limited.writeUInt32LE(0x10001, 204 + 10 * 8);
+  assert.deepEqual(inspectPeLoadConfigurationIntelligence(limited).loadConfiguration, { status: 'resource-limited', entries: [], outcome: 'load-configuration-size-cap' });
+  for (const declaredSize of [1, 7]) {
+    const undersized = Buffer.from(buffer); undersized.writeUInt32LE(declaredSize, 0x900);
+    assert.deepEqual(inspectPeLoadConfigurationIntelligence(undersized).loadConfiguration, { status: 'unsupported', entries: [], outcome: 'load-configuration-version-fields-unavailable' });
+  }
 });
