@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-14 — import lookup field masks
+
+Primary contract checked 2026-12-05: [Microsoft PE Import Lookup Table](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#import-lookup-table) defines a 31-bit hint/name RVA or a 16-bit ordinal with the format-specific ordinal flag. The PE32+ name form requires the remaining high bits to be zero. On merged `cefd0afa91940126d5bcb157c2e5ba7788ac8313`, a bounded authored 1 KiB PE probe produced the same observed import for valid thunk `0x1080` and invalid thunk `0x100001080`; masking before conversion silently aliased the malformed value to the valid name RVA.
+
+The parser now validates the permitted name/ordinal bit masks before conversion in the shared regular/delay import path. A synthetic regression failed before repair, then focused PE/package/ledger tests passed 51/51. Coverage includes valid names, ordinal65535 and invalid name/ordinal high bits for both import paths. Existing schema/profile shapes and valid observations remain unchanged. These are static declarations, not loader resolution or verified dependency availability; no package retrieval, execution, network feature or M4 work is added. Full-gate results are recorded in STATE after completion.
+
 ## E-HIST-13 — aggregate version-resource traversal budget
 
 Read-only inspection of merged `da569e31f23290157e9a2b54835989b06fc485d0` found that per-directory 4,096-entry, recursion-depth and leaf-count caps did not bound repeated visits through aliased empty resource directories. A 5,120-byte authored PE fixture with two 45-wide alias levels returned an unsupported empty-version outcome instead of rejecting amplified traversal; the new RESOURCE_LIMIT regression failed before repair. This is synthetic parser evidence, not a Microsoft package observation or availability claim.
