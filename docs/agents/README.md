@@ -53,3 +53,7 @@ The [mandatory merge gate](coordinator.md#mandatory-merge-gate) is distinct from
 ## Recovery
 
 Report actual tests, source inspection and empirical evidence separately. Preserve revision/CI/comment identities, findings, ownership and uncertain operations in private ledgers. Never blindly retry unknown mutations. No proprietary payloads, private captures, credentials or actionable sensitive vulnerability details in public commits/comments. Use authorized private channels for sensitive findings. Escalate genuine scope/authority, rights, corruption or unsafe ambiguity; ordinary bugs and CI failures are routine. Resume at next supported invocation rather than waiting idle.
+
+## Execution governance
+
+All dispatched roles follow [governance consolidation and mission-gap scheduling](governance.md). The registered watchdog maintains derived private mission-gap state and coordinates material exceptions; ordinary role handoffs and mandatory acceptance gates remain unchanged.
