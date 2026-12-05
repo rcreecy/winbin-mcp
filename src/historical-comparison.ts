@@ -18,14 +18,18 @@ export interface HistoricalComparisonManifest {
   pairs: Array<HistoricalComparisonPair>; manifestSha256: string;
 }
 const canonicalBytes = (value: Omit<HistoricalComparisonManifest, 'manifestSha256'>): Buffer => Buffer.from(JSON.stringify(value), 'utf8');
+const canonicalizePairs = (pairs: readonly HistoricalComparisonPair[]): Array<HistoricalComparisonPair> => {
+  const normalized = pairs.map(pair => pairSchema.parse(pair) as HistoricalComparisonPair).sort((left, right) =>
+    `${left.left.observationId}\u0000${left.right.observationId}`.localeCompare(`${right.left.observationId}\u0000${right.right.observationId}`));
+  const keys = normalized.map(pair => `${pair.left.observationId}\u0000${pair.right.observationId}`);
+  if (new Set(keys).size !== keys.length) throw new Error('Comparison manifest contains duplicate pairs.');
+  return normalized;
+};
 
 /** Build a deterministic, portable comparison receipt without asserting continuity. */
 export function buildHistoricalComparisonManifest(source: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[]): HistoricalComparisonManifest {
   sourceRevision.parse(source); const parsedQuery = querySchema.parse(query); const normalizedQuery = { ...parsedQuery, limit: parsedQuery.limit ?? 16 }; if (pairs.length > 16) throw new Error('Comparison manifest pair limit exceeded.');
-  const normalizedPairs = pairs.map(pair => pairSchema.parse(pair) as HistoricalComparisonPair).sort((left, right) =>
-    `${left.left.observationId}\u0000${left.right.observationId}`.localeCompare(`${right.left.observationId}\u0000${right.right.observationId}`));
-  const keys = normalizedPairs.map(pair => `${pair.left.observationId}\u0000${pair.right.observationId}`);
-  if (new Set(keys).size !== keys.length) throw new Error('Comparison manifest contains duplicate pairs.');
+  const normalizedPairs = canonicalizePairs(pairs);
   const base = { schemaVersion: 1 as const, sourceRevision: source, query: normalizedQuery, pairCount: normalizedPairs.length, pairs: normalizedPairs };
   return { ...base, manifestSha256: createHash('sha256').update(canonicalBytes(base)).digest('hex') };
 }
@@ -37,6 +41,8 @@ export function verifyHistoricalComparisonManifest(value: unknown): HistoricalCo
   const parsed = manifestBaseSchema.parse({ schemaVersion: candidate.schemaVersion, sourceRevision: candidate.sourceRevision, query: candidate.query, pairCount: candidate.pairCount, pairs: candidate.pairs });
   const base = { ...parsed, query: { ...parsed.query, limit: parsed.query.limit ?? 16 } };
   if (base.pairCount !== base.pairs.length) throw new Error('Comparison manifest pair count is inconsistent.');
+  const canonicalPairs = canonicalizePairs(base.pairs);
+  if (JSON.stringify(canonicalPairs) !== JSON.stringify(base.pairs)) throw new Error('Comparison manifest pairs are not canonical.');
   const actual = createHash('sha256').update(canonicalBytes(base as Omit<HistoricalComparisonManifest, 'manifestSha256'>)).digest('hex');
   if (actual !== digest) throw new Error('Comparison manifest digest mismatch.');
   return { ...base, pairs: structuredClone(base.pairs) as Array<HistoricalComparisonPair>, manifestSha256: digest };
