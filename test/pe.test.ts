@@ -199,6 +199,18 @@ test('preserves multiple export names for one ordinal', () => {
   ]);
 });
 
+test('present export directories must declare the complete 40-byte header', () => {
+  const bytes = intelligenceFixture(); bytes.writeUInt32LE(40, 204);
+  assert.equal(inspectPeIntelligence(bytes).exports.status, 'observed');
+  for (let size = 0; size < 40; size++) {
+    const malformed = Buffer.from(bytes); malformed.writeUInt32LE(size, 204);
+    assert.throws(() => inspectPeIntelligence(malformed),
+      (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+  }
+  const absent = Buffer.from(bytes); absent.writeUInt32LE(0, 200); absent.writeUInt32LE(0, 204);
+  assert.deepEqual(inspectPeIntelligence(absent).exports, { status: 'absent', entries: [], outcome: null });
+});
+
 test('keeps unsupported delay-import VA mode explicit and rejects unmapped import RVAs', () => {
   const unsupported = intelligenceFixture(); unsupported.writeUInt32LE(0, 0x700);
   assert.equal(inspectPeIntelligence(unsupported).delayImports.status, 'unsupported');
