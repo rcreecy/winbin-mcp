@@ -4,6 +4,10 @@ Project: winbin-mcp. Workspace: C:\dev\winbin-mcp. Remote: https://github.com/rc
 
 Read this file and [STATE](docs/development/STATE.md) first. Load only the sections required for the current task. Discover installed Caveman skills; use compact communication, targeted searches, bounded tool output and reusable validation scripts. Preserve exact code, contracts, evidence, warnings and security reasoning. Do not install proxies, alternate providers or external harnesses. Use independent subagents only when available and materially useful; assign nonoverlapping ownership.
 
+## Persistent agent roles
+
+For maintainer-dispatched PR-based work, read [the shared role protocol](docs/agents/README.md) and the assigned [implementation](docs/agents/implementation.md), [reviewer](docs/agents/reviewer.md) or [coordinator](docs/agents/coordinator.md) role. Explicit role dispatch is required. The PR workflow supersedes prior routine direct-main source-push instructions for participating agents. Existing technical, rights, security, operational and verification gates remain in force. Preserve other agents' workspace and branch ownership.
+
 ## Authority
 Requirements define product scope; DOMAIN and CONTRACTS define semantics; SECURITY-MODEL supplies mandatory constraints; accepted ADRs govern architecture; ARCHITECTURE organizes implementation; VERIFICATION defines release gates; ROADMAP sequences work; STATE records facts, not requirements. README is descriptive. Security and verification gates cannot be overridden by lower-level documents. Conflicts between normative documents require explicit reconciliation before implementation; do not silently weaken a requirement. User-approved changes supersede these specifications.
 
