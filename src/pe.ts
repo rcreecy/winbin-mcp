@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { WinbinError } from './errors.js';
+import { capturePeSimilarity } from './pe-similarity.js';
+import type { PeSimilarityGroup } from './pe-similarity.js';
 
 const MAX_PE_BYTES = 32 * 1024 * 1024;
 
@@ -153,6 +155,16 @@ export interface PeSignedEnvelopeIntelligenceObservation extends Omit<PeLoadConf
     sections: 'observed'; imports: PeIntelligenceGroupStatus; delayImports: PeIntelligenceGroupStatus; exports: PeIntelligenceGroupStatus;
     debug: PeIntelligenceGroupStatus; version: PeIntelligenceGroupStatus; loadConfiguration: PeIntelligenceGroupStatus;
     signing: PeIntelligenceGroupStatus; instrumentation: 'deferred';
+  };
+}
+
+export interface PeSimilarityIntelligenceObservation extends Omit<PeSignedEnvelopeIntelligenceObservation, 'profile' | 'fieldGroups'> {
+  profile: 'pe-structure-v7';
+  similarity: PeSimilarityGroup;
+  fieldGroups: {
+    sections: 'observed'; imports: PeIntelligenceGroupStatus; delayImports: PeIntelligenceGroupStatus; exports: PeIntelligenceGroupStatus;
+    debug: PeIntelligenceGroupStatus; version: PeIntelligenceGroupStatus; loadConfiguration: PeIntelligenceGroupStatus;
+    signing: PeIntelligenceGroupStatus; similarity: PeSimilarityGroup['status']; instrumentation: 'deferred';
   };
 }
 
@@ -648,4 +660,11 @@ export function inspectPeSignedEnvelopeIntelligence(buffer: Buffer): PeSignedEnv
   const signing = directoryEntry ? parseCertificateTable(buffer, directoryEntry) : { status: 'absent' as const, entries: [], outcome: null };
   return { ...loadConfiguration, profile: 'pe-structure-v6', signing,
     fieldGroups: { ...loadConfiguration.fieldGroups, signing: signing.status } };
+}
+
+/** Capture an executable-section SHA-256 block sketch; no similarity score or semantic claim is made. */
+export function inspectPeSimilarityIntelligence(buffer: Buffer): PeSimilarityIntelligenceObservation {
+  const signedEnvelope = inspectPeSignedEnvelopeIntelligence(buffer), similarity = capturePeSimilarity(buffer, signedEnvelope.sections);
+  return { ...signedEnvelope, profile: 'pe-structure-v7', similarity,
+    fieldGroups: { ...signedEnvelope.fieldGroups, similarity: similarity.status } };
 }

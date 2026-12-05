@@ -196,6 +196,17 @@ test('bounded load-configuration profile preserves absent groups without changin
   assert.throws(() => admitHistoricalStructuralResult(legacyStatus, descriptor(bytes)), code('INTEGRITY_FAILURE'));
 });
 
+test('similarity profile captures an executable block sketch and preserves v6 fields', () => {
+  const bytes = cab([{ name: 'a.dll', bytes: pe() }]), result = inspectHistoricalPackageMembers(bytes, descriptor(bytes), 'similarity');
+  assert.equal(result.profile.id, 'cab-structural-v7');
+  const observed = result.members[0]!.pe;
+  if (observed?.profile !== 'pe-structure-v7') assert.fail('Expected similarity profile.');
+  assert.equal(observed.similarity.status, 'observed');
+  assert.equal(observed.similarity.entries[0]!.algorithm, 'sha256-executable-block-sketch-v1');
+  assert.equal(observed.fieldGroups.similarity, 'observed');
+  assert.equal(admitHistoricalStructuralResult(result, descriptor(bytes)).profile.id, 'cab-structural-v7');
+});
+
 test('certificate admission rejects out-of-file, overlapping, gapped and oversized table spans', () => {
   const bytes = cab([{ name: 'a.dll', bytes: pe() }]);
   const result = inspectHistoricalPackageMembers(bytes, descriptor(bytes), 'signed-envelope');
