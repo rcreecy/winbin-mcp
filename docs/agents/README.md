@@ -9,12 +9,14 @@ Consolidates the maintainer-dispatched WINBIN-AGENT v1 PR workflow. Read [AGENTS
 | [Implementation](implementation.md) | Assume docs/agents/implementation.md. Resume the current authorized implementation mission. |
 | [Reviewer](reviewer.md) | Assume docs/agents/reviewer.md. Reconcile state and execute one review pass. |
 | [Coordinator](coordinator.md) | Assume docs/agents/coordinator.md. Reconcile state and execute one fix/merge pass. |
+| [Watchdog](watchdog.md) | Assume docs/agents/watchdog.md. Reconcile the active mission and delegate the next eligible work. |
+| [Acquisition](acquisition.md) | Assume docs/agents/acquisition.md. Continue the authorized empirical campaign. |
 
-One active session per role. Invoke reviewer and coordinator through a supported nonoverlapping scheduler (suggested 10–15 minutes, offset) or manually. Skip if a pass is active. A prompt alone does not schedule execution. No perpetual polling, new services or external harness. Use existing tooling and applicable installed Caveman/Cavecrew/Lean Build skills.
+One active session per role. Prefer the existing supported private thread notifications and event-driven activations. Retain any already-authorized working invocation mechanism; do not assume a heartbeat or scheduler exists. Skip overlapping passes. A prompt alone does not schedule execution. No perpetual polling, new services or external harness. Use existing tooling and applicable installed Caveman/Cavecrew/Lean Build skills.
 
 ## Ownership and authority
 
-Suggested workspaces: implementation `C:\dev\winbin-mcp`, reviewer `C:\dev\winbin-mcp-review`, coordinator `C:\dev\winbin-mcp-fix`. Reuse private state under `C:\dev\winbin-agent-state\review\` and `coordinator\`. Do not modify another role's checkout or steal a live lock. Remote sessions must disclose unavailable local evidence and verify equivalent capabilities. Checkpoint before usage/context exhaustion.
+Suggested workspaces: implementation `C:\dev\winbin-mcp`, reviewer `C:\dev\winbin-mcp-review`, coordinator `C:\dev\winbin-mcp-fix`. Reuse private state under `C:\dev\winbin-agent-state\review\` and `coordinator\`. Do not modify another role's checkout or steal a live lock. Acquisition uses a separate checkout and private campaign state; watchdog owns private supervisory state, not product branches. Remote sessions must disclose unavailable local evidence and verify equivalent capabilities. Checkpoint before usage/context exhaustion.
 
 Only same-repository `agent/impl/*` and `agent/fix/*` PRs targeting `main` participate. Implementation owns feature branches until IMPL_READY; coordinator owns subsequent claimed repair/sync rounds and routine merges; reviewer never writes product branches. One writer per branch. Parallelize nonoverlapping tasks, not competing implementations. No direct-main writes, force pushes, admin overrides or uncontrolled auto-merge.
 
@@ -53,3 +55,9 @@ The [mandatory merge gate](coordinator.md#mandatory-merge-gate) is distinct from
 ## Recovery
 
 Report actual tests, source inspection and empirical evidence separately. Preserve revision/CI/comment identities, findings, ownership and uncertain operations in private ledgers. Never blindly retry unknown mutations. No proprietary payloads, private captures, credentials or actionable sensitive vulnerability details in public commits/comments. Use authorized private channels for sensitive findings. Escalate genuine scope/authority, rights, corruption or unsafe ambiguity; ordinary bugs and CI failures are routine. Resume at next supported invocation rather than waiting idle.
+
+## Mission lifecycle and finding reconciliation
+
+[Governance](governance.md) is the shared continuation and finding-lifecycle contract. [WINBIN-CONTEXT v1](context.md) applies to every role. Task completion, role-pass completion, and mission completion are distinct. On a meaningful handoff, verified merge/main CI, experiment result, changed dependency, material finding or proposed idle state, reconcile affected mission gaps; ensure the next eligible action is executed or delegated, or record a specific terminal/blocked disposition. Watchdog registration and delivery remain private. Ordinary peer handoffs do not require watchdog permission. Do not claim wakeup or ongoing execution without supported evidence.
+
+Reviewer and coordinator must reconcile open findings and already-verified repairs even if no eligible PR exists. Closing a GitHub issue or private finding requires independent verification and durable closure evidence, not merely a merge or elapsed age. Existing receipt semantics and merge gates remain unchanged.
