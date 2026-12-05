@@ -209,6 +209,7 @@ interface PeLayout {
 const MAX_IMPORT_ENTRIES = 4096;
 const MAX_IMPORT_DESCRIPTORS = 512;
 const MAX_EXPORT_ENTRIES = 4096;
+const MAX_EXPORT_DECLARATIONS = MAX_EXPORT_ENTRIES * 2;
 const MAX_DEBUG_ENTRIES = 128;
 const MAX_DEBUG_RECORD_BYTES = 64 * 1024;
 const MAX_CODEVIEW_BYTES = 4 * 1024;
@@ -315,21 +316,25 @@ function parseImports(layout: PeLayout, buffer: Buffer, entry: { rva: number; si
 
 function parseExports(layout: PeLayout, buffer: Buffer, entry: { rva: number; size: number }): PeIntelligenceGroup<PeExportDeclaration> {
   const offset = rvaOffset(layout, buffer, entry.rva, 40), base = buffer.readUInt32LE(offset + 16), functionCount = buffer.readUInt32LE(offset + 20), nameCount = buffer.readUInt32LE(offset + 24);
-  if (functionCount > MAX_EXPORT_ENTRIES || nameCount > functionCount || nameCount > MAX_EXPORT_ENTRIES) throw new WinbinError('RESOURCE_LIMIT', 'PE export declarations exceed the bounded profile.');
+  if (functionCount > MAX_EXPORT_ENTRIES || nameCount > MAX_EXPORT_ENTRIES) throw new WinbinError('RESOURCE_LIMIT', 'PE export declarations exceed the bounded profile.');
   const functionsRva = buffer.readUInt32LE(offset + 28), namesRva = buffer.readUInt32LE(offset + 32), ordinalsRva = buffer.readUInt32LE(offset + 36);
-  const names = new Map<number, string>();
+  const names = new Map<number, string[]>();
   for (let index = 0; index < nameCount; index++) {
     const nameRva = buffer.readUInt32LE(rvaOffset(layout, buffer, namesRva + index * 4, 4));
     const ordinalIndex = buffer.readUInt16LE(rvaOffset(layout, buffer, ordinalsRva + index * 2, 2));
     if (ordinalIndex >= functionCount) throw new WinbinError('INTEGRITY_FAILURE', 'PE export name ordinal is outside the function table.');
-    names.set(ordinalIndex, asciiString(layout, buffer, nameRva));
+    const aliases = names.get(ordinalIndex) ?? [];
+    aliases.push(asciiString(layout, buffer, nameRva));
+    names.set(ordinalIndex, aliases);
   }
   const exports: PeExportDeclaration[] = [];
   for (let index = 0; index < functionCount; index++) {
     const rva = buffer.readUInt32LE(rvaOffset(layout, buffer, functionsRva + index * 4, 4));
     if (rva === 0) continue;
     const forwarder = rva >= entry.rva && rva < entry.rva + entry.size ? asciiString(layout, buffer, rva) : null;
-    exports.push({ name: names.get(index) ?? null, ordinal: base + index, rva, forwarder });
+    const aliases = names.get(index) ?? [null];
+    for (const name of aliases) exports.push({ name, ordinal: base + index, rva, forwarder });
+    if (exports.length > MAX_EXPORT_DECLARATIONS) throw new WinbinError('RESOURCE_LIMIT', 'PE export declarations exceed the bounded profile.');
   }
   return { status: 'observed', entries: exports, outcome: null };
 }
