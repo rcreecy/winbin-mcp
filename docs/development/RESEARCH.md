@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-B0-LOADCONFIG — bounded native load-configuration measurement (2026-12-05)
+
+After the supervisor and collector were extended on clean source `64f3f10c24ba42ac703cde3a235c627101ae5b66`, four serial native runs used only the existing digest-verified KB5045520 package. The `cab-structural-v5` profile observed 11 eligible PE members and 11 load-configuration rows, alongside 89 sections, 3,265 imports, 356 delay-import rows, 81 exports, 44 debug rows and 11 version rows. C: fresh/reuse measured 1,132.7001/295.6612 ms with 194,555,904/92,123,136-byte family peaks; K: fresh/reuse measured 1,058.9870/273.9434 ms with 204,800,000/91,787,264-byte peaks. SQLite was 942,080 bytes and reuse launched zero parser workers. All reports were `workingTreeDirty:false`, networkRequests=0 and payloadDownloads=0; portable evidence is [historical-b0-load-configuration.json](evidence/historical-b0-load-configuration.json), SHA-256 `6357d2214c69973851ec59a44a4d1af0d22099f9b08c639121f4c5017f33299e`.
+
+This is a single existing package, not a historical pair or corpus forecast. Load-configuration size/version and GuardFlags are preserved as bounded static fields; they are not interpreted as runtime mitigations, exploitability, signing or trust. Signing, ETW, new payload acquisition and B1 remain unresolved.
+
 ## E-HIST-24 — bounded fresh Catalog detail result (2026-12-05)
 
 The reviewed three-GET profile executed once from merged source `5c2912c27ea2488da43ac826bbe7a724e5cf14c5`. All three fixed detail locations returned HTTP 200 HTML: 48,985, 48,418 and 34,755 bytes, totaling 132,158 application response bytes in 17,518 ms. This consumed 3 of the 24 authorized metadata GETs and 132,158 of the 24 MiB aggregate response budget. Capture report SHA-256 is `79a3ac4ec6b25d9bede4e92f6abb48cf3e6afac1a6bfc1b11ed6db123ae123e8`. No failure, redirect, retry, credential, POST, locator dereference or package request occurred; private bodies remain ignored.
