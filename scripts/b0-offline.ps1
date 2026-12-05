@@ -11,7 +11,8 @@ param(
     [switch]$StructuralLoadConfiguration,
     [switch]$StructuralSignedEnvelope,
     [switch]$StructuralSimilarity,
-    [switch]$StructuralChecksum
+    [switch]$StructuralChecksum,
+    [switch]$SelfTestAssignmentFailure
 )
 $ErrorActionPreference = 'Stop'
 if ((@($StructuralIntelligence, $StructuralDebug, $StructuralVersion, $StructuralLoadConfiguration, $StructuralSignedEnvelope, $StructuralSimilarity, $StructuralChecksum) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one structural intelligence profile.' }
@@ -70,6 +71,34 @@ $reportPath = [IO.Path]::GetFullPath($Report)
 $manifestPath = if ($Manifest) { [IO.Path]::GetFullPath($Manifest) } else { $null }
 if ($manifestPath -and -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'B1 package manifest must be an existing regular file.' }
 if ($manifestPath -and -not ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'A B1 package manifest requires a structural profile.' }
+if ($SelfTestAssignmentFailure) {
+    if ($manifestPath -or ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'The native assignment-failure self-test cannot be combined with a package manifest or processing profile.' }
+    $testStart = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
+    $testStart.WorkingDirectory = $repo; $testStart.UseShellExecute = $false; $testStart.CreateNoWindow = $true
+    $testStart.ArgumentList.Add('-e'); $testStart.ArgumentList.Add('setInterval(() => {}, 1000)')
+    $testJob = [B0Job]::new(); $testProcess = [Diagnostics.Process]::new(); $testProcess.StartInfo = $testStart
+    $testStarted = $false; $assignmentError = $null; $childExited = $false
+    try {
+        if (-not $testProcess.Start()) { throw 'Could not start native assignment-failure self-test child.' }
+        $testStarted = $true
+        try { $testJob.Assign([IntPtr]::Zero) } catch { $assignmentError = $_.Exception.GetType().FullName }
+    } finally {
+        $testJob.Dispose()
+        try {
+            if ($testStarted -and -not $testProcess.HasExited) { $testProcess.Kill($true); if (-not $testProcess.WaitForExit(5000)) { throw 'Native assignment-failure self-test child did not terminate.' } }
+            $childExited = $testProcess.HasExited
+        } finally { $testProcess.Dispose() }
+    }
+    if (-not $assignmentError -or -not $childExited) { throw 'Native assignment-failure self-test did not prove rejection and child cleanup.' }
+    [ordered]@{
+        experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'assignment-failure';
+        assignmentRejected = $true; childExited = $childExited; jobDisposed = $true;
+        networkRequests = 0; payloadDownloads = 0; payloadExecution = $false;
+        limits = @{ memoryBytes = 2GB; activeProcesses = 2; killOnClose = $true; deadlineSeconds = 1800 };
+        limitations = @('The child is an inert Node self-test, not an acquired binary or package worker.', 'This proves invalid native assignment rejection and child cleanup only; forced allocation, timeout and assignment-success resource exhaustion remain separate tests.')
+    } | ConvertTo-Json -Depth 8
+    exit 0
+}
 # Admission is refreshed for each actual run; prior snapshots do not supply capacity credits.
 $memory = Get-CimInstance Win32_OperatingSystem
 $pressure = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'"
