@@ -6,6 +6,12 @@ The reviewed fixed profile at merged source `eed41fc9eaf86ff9c0ce9c0c95e6781f93d
 
 The captured specifications establish that `IUpdate::DownloadContents` returns a collection of download content URLs for an update and that `MaxDownloadSize` is update-level aggregate size metadata. They do not establish individual package-file identities, file-specific size or digest semantics, prerequisite closure, historical availability or Catalog file assertions. Package-file assertions remain zero across the 44 discovered update identities. No WUA COM/service operation was attempted; the next operator procedure would require local Windows WUA access and separate evidence handling, not another blind HTTP probe.
 
+## E-HIST-20 — operator-assisted WUA procedure (prepared, not executed)
+
+The smallest supported alternative to the blocked Catalog JavaScript path is documented in [HISTORICAL-WUA-PROCEDURE.md](HISTORICAL-WUA-PROCEDURE.md). It binds one already reviewed `UpdateID`/`RevisionNumber` pair to one offline WUA search (`Online=false`, `CanAutomaticallyUpgradeService=false`), reads only update identity/revision, `DownloadContents`, `DownloadUrl`, `MinDownloadSize` and `MaxDownloadSize`, and records bounded redacted locator metadata. It performs no network/locator request, package acquisition, service mutation, retry or content execution; an external child-process supervisor is required for the 60-second observer bound, which is not proof of WUA service cancellation.
+
+This is a procedure and not empirical WUA evidence: it has not been run. It deliberately leaves file-specific size, raw-file digest, prerequisite closure, historical availability and package-file assertions unknown. A future execution requires a separately reviewed exact identity/revision input and private operator evidence handling. The 44 Catalog update identities therefore remain at zero package-file assertions.
+
 ## E-HIST-18 — resource name/ID partition consistency
 
 Primary contract checked 2026-12-05: [Microsoft Resource Directory Table and Entries](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#resource-directory-entries) distinguishes an initial named-entry partition from the following numeric-ID partition. Merged `e716d6b65d25948f78ea8808ddfee9b5d2d7b39d` used the name-kind bit when projecting entries, but only summed the declared counts. An authored 1 KiB PE probe and independent review reproduced a numeric-looking entry in a declared named slot being interpreted as numeric RT_VERSION16 and producing observed version data.
