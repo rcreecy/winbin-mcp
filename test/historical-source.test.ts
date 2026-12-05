@@ -12,6 +12,7 @@ import { createH0Capture, createH0FollowupCapture, createHistoricalContractCaptu
   createHistoricalDialogCapture, historicalDialogUrls, historicalDialogBudget, createHistoricalScriptCapture, historicalScriptUrls,
   historicalScriptBudget, createHistoricalResearchCapture, historicalResearchUrls, historicalResearchBudget,
   createHistoricalResearchTailCapture, historicalResearchTailUrls, historicalResearchTailBudget,
+  createHistoricalWuaResearchCapture, historicalWuaResearchUrls, historicalWuaResearchBudget,
   h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
@@ -370,4 +371,26 @@ test('research tail excludes every location reached by the first pre-acceptance 
   assert.equal(historicalResearchTailBudget.maxRequests, 7);
   for (const url of historicalResearchUrls.slice(0, 3)) await assert.rejects(capture.get(url), code('INVALID_INPUT'));
   await capture.get(historicalResearchTailUrls[0]!); assert.equal(network.calls(), 1);
+});
+
+test('WUA research follow-up freezes only the two unattempted Open Specifications URLs', async t => {
+  const network = transport(t), capture = createHistoricalWuaResearchCapture();
+  assert.deepEqual(historicalWuaResearchUrls, [
+    'https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-uamg/1ff68683-b0a6-4c1a-9044-38ad18abf720',
+    'https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-uamg/52da3a07-e6a5-45c4-8d81-2209a52ced6f',
+  ]);
+  assert.equal(Object.isFrozen(historicalWuaResearchUrls), true);
+  assert.deepEqual(historicalWuaResearchBudget, { maxRequests: 2, maxResponseBytes: 1024 * 1024,
+    maxBytes: 2 * 1024 * 1024, maxMilliseconds: 90_000, requestMilliseconds: 30_000 });
+  for (const value of [...historicalResearchUrls.slice(0, 4), historicalWuaResearchUrls[0]!.replace('https:', 'http:'),
+    historicalWuaResearchUrls[0]! + '?retry=1', historicalWuaResearchUrls[0]! + '#fragment']) {
+    await assert.rejects(capture.get(value), code('INVALID_INPUT'));
+  }
+  const result = await capture.get(historicalWuaResearchUrls[0]!);
+  assert.equal(result.bytes.toString(), '<html>synthetic</html>');
+  const headers = network.seen()!.headers as Record<string, string>;
+  assert.equal(network.seen()!.method, 'GET'); assert.equal(headers.Accept, 'text/html');
+  assert.equal(headers.Authorization, undefined); assert.equal(headers.Cookie, undefined);
+  await assert.rejects(capture.get(historicalWuaResearchUrls[0]!), code('RESOURCE_LIMIT'));
+  assert.equal(network.calls(), 1);
 });
