@@ -85,7 +85,18 @@ $resourceTestMemoryBytes = [UInt64](64MB)
 if ($SelfTestResourceExecution) {
     $resourceManifestSha256 = '25f405d0593778e6064ac8988c19a06167d06447972e2efa1b54c1439fe301e5'
     $allocationBytes = 96MB; $childTimeoutMs = 2000; $cleanupWaitMs = 5000; $outputBytes = 64KB
-    $allocationCode = 'process.stdin.setEncoding("utf8");let input="";process.stdin.on("data",d=>{input+=d;if(input.includes("B0-RESOURCE-ASSIGNED")){const b=Buffer.alloc(100663296);for(let i=0;i<b.length;i+=4096)b[i]=1;process.stdout.write("ALLOCATED\n");setInterval(()=>{},1000)}})'
+    # Host admission remains mandatory even for this opt-in test-only path.
+    $memory = Get-CimInstance Win32_OperatingSystem
+    $pressure = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'"
+    if ($memory.FreePhysicalMemory * 1KB -lt 26GB) { throw 'B0 requires 2 GiB plus 24 GiB available physical memory.' }
+    if ($pressure.PercentProcessorTime -ge 80) { throw 'B0 admission deferred while CPU pressure is at least 80 percent.' }
+    if ((Get-Volume -DriveLetter C).SizeRemaining -lt 20GB) { throw 'C: safety floor not met.' }
+    $admission = [ordered]@{
+        cpuPercent = $pressure.PercentProcessorTime
+        availableMiB = [Math]::Floor($memory.FreePhysicalMemory / 1024)
+        driveFreeBytes = (Get-Volume -DriveLetter C).SizeRemaining
+    }
+    $allocationCode = 'process.stdin.setEncoding("utf8");let input="";process.stdin.on("data",d=>{input+=d;if(input.includes("B0-RESOURCE-ASSIGNED")){process.stdout.write("ALLOCATE-START\n");const b=Buffer.alloc(100663296);for(let i=0;i<b.length;i+=4096)b[i]=1;process.stdout.write("ALLOCATED\n");setInterval(()=>{},1000)}})'
     $recoveryCode = 'process.stdin.setEncoding("utf8");process.stdin.on("data",d=>{if(d.includes("B0-RESOURCE-ASSIGNED"))setInterval(()=>{},1000)})'
     function Start-B0ResourceChild([string]$code) {
         $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
@@ -97,7 +108,7 @@ if ($SelfTestResourceExecution) {
         if (-not $process.Start()) { throw 'Could not start native resource self-test child.' }
         return $process
     }
-    $job = $null; $process = $null; $stdoutTask = $null; $stderrTask = $null; $assignmentSucceeded = $false; $timeoutObserved = $false; $jobDisposed = $false; $childExited = $false; $childExitCode = $null; $counters = $null; $limits = $null; $stdout = ''; $stderr = ''
+    $job = $null; $process = $null; $stdoutTask = $null; $stderrTask = $null; $assignmentSucceeded = $false; $allocationAttempted = $false; $timeoutObserved = $false; $jobDisposed = $false; $childExited = $false; $childExitCode = $null; $counters = $null; $limits = $null; $stdout = ''; $stderr = ''
     try {
         $job = [B0Job]::new($resourceTestMemoryBytes); $limits = $job.Limits()
         if ($limits.JobMemory.ToUInt64() -ne $resourceTestMemoryBytes) { throw 'Native resource self-test memory cap did not round-trip.' }
@@ -111,16 +122,22 @@ if ($SelfTestResourceExecution) {
     } finally {
         if ($job) { $job.Dispose(); $jobDisposed = $true }
         if ($process) {
-            if (-not $process.HasExited -and -not $process.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test child did not terminate after kill-on-close disposal.' }
+            if (-not $process.HasExited -and -not $process.WaitForExit($cleanupWaitMs)) {
+                try { if (-not $process.HasExited) { $process.Kill($true) } } catch {
+                    if (-not $process.HasExited) { throw }
+                }
+                if (-not $process.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test child did not terminate after bounded kill fallback.' }
+            }
             $childExited = $process.HasExited; if ($childExited) { $childExitCode = $process.ExitCode }
             $stdout = $stdoutTask.GetAwaiter().GetResult(); $stderr = $stderrTask.GetAwaiter().GetResult()
             $process.Dispose()
         }
     }
     if ([Text.Encoding]::UTF8.GetByteCount($stdout) -gt $outputBytes -or [Text.Encoding]::UTF8.GetByteCount($stderr) -gt $outputBytes) { throw 'Native resource self-test child output exceeded its bound.' }
+    $allocationAttempted = $stdout -match '(?m)^ALLOCATE-START\s*$'
     $terminatedProcesses = if ($counters) { [int]$counters.Basic.TerminatedProcesses } else { 0 }
     $peakJobMemoryBytes = if ($limits) { [UInt64]$limits.PeakJobMemory.ToUInt64() } else { 0 }
-    $resourceOutcome = if ($terminatedProcesses -gt 0 -and $peakJobMemoryBytes -ge $resourceTestMemoryBytes) { 'resource-limited' } elseif ($timeoutObserved) { 'timeout' } elseif ($childExited) { 'child-exited-before-bound' } else { 'unknown' }
+    $resourceOutcome = if (-not $allocationAttempted) { 'incomplete' } elseif ($terminatedProcesses -gt 0 -and $peakJobMemoryBytes -ge $resourceTestMemoryBytes) { 'resource-limited' } elseif ($timeoutObserved) { 'timeout' } elseif ($childExited) { 'child-exited-before-bound' } else { 'unknown' }
     $recoveryJob = $null; $recovery = $null; $recoveryStdoutTask = $null; $recoveryStderrTask = $null; $recoveryAssignmentSucceeded = $false; $recoveryJobDisposed = $false; $recoveryChildExited = $false
     try {
         $recoveryJob = [B0Job]::new($resourceTestMemoryBytes); $recovery = Start-B0ResourceChild $recoveryCode
@@ -129,19 +146,26 @@ if ($SelfTestResourceExecution) {
     } finally {
         if ($recoveryJob) { $recoveryJob.Dispose(); $recoveryJobDisposed = $true }
         if ($recovery) {
-            if (-not $recovery.HasExited -and -not $recovery.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test recovery child did not terminate.' }
+            if (-not $recovery.HasExited -and -not $recovery.WaitForExit($cleanupWaitMs)) {
+                try { if (-not $recovery.HasExited) { $recovery.Kill($true) } } catch {
+                    if (-not $recovery.HasExited) { throw }
+                }
+                if (-not $recovery.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test recovery child did not terminate after bounded kill fallback.' }
+            }
             $recoveryChildExited = $recovery.HasExited
-            $recoveryStdoutTask.GetAwaiter().GetResult() | Out-Null; $recoveryStderrTask.GetAwaiter().GetResult() | Out-Null
+            $recoveryStdout = $recoveryStdoutTask.GetAwaiter().GetResult(); $recoveryStderr = $recoveryStderrTask.GetAwaiter().GetResult()
             $recovery.Dispose()
         }
     }
-    if (-not $assignmentSucceeded -or -not $childExited -or -not $jobDisposed -or $resourceOutcome -notin @('resource-limited', 'timeout') -or -not $recoveryAssignmentSucceeded -or -not $recoveryJobDisposed -or -not $recoveryChildExited) { throw 'Native resource self-test did not satisfy its timeout/allocation accounting predicate.' }
+    if ([Text.Encoding]::UTF8.GetByteCount($recoveryStdout) -gt $outputBytes -or [Text.Encoding]::UTF8.GetByteCount($recoveryStderr) -gt $outputBytes) { throw 'Native resource self-test recovery output exceeded its bound.' }
+    if (-not $assignmentSucceeded -or -not $allocationAttempted -or -not $childExited -or -not $jobDisposed -or $resourceOutcome -notin @('resource-limited', 'timeout') -or -not $recoveryAssignmentSucceeded -or -not $recoveryJobDisposed -or -not $recoveryChildExited) { throw 'Native resource self-test did not satisfy its timeout/allocation accounting predicate.' }
     [ordered]@{
         experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'resource-execution';
         manifestSha256 = $resourceManifestSha256; sourceRevision = (& git -C $repo rev-parse HEAD); supervisorSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant();
-        assignmentSucceeded = $assignmentSucceeded; allocationAttempted = $true; resourceOutcome = $resourceOutcome; timeoutObserved = $timeoutObserved; childExited = $childExited; childExitCode = $childExitCode; jobDisposed = $jobDisposed;
+        assignmentSucceeded = $assignmentSucceeded; allocationAttempted = $allocationAttempted; resourceOutcome = $resourceOutcome; timeoutObserved = $timeoutObserved; childExited = $childExited; childExitCode = $childExitCode; jobDisposed = $jobDisposed;
         terminatedProcesses = $terminatedProcesses; peakJobMemoryBytes = $peakJobMemoryBytes; recoveryAssignmentSucceeded = $recoveryAssignmentSucceeded; recoveryChildExited = $recoveryChildExited; recoveryJobDisposed = $recoveryJobDisposed;
         testCapBytes = $resourceTestMemoryBytes; allocationAttemptBytes = $allocationBytes; childTimeoutMs = $childTimeoutMs; cleanupWaitMs = $cleanupWaitMs; outputBytes = $outputBytes;
+        stdout = $stdout; stderr = $stderr; recoveryStdout = $recoveryStdout; recoveryStderr = $recoveryStderr; admission = $admission;
         networkRequests = 0; packageRead = $false; payloadDownloads = 0; payloadExecution = $false;
         productionLimits = @{ memoryBytes = 2GB; transientBytes = 2GB; activeProcesses = 2; killOnClose = $true; deadlineSeconds = 1800 };
         limitations = @('The child is an inert Node self-test, not an acquired binary or package worker.', 'The test-only cap is not production-threshold exhaustion; production B0 retains its hard-coded 2 GiB default.', 'No package, network, payload or cache operation is permitted.')
