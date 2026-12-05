@@ -1,0 +1,43 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import type { HistoricalComparisonPair, HistoricalComparisonQuery } from './historical-ledger.js';
+
+const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
+const sourceRevision = z.string().regex(/^[a-f0-9]{40}$/);
+const querySchema = z.object({ filename: z.string().min(1).max(512), product: z.string().min(1).max(512), architecture: z.string().min(1).max(512), branch: z.string().min(1).max(512).nullable(), limit: z.number().int().min(1).max(16).optional() }).strict();
+const observationSchema = z.object({
+  observationId: z.string().min(1).max(128), packageId: z.string().regex(/^[a-f0-9]{64}$/), packageSha256: sha256, packageSize: z.number().int().positive().max(64 * 1024 * 1024),
+  upstreamPackageId: z.string().min(1).max(512).nullable(), updateId: z.string().uuid().nullable(), upstreamRevision: z.string().min(1).max(512).nullable(),
+  sourceUrl: z.url().max(2048), sourceEvidenceSha256: sha256, artifactSha256: sha256, artifactSize: z.number().int().positive().max(32 * 1024 * 1024),
+  build: z.string().min(1).max(512).nullable(), kb: z.string().min(1).max(512).nullable(),
+}).strict();
+const pairSchema = z.object({ left: observationSchema, right: observationSchema, content: z.enum(['same', 'different']), relationship: z.literal('unresolved') }).strict();
+const manifestBaseSchema = z.object({ schemaVersion: z.literal(1), sourceRevision, query: querySchema, pairCount: z.number().int().min(0).max(16), pairs: z.array(pairSchema).max(16) }).strict();
+export interface HistoricalComparisonManifest {
+  schemaVersion: 1; sourceRevision: string; query: Omit<HistoricalComparisonQuery, 'limit'> & { limit: number }; pairCount: number;
+  pairs: Array<HistoricalComparisonPair>; manifestSha256: string;
+}
+const canonicalBytes = (value: Omit<HistoricalComparisonManifest, 'manifestSha256'>): Buffer => Buffer.from(JSON.stringify(value), 'utf8');
+
+/** Build a deterministic, portable comparison receipt without asserting continuity. */
+export function buildHistoricalComparisonManifest(source: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[]): HistoricalComparisonManifest {
+  sourceRevision.parse(source); const parsedQuery = querySchema.parse(query); const normalizedQuery = { ...parsedQuery, limit: parsedQuery.limit ?? 16 }; if (pairs.length > 16) throw new Error('Comparison manifest pair limit exceeded.');
+  const normalizedPairs = pairs.map(pair => pairSchema.parse(pair) as HistoricalComparisonPair).sort((left, right) =>
+    `${left.left.observationId}\u0000${left.right.observationId}`.localeCompare(`${right.left.observationId}\u0000${right.right.observationId}`));
+  const keys = normalizedPairs.map(pair => `${pair.left.observationId}\u0000${pair.right.observationId}`);
+  if (new Set(keys).size !== keys.length) throw new Error('Comparison manifest contains duplicate pairs.');
+  const base = { schemaVersion: 1 as const, sourceRevision: source, query: normalizedQuery, pairCount: normalizedPairs.length, pairs: normalizedPairs };
+  return { ...base, manifestSha256: createHash('sha256').update(canonicalBytes(base)).digest('hex') };
+}
+
+/** Validate the hash-bound manifest and return a defensive canonical copy. */
+export function verifyHistoricalComparisonManifest(value: unknown): HistoricalComparisonManifest {
+  if (!value || typeof value !== 'object' || !('manifestSha256' in value)) throw new Error('Comparison manifest digest is missing.');
+  const candidate = value as Record<string, unknown>; const digest = sha256.parse(candidate.manifestSha256);
+  const parsed = manifestBaseSchema.parse({ schemaVersion: candidate.schemaVersion, sourceRevision: candidate.sourceRevision, query: candidate.query, pairCount: candidate.pairCount, pairs: candidate.pairs });
+  const base = { ...parsed, query: { ...parsed.query, limit: parsed.query.limit ?? 16 } };
+  if (base.pairCount !== base.pairs.length) throw new Error('Comparison manifest pair count is inconsistent.');
+  const actual = createHash('sha256').update(canonicalBytes(base as Omit<HistoricalComparisonManifest, 'manifestSha256'>)).digest('hex');
+  if (actual !== digest) throw new Error('Comparison manifest digest mismatch.');
+  return { ...base, pairs: structuredClone(base.pairs) as Array<HistoricalComparisonPair>, manifestSha256: digest };
+}
