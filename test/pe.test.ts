@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { WinbinError } from '../src/errors.js';
-import { inspectPe, inspectPeDebugIntelligence, inspectPeIntelligence, inspectPeStructure } from '../src/pe.js';
+import { inspectPe, inspectPeDebugIntelligence, inspectPeIntelligence, inspectPeLoadConfigurationIntelligence, inspectPeStructure, inspectPeVersionIntelligence } from '../src/pe.js';
 
 // Synthetic structural fixtures, not Microsoft payloads or loadable programs.
 function fixture(plus = false): Buffer {
@@ -50,6 +50,27 @@ function debugFixture(): Buffer {
   buffer.writeUInt32LE(24 + path.length + 1, record + 16); buffer.writeUInt32LE(0x1400, record + 20); buffer.writeUInt32LE(data, record + 24);
   buffer.write('RSDS', data, 'ascii'); buffer.writeUInt32LE(0x12345678, data + 4); buffer.writeUInt16LE(0x9abc, data + 8); buffer.writeUInt16LE(0xdef0, data + 10);
   Buffer.from('1122334455667788', 'hex').copy(buffer, data + 12); buffer.writeUInt32LE(7, data + 20); path.copy(buffer, data + 24); buffer[data + 24 + path.length] = 0;
+  return buffer;
+}
+
+function versionFixture(): Buffer {
+  const buffer = intelligenceFixture();
+  buffer.writeUInt32LE(0x1000, 344);
+  buffer.writeUInt32LE(0x1500, 216); buffer.writeUInt32LE(0x80, 220);
+  const base = 0x900;
+  buffer.writeUInt16LE(1, base + 14); buffer.writeUInt32LE(16, base + 16); buffer.writeUInt32LE(0x80000020, base + 20);
+  buffer.writeUInt16LE(1, base + 0x20 + 14); buffer.writeUInt32LE(1, base + 0x20 + 16); buffer.writeUInt32LE(0x80000040, base + 0x20 + 20);
+  buffer.writeUInt16LE(1, base + 0x40 + 14); buffer.writeUInt32LE(1033, base + 0x40 + 16); buffer.writeUInt32LE(0x60, base + 0x40 + 20);
+  const version = 0xa00, length = 96;
+  buffer.writeUInt16LE(length, version); buffer.writeUInt16LE(52, version + 2); buffer.writeUInt16LE(0, version + 4);
+  buffer.write('VS_VERSION_INFO', version + 6, 'utf16le'); buffer.writeUInt16LE(0, version + 36);
+  const fixed = version + 40;
+  buffer.writeUInt32LE(0xfeef04bd, fixed); buffer.writeUInt32LE(0x10000, fixed + 4);
+  buffer.writeUInt32LE(0x00010002, fixed + 8); buffer.writeUInt32LE(0x00030004, fixed + 12);
+  buffer.writeUInt32LE(0x00050006, fixed + 16); buffer.writeUInt32LE(0x00070008, fixed + 20);
+  buffer.writeUInt32LE(0x3f, fixed + 24); buffer.writeUInt32LE(1, fixed + 28); buffer.writeUInt32LE(0x40004, fixed + 32);
+  buffer.writeUInt32LE(2, fixed + 36); buffer.writeUInt32LE(7, fixed + 40);
+  buffer.writeUInt32LE(0x1600, base + 0x60); buffer.writeUInt32LE(length, base + 0x64);
   return buffer;
 }
 
@@ -181,4 +202,76 @@ test('keeps absent and unsupported debug directories explicit', () => {
   assert.deepEqual(absent.debug, { status: 'absent', entries: [], outcome: null });
   const unsupported = debugFixture(); unsupported.write('NB10', 0x800, 'ascii');
   assert.deepEqual(inspectPeDebugIntelligence(unsupported).debug, { status: 'unsupported', entries: [], outcome: 'codeview-rsds-required' });
+});
+
+test('maps pointer-only debug overlays and rejects conflicting RVA pointers', () => {
+  const overlay = debugFixture(); overlay.writeUInt32LE(0, 0x7c0 + 20);
+  assert.equal(inspectPeDebugIntelligence(overlay).debug.status, 'observed');
+  const conflict = debugFixture(); conflict.writeUInt32LE(0x801, 0x7c0 + 24);
+  assert.throws(() => inspectPeDebugIntelligence(conflict), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+});
+
+test('rejects malformed debug directories, every parser cap, and unsafe RSDS paths', () => {
+  for (const size of [27, 29]) {
+    const malformed = debugFixture(); malformed.writeUInt32LE(size, 204 + 6 * 8);
+    assert.throws(() => inspectPeDebugIntelligence(malformed), (error: unknown) => error instanceof WinbinError && error.code === 'RESOURCE_LIMIT');
+  }
+  const tooMany = debugFixture(); tooMany.writeUInt32LE(28 * 129, 204 + 6 * 8);
+  assert.throws(() => inspectPeDebugIntelligence(tooMany), (error: unknown) => error instanceof WinbinError && error.code === 'RESOURCE_LIMIT');
+  const oversizedRecord = debugFixture(); oversizedRecord.writeUInt32LE(64 * 1024 + 1, 0x7c0 + 16);
+  assert.throws(() => inspectPeDebugIntelligence(oversizedRecord), (error: unknown) => error instanceof WinbinError && error.code === 'RESOURCE_LIMIT');
+  const unterminated = debugFixture(); unterminated[0x800 + 45] = 0x41;
+  assert.throws(() => inspectPeDebugIntelligence(unterminated), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+  const oversizedPath = Buffer.concat([debugFixture(), Buffer.alloc(4097)]); oversizedPath.writeUInt32LE(4097, 0x7c0 + 16); oversizedPath.writeUInt32LE(0, 0x7c0 + 20);
+  assert.deepEqual(inspectPeDebugIntelligence(oversizedPath).debug, { status: 'unsupported', entries: [], outcome: 'codeview-rsds-required' });
+  const aggregate = Buffer.concat([debugFixture(), Buffer.alloc(9 * 65536)]); aggregate.writeUInt32LE(28 * 9, 204 + 6 * 8);
+  for (let index = 0; index < 9; index++) { const offset = 0x7c0 + index * 28; aggregate.writeUInt32LE(1, offset + 12); aggregate.writeUInt32LE(65536, offset + 16); aggregate.writeUInt32LE(0, offset + 20); aggregate.writeUInt32LE(0x1400 + index * 65536, offset + 24); }
+  assert.throws(() => inspectPeDebugIntelligence(aggregate), (error: unknown) => error instanceof WinbinError && error.code === 'RESOURCE_LIMIT');
+});
+
+test('mixed supported and unsupported CodeView entries fail closed', () => {
+  const mixed = debugFixture(); mixed.writeUInt32LE(56, 204 + 6 * 8);
+  const second = 0x7c0 + 28; mixed.writeUInt32LE(2, second + 12); mixed.writeUInt32LE(4, second + 16); mixed.writeUInt32LE(0, second + 20); mixed.writeUInt32LE(0x840, second + 24); mixed.write('NB10', 0x840, 'ascii');
+  assert.deepEqual(inspectPeDebugIntelligence(mixed).debug, { status: 'unsupported', entries: [], outcome: 'codeview-rsds-required' });
+});
+
+test('captures bounded fixed version-resource fields without retaining version strings', () => {
+  const bytes = versionFixture(), result = inspectPeVersionIntelligence(bytes);
+  assert.equal(result.profile, 'pe-structure-v4');
+  assert.deepEqual(result.version, { status: 'observed', outcome: null, entries: [{
+    resourceId: 0, dataSha256: createHash('sha256').update(bytes.subarray(0xa00, 0xa00 + 96)).digest('hex'), dataBytes: 96,
+    fileVersion: { major: 1, minor: 2, build: 3, revision: 4 }, productVersion: { major: 5, minor: 6, build: 7, revision: 8 },
+    fileFlagsMask: 0x3f, fileFlags: 1, fileOs: 0x40004, fileType: 2, fileSubtype: 7,
+  }] });
+  assert.equal(result.fieldGroups.version, 'observed');
+  assert.equal(JSON.stringify(result).includes('VS_VERSION_INFO'), false);
+});
+
+test('keeps unsupported and malformed version resources fail closed', () => {
+  const unsupported = versionFixture(); unsupported.write('BAD', 0xa00 + 6, 'ascii');
+  assert.deepEqual(inspectPeVersionIntelligence(unsupported).version, { status: 'unsupported', entries: [], outcome: 'fixed-version-information-required' });
+  const absentValue = versionFixture(); absentValue.writeUInt16LE(0, 0xa00 + 2);
+  assert.deepEqual(inspectPeVersionIntelligence(absentValue).version, { status: 'unsupported', entries: [], outcome: 'fixed-version-information-required' });
+  const textValue = versionFixture(); textValue.writeUInt16LE(1, 0xa00 + 4); textValue.writeUInt16LE(26, 0xa00 + 2);
+  assert.deepEqual(inspectPeVersionIntelligence(textValue).version, { status: 'unsupported', entries: [], outcome: 'fixed-version-information-required' });
+  const malformed = versionFixture(); malformed.writeUInt16LE(100, 0xa00 + 2);
+  assert.throws(() => inspectPeVersionIntelligence(malformed), (error: unknown) => error instanceof WinbinError && error.code === 'INTEGRITY_FAILURE');
+});
+
+test('captures only bounded load-configuration version and GuardFlags', () => {
+  const buffer = intelligenceFixture();
+  buffer.writeUInt32LE(0x1000, 344);
+  buffer.writeUInt32LE(0x1500, 200 + 10 * 8); buffer.writeUInt32LE(0xa4, 204 + 10 * 8);
+  const load = 0x900; buffer.writeUInt32LE(0xa4, load); buffer.writeUInt16LE(1, load + 4); buffer.writeUInt16LE(2, load + 6); buffer.writeUInt32LE(0x100, load + 0xa0);
+  const result = inspectPeLoadConfigurationIntelligence(buffer);
+  assert.equal(result.profile, 'pe-structure-v5'); assert.deepEqual(result.loadConfiguration, { status: 'observed', entries: [{ size: 0xa4, majorVersion: 1, minorVersion: 2, guardFlags: 0x100 }], outcome: null });
+  assert.equal(result.fieldGroups.loadConfiguration, 'observed');
+  const absent = inspectPeLoadConfigurationIntelligence(intelligenceFixture());
+  assert.deepEqual(absent.loadConfiguration, { status: 'absent', entries: [], outcome: null });
+  const limited = Buffer.from(buffer); limited.writeUInt32LE(0x10001, 204 + 10 * 8);
+  assert.deepEqual(inspectPeLoadConfigurationIntelligence(limited).loadConfiguration, { status: 'resource-limited', entries: [], outcome: 'load-configuration-size-cap' });
+  for (const declaredSize of [1, 7]) {
+    const undersized = Buffer.from(buffer); undersized.writeUInt32LE(declaredSize, 0x900);
+    assert.deepEqual(inspectPeLoadConfigurationIntelligence(undersized).loadConfiguration, { status: 'unsupported', entries: [], outcome: 'load-configuration-version-fields-unavailable' });
+  }
 });
