@@ -197,7 +197,7 @@ export class HistoricalLedger {
             compareRows('structural_imports', 'member_id, ordinal, library, name, hint, ordinal_value', importRows);
             compareRows('structural_delay_imports', 'member_id, ordinal, library, name, hint, ordinal_value', delayRows);
             compareRows('structural_exports', 'member_id, ordinal, name, ordinal_value, rva, forwarder', exportRows);
-            if (member.pe.profile === 'pe-structure-v3' || member.pe.profile === 'pe-structure-v4' || member.pe.profile === 'pe-structure-v5') {
+            if (member.pe.profile === 'pe-structure-v3' || member.pe.profile === 'pe-structure-v4' || member.pe.profile === 'pe-structure-v5' || member.pe.profile === 'pe-structure-v6') {
               const debugRows = member.pe.debug.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, type: entry.type, timestamp: entry.timestamp,
                 major_version: entry.majorVersion, minor_version: entry.minorVersion, size_of_data: entry.sizeOfData, data_sha256: entry.dataSha256,
                 codeview_guid: entry.codeView?.guid ?? null, codeview_age: entry.codeView?.age ?? null, codeview_path_sha256: entry.codeView?.pathSha256 ?? null,
@@ -206,7 +206,7 @@ export class HistoricalLedger {
             } else if (this.db.prepare('SELECT 1 FROM structural_debug WHERE member_id=? LIMIT 1').get(memberId)) {
               throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural debug evidence requires explicit reconciliation.');
             }
-            if (member.pe.profile === 'pe-structure-v4' || member.pe.profile === 'pe-structure-v5') {
+            if (member.pe.profile === 'pe-structure-v4' || member.pe.profile === 'pe-structure-v5' || member.pe.profile === 'pe-structure-v6') {
               const versionRows = member.pe.version.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, resource_id: entry.resourceId,
                 data_sha256: entry.dataSha256, data_bytes: entry.dataBytes, file_major: entry.fileVersion.major, file_minor: entry.fileVersion.minor,
                 file_build: entry.fileVersion.build, file_revision: entry.fileVersion.revision, product_major: entry.productVersion.major,
@@ -216,7 +216,7 @@ export class HistoricalLedger {
             } else if (this.db.prepare('SELECT 1 FROM structural_versions WHERE member_id=? LIMIT 1').get(memberId)) {
               throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting structural version evidence requires explicit reconciliation.');
             }
-            if (member.pe.profile === 'pe-structure-v5') {
+            if (member.pe.profile === 'pe-structure-v5' || member.pe.profile === 'pe-structure-v6') {
               const loadRows = member.pe.loadConfiguration.entries.map((entry, ordinal) => ({ member_id: memberId, ordinal, size: entry.size,
                 major_version: entry.majorVersion, minor_version: entry.minorVersion, guard_flags: entry.guardFlags }));
               compareRows('structural_load_configuration', 'member_id, ordinal, size, major_version, minor_version, guard_flags', loadRows);
