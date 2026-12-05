@@ -27,9 +27,13 @@ const peV3 = z.object({ schemaVersion: z.literal(1), profile: z.literal('pe-stru
   fieldGroups: z.object({ sections: z.literal('observed'), imports: groupStatus, delayImports: groupStatus, exports: groupStatus, debug: groupStatus, version: z.literal('deferred'), loadConfiguration: z.literal('deferred'), signing: z.literal('deferred'), instrumentation: z.literal('deferred') }).strict() }).strict();
 const peV4 = z.object({ schemaVersion: z.literal(1), profile: z.literal('pe-structure-v4'), base, sections: z.array(section).max(96), imports: importGroup, delayImports: importGroup, exports: exportGroup, debug: debugGroup, version: versionGroup,
   fieldGroups: z.object({ sections: z.literal('observed'), imports: groupStatus, delayImports: groupStatus, exports: groupStatus, debug: groupStatus, version: groupStatus, loadConfiguration: z.literal('deferred'), signing: z.literal('deferred'), instrumentation: z.literal('deferred') }).strict() }).strict();
-const pe = z.union([peV1, peV2, peV3, peV4]);
+const loadConfigurationEntry = z.object({ size: z.number().int().positive().max(64 * 1024), majorVersion: z.number().int().nonnegative().max(0xffff), minorVersion: z.number().int().nonnegative().max(0xffff), guardFlags: z.number().int().nonnegative().max(0xffffffff).nullable() }).strict();
+const loadConfigurationGroup = z.object({ status: groupStatus, entries: z.array(loadConfigurationEntry).max(1), outcome: z.string().min(1).max(64).nullable() }).strict();
+const peV5 = z.object({ schemaVersion: z.literal(1), profile: z.literal('pe-structure-v5'), base, sections: z.array(section).max(96), imports: importGroup, delayImports: importGroup, exports: exportGroup, debug: debugGroup, version: versionGroup, loadConfiguration: loadConfigurationGroup,
+  fieldGroups: z.object({ sections: z.literal('observed'), imports: groupStatus, delayImports: groupStatus, exports: groupStatus, debug: groupStatus, version: groupStatus, loadConfiguration: groupStatus, signing: z.literal('deferred'), instrumentation: z.literal('deferred') }).strict() }).strict();
+const pe = z.union([peV1, peV2, peV3, peV4, peV5]);
 const member = z.object({ filename: z.string().min(1).max(128), inventoryName: z.string().min(1).max(240), folder: z.number().int().nonnegative().max(63), declaredBytes: z.number().int().positive().max(32 * 1024 * 1024), rawSha256: sha, rawBytes: z.number().int().positive().max(32 * 1024 * 1024), status: z.enum(['observed-pe', 'unsupported-format', 'malformed']), duplicateOf: z.string().min(1).max(240).nullable(), pe: pe.nullable(), outcome: z.string().max(64).nullable() }).strict();
-const result = z.object({ schemaVersion: z.literal(1), profile: z.object({ id: z.enum(['cab-structural-v1', 'cab-structural-v2', 'cab-structural-v3', 'cab-structural-v4']), version: z.literal(1), configurationSha256: sha }).strict(), extractionKey: sha,
+const result = z.object({ schemaVersion: z.literal(1), profile: z.object({ id: z.enum(['cab-structural-v1', 'cab-structural-v2', 'cab-structural-v3', 'cab-structural-v4', 'cab-structural-v5']), version: z.literal(1), configurationSha256: sha }).strict(), extractionKey: sha,
   input: z.object({ descriptor: z.unknown(), actualSha256: sha, size: z.number().int().positive().max(64 * 1024 * 1024), checks: z.object({ rawSha256: z.literal('verified'), rawSize: z.literal('verified') }).strict() }).strict(),
   envelope: z.object({ format: z.literal('CAB'), bodyBytes: z.number().int().min(36).max(64 * 1024 * 1024), unresolvedTrailerBytes: z.number().int().nonnegative().max(64 * 1024 * 1024) }).strict(),
   inventory: z.object({ files: z.number().int().positive().max(512), folders: z.number().int().positive().max(64), declaredExpandedBytes: z.number().int().nonnegative().max(64 * 1024 * 1024), eligibleMembers: z.number().int().nonnegative().max(64), unsupportedMembers: z.number().int().nonnegative().max(64), malformedMembers: z.number().int().nonnegative().max(64), uniqueContent: z.number().int().nonnegative().max(64), coverage: z.literal('partial') }).strict(),
@@ -60,7 +64,8 @@ export function admitHistoricalStructuralResult(input: unknown, descriptor: Hist
         if ((value.profile.id === 'cab-structural-v1' && item.pe.profile !== 'pe-structure-v1') ||
             (value.profile.id === 'cab-structural-v2' && item.pe.profile !== 'pe-structure-v2') ||
             (value.profile.id === 'cab-structural-v3' && item.pe.profile !== 'pe-structure-v3') ||
-            (value.profile.id === 'cab-structural-v4' && item.pe.profile !== 'pe-structure-v4')) return fail();
+            (value.profile.id === 'cab-structural-v4' && item.pe.profile !== 'pe-structure-v4') ||
+            (value.profile.id === 'cab-structural-v5' && item.pe.profile !== 'pe-structure-v5')) return fail();
         if (item.pe.base.sha256 !== item.rawSha256) return fail();
         const ranges = item.pe.sections.filter(section => section.rawSize > 0).map(section => ({ start: section.rawOffset, end: section.rawOffset + section.rawSize }))
           .sort((left, right) => left.start - right.start);
@@ -78,14 +83,14 @@ export function admitHistoricalStructuralResult(input: unknown, descriptor: Hist
           }
           for (const declaration of item.pe.exports.entries) if (declaration.ordinal > 0xffffffff || declaration.rva > 0xffffffff) return fail();
         }
-        if (item.pe.profile === 'pe-structure-v3' || item.pe.profile === 'pe-structure-v4') {
+        if (item.pe.profile === 'pe-structure-v3' || item.pe.profile === 'pe-structure-v4' || item.pe.profile === 'pe-structure-v5') {
           if (item.pe.fieldGroups.debug !== item.pe.debug.status) return fail();
           if (item.pe.debug.status === 'absent' && (item.pe.debug.entries.length !== 0 || item.pe.debug.outcome !== null)) return fail();
           if (item.pe.debug.status === 'unsupported' && (item.pe.debug.entries.length !== 0 || !item.pe.debug.outcome)) return fail();
           if (item.pe.debug.status === 'observed' && item.pe.debug.outcome !== null) return fail();
           for (const entry of item.pe.debug.entries) if (entry.codeView && (entry.codeView.pathBytes > 4096 || entry.codeView.age > 0xffffffff)) return fail();
         }
-        if (item.pe.profile === 'pe-structure-v4') {
+        if (item.pe.profile === 'pe-structure-v4' || item.pe.profile === 'pe-structure-v5') {
           if (item.pe.fieldGroups.version !== item.pe.version.status) return fail();
           if (item.pe.version.status === 'absent' && (item.pe.version.entries.length !== 0 || item.pe.version.outcome !== null)) return fail();
           if (item.pe.version.status === 'unsupported' && (item.pe.version.entries.length !== 0 || !item.pe.version.outcome)) return fail();
@@ -94,6 +99,12 @@ export function admitHistoricalStructuralResult(input: unknown, descriptor: Hist
             const entry = item.pe.version.entries[index]!;
             if (entry.resourceId !== index || entry.dataBytes > 64 * 1024) return fail();
           }
+        }
+        if (item.pe.profile === 'pe-structure-v5') {
+          if (item.pe.fieldGroups.loadConfiguration !== item.pe.loadConfiguration.status) return fail();
+          if (item.pe.loadConfiguration.status === 'absent' && (item.pe.loadConfiguration.entries.length !== 0 || item.pe.loadConfiguration.outcome !== null)) return fail();
+          if (item.pe.loadConfiguration.status === 'observed' && (item.pe.loadConfiguration.entries.length !== 1 || item.pe.loadConfiguration.outcome !== null)) return fail();
+          if (item.pe.loadConfiguration.status !== 'observed' && (item.pe.loadConfiguration.entries.length !== 0 || !item.pe.loadConfiguration.outcome)) return fail();
         }
       }
       seenNames.set(item.inventoryName, { index, rawSha256: item.rawSha256 });
