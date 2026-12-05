@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-11 — merged PE profile checkpoint reconciliation (2026-12-05)
+
+The merged implementation sequence is now source-bound and independently reviewed: PR #4 (`0b4eb004dc6e13099e5a91fe57d905dfd23d9090`) repaired alias preservation and ledger rows (581/581 local; CI `47454834399`/`47454827114`); PR #8 (`9e982ce25228a2c39cfaa4b971adda2e8cb2430c`) added v4 version-resource capture and repaired inherited P2 value-unit/zero-information handling (584/584; CI `47455894096`/`47455888379`; post-merge `47456380923`); PR #9 (`962771ada64e681ac8a499587a67ec803bbe9a7e`) added bounded debug/RSDS adversarial coverage and ledger paths (588/588; CI `47457228780`/`47457255272`; post-merge `47457630722`); PR #10 (`95bd51e793fef97527001d607bf9294640162c67`) added v5 bounded load-configuration size/version and GuardFlags metadata, explicit outcomes and relational projection, with the declared Size 1–7 defect repaired before merge (589/589; CI `47459256693`/`47459260218`; post-merge `47459568597`).
+
+This is a code/review/CI reconciliation only. It adds no native package run, measurement, download, execution, V-HIST-01 acceptance, historical pair, signing verification, ETW analysis, function-level inference, M4 completion or publication claim. The existing verified package remains the only real input for prior private/native evidence; no proprietary payload is committed or redistributed.
+
 ## E-HIST-09 — bounded PE intelligence profile and native cost measurement (2026-12-04)
 
 The historical implementation continued independently of the unresolved Catalog file contract. The existing digest-verified KB5045520 package remains the only real input; no package payload was downloaded, executed or redistributed, and the 44 Catalog update identities still have zero package-file assertions. The first `cab-structural-v2` implementation adds bounded, typed static imports, delay-imports and exports to the already accepted multi-member section profile. Debug/PDB identities, version resources, load configuration, signing, similarity and ETW/instrumentation remain explicit deferred or unsupported groups. The v1 profile and current MCP/CLI consumers remain unchanged.
