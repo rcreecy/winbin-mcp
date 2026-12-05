@@ -155,20 +155,26 @@ test('signed-envelope profile persists certificate rows, reuses them, and rolls 
     members: [{ filename: 'signed.dll', inventoryName: 'signed.dll', folder: 0, declaredBytes: 100, rawSha256: input.artifactSha256, rawBytes: 100, status: 'observed-pe', duplicateOf: null, outcome: null,
       pe: { schemaVersion: 1, profile: 'pe-structure-v6', base: { sha256: input.artifactSha256, machine: input.machine, timestamp: input.timestamp, sizeOfImage: input.sizeOfImage, format: input.format },
         sections: [{ ordinal: 0, name: '.text', virtualSize: 16, virtualAddress: 0, rawSize: 16, rawOffset: 0, characteristics: 0x60000020, rawSha256: 'f'.repeat(64) }],
-        imports: { status: 'absent', entries: [], outcome: null }, delayImports: { status: 'absent', entries: [], outcome: null }, exports: { status: 'absent', entries: [], outcome: null },
-        debug: { status: 'absent', entries: [], outcome: null }, version: { status: 'absent', entries: [], outcome: null }, loadConfiguration: { status: 'absent', entries: [], outcome: null },
+        imports: { status: 'observed', entries: [{ library: 'KERNEL32.dll', name: 'ReadFile', hint: 0, ordinal: null }], outcome: null },
+        delayImports: { status: 'observed', entries: [{ library: 'USER32.dll', name: null, hint: null, ordinal: 1 }], outcome: null },
+        exports: { status: 'observed', entries: [{ name: 'Exported', ordinal: 1, rva: 4096, forwarder: null }], outcome: null },
+        debug: { status: 'observed', entries: [{ type: 2, timestamp: 1, majorVersion: 0, minorVersion: 0, sizeOfData: 16, dataSha256: '3'.repeat(64), codeView: null }], outcome: null },
+        version: { status: 'observed', entries: [{ resourceId: 1, dataSha256: '4'.repeat(64), dataBytes: 52,
+          fileVersion: { major: 1, minor: 2, build: 3, revision: 4 }, productVersion: { major: 5, minor: 6, build: 7, revision: 8 },
+          fileFlagsMask: 0, fileFlags: 0, fileOs: 4, fileType: 1, fileSubtype: 0 }], outcome: null },
+        loadConfiguration: { status: 'observed', entries: [{ size: 72, majorVersion: 1, minorVersion: 0, guardFlags: 0 }], outcome: null },
         signing: { status: 'observed', outcome: null, entries: [{ ordinal: 0, offset: 80, length: 16, revision: 0x200, certificateType: 2, rawSha256: '1'.repeat(64), payloadSha256: '2'.repeat(64), payloadBytes: 8 }] },
-        fieldGroups: { sections: 'observed', imports: 'absent', delayImports: 'absent', exports: 'absent', debug: 'absent', version: 'absent', loadConfiguration: 'absent', signing: 'observed', instrumentation: 'deferred' } } }],
+        fieldGroups: { sections: 'observed', imports: 'observed', delayImports: 'observed', exports: 'observed', debug: 'observed', version: 'observed', loadConfiguration: 'observed', signing: 'observed', instrumentation: 'deferred' } } }],
     metrics: { validation: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, inventory: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, extraction: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 }, structure: { wallMs: 0, cpuUserMicros: 0, cpuSystemMicros: 0 } }, limitations: ['signed_envelope_only'] } as unknown as HistoricalStructuralResult;
   try {
     ledger.commitStructural(ledger.reserve(input.packageSha256), context, result);
-    assert.equal(ledger.structuralSummary().structural_certificates, 1);
+    assert.deepEqual(ledger.structuralSummary(), { structural_members: 1, structural_sections: 1, structural_imports: 1, structural_delay_imports: 1, structural_exports: 1, structural_debug: 1, structural_versions: 1, structural_load_configuration: 1, structural_certificates: 1, structural_extractions: 1 });
     assert.equal(ledger.hasStructuralExtraction(context), true);
     const conflicting = structuredClone(result) as HistoricalStructuralResult;
     if (conflicting.members[0]!.pe?.profile !== 'pe-structure-v6') throw new Error('signed fixture profile changed');
     conflicting.members[0]!.pe.signing.entries[0]!.payloadSha256 = '3'.repeat(64);
     const retry = ledger.reserve(input.packageSha256);
     assert.throws(() => ledger.commitStructural(retry, context, conflicting), { code: 'INTEGRITY_FAILURE' });
-    assert.equal(ledger.structuralSummary().structural_certificates, 1); ledger.interrupt(retry);
+    assert.deepEqual(ledger.structuralSummary(), { structural_members: 1, structural_sections: 1, structural_imports: 1, structural_delay_imports: 1, structural_exports: 1, structural_debug: 1, structural_versions: 1, structural_load_configuration: 1, structural_certificates: 1, structural_extractions: 1 }); ledger.interrupt(retry);
   } finally { ledger.close(); }
 });
