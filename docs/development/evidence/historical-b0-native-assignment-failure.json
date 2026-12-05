@@ -1,0 +1,27 @@
+{
+  "experiment": "E-HIST-B0-NATIVE-SELFTEST",
+  "sourceRevision": "69cde12b00d2917294d564d2ce23b7fec3bb454a",
+  "supervisorSha256": "17db51b91cf047bfb08c6e8cc0b3f7ce73db28a879bb5cd18d241a3a1e5374be",
+  "case": "assignment-failure",
+  "result": {
+    "assignmentRejected": true,
+    "childExited": true,
+    "jobDisposed": true,
+    "networkRequests": 0,
+    "payloadDownloads": 0,
+    "payloadExecution": false,
+    "packageRead": false
+  },
+  "limits": {
+    "memoryBytes": 2147483648,
+    "activeProcesses": 2,
+    "killOnClose": true,
+    "deadlineSeconds": 1800
+  },
+  "privateExecution": "operator-local PowerShell self-test; no report or payload was written",
+  "limitations": [
+    "The child is an inert Node self-test, not an acquired binary or package worker.",
+    "This proves invalid native assignment rejection and child cleanup only.",
+    "Forced allocation, timeout and assignment-success resource exhaustion remain unverified."
+  ]
+}

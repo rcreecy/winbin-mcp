@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-B0-NATIVE-SELFTEST — assignment failure and child cleanup (2026-12-05)
+
+The opt-in `scripts/b0-offline.ps1 -SelfTestAssignmentFailure` path exercised the same native Job Object wrapper without reading the existing package or starting the package worker. It intentionally supplied an invalid process handle, observed assignment rejection, disposed the job and terminated an inert Node child. At source `69cde12b00d2917294d564d2ce23b7fec3bb454a`, the supervisor SHA-256 was `17db51b91cf047bfb08c6e8cc0b3f7ce73db28a879bb5cd18d241a3a1e5374be`; the result reported `assignmentRejected:true`, `childExited:true`, `jobDisposed:true`, zero network/download/payload execution and the unchanged 2 GiB/2-process/30-minute bounds. Portable evidence is [historical-b0-native-assignment-failure.json](evidence/historical-b0-native-assignment-failure.json).
+
+This is a bounded native failure-path proof, not a package-processing or V-HIST-01 result. It closes only invalid assignment rejection and child cleanup. Forced allocation, timeout and assignment-success resource exhaustion remain unverified; no payload, acquisition, publication or M4 operation occurred.
+
 ## E-HIST-COHORT-005 — six-package bounded comparison (2026-12-05)
 
 The acquisition agent completed one offline comparison over six privately retained, independently evidenced Microsoft packages with the pinned `cab-structural-v8` processor at `3517e69d3128c24335afe00a8a3d805f6ad2e3bf`. The redacted record [historical-comparison-cohort-005.json](evidence/historical-comparison-cohort-005.json) binds package bytes and raw SHA-256 values for KB5045520, KB5046339, KB5050758, KB5053424, KB5053387 and KB5054981, and queries `compatctrl.dll` for Windows 11/24H2/x64 with the existing 16-pair cap.
