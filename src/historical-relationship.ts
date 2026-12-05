@@ -32,11 +32,25 @@ const comparisonObservation = z.object({
 const comparisonPair = z.object({
   left: comparisonObservation, right: comparisonObservation, content: z.enum(['same', 'different']), relationship: z.literal('unresolved'),
 }).strict();
+const packageCoverage = z.object({
+  packageSha256: sha256, profile: z.enum(['cab-selected-pe-v1', 'cab-structural-v8']), files: z.number().int().positive().max(512),
+  observedArtifacts: z.number().int().positive().max(128), eligibleMembers: z.number().int().positive().max(128).nullable(),
+  unsupportedMembers: z.number().int().nonnegative().max(512).nullable(), malformedMembers: z.number().int().nonnegative().max(512).nullable(),
+  uniqueContent: z.number().int().positive().max(128).nullable(), extractionReuse: z.number().int().nonnegative().max(128),
+  coverage: z.literal('partial'), evidenceSha256: sha256,
+}).strict();
+const artifactSize = z.object({
+  packageSha256: sha256, artifactSha256: sha256, status: z.enum(['matching', 'conflicting', 'unresolved']),
+  vendorDeclaredBytes: z.number().int().positive().max(32 * 1024 * 1024).nullable(), observedBytes: z.number().int().positive().max(32 * 1024 * 1024).nullable(),
+  vendorEvidenceSha256: sha256.nullable(), observedEvidenceSha256: sha256.nullable(),
+}).strict();
 const continuity = z.object({
   status: z.enum(['qualified', 'unresolved', 'conflicting']), basis: text.nullable(), evidenceSha256: sha256.nullable(),
 }).strict();
 const relationshipBase = z.object({
   schemaVersion: z.literal(1), sourceRevision, component: componentIdentity, pair: comparisonPair,
+  coverage: z.object({ left: packageCoverage, right: packageCoverage }).strict(),
+  artifactSizes: z.object({ left: artifactSize, right: artifactSize }).strict(),
   supersedence, applicability: z.object({ left: applicability, right: applicability }).strict(),
   versions: z.object({ left: versionObservation, right: versionObservation }).strict(), continuity,
 }).strict();
@@ -45,12 +59,16 @@ export type HistoricalComponentIdentity = z.infer<typeof componentIdentity>;
 export type HistoricalSupersedence = z.infer<typeof supersedence>;
 export type HistoricalApplicability = z.infer<typeof applicability>;
 export type HistoricalVersionObservation = z.infer<typeof versionObservation>;
+export type HistoricalPackageCoverage = z.infer<typeof packageCoverage>;
+export type HistoricalArtifactSize = z.infer<typeof artifactSize>;
 export type HistoricalContinuity = z.infer<typeof continuity>;
 export interface HistoricalRelationshipManifest {
   schemaVersion: 1;
   sourceRevision: string;
   component: HistoricalComponentIdentity;
   pair: HistoricalComparisonPair;
+  coverage: { left: HistoricalPackageCoverage; right: HistoricalPackageCoverage };
+  artifactSizes: { left: HistoricalArtifactSize; right: HistoricalArtifactSize };
   supersedence: HistoricalSupersedence;
   applicability: { left: HistoricalApplicability; right: HistoricalApplicability };
   versions: { left: HistoricalVersionObservation; right: HistoricalVersionObservation };
@@ -68,6 +86,41 @@ function validateBase(value: Omit<HistoricalRelationshipManifest, 'manifestSha25
       parsed.versions.left.packageSha256 !== left.packageSha256 || parsed.versions.right.packageSha256 !== right.packageSha256 ||
       parsed.versions.left.artifactSha256 !== left.artifactSha256 || parsed.versions.right.artifactSha256 !== right.artifactSha256) {
     throw new Error('Historical relationship context does not bind to its comparison pair.');
+  }
+  for (const side of ['left', 'right'] as const) {
+    const observation = parsed.pair[side];
+    const coverage = parsed.coverage[side];
+    if (coverage.packageSha256 !== observation.packageSha256 || coverage.observedArtifacts < 1 || coverage.extractionReuse > coverage.observedArtifacts) {
+      throw new Error('Historical relationship coverage does not bind to its comparison pair.');
+    }
+    if (coverage.profile === 'cab-selected-pe-v1') {
+      if (coverage.observedArtifacts !== 1 || coverage.eligibleMembers !== null || coverage.unsupportedMembers !== null || coverage.malformedMembers !== null || coverage.uniqueContent !== null) {
+        throw new Error('Selected-member coverage has incompatible structural counters.');
+      }
+    } else if (coverage.eligibleMembers === null || coverage.unsupportedMembers === null || coverage.malformedMembers === null || coverage.uniqueContent === null ||
+      coverage.observedArtifacts > coverage.eligibleMembers || coverage.uniqueContent > coverage.observedArtifacts ||
+      coverage.unsupportedMembers + coverage.malformedMembers > coverage.eligibleMembers) {
+      throw new Error('Structural coverage counters are incomplete or inconsistent.');
+    }
+    const size = parsed.artifactSizes[side];
+    if (size.packageSha256 !== observation.packageSha256 || size.artifactSha256 !== observation.artifactSha256) {
+      throw new Error('Historical artifact-size evidence does not bind to its comparison pair.');
+    }
+    if (size.vendorDeclaredBytes === null ? size.vendorEvidenceSha256 !== null : size.vendorEvidenceSha256 === null) {
+      throw new Error('Vendor size evidence must be explicitly bound or explicitly absent.');
+    }
+    if (size.observedBytes === null ? size.observedEvidenceSha256 !== null : size.observedEvidenceSha256 === null) {
+      throw new Error('Observed artifact size evidence must be explicitly bound or explicitly absent.');
+    }
+    if (size.status === 'matching' && (size.vendorDeclaredBytes === null || size.observedBytes === null || size.vendorDeclaredBytes !== size.observedBytes)) {
+      throw new Error('Matching artifact-size evidence must contain equal declarations.');
+    }
+    if (size.status === 'conflicting' && (size.vendorDeclaredBytes === null || size.observedBytes === null || size.vendorDeclaredBytes === size.observedBytes)) {
+      throw new Error('Conflicting artifact-size evidence must contain differing declarations.');
+    }
+    if (size.status === 'unresolved' && size.vendorDeclaredBytes !== null && size.observedBytes !== null) {
+      throw new Error('Complete artifact-size evidence cannot remain unresolved.');
+    }
   }
   const claims = [parsed.applicability.left, parsed.applicability.right];
   if (claims.some(claim => claim.status !== 'unresolved' && claim.evidenceSha256 === null)) throw new Error('Applicability claims require source evidence.');
@@ -96,6 +149,8 @@ export function verifyHistoricalRelationshipManifest(value: unknown): Historical
   const base = validateBase({
     schemaVersion: candidate.schemaVersion as 1, sourceRevision: candidate.sourceRevision as string,
     component: candidate.component as HistoricalComponentIdentity, pair: candidate.pair as HistoricalComparisonPair,
+    coverage: candidate.coverage as { left: HistoricalPackageCoverage; right: HistoricalPackageCoverage },
+    artifactSizes: candidate.artifactSizes as { left: HistoricalArtifactSize; right: HistoricalArtifactSize },
     supersedence: candidate.supersedence as HistoricalSupersedence,
     applicability: candidate.applicability as { left: HistoricalApplicability; right: HistoricalApplicability },
     versions: candidate.versions as { left: HistoricalVersionObservation; right: HistoricalVersionObservation },
