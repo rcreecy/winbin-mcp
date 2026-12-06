@@ -46,9 +46,18 @@ const observationKey = (value: HistoricalObservation) => hash([packageKey(value)
 
 /** Private local construction database, never a consumer shard. One transactional writer, bounded B0 profile.
  * Caller holds an exclusive managed-root lock and validates all ancestor paths before opening. */
+export interface HistoricalLedgerOptions { readOnly?: boolean }
+export interface HistoricalSearchRow {
+  observationId: string; packageSha256: string; packageSize: number; upstreamPackageId: string | null; updateId: string | null;
+  upstreamRevision: string | null; sourceUrl: string; sourceEvidenceSha256: string; artifactSha256: string; artifactSize: number;
+  filename: string; product: string; branch: string; architecture: string; build: string | null; kb: string | null;
+  machine: number; timestamp: number; sizeOfImage: number; format: 'PE32' | 'PE32+';
+}
 export class HistoricalLedger {
   private readonly db: DatabaseSync;
-  constructor(path: string) {
+  constructor(path: string, options: HistoricalLedgerOptions = {}) {
+    if (Object.keys(options).some(key => key !== 'readOnly') || (options.readOnly !== undefined && typeof options.readOnly !== 'boolean')) throw new WinbinError('INVALID_INPUT', 'Invalid historical ledger options.');
+    const readOnly = options.readOnly ?? false;
     let exists = false;
     try {
       const file = lstatSync(path);
@@ -56,14 +65,17 @@ export class HistoricalLedger {
       exists = true;
     } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
     // No extensions, trusted schema, network share or untrusted published SQLite is admitted here.
-    this.db = new DatabaseSync(path, { allowExtension: false });
+    if (readOnly && !exists) throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Read-only historical ledger is absent.');
+    this.db = new DatabaseSync(path, { allowExtension: false, readOnly });
     try {
-      this.db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
+      this.db.exec(readOnly
+        ? 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA query_only=ON;'
+        : 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
       if (exists) {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
         if (![1, 2].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
-        this.migrateStructuralSchema();
+        if (!readOnly) this.migrateStructuralSchema();
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
           CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL) STRICT;

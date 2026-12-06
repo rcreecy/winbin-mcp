@@ -6,13 +6,15 @@ import { LocalIndex } from './index.js';
 import type { SearchQuery } from './index.js';
 import { knownCandidate, knownSource, packageIdentity } from './package-source.js';
 import { researchContext } from './research.js';
+import { HistoricalLedger } from './historical-ledger.js';
 
-export const toolNames = ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage'] as const;
+export const toolNames = ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare'] as const;
 export type ToolName = typeof toolNames[number];
 
 export class Core {
   private acquiring = false;
-  constructor(readonly index: LocalIndex, private readonly root: string) {}
+  constructor(readonly index: LocalIndex, private readonly root: string, private readonly historical: HistoricalLedger | null = null) {}
+  close(): void { this.index.close(); this.historical?.close(); }
 
   citation() { return researchContext(this.index.status().snapshotId); }
 
@@ -38,6 +40,21 @@ export class Core {
           if (Object.keys(args).length) throw new WinbinError('INVALID_INPUT', 'This tool takes no arguments');
           result = tool === 'get_index_status' ? this.index.status() : this.index.coverage();
           break;
+        case 'historical_compare': {
+          if (Object.keys(args).some(key => !['filename', 'product', 'architecture', 'branch', 'limit'].includes(key)) ||
+              typeof args.filename !== 'string' || typeof args.product !== 'string' || typeof args.architecture !== 'string' ||
+              (args.branch !== undefined && args.branch !== null && typeof args.branch !== 'string') ||
+              (args.limit !== undefined && (!Number.isInteger(args.limit) || (args.limit as number) < 1 || (args.limit as number) > 16))) {
+            throw new WinbinError('INVALID_INPUT', 'Expected a bounded historical comparison query');
+          }
+          if (!this.historical) throw new WinbinError('UNSUPPORTED', 'No local historical corpus is available.');
+          const pairs = this.historical.compareComponent({ filename: args.filename, product: args.product, architecture: args.architecture,
+            branch: (args.branch as string | null | undefined) ?? null, ...(args.limit === undefined ? {} : { limit: args.limit as number }) });
+          const summary = this.historical.summary();
+          result = { pairs, retrievalTime: null, coverage: { state: 'processed_partial', packages: summary.packages, observations: summary.observations,
+            denominator: null, gaps: ['Historical package completeness is partial.', 'Continuity, servicing-state and retrieval-time evidence are unavailable.'] } };
+          break;
+        }
         case 'acquire_artifact': {
           if (Object.keys(args).some(key => !['candidateId', 'snapshot'].includes(key)) ||
               typeof args.candidateId !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(args.candidateId) ||
@@ -79,5 +96,12 @@ export async function openCore(root: string): Promise<Core> {
       throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe local index');
     }
   } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
-  return new Core(new LocalIndex(path), directory);
+  const historicalPath = join(directory, 'historical.sqlite');
+  let historical: HistoricalLedger | null = null;
+  try {
+    const stat = await lstat(historicalPath);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1) throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe historical index.');
+    historical = new HistoricalLedger(historicalPath, { readOnly: true });
+  } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+  return new Core(new LocalIndex(path), directory, historical);
 }
