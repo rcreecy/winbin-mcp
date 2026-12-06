@@ -16,6 +16,7 @@ import { admitHistoricalPackageResult } from '../src/historical-result.js';
 import { admitHistoricalStructuralResult } from '../src/historical-structural.js';
 import { assertB0StructuralResultBounds, historicalManifestContext, readHistoricalPackageManifest } from '../src/historical-manifest.js';
 import { packageIdentity, parseKnownPackage } from '../src/package-source.js';
+import { parserWorkerEnvironment } from '../src/worker-environment.js';
 import { WinbinError } from '../src/errors.js';
 
 const hash = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex');
@@ -90,7 +91,7 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
       const childArgs = ['--permission', `--allow-fs-read=${compiled}`, `--allow-fs-read=${packagePath}`, ...(manifestPath ? [`--allow-fs-read=${manifestPath}`] : []), '--max-old-space-size=96', '--disable-proto=throw', '--disallow-code-generation-from-strings', script, packagePath];
       if (structural) childArgs.push(checksum ? '--structural-checksum' : similarity ? '--structural-similarity' : signedEnvelope ? '--structural-signed-envelope' : loadConfiguration ? '--structural-load-configuration' : version ? '--structural-version' : debug ? '--structural-debug' : intelligence ? '--structural-intelligence' : '--structural', ...(manifestPath ? ['--manifest', manifestPath] : []));
       const output = await promisify(execFile)(process.execPath, childArgs,
-      { timeout: 15000, maxBuffer: intelligence || debug || version || loadConfiguration || signedEnvelope || similarity || checksum ? 4 * 1024 * 1024 : 65536, windowsHide: true, env: { ...process.env, NODE_OPTIONS: '' } });
+      { timeout: 15000, maxBuffer: intelligence || debug || version || loadConfiguration || signedEnvelope || similarity || checksum ? 4 * 1024 * 1024 : 65536, windowsHide: true, env: parserWorkerEnvironment() });
       const persist = performance.now();
       if (structural) structuralResult = admitHistoricalStructuralResult(JSON.parse(output.stdout), descriptor);
       else result = admitHistoricalPackageResult(JSON.parse(output.stdout), descriptor, baseline);
