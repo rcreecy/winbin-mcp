@@ -1,5 +1,9 @@
 # Research backlog
 
+## E-HIST-CORE-01 — merged historical Core/MCP projection and offline validation (2026-12-06)
+
+PR #71 merged as `00fd35d2d1795bd5963df3f8c14cb3dbc7fbfb66`; post-merge CI `47687929696` passed on Windows, Ubuntu and Intel macOS. The read-only `historical_compare` projection was exercised offline against the independently evidenced `OFFLINE-COMPARE-005` ledger (receipt SHA-256 `ad7d65bf4c9c229f4afb227007ad70b572d0ccd4063bcb3a120f8077655b76f3`; database SHA-256 `3edd13df28ab3e451c89b917bfd0fe64739c4b88d6b8a4a535d0440154674c2e`). Query `compatctrl.dll` / Windows 11 / 24H2 / x64 / limit 16 returned snapshot `historical:fda7c9f7030a555924231ed8c3e1c80e2efb26f51119f404acd841b061f175a`, 15 pairs, all different by exact artifact digest with `unresolved` relationships, and processed-partial coverage over 6 packages and 67 observations. PR #59 merged afterward as `ad7f910853d95221afa02a2a9ca3a557d77729a4`; its native resource path remains unexecuted. This is reproducible offline query evidence only: no rerun, acquisition, native, network, payload, lineage, CVE, installed-state or V-HIST-01 acceptance claim.
+
 ## E-HIST-B0-NATIVE-RESOURCE-DIAGNOSIS — receipt observability and accounting remediation (2026-12-05)
 
 The preserved ACQ-NATIVE-RECOVERY-PR55 receipt is authentic but non-demonstrative: assignment, cleanup and fresh recovery are true, while `timeoutObserved:false`, `terminatedProcesses:0` and `peakJobMemoryBytes:0`. The private runner proves the concrete cause without inferring the child exit: it retained the Job Object limits snapshot from before allocation, redirected but never drained stdout/stderr, omitted child exit code/bounded stderr, and started the allocation script before assigning the process to the Job Object. Consequently the peak was necessarily zero, allocation was not ordered behind native assignment, and the early exit could not be classified as a timeout, native limit or child failure.
