@@ -17,11 +17,26 @@ param(
     [Parameter(Mandatory, ParameterSetName='TimeoutRecovery')][switch]$SelfTestTimeoutRecovery,
     [Parameter(Mandatory, ParameterSetName='ResourcePlan')][switch]$SelfTestResourcePlan,
     [Parameter(Mandatory, ParameterSetName='ResourceExecution')][switch]$SelfTestResourceExecution,
+    [Parameter(Mandatory, ParameterSetName='Environment')][switch]$SelfTestEnvironment,
     [Parameter(Mandatory, ParameterSetName='ResourceExecution')][string]$ResourceManifest
 )
 $ErrorActionPreference = 'Stop'
 if ((@($StructuralIntelligence, $StructuralDebug, $StructuralVersion, $StructuralLoadConfiguration, $StructuralSignedEnvelope, $StructuralSimilarity, $StructuralChecksum) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one structural intelligence profile.' }
 $repo = Split-Path $PSScriptRoot -Parent
+$b0EnvironmentAllowlist = @('PATH', 'SystemRoot', 'WINDIR', 'SystemDrive', 'TEMP', 'TMP')
+function Set-B0ChildEnvironment([Diagnostics.ProcessStartInfo]$StartInfo, [string]$TemporaryDirectory, [string]$SourceRevision) {
+    $StartInfo.Environment.Clear()
+    foreach ($name in $b0EnvironmentAllowlist) {
+        $value = [Environment]::GetEnvironmentVariable($name)
+        if ($null -ne $value) { $StartInfo.Environment[$name] = $value }
+    }
+    $StartInfo.Environment['NODE_OPTIONS'] = ''
+    if ($TemporaryDirectory) {
+        $StartInfo.Environment['TEMP'] = $TemporaryDirectory
+        $StartInfo.Environment['TMP'] = $TemporaryDirectory
+    }
+    if ($SourceRevision) { $StartInfo.Environment['B0_SOURCE_REVISION'] = $SourceRevision }
+}
 $plan = {
     [ordered]@{
         experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'resource-exhaustion-plan'; execution = 'not-run'; reviewRequired = $true;
@@ -35,6 +50,26 @@ $plan = {
 }
 if ($SelfTestResourcePlan) { & $plan; exit 0 }
 if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'B0 requires 64-bit Windows PowerShell 7.' }
+if ($SelfTestEnvironment) {
+    $env:WINBIN_TEST_SENTINEL = 'must-not-reach-child'
+    $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
+    $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+    Set-B0ChildEnvironment $start '' ''
+    $start.ArgumentList.Add('-e')
+    $start.ArgumentList.Add('process.stdout.write(JSON.stringify({keys:Object.keys(process.env).sort(),nodeOptions:process.env.NODE_OPTIONS,sentinel:process.env.WINBIN_TEST_SENTINEL}))')
+    $expectedKeys = @($b0EnvironmentAllowlist | Where-Object { $null -ne [Environment]::GetEnvironmentVariable($_) }) + 'NODE_OPTIONS'
+    $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
+    if (-not $process.Start()) { throw 'Could not start B0 environment self-test child.' }
+    if (-not $process.WaitForExit(5000)) { $process.Kill($true); if (-not $process.WaitForExit(5000)) { throw 'B0 environment self-test child did not terminate.' }; throw 'B0 environment self-test child exceeded its deadline.' }
+    if ($process.ExitCode -ne 0) { throw 'B0 environment self-test child failed.' }
+    $output = $process.StandardOutput.ReadToEnd()
+    if ([Text.Encoding]::UTF8.GetByteCount($output) -gt 4096) { throw 'B0 environment self-test output exceeded its bound.' }
+    $result = $output | ConvertFrom-Json
+    if ($result.sentinel -or $result.nodeOptions -ne '' -or (Compare-Object @($result.keys) @($expectedKeys | Sort-Object))) { throw 'B0 child environment differs from the explicit allowlist.' }
+    [ordered]@{ experiment = 'B0-NATIVE-SELFTEST'; case = 'environment-allowlist'; environmentKeys = @($result.keys); sentinelAbsent = $true; nodeOptionsEmpty = $true; networkRequests = 0; packageRead = $false; payloadExecution = $false } | ConvertTo-Json -Depth 4
+    exit 0
+}
 
 function Read-B0ResourceManifest([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'Resource execution manifest must be an existing regular file.' }
@@ -154,7 +189,7 @@ if ($SelfTestResourceExecution) {
         $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
         $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
         $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
-        $start.Environment['NODE_OPTIONS'] = ''
+        Set-B0ChildEnvironment $start '' ''
         $start.ArgumentList.Add('-e'); $start.ArgumentList.Add($code)
         $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
         if (-not $process.Start()) { throw 'Could not start native resource self-test child.' }
@@ -239,6 +274,7 @@ if ($SelfTestAssignmentFailure -or $SelfTestTimeoutRecovery) {
     if ($manifestPath -or ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'The native assignment-failure self-test cannot be combined with a package manifest or processing profile.' }
     $testStart = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
     $testStart.WorkingDirectory = $repo; $testStart.UseShellExecute = $false; $testStart.CreateNoWindow = $true
+    Set-B0ChildEnvironment $testStart '' ''
     $testStart.ArgumentList.Add('-e'); $testStart.ArgumentList.Add('setInterval(() => {}, 1000)')
     if ($SelfTestAssignmentFailure) {
         $testJob = [B0Job]::new(); $testProcess = [Diagnostics.Process]::new(); $testProcess.StartInfo = $testStart
@@ -320,9 +356,7 @@ $workerArgs = @('--max-old-space-size=128', $worker, '--offline', $packagePath, 
 if ($StructuralChecksum) { $workerArgs += '--structural-checksum' } elseif ($StructuralSimilarity) { $workerArgs += '--structural-similarity' } elseif ($StructuralSignedEnvelope) { $workerArgs += '--structural-signed-envelope' } elseif ($StructuralLoadConfiguration) { $workerArgs += '--structural-load-configuration' } elseif ($StructuralVersion) { $workerArgs += '--structural-version' } elseif ($StructuralDebug) { $workerArgs += '--structural-debug' } elseif ($StructuralIntelligence) { $workerArgs += '--structural-intelligence' } elseif ($Structural) { $workerArgs += '--structural' }
 if ($manifestPath) { $workerArgs += '--manifest'; $workerArgs += $manifestPath }
 $workerArgs | ForEach-Object { $start.ArgumentList.Add($_) }
-$start.Environment['NODE_OPTIONS'] = ''
-$start.Environment['TEMP'] = $workspacePath; $start.Environment['TMP'] = $workspacePath
-$start.Environment['B0_SOURCE_REVISION'] = (& git -C $repo rev-parse HEAD)
+Set-B0ChildEnvironment $start $workspacePath ((& git -C $repo rev-parse HEAD).Trim())
 $job = [B0Job]::new(); $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
 $startedProcess = $false
 $timer = [Diagnostics.Stopwatch]::StartNew(); $sampledWorkspacePeak = 0L; $sampleCount = 0

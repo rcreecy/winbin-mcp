@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { test } from 'node:test';
+
+const execFileAsync = promisify(execFile);
 
 async function resourceBranch(): Promise<string> {
   const source = await readFile(join(process.cwd(), 'scripts', 'b0-offline.ps1'), 'utf8');
@@ -76,4 +80,29 @@ test('non-executing resource plan remains before manifest and child paths', asyn
   const validation = source.indexOf('function Read-B0ResourceManifest');
   const child = source.indexOf('Start-B0ResourceChild');
   assert.ok(plan >= 0 && validation > plan && child > validation);
+});
+
+test('B0 child processes clear inherited environment and restore only the explicit platform allowlist', async () => {
+  const source = await readFile(join(process.cwd(), 'scripts', 'b0-offline.ps1'), 'utf8');
+  assert.match(source, /\$b0EnvironmentAllowlist = @\('PATH', 'SystemRoot', 'WINDIR', 'SystemDrive', 'TEMP', 'TMP'\)/);
+  assert.match(source, /function Set-B0ChildEnvironment[\s\S]*?\$StartInfo\.Environment\.Clear\(\)[\s\S]*?\$StartInfo\.Environment\['NODE_OPTIONS'\] = ''/);
+  assert.equal((source.match(/Set-B0ChildEnvironment \$start/g) ?? []).length, 3, 'resource, environment-test and normal workers must use the allowlist');
+  assert.equal((source.match(/Set-B0ChildEnvironment \$testStart/g) ?? []).length, 1, 'assignment/timeout self-test child must use the allowlist');
+  assert.doesNotMatch(source, /\$start\.Environment\['NODE_OPTIONS'\]/);
+});
+
+test('Windows B0 environment self-test excludes a synthetic inherited sentinel', { skip: process.platform !== 'win32' }, async () => {
+  const script = join(process.cwd(), 'scripts', 'b0-offline.ps1');
+  const { stdout } = await execFileAsync('pwsh', ['-NoProfile', '-File', script, '-SelfTestEnvironment'], {
+    timeout: 15_000,
+    maxBuffer: 16 * 1024,
+    windowsHide: true,
+  });
+  const result = JSON.parse(stdout) as { case: string; sentinelAbsent: boolean; nodeOptionsEmpty: boolean; environmentKeys: string[] };
+  assert.equal(result.case, 'environment-allowlist');
+  assert.equal(result.sentinelAbsent, true);
+  assert.equal(result.nodeOptionsEmpty, true);
+  assert.ok(result.environmentKeys.includes('PATH'));
+  assert.ok(result.environmentKeys.includes('SystemRoot'));
+  assert.ok(!result.environmentKeys.includes('WINBIN_TEST_SENTINEL'));
 });
