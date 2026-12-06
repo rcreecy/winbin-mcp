@@ -16,7 +16,8 @@ param(
     [Parameter(Mandatory, ParameterSetName='AssignmentFailure')][switch]$SelfTestAssignmentFailure,
     [Parameter(Mandatory, ParameterSetName='TimeoutRecovery')][switch]$SelfTestTimeoutRecovery,
     [Parameter(Mandatory, ParameterSetName='ResourcePlan')][switch]$SelfTestResourcePlan,
-    [Parameter(Mandatory, ParameterSetName='ResourceExecution')][switch]$SelfTestResourceExecution
+    [Parameter(Mandatory, ParameterSetName='ResourceExecution')][switch]$SelfTestResourceExecution,
+    [Parameter(Mandatory, ParameterSetName='ResourceExecution')][string]$ResourceManifest
 )
 $ErrorActionPreference = 'Stop'
 if ((@($StructuralIntelligence, $StructuralDebug, $StructuralVersion, $StructuralLoadConfiguration, $StructuralSignedEnvelope, $StructuralSimilarity, $StructuralChecksum) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one structural intelligence profile.' }
@@ -34,6 +35,56 @@ $plan = {
 }
 if ($SelfTestResourcePlan) { & $plan; exit 0 }
 if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'B0 requires 64-bit Windows PowerShell 7.' }
+
+function Read-B0ResourceManifest([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'Resource execution manifest must be an existing regular file.' }
+    $raw = [IO.File]::ReadAllBytes([IO.Path]::GetFullPath($Path))
+    if ($raw.Length -gt 65536) { throw 'Resource execution manifest exceeds its 64 KiB bound.' }
+    try { $json = [Text.UTF8Encoding]::new($false, $true).GetString($raw) } catch { throw 'Resource execution manifest must be strict UTF-8.' }
+    try { $manifest = $json | ConvertFrom-Json -AsHashtable } catch { throw 'Resource execution manifest is not valid JSON.' }
+    $topLevel = @('manifestVersion','experiment','sourceRevision','supervisor','supervisorSha256','manifestSha256','execution','reviewStatus','worker','productionLimits','testCaps','hostAdmission','strategy','stopConditions','evidencePredicate','limitations')
+    if ((@($manifest.Keys | ForEach-Object { [string]$_ } | Sort-Object) -join '|') -ne (($topLevel | Sort-Object) -join '|')) { throw 'Resource execution manifest schema is not exact.' }
+    if ([int]$manifest.manifestVersion -ne 1 -or $manifest.experiment -ne 'E-HIST-B0-NATIVE-RESOURCE-EXECUTION-MANIFEST') { throw 'Resource execution manifest identity is unsupported.' }
+    if ($manifest.execution -ne 'not-run' -or $manifest.reviewStatus -ne 'accepted') { throw 'Resource execution manifest must be reviewed and not previously run.' }
+    if ($manifest.supervisor -ne 'scripts/b0-offline.ps1') { throw 'Resource execution manifest executable identity is unsupported.' }
+    foreach ($field in @('sourceRevision','supervisorSha256','manifestSha256')) { if ([string]$manifest[$field] -notmatch '^[a-f0-9]{40,64}$') { throw "Resource execution manifest $field is malformed." } }
+    $sourceRevision = (& git -C $repo rev-parse HEAD).Trim()
+    if ($manifest.sourceRevision -ne $sourceRevision) { throw 'Resource execution manifest source revision is stale or mismatched.' }
+    $supervisorSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($manifest.supervisorSha256 -ne $supervisorSha256) { throw 'Resource execution manifest supervisor digest is stale or mismatched.' }
+    function Assert-ExactKeys($value, [string[]]$expected, [string]$name) {
+        if ($null -eq $value -or -not ($value -is [hashtable])) { throw "Resource execution manifest $name must be an object." }
+        if ((@($value.Keys | ForEach-Object { [string]$_ } | Sort-Object) -join '|') -ne (($expected | Sort-Object) -join '|')) { throw "Resource execution manifest $name schema is not exact." }
+    }
+    $limits = $manifest.productionLimits; $caps = $manifest.testCaps; $worker = $manifest.worker; $host = $manifest.hostAdmission; $strategy = $manifest.strategy
+    Assert-ExactKeys $worker @('kind','script','packageRead','payloadExecution','networkRequests') 'worker'
+    Assert-ExactKeys $limits @('memoryBytes','transientBytes','activeProcesses','deadlineSeconds','killOnClose') 'productionLimits'
+    Assert-ExactKeys $caps @('jobMemoryBytes','allocationAttemptBytes','childTimeoutMs','cleanupWaitMs','outputBytes') 'testCaps'
+    Assert-ExactKeys $host @('cpuPercentLessThan','freePhysicalMemoryBytesAtLeast','driveCFreeBytesAtLeast') 'hostAdmission'
+    Assert-ExactKeys $strategy @('jobMemoryCapIsTestOnly','preserveProductionLimitAssertion','allocation','assignment','outcome','recovery') 'strategy'
+    if ($limits.memoryBytes -ne 2147483648 -or $limits.transientBytes -ne 2147483648 -or $limits.activeProcesses -ne 2 -or $limits.deadlineSeconds -ne 1800 -or $limits.killOnClose -ne $true) { throw 'Resource execution manifest production limits are not exact.' }
+    if ($caps.jobMemoryBytes -ne 67108864 -or $caps.allocationAttemptBytes -ne 100663296 -or $caps.childTimeoutMs -ne 2000 -or $caps.cleanupWaitMs -ne 5000 -or $caps.outputBytes -ne 65536) { throw 'Resource execution manifest test caps are not exact.' }
+    if ($worker.kind -ne 'inert-node-child' -or $worker.packageRead -ne $false -or $worker.payloadExecution -ne $false -or $worker.networkRequests -ne 0) { throw 'Resource execution manifest worker scope is not exact.' }
+    if ($host.cpuPercentLessThan -ne 80 -or $host.freePhysicalMemoryBytesAtLeast -ne 27917287424 -or $host.driveCFreeBytesAtLeast -ne 21474836480) { throw 'Resource execution manifest host admission is not exact.' }
+    if ($strategy.jobMemoryCapIsTestOnly -ne $true -or $strategy.preserveProductionLimitAssertion -ne $true -or $strategy.allocation -ne 'Buffer.alloc followed by page-touching writes; no file or package input' -or $strategy.assignment -ne 'assign the inert child before allocation and record native assignment success' -or $strategy.outcome -ne 'observe child termination, native job terminated-process accounting and peak job memory; do not infer resource exhaustion from exit code alone' -or $strategy.recovery -ne 'dispose the kill-on-close job, confirm child exit, then admit and clean up a fresh inert child in a new job') { throw 'Resource execution manifest strategy is not exact.' }
+    $expectedStops = @('host admission or existing B0 resource floor is not satisfied','native test cap does not round-trip exactly before child start','allocation request would exceed 100663296 bytes','child or job count would exceed the two-process bound','the child does not terminate within 5000 ms after job disposal','any network, package read, payload execution, cache mutation or automatic retry is observed')
+    if (@($manifest.stopConditions).Count -ne $expectedStops.Count -or (Compare-Object @($manifest.stopConditions) $expectedStops)) { throw 'Resource execution manifest stop conditions are not exact.' }
+    $expectedEvidence = @('assignment succeeds before the allocation attempt','test-only 64 MiB job cap and 96 MiB allocation request are recorded distinctly from the production 2 GiB limit','native accounting records a bounded terminated-process/resource-limit outcome','kill-on-close disposal leaves no child and a fresh inert-child admission succeeds','private create-new evidence binds source revision, supervisor digest, exact caps, counters and cleanup results')
+    if (@($manifest.evidencePredicate).Count -ne $expectedEvidence.Count -or (Compare-Object @($manifest.evidencePredicate) $expectedEvidence)) { throw 'Resource execution manifest evidence predicate is not exact.' }
+    $expectedLimitations = @('This manifest is a review-gated execution scope, not a run or resource-exhaustion result.','The lowered 64 MiB job cap is test-only; a future run must not claim that it measures exhaustion at the production 2 GiB threshold.','No execution is admissible until independent review accepts this exact manifest and its implementation path.')
+    if (@($manifest.limitations).Count -ne $expectedLimitations.Count -or (Compare-Object @($manifest.limitations) $expectedLimitations)) { throw 'Resource execution manifest limitations are not exact.' }
+    $canonical = [ordered]@{
+        manifestVersion = [int]$manifest.manifestVersion; experiment = [string]$manifest.experiment; sourceRevision = [string]$manifest.sourceRevision; supervisor = [string]$manifest.supervisor; supervisorSha256 = [string]$manifest.supervisorSha256; execution = [string]$manifest.execution; reviewStatus = [string]$manifest.reviewStatus;
+        worker = [ordered]@{ kind = [string]$worker.kind; script = [string]$worker.script; packageRead = [bool]$worker.packageRead; payloadExecution = [bool]$worker.payloadExecution; networkRequests = [int]$worker.networkRequests };
+        productionLimits = [ordered]@{ memoryBytes = [int64]$limits.memoryBytes; transientBytes = [int64]$limits.transientBytes; activeProcesses = [int]$limits.activeProcesses; deadlineSeconds = [int]$limits.deadlineSeconds; killOnClose = [bool]$limits.killOnClose };
+        testCaps = [ordered]@{ jobMemoryBytes = [int64]$caps.jobMemoryBytes; allocationAttemptBytes = [int64]$caps.allocationAttemptBytes; childTimeoutMs = [int]$caps.childTimeoutMs; cleanupWaitMs = [int]$caps.cleanupWaitMs; outputBytes = [int]$caps.outputBytes };
+        hostAdmission = [ordered]@{ cpuPercentLessThan = [int]$host.cpuPercentLessThan; freePhysicalMemoryBytesAtLeast = [int64]$host.freePhysicalMemoryBytesAtLeast; driveCFreeBytesAtLeast = [int64]$host.driveCFreeBytesAtLeast };
+        strategy = [ordered]@{ jobMemoryCapIsTestOnly = [bool]$strategy.jobMemoryCapIsTestOnly; preserveProductionLimitAssertion = [bool]$strategy.preserveProductionLimitAssertion; allocation = [string]$strategy.allocation; assignment = [string]$strategy.assignment; outcome = [string]$strategy.outcome; recovery = [string]$strategy.recovery }; stopConditions = @($manifest.stopConditions); evidencePredicate = @($manifest.evidencePredicate); limitations = @($manifest.limitations)
+    }
+    $canonicalBytes = [Text.Encoding]::UTF8.GetBytes(($canonical | ConvertTo-Json -Depth 20 -Compress)); $sha = [Security.Cryptography.SHA256]::Create(); try { $computed = ([Convert]::ToHexString($sha.ComputeHash($canonicalBytes))).ToLowerInvariant() } finally { $sha.Dispose() }
+    if ($manifest.manifestSha256 -ne $computed) { throw 'Resource execution manifest canonical metadata digest is mismatched.' }
+    [ordered]@{ manifestVersion = [int]$manifest.manifestVersion; manifestSha256 = [string]$manifest.manifestSha256; sourceRevision = [string]$manifest.sourceRevision; supervisor = [string]$manifest.supervisor; supervisorSha256 = [string]$manifest.supervisorSha256; productionLimits = $limits; testCaps = $caps }
+}
 # Kernel enforces aggregate committed memory/process count and closes the entire family on failure.
 # Primary contracts: JOBOBJECT_EXTENDED_LIMIT_INFORMATION; BASIC_AND_IO_ACCOUNTING_INFORMATION.
 Add-Type -TypeDefinition @'
@@ -83,7 +134,8 @@ public sealed class B0Job : IDisposable {
 '@
 $resourceTestMemoryBytes = [UInt64](64MB)
 if ($SelfTestResourceExecution) {
-    $resourceManifestSha256 = '25f405d0593778e6064ac8988c19a06167d06447972e2efa1b54c1439fe301e5'
+    $validatedManifest = Read-B0ResourceManifest $ResourceManifest
+    $resourceManifestSha256 = $validatedManifest.manifestSha256
     $allocationBytes = 96MB; $childTimeoutMs = 2000; $cleanupWaitMs = 5000; $outputBytes = 64KB
     # Host admission remains mandatory even for this opt-in test-only path.
     $memory = Get-CimInstance Win32_OperatingSystem
@@ -163,7 +215,7 @@ if ($SelfTestResourceExecution) {
     if (-not $assignmentSucceeded -or -not $allocationAttempted -or $fallbackUsed -or -not $childExited -or -not $jobDisposed -or $resourceOutcome -notin @('resource-limited', 'timeout') -or -not $recoveryAssignmentSucceeded -or $recoveryFallbackUsed -or -not $recoveryJobDisposed -or -not $recoveryChildExited) { throw 'Native resource self-test did not satisfy its timeout/allocation accounting predicate.' }
     [ordered]@{
         experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'resource-execution';
-        manifestSha256 = $resourceManifestSha256; sourceRevision = (& git -C $repo rev-parse HEAD); supervisorSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant();
+        manifestVersion = $validatedManifest.manifestVersion; manifestSha256 = $validatedManifest.manifestSha256; sourceRevision = $validatedManifest.sourceRevision; supervisor = $validatedManifest.supervisor; supervisorSha256 = $validatedManifest.supervisorSha256; hashSemantics = @{ manifest = 'canonical-metadata-utf8'; supervisor = 'raw-executable-bytes' };
         assignmentSucceeded = $assignmentSucceeded; allocationAttempted = $allocationAttempted; fallbackUsed = $fallbackUsed; resourceOutcome = $resourceOutcome; timeoutObserved = $timeoutObserved; childExited = $childExited; childExitCode = $childExitCode; jobDisposed = $jobDisposed;
         terminatedProcesses = $terminatedProcesses; peakJobMemoryBytes = $peakJobMemoryBytes; recoveryAssignmentSucceeded = $recoveryAssignmentSucceeded; recoveryFallbackUsed = $recoveryFallbackUsed; recoveryChildExited = $recoveryChildExited; recoveryJobDisposed = $recoveryJobDisposed;
         testCapBytes = $resourceTestMemoryBytes; allocationAttemptBytes = $allocationBytes; childTimeoutMs = $childTimeoutMs; cleanupWaitMs = $cleanupWaitMs; outputBytes = $outputBytes;
