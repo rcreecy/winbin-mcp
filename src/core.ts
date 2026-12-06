@@ -54,12 +54,14 @@ export class Core {
           const summary = this.historical.summary();
           const limitApplied = (args.limit as number | undefined) ?? 16;
           const query = { filename: args.filename, product: args.product, architecture: args.architecture, branch: (args.branch as string | null | undefined) ?? null, limit: limitApplied };
-          const snapshotId = `historical:${createHash('sha256').update(JSON.stringify({ summary, query, pairs })).digest('hex')}`;
+          const implementation = 'historical-compare-v1';
+          const source = 'historical-ledger-read-v1';
           const artifactCount = new Set(pairs.flatMap(pair => [pair.left.artifactSha256, pair.right.artifactSha256])).size;
-          result = { snapshotId, query, artifactCount, returnedPairCount: pairs.length, limitApplied, pairs, retrievalTime: null,
-            limitations: ['Historical package completeness is partial.', 'Continuity and servicing-state relationships remain unresolved.', 'Retrieval time is unavailable from the local ledger.'],
-            coverage: { state: 'processed_partial', packages: summary.packages, observations: summary.observations, denominator: null,
-              gaps: ['Historical package completeness is partial.', 'Continuity, servicing-state and retrieval-time evidence are unavailable.'] } };
+          const limitations = ['Historical package completeness is partial.', 'Continuity and servicing-state relationships remain unresolved.', 'Retrieval time is unavailable from the local ledger.'];
+          const coverage = { state: 'processed_partial', packageCount: summary.packages, artifactCount, observationCount: summary.observations,
+            returnedPairCount: pairs.length, limitApplied, denominator: null, limitations };
+          const snapshotId = `historical:${createHash('sha256').update(JSON.stringify({ implementation, source, summary, query, coverage, pairs })).digest('hex')}`;
+          result = { snapshotId, query, pairs, retrievalTime: null, coverage };
           break;
         }
         case 'acquire_artifact': {

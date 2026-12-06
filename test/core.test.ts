@@ -74,17 +74,18 @@ test('historical comparison projects exact provenance with partial unresolved co
   const result = await core.execute('historical_compare', { filename: 'compatctrl.dll', product: 'Windows 11', architecture: 'x64', branch: null });
   assert.equal(result.ok, true);
   if (result.ok) {
-    const value = result.result as { snapshotId: string; query: { branch: string | null; limit: number }; artifactCount: number; returnedPairCount: number; limitApplied: number; limitations: string[]; pairs: Array<{ left: { sourceUrl: string; sourceEvidenceSha256: string; product: string; branch: string; architecture: string }; right: { sourceUrl: string; sourceEvidenceSha256: string }; relationship: string }>; coverage: { state: string; packages: number }; retrievalTime: null };
+    const value = result.result as { snapshotId: string; query: { branch: string | null; limit: number }; pairs: Array<{ left: { sourceUrl: string; sourceEvidenceSha256: string; product: string; branch: string; architecture: string }; right: { sourceUrl: string; sourceEvidenceSha256: string }; relationship: string }>; coverage: { state: string; packageCount: number; artifactCount: number; observationCount: number; returnedPairCount: number; limitApplied: number; limitations: string[] }; retrievalTime: null };
     assert.match(value.snapshotId, /^historical:[a-f0-9]{64}$/);
     assert.equal(value.query.branch, null);
     assert.equal(value.query.limit, 16);
-    assert.equal(value.artifactCount, 2);
-    assert.equal(value.returnedPairCount, 1);
-    assert.equal(value.limitApplied, 16);
-    assert.equal(value.limitations.length, 3);
+    assert.equal(value.coverage.packageCount, 2);
+    assert.equal(value.coverage.artifactCount, 2);
+    assert.equal(value.coverage.observationCount, 2);
+    assert.equal(value.coverage.returnedPairCount, 1);
+    assert.equal(value.coverage.limitApplied, 16);
+    assert.equal(value.coverage.limitations.length, 3);
     assert.equal(value.pairs.length, 1);
     assert.equal(value.coverage.state, 'processed_partial');
-    assert.equal(value.coverage.packages, 2);
     assert.equal(value.retrievalTime, null);
     assert.equal(value.pairs[0]!.relationship, 'unresolved');
     assert.match(value.pairs[0]!.left.sourceUrl, /^https:\/\/catalog\.update\.microsoft\.com\//);
