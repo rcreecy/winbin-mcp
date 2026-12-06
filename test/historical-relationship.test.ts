@@ -11,10 +11,10 @@ const evidence = 'f'.repeat(64);
 const pair: HistoricalComparisonPair = {
   left: { observationId: '1'.repeat(64), packageId: '2'.repeat(64), packageSha256: leftPackage, packageSize: 9333093,
     upstreamPackageId: null, updateId: null, upstreamRevision: null, sourceUrl: 'https://example.test/kb5045520.cab', sourceEvidenceSha256: evidence,
-    artifactSha256: leftArtifact, artifactSize: 198088, build: '26100.1', kb: 'KB5045520' },
+    artifactSha256: leftArtifact, artifactSize: 198088, product: 'Windows 11', branch: '24H2', architecture: 'x64', build: '26100.1', kb: 'KB5045520' },
   right: { observationId: '3'.repeat(64), packageId: '4'.repeat(64), packageSha256: rightPackage, packageSize: 9336913,
     upstreamPackageId: null, updateId: null, upstreamRevision: null, sourceUrl: 'https://example.test/kb5046339.cab', sourceEvidenceSha256: evidence,
-    artifactSha256: rightArtifact, artifactSize: 198088, build: '26100.1', kb: 'KB5046339' },
+    artifactSha256: rightArtifact, artifactSize: 198088, product: 'Windows 11', branch: '24H2', architecture: 'x64', build: '26100.1', kb: 'KB5046339' },
   content: 'different', relationship: 'unresolved',
 };
 const input = {

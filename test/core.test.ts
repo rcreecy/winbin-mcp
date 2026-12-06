@@ -74,7 +74,7 @@ test('historical comparison projects exact provenance with partial unresolved co
   const result = await core.execute('historical_compare', { filename: 'compatctrl.dll', product: 'Windows 11', architecture: 'x64', branch: null });
   assert.equal(result.ok, true);
   if (result.ok) {
-    const value = result.result as { pairs: Array<{ left: { sourceUrl: string; sourceEvidenceSha256: string }; right: { sourceUrl: string; sourceEvidenceSha256: string }; relationship: string }>; coverage: { state: string; packages: number }; retrievalTime: null };
+    const value = result.result as { pairs: Array<{ left: { sourceUrl: string; sourceEvidenceSha256: string; product: string; branch: string; architecture: string }; right: { sourceUrl: string; sourceEvidenceSha256: string }; relationship: string }>; coverage: { state: string; packages: number }; retrievalTime: null };
     assert.equal(value.pairs.length, 1);
     assert.equal(value.coverage.state, 'processed_partial');
     assert.equal(value.coverage.packages, 2);
@@ -82,6 +82,9 @@ test('historical comparison projects exact provenance with partial unresolved co
     assert.equal(value.pairs[0]!.relationship, 'unresolved');
     assert.match(value.pairs[0]!.left.sourceUrl, /^https:\/\/catalog\.update\.microsoft\.com\//);
     assert.equal(value.pairs[0]!.left.sourceEvidenceSha256.length, 64);
+    assert.equal(value.pairs[0]!.left.product, 'Windows 11');
+    assert.equal(value.pairs[0]!.left.branch, '24H2');
+    assert.equal(value.pairs[0]!.left.architecture, 'x64');
   }
 });
 
@@ -98,6 +101,7 @@ test('unknown tools and filters are explicit, safe, bounded errors', { timeout: 
     ['search_artifacts', { filename: 'x'.repeat(8193) }, 'INVALID_INPUT'],
     ['search_artifacts', { limit: 0 }, 'INVALID_INPUT'],
     ['search_artifacts', { limit: 101 }, 'INVALID_INPUT'],
+    ['historical_compare', { filename: 'compatctrl.dll', product: 'Windows 11', architecture: 'x64' }, 'INVALID_INPUT'],
   ] as const) {
     const result = await core.execute(tool, input);
     assert.equal(result.ok, false);

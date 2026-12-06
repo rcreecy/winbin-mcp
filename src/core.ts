@@ -41,7 +41,7 @@ export class Core {
           result = tool === 'get_index_status' ? this.index.status() : this.index.coverage();
           break;
         case 'historical_compare': {
-          if (Object.keys(args).some(key => !['filename', 'product', 'architecture', 'branch', 'limit'].includes(key)) ||
+          if (!Object.hasOwn(args, 'branch') || Object.keys(args).some(key => !['filename', 'product', 'architecture', 'branch', 'limit'].includes(key)) ||
               typeof args.filename !== 'string' || typeof args.product !== 'string' || typeof args.architecture !== 'string' ||
               (args.branch !== undefined && args.branch !== null && typeof args.branch !== 'string') ||
               (args.limit !== undefined && (!Number.isInteger(args.limit) || (args.limit as number) < 1 || (args.limit as number) > 16))) {
