@@ -45,3 +45,35 @@ test('package worker resource failures remain distinct from integrity failures',
       failure => failure instanceof WinbinError && failure.code === code && !failure.message.includes('secret'));
   }
 });
+
+test('package parser launch uses the explicit platform environment allowlist', async t => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-worker-env-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = await open(join(root, 'package.cab'), 'wx');
+  await file.truncate(9333093);
+  await file.close();
+  const previous = process.env.WINBIN_TEST_SENTINEL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.WINBIN_TEST_SENTINEL;
+    else process.env.WINBIN_TEST_SENTINEL = previous;
+  });
+  process.env.WINBIN_TEST_SENTINEL = 'synthetic-secret-marker';
+  let receivedEnvironment: NodeJS.ProcessEnv | undefined;
+  const output = await parseKnownPackage(root, 'metadata', async (command, args, options) => {
+    assert.equal(command, process.execPath);
+    assert.ok(args.includes('--permission'));
+    receivedEnvironment = options.env;
+    return { stdout: Buffer.from('synthetic-worker-response') };
+  });
+  assert.equal(output.toString(), 'synthetic-worker-response');
+  assert.equal(receivedEnvironment?.WINBIN_TEST_SENTINEL, undefined);
+  assert.equal(receivedEnvironment?.NODE_OPTIONS, '');
+  const pathName = Object.keys(process.env).find(name => name.toLowerCase() === 'path');
+  if (pathName && process.env[pathName] !== undefined) assert.equal(receivedEnvironment?.[pathName], process.env[pathName]);
+  if (process.platform === 'win32') {
+    const systemRootName = Object.keys(process.env).find(name => name.toLowerCase() === 'systemroot');
+    if (systemRootName && process.env[systemRootName] !== undefined) {
+      assert.equal(receivedEnvironment?.[systemRootName], process.env[systemRootName]);
+    }
+  }
+});
