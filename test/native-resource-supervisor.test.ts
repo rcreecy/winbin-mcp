@@ -55,6 +55,10 @@ test('resource manifest enforces exact scope and canonical digest', async () => 
   assert.match(fullSource, /Resource execution manifest schema is not exact/);
   assert.match(fullSource, /production limits are not exact/);
   assert.match(fullSource, /test caps are not exact/);
+  assert.match(fullSource, /host admission is not exact/);
+  assert.match(fullSource, /strategy is not exact/);
+  assert.match(fullSource, /stop conditions are not exact/);
+  assert.match(fullSource, /Compare-Object/);
   assert.match(fullSource, /canonical metadata digest is mismatched/);
   assert.match(source, /manifestSha256 = \$validatedManifest\.manifestSha256/);
 });
