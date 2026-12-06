@@ -21,6 +21,19 @@ test('resource self-test has bounded cleanup for children outside the job', asyn
   assert.match(source, /if \(-not \$recovery\.HasExited -and -not \$recovery\.WaitForExit\(\$cleanupWaitMs\)\) \{[\s\S]*?\$recovery\.Kill\(\$true\)/);
 });
 
+test('resource timeout terminates the live child before bounded output completion', async () => {
+  const source = await resourceBranch();
+  const timeout = source.indexOf('$timeoutObserved = $timer.ElapsedMilliseconds -ge $childTimeoutMs -and -not $process.HasExited');
+  const kill = source.indexOf('$process.Kill($true)', timeout);
+  const wait = source.indexOf('$process.WaitForExit($cleanupWaitMs)', kill);
+  const drain = source.indexOf('Complete-B0BoundedOutput $outputCapture', timeout);
+  assert.ok(timeout >= 0 && kill > timeout && wait > kill && drain > wait, 'deadline detection and bounded termination must precede stream draining');
+  assert.match(source, /timeoutObserved = \$timeoutObserved; childExited = \$childExited; childExitCode = \$childExitCode/);
+  assert.match(source, /stdout = \$stdout; stderr = \$stderr/);
+  assert.match(source, /Start-B0BoundedOutput \$process \$outputBytes \$outputBytes \(2 \* \$outputBytes\)/);
+  assert.match(source, /recoveryChildExited = \$recoveryChildExited/);
+});
+
 test('resource outcome requires allocation acknowledgement and retains bounded diagnostics', async () => {
   const source = await resourceBranch();
   assert.match(source, /ALLOCATE-START/);
