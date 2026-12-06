@@ -27,7 +27,7 @@ const comparisonObservation = z.object({
   observationId: text, packageId: sha256, packageSha256: sha256, packageSize: z.number().int().positive().max(64 * 1024 * 1024),
   upstreamPackageId: text.nullable(), updateId: z.string().uuid().nullable(), upstreamRevision: text.nullable(),
   sourceUrl: z.url().max(2048), sourceEvidenceSha256: sha256, artifactSha256: sha256,
-  artifactSize: z.number().int().positive().max(32 * 1024 * 1024), build: text.nullable(), kb: text.nullable(),
+  artifactSize: z.number().int().positive().max(32 * 1024 * 1024), product: text, branch: text, architecture: text, build: text.nullable(), kb: text.nullable(),
 }).strict();
 const comparisonPair = z.object({
   left: comparisonObservation, right: comparisonObservation, content: z.enum(['same', 'different']), relationship: z.literal('unresolved'),

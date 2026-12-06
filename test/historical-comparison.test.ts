@@ -6,7 +6,7 @@ import type { HistoricalComparisonPair } from '../src/historical-ledger.js';
 
 const observation = (id: string, artifact: string) => ({ observationId: id, packageId: id.padStart(64, '0'), packageSha256: id.padStart(64, '0'), packageSize: 1000,
   upstreamPackageId: null, updateId: '12345678-1234-4234-8234-123456789abc', upstreamRevision: null, sourceUrl: `https://example.test/${id}.cab`, sourceEvidenceSha256: 'e'.repeat(64), artifactSha256: artifact.padStart(64, '0'), artifactSize: 100,
-  build: null, kb: null });
+  product: 'Windows', branch: '24H2', architecture: 'x64', build: null, kb: null });
 const pair = (left: string, right: string, content: 'same' | 'different'): HistoricalComparisonPair => ({ left: observation(left, content === 'same' ? 'a' : left), right: observation(right, content === 'same' ? 'a' : right), content, relationship: 'unresolved' });
 
 test('comparison manifest sorts, binds source revision and verifies exact canonical bytes', () => {
