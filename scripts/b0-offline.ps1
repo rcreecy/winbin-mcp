@@ -351,8 +351,20 @@ if ($SelfTestResourceExecution) {
         $job.Assign($process.Handle); $assignmentSucceeded = $true; $process.StandardInput.WriteLine('B0-RESOURCE-ASSIGNED'); $process.StandardInput.Close()
         $timer = [Diagnostics.Stopwatch]::StartNew()
         while (-not $process.HasExited -and $timer.ElapsedMilliseconds -lt $childTimeoutMs) { Assert-B0OutputWithinBounds $outputCapture; Start-Sleep -Milliseconds 25 }
-        Complete-B0BoundedOutput $outputCapture; Assert-B0OutputWithinBounds $outputCapture
         $timeoutObserved = $timer.ElapsedMilliseconds -ge $childTimeoutMs -and -not $process.HasExited
+        if ($timeoutObserved) {
+            try { $process.Kill($true) } catch {
+                if (-not $process.HasExited) { throw }
+            }
+            if (-not $process.WaitForExit($cleanupWaitMs)) {
+                $fallbackUsed = $true
+                try { if (-not $process.HasExited) { $process.Kill($true) } } catch {
+                    if (-not $process.HasExited) { throw }
+                }
+                if (-not $process.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test child did not terminate after bounded kill fallback.' }
+            }
+        }
+        Complete-B0BoundedOutput $outputCapture; Assert-B0OutputWithinBounds $outputCapture
         $counters = $job.Counters(); $limits = $job.Limits()
     } finally {
         if ($job) { $job.Dispose(); $jobDisposed = $true }

@@ -17,6 +17,10 @@ async function resourceBranch(): Promise<string> {
 
 test('resource self-test has bounded cleanup for children outside the job', async () => {
   const source = await resourceBranch();
+  const timeout = source.indexOf('$timeoutObserved = $timer.ElapsedMilliseconds');
+  const timeoutKill = source.indexOf('$process.Kill($true)', timeout);
+  const timeoutDrain = source.indexOf('Complete-B0BoundedOutput $outputCapture', timeout);
+  assert.ok(timeout >= 0 && timeoutKill > timeout && timeoutDrain > timeoutKill, 'resource timeout must kill before draining redirected output');
   assert.match(source, /if \(-not \$process\.HasExited -and -not \$process\.WaitForExit\(\$cleanupWaitMs\)\) \{[\s\S]*?\$process\.Kill\(\$true\)/);
   assert.match(source, /if \(-not \$recovery\.HasExited -and -not \$recovery\.WaitForExit\(\$cleanupWaitMs\)\) \{[\s\S]*?\$recovery\.Kill\(\$true\)/);
 });
