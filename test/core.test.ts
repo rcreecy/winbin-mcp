@@ -6,6 +6,7 @@ import test from 'node:test';
 import type { TestContext } from 'node:test';
 import { openCore, toolNames } from '../src/core.js';
 import { packageIdentity } from '../src/package-source.js';
+import { HistoricalLedger } from '../src/historical-ledger.js';
 
 async function prepared(t: TestContext) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-core-')));
@@ -36,7 +37,7 @@ test('shared-content aliases retain the supported source filename for acquisitio
 
 test('five supported core tools expose empty local scope and unknown denominator', { timeout: 5000 }, async t => {
   const { core } = await prepared(t);
-  assert.deepEqual(toolNames, ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage']);
+  assert.deepEqual(toolNames, ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare']);
   const search = await core.execute('search_artifacts');
   assert.equal(search.ok, true);
   assert.deepEqual(search, { ok: true, result: core.index.search() });
@@ -55,6 +56,45 @@ test('five supported core tools expose empty local scope and unknown denominator
   if (!resolve.ok) assert.equal(resolve.error.code, 'NO_MATCH');
 });
 
+test('historical comparison projects exact provenance with partial unresolved coverage', { timeout: 5000 }, async t => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-history-core-')));
+  const ledger = new HistoricalLedger(join(root, 'historical.sqlite'));
+  const packageSha256 = 'a'.repeat(64), artifactSha256 = 'b'.repeat(64), evidenceSha256 = 'c'.repeat(64);
+  const attempt = ledger.reserve(packageSha256);
+  ledger.commit(attempt, { packageSha256, packageSize: 1024, upstreamPackageId: 'pkg-a', updateId: '00000000-0000-4000-8000-000000000001', upstreamRevision: '1',
+    sourceUrl: 'https://catalog.update.microsoft.com/package.cab', sourceEvidenceSha256: evidenceSha256, product: 'Windows 11', branch: '24H2', architecture: 'x64', build: '26100', kb: 'KB1',
+    filename: 'compatctrl.dll', artifactSha256, artifactSize: 4096, machine: 34404, timestamp: 1, sizeOfImage: 4096, format: 'PE32+', extractorSha256: 'd'.repeat(64), configurationSha256: 'e'.repeat(64) });
+  const secondAttempt = ledger.reserve('f'.repeat(64));
+  ledger.commit(secondAttempt, { packageSha256: 'f'.repeat(64), packageSize: 2048, upstreamPackageId: 'pkg-b', updateId: '00000000-0000-4000-8000-000000000002', upstreamRevision: '2',
+    sourceUrl: 'https://catalog.update.microsoft.com/package-b.cab', sourceEvidenceSha256: '1'.repeat(64), product: 'Windows 11', branch: '24H2', architecture: 'x64', build: '26100', kb: 'KB2',
+    filename: 'compatctrl.dll', artifactSha256: '2'.repeat(64), artifactSize: 4096, machine: 34404, timestamp: 2, sizeOfImage: 4096, format: 'PE32+', extractorSha256: 'd'.repeat(64), configurationSha256: 'e'.repeat(64) });
+  ledger.close();
+  const core = await openCore(root);
+  t.after(async () => { core.close(); await rm(root, { recursive: true, force: true }); });
+  const result = await core.execute('historical_compare', { filename: 'compatctrl.dll', product: 'Windows 11', architecture: 'x64', branch: null });
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    const value = result.result as { snapshotId: string; query: { branch: string | null; limit: number }; artifactCount: number; returnedPairCount: number; limitApplied: number; limitations: string[]; pairs: Array<{ left: { sourceUrl: string; sourceEvidenceSha256: string; product: string; branch: string; architecture: string }; right: { sourceUrl: string; sourceEvidenceSha256: string }; relationship: string }>; coverage: { state: string; packages: number }; retrievalTime: null };
+    assert.match(value.snapshotId, /^historical:[a-f0-9]{64}$/);
+    assert.equal(value.query.branch, null);
+    assert.equal(value.query.limit, 16);
+    assert.equal(value.artifactCount, 2);
+    assert.equal(value.returnedPairCount, 1);
+    assert.equal(value.limitApplied, 16);
+    assert.equal(value.limitations.length, 3);
+    assert.equal(value.pairs.length, 1);
+    assert.equal(value.coverage.state, 'processed_partial');
+    assert.equal(value.coverage.packages, 2);
+    assert.equal(value.retrievalTime, null);
+    assert.equal(value.pairs[0]!.relationship, 'unresolved');
+    assert.match(value.pairs[0]!.left.sourceUrl, /^https:\/\/catalog\.update\.microsoft\.com\//);
+    assert.equal(value.pairs[0]!.left.sourceEvidenceSha256.length, 64);
+    assert.equal(value.pairs[0]!.left.product, 'Windows 11');
+    assert.equal(value.pairs[0]!.left.branch, '24H2');
+    assert.equal(value.pairs[0]!.left.architecture, 'x64');
+  }
+});
+
 test('unknown tools and filters are explicit, safe, bounded errors', { timeout: 5000 }, async t => {
   const { core } = await prepared(t);
   for (const [tool, input, expected] of [
@@ -68,6 +108,7 @@ test('unknown tools and filters are explicit, safe, bounded errors', { timeout: 
     ['search_artifacts', { filename: 'x'.repeat(8193) }, 'INVALID_INPUT'],
     ['search_artifacts', { limit: 0 }, 'INVALID_INPUT'],
     ['search_artifacts', { limit: 101 }, 'INVALID_INPUT'],
+    ['historical_compare', { filename: 'compatctrl.dll', product: 'Windows 11', architecture: 'x64' }, 'INVALID_INPUT'],
   ] as const) {
     const result = await core.execute(tool, input);
     assert.equal(result.ok, false);
