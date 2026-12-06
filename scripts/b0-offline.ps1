@@ -222,8 +222,10 @@ function Start-B0BoundedOutput([Diagnostics.Process]$Process, [long]$StdoutLimit
     }
 }
 function Complete-B0BoundedOutput($Capture) {
-    $Capture.Stdout.Completion.GetAwaiter().GetResult() | Out-Null
-    $Capture.Stderr.Completion.GetAwaiter().GetResult() | Out-Null
+    $captureError = $null
+    try { $Capture.Stdout.Completion.GetAwaiter().GetResult() | Out-Null } catch { $captureError = $_ }
+    try { $Capture.Stderr.Completion.GetAwaiter().GetResult() | Out-Null } catch { if (-not $captureError) { $captureError = $_ } }
+    if ($captureError) { throw $captureError }
 }
 function Assert-B0OutputWithinBounds($Capture) {
     if ($Capture.Stdout.Exceeded -or $Capture.Stderr.Exceeded -or $Capture.Budget.Exceeded) { throw 'B0 child output exceeded collection-time byte limits; child termination and retained state require inspection.' }
@@ -260,8 +262,8 @@ function Invoke-B0BoundedOutputFixture([string]$Code, [long]$PerStreamLimit, [lo
             if ($started -and -not $process.HasExited) { $process.Kill($true); if (-not $process.WaitForExit(5000)) { throw 'B0 output-bounds fixture cleanup failed.' } }
             if ($capture) { Complete-B0BoundedOutput $capture }
         } finally {
-            if ($capture) { $capture.Stdout.Dispose(); $capture.Stderr.Dispose() }
-            $process.Dispose()
+            try { if ($capture) { $capture.Stdout.Dispose(); $capture.Stderr.Dispose() } }
+            finally { $process.Dispose() }
         }
     }
 }
@@ -291,8 +293,8 @@ if ($SelfTestEnvironment) {
             if ($started -and -not $process.HasExited) { $process.Kill($true); if (-not $process.WaitForExit(5000)) { throw 'B0 environment self-test child cleanup failed.' } }
             if ($capture) { Complete-B0BoundedOutput $capture }
         } finally {
-            if ($capture) { $capture.Stdout.Dispose(); $capture.Stderr.Dispose() }
-            $process.Dispose()
+            try { if ($capture) { $capture.Stdout.Dispose(); $capture.Stderr.Dispose() } }
+            finally { $process.Dispose() }
         }
     }
     exit 0
@@ -367,8 +369,12 @@ if ($SelfTestResourceExecution) {
                 if (-not $process.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test child did not terminate after bounded kill fallback.' }
             }
             $childExited = $process.HasExited; if ($childExited) { $childExitCode = $process.ExitCode }
-            if ($outputCapture) { Complete-B0BoundedOutput $outputCapture; $stdout = $outputCapture.Stdout.GetText(); $stderr = $outputCapture.Stderr.GetText(); $outputCapture.Stdout.Dispose(); $outputCapture.Stderr.Dispose() }
-            $process.Dispose()
+            try {
+                if ($outputCapture) {
+                    try { Complete-B0BoundedOutput $outputCapture; $stdout = $outputCapture.Stdout.GetText(); $stderr = $outputCapture.Stderr.GetText() }
+                    finally { $outputCapture.Stdout.Dispose(); $outputCapture.Stderr.Dispose() }
+                }
+            } finally { $process.Dispose() }
         }
     }
     $allocationAttempted = $stdout -match '(?m)^ALLOCATE-START\s*$'
@@ -391,8 +397,12 @@ if ($SelfTestResourceExecution) {
                 if (-not $recovery.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test recovery child did not terminate after bounded kill fallback.' }
             }
             $recoveryChildExited = $recovery.HasExited
-            if ($recoveryCapture) { Complete-B0BoundedOutput $recoveryCapture; $recoveryStdout = $recoveryCapture.Stdout.GetText(); $recoveryStderr = $recoveryCapture.Stderr.GetText(); $recoveryCapture.Stdout.Dispose(); $recoveryCapture.Stderr.Dispose() }
-            $recovery.Dispose()
+            try {
+                if ($recoveryCapture) {
+                    try { Complete-B0BoundedOutput $recoveryCapture; $recoveryStdout = $recoveryCapture.Stdout.GetText(); $recoveryStderr = $recoveryCapture.Stderr.GetText() }
+                    finally { $recoveryCapture.Stdout.Dispose(); $recoveryCapture.Stderr.Dispose() }
+                }
+            } finally { $recovery.Dispose() }
         }
     }
     if (-not $assignmentSucceeded -or -not $allocationAttempted -or $fallbackUsed -or -not $childExited -or -not $jobDisposed -or $resourceOutcome -notin @('resource-limited', 'timeout') -or -not $recoveryAssignmentSucceeded -or $recoveryFallbackUsed -or -not $recoveryJobDisposed -or -not $recoveryChildExited) { throw 'Native resource self-test did not satisfy its timeout/allocation accounting predicate.' }
@@ -571,6 +581,9 @@ try {
     try {
         # Assignment can fail before the child belongs to this job. Process.Dispose is not termination.
         if ($startedProcess -and -not $process.HasExited) { $process.Kill($true); if (-not $process.WaitForExit(5000)) { throw 'B0 child termination needs manual inspection.' } }
-        if ($outputCapture) { Complete-B0BoundedOutput $outputCapture; $outputCapture.Stdout.Dispose(); $outputCapture.Stderr.Dispose() }
+        if ($outputCapture) {
+            try { Complete-B0BoundedOutput $outputCapture }
+            finally { $outputCapture.Stdout.Dispose(); $outputCapture.Stderr.Dispose() }
+        }
     } finally { $process.Dispose() }
 }
