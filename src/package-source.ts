@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { safeRoot, validateCandidate } from './acquisition.js';
 import type { Candidate, AcquisitionSource } from './acquisition.js';
 import { WinbinError } from './errors.js';
+import { parserWorkerEnvironment } from './worker-environment.js';
 
 export const packageIdentity = {
   sha256: 'a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03',
@@ -34,7 +35,7 @@ export async function parseKnownPackage(root: string, action: 'metadata' | 'arti
       '--max-old-space-size=96', '--disable-proto=throw', '--disallow-code-generation-from-strings',
       worker, packagePath, action,
     ], { timeout: 15_000, maxBuffer: action === 'metadata' ? 32768 : 1024 * 1024,
-      encoding: 'buffer', env: { ...process.env, NODE_OPTIONS: '' }, windowsHide: true });
+      encoding: 'buffer', env: parserWorkerEnvironment(), windowsHide: true });
     return stdout;
   } catch (error) {
     const failure = error as { killed?: boolean; code?: string };
