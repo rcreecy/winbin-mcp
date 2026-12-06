@@ -6,7 +6,28 @@ Requirements: DAT-003, LIC-001, SEC-001–002, V-DAT-01, V-LIC-01; ADR-014/019. 
 
 The existing `publish-data.yml` remains workflow_dispatch-only. Its default `v1-unpublished-build` uses the original offline build, subject script, unpublished subject name and pinned action. Existing v1 canonical bytes, signatures and verification profiles are unchanged. A new explicit `v2-reviewed-candidate` profile invokes the reviewed v2 subject script. Normal CI never invokes this manual signing workflow.
 
-A review must identify the exact indexer source commit. Committing that review inside the same commit would create a commit-hash self-reference. The v2 path instead takes exact public review JSON and a separately operator-approved review-byte SHA-256 as dispatch inputs, after the source commit is known. The JSON must bind the checked-out revision; it is not reserialized or trimmed. An input digest matching its own document does not establish a real review: final ownership/source-field decisions, evidence, validity, notices and shard binding still pass the existing candidate policy. The actual unresolved draft fails closed.
+A review must identify the exact indexer source commit. Committing that review inside the same commit would create a commit-hash self-reference. The current v2 path takes exact public review JSON and a caller-supplied review-byte SHA-256 as dispatch inputs, after the source commit is known. The JSON must bind the checked-out revision; it is not reserialized or trimmed. The SHA-256 comparison proves byte integrity only: because the same workflow-dispatch caller supplies both values, it does not establish independent approval. The rights-review `reviewer` string and claimed review timestamps are also assertions in caller-supplied bytes. Proposed release and shard asset IDs are separate inputs and are not bound to an independent approval. The actual unresolved draft fails closed, but this does not close the independent-authorization gap.
+
+## SEC-003 independent approval gate — design only
+
+The signer must receive a canonical, bounded approval receipt only after a distinct, independently controlled reviewer approves the exact candidate. Proposed receipt fields:
+
+| Field | Required binding |
+|---|---|
+| `reviewSha256` | SHA-256 of the exact UTF-8 `rights-review.json` bytes used to prepare the candidate. |
+| `sourceRevision` | Exact 40-character source commit used by the build. |
+| `releaseId`, `shardAssetId` | Exact proposed numeric data-1 release and shard asset identities; these remain proposals until separately checked against GitHub. |
+| `authority` | Fixed protected GitHub Environment identity and approval record ID. An `approver` string supplied in workflow inputs is never authority. |
+| `approverPrincipalId` | Independently verified principal recorded by the protected-environment approval, distinct from the workflow requester. |
+| `approvedAt`, `expiresAt` | Platform-derived UTC timestamps; signer accepts only while `approvedAt <= now <= expiresAt`, with a short bounded validity window. |
+| `signingContext` | Repository ID, workflow path/ref/SHA, `v2-reviewed-candidate` profile, fixed `catalog.json` subject, and expected attestation job identity. |
+| `runId`, `runAttempt` | Exact GitHub Actions run and attempt; approval cannot be replayed in a new dispatch or rerun. |
+
+The proposed control is a protected `v2-signing-approval` GitHub Environment with required reviewers and self-review prevention. A pre-approval build summary must display the complete binding above. The environment approval record, not a workflow input, establishes who approved. A post-approval job emits the canonical receipt from immutable inputs and verified platform evidence. The isolated signer must validate that receipt and bind its digest into the attestation provenance for the same run and attempt before producing signing output. Missing, expired, future-dated, wrong-authority, self-approved, mismatched, substituted, or replayed receipts fail closed before the signer. A new approval is required after every rerun.
+
+Offline validation should use synthetic receipts and cover one valid approval plus absent approval, digest/source/release/asset mismatch, unauthorized or self-reviewing principal, not-yet-valid/expired interval, wrong workflow/profile/subject, changed run attempt, and replay. The receipt schema alone is not an authorization control; independent environment configuration and actual reviewer identity evidence remain mandatory.
+
+Repository readback on 2026-12-06 found zero configured GitHub Environments and only the personal-account owner `rcreecy` as a collaborator. No distinct eligible reviewer exists, and the current branch protections are absent. GitHub documents required environment reviewers and self-review prevention for public repositories, but configuring the environment and adding an independent principal require separate maintainer authority. The current workflow must not be dispatched with v2 inputs as a substitute. The build/attestation workflow, environment settings, permissions, and signer remain unchanged in this design-only slice. See [protected environment review](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) and the [deployment environment API](https://docs.github.com/en/rest/deployments/environments).
 
 Inputs are five top-level fields: profile, proposed release ID, proposed shard asset ID, approved review digest and exact review JSON. Proposed IDs remain target assertions, not evidence of an actual draft/reservation or immutable release. A build signature on the candidate cannot replace actual release/API/tag/asset checks. No release is created, asset uploaded or repository setting changed by this path.
 
