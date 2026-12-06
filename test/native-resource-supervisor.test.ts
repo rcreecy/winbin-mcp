@@ -124,6 +124,7 @@ test('B0 supervisor drains stdout and stderr under independent and aggregate col
   assert.match(source, /aggregate-limit case failed/);
   assert.match(source, /timeout cleanup case failed/);
   assert.match(source, /fresh-child recovery case failed/);
+  assert.equal((source.match(/Invoke-B0BoundedOutputFixture '/g) ?? []).length, 5, 'combine compatible cases to limit Windows child-process load');
 });
 
 test('GitHub Windows CI runs bounded inert stdout/stderr supervisor fixtures', { skip: process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true' }, async () => {

@@ -300,21 +300,17 @@ if ($SelfTestEnvironment) {
     exit 0
 }
 if ($SelfTestOutputBounds) {
-    $normal = Invoke-B0BoundedOutputFixture 'process.stdout.write("normal")' 64 128
-    $exact = Invoke-B0BoundedOutputFixture 'process.stdout.write("O".repeat(64));process.stderr.write("E".repeat(64))' 64 128
+    $exact = Invoke-B0BoundedOutputFixture 'const a=Buffer.alloc(16384,65),b=Buffer.alloc(16384,66);let n=2;function done(){if(--n===0)process.exit(7)}process.stdout.write(a,done);process.stderr.write(b,done)' 16384 32768
     $perStream = Invoke-B0BoundedOutputFixture 'process.stdout.write("X".repeat(65))' 64 128
-    $simultaneous = Invoke-B0BoundedOutputFixture 'process.stdout.write(Buffer.alloc(16384,65));process.stderr.write(Buffer.alloc(16384,66))' 16384 32768
     $aggregate = Invoke-B0BoundedOutputFixture 'process.stdout.write("O".repeat(48));process.stderr.write("E".repeat(33))' 64 80
     $timeout = Invoke-B0BoundedOutputFixture 'setInterval(()=>{},1000)' 64 128 100
-    $failure = Invoke-B0BoundedOutputFixture 'process.stderr.write("synthetic-failure");process.exit(7)' 64 128
     $recovery = Invoke-B0BoundedOutputFixture 'process.stdout.write("recovered")' 64 128
-    if ($normal.OutputExceeded -or $normal.Stdout -ne 'normal' -or $normal.ExitCode -ne 0) { throw 'B0 output self-test normal-output case failed.' }
-    if ($exact.OutputExceeded -or $exact.StdoutBytes -ne 64 -or $exact.StderrBytes -ne 64 -or $exact.AggregateBytes -ne 128 -or $exact.StdoutRetainedBytes -ne 64 -or $exact.StderrRetainedBytes -ne 64) { throw 'B0 output self-test exact-limit case failed.' }
+    if ($exact.OutputExceeded -or $exact.StdoutBytes -ne 16384 -or $exact.StderrBytes -ne 16384 -or $exact.AggregateBytes -ne 32768 -or $exact.StdoutRetainedBytes -ne 16384 -or $exact.StderrRetainedBytes -ne 16384) { throw 'B0 output self-test exact-limit case failed.' }
+    if ($exact.ExitCode -ne 7 -or $exact.Stdout -cnotmatch '^A{16384}$' -or $exact.Stderr -cnotmatch '^B{16384}$') { throw 'B0 output self-test child-failure case failed.' }
     if (-not $perStream.OutputExceeded -or -not $perStream.ChildExited -or $perStream.StdoutBytes -le 64 -or $perStream.StdoutRetainedBytes -gt 64) { throw 'B0 output self-test one-byte-over case failed.' }
-    if ($simultaneous.OutputExceeded -or $simultaneous.StdoutBytes -ne 16384 -or $simultaneous.StderrBytes -ne 16384) { throw 'B0 output self-test simultaneous-stream case failed.' }
+    if ($exact.OutputExceeded -or $exact.StdoutBytes -eq 0 -or $exact.StderrBytes -eq 0) { throw 'B0 output self-test simultaneous-stream case failed.' }
     if (-not $aggregate.OutputExceeded -or -not $aggregate.ChildExited -or $aggregate.AggregateBytes -le 80 -or ($aggregate.StdoutRetainedBytes + $aggregate.StderrRetainedBytes) -gt 80) { throw 'B0 output self-test aggregate-limit case failed.' }
     if (-not $timeout.TimedOut -or -not $timeout.ChildExited) { throw 'B0 output self-test timeout cleanup case failed.' }
-    if ($failure.ExitCode -ne 7 -or $failure.Stderr -ne 'synthetic-failure') { throw 'B0 output self-test child-failure case failed.' }
     if ($recovery.OutputExceeded -or $recovery.Stdout -ne 'recovered' -or $recovery.ExitCode -ne 0) { throw 'B0 output self-test fresh-child recovery case failed.' }
     [ordered]@{ experiment = 'B0-NATIVE-SELFTEST'; case = 'streaming-output-bounds'; perStreamLimitBytes = 64; aggregateLimitBytes = 128; normalOutput = $true; exactLimit = $true; oneByteBeyondRejected = $true; simultaneousStreamsDrained = $true; aggregateExceededRejected = $true; timeoutChildExited = $true; childFailureRetainedWithinBounds = $true; freshChildRecovery = $true; networkRequests = 0; packageRead = $false; payloadExecution = $false } | ConvertTo-Json -Depth 4
     exit 0
