@@ -24,15 +24,23 @@ try {
     cursor: z.unknown().optional().describe('Opaque cursor returned by the previous page.'),
     snapshot: z.unknown().optional().describe('Exact local snapshot ID returned by the index.'),
   }).passthrough();
+  const historicalCompareQuery = z.object({
+    filename: z.string().min(1).max(512).describe('Exact component filename.'),
+    product: z.string().min(1).max(512).describe('Exact product context.'),
+    architecture: z.string().min(1).max(512).describe('Exact architecture context.'),
+    branch: z.string().min(1).max(512).nullable().describe('Exact branch context, or null when explicitly unresolved.'),
+    limit: z.number().int().min(1).max(16).optional().describe('Maximum comparison pairs, default 16.'),
+  }).strict();
   for (const name of toolNames) {
     const inputSchema = name === 'search_artifacts' || name === 'resolve_artifact' ? query :
+      name === 'historical_compare' ? historicalCompareQuery :
       name === 'acquire_artifact' ? z.object({ candidateId: z.unknown().optional().describe('Required sha256:<64 lowercase hex> identity.'),
         snapshot: z.unknown().optional().describe('Optional exact local snapshot ID.') }).passthrough() : z.object({}).passthrough();
     server.registerTool(name, {
       description: name === 'acquire_artifact' ? 'Verify and cache selected artifact from the single prepared Microsoft package; no execution. Returns a local reference.' :
         `${name}: bounded local package observations; unknown Windows-wide coverage; no remote synchronization.`,
       inputSchema,
-    }, async args => {
+    }, async (args: Record<string, unknown>) => {
       let response = await core.execute(name, args);
       if (Buffer.byteLength(JSON.stringify(response)) > 65000) {
         response = { ok: false, error: new WinbinError('RESOURCE_LIMIT', 'Response exceeds tool budget').toJSON() };
@@ -44,7 +52,7 @@ try {
   }
   const transport = new StdioServerTransport(process.stdin, process.stdout, { maxBufferSize: 65536 });
   await server.connect(transport);
-  server.server.onclose = () => core.index.close();
+  server.server.onclose = () => core.close();
 } catch {
   console.error('winbin-mcp: local startup failed');
   process.exitCode = 1;

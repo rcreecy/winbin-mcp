@@ -31,7 +31,7 @@ export interface HistoricalComparisonObservation {
   observationId: string; packageId: string; packageSha256: string; packageSize: number;
   upstreamPackageId: string | null; updateId: string | null; upstreamRevision: string | null;
   sourceUrl: string; sourceEvidenceSha256: string; artifactSha256: string; artifactSize: number;
-  build: string | null; kb: string | null;
+  product: string; branch: string; architecture: string; build: string | null; kb: string | null;
 }
 export interface HistoricalComparisonPair {
   left: HistoricalComparisonObservation; right: HistoricalComparisonObservation;
@@ -46,9 +46,18 @@ const observationKey = (value: HistoricalObservation) => hash([packageKey(value)
 
 /** Private local construction database, never a consumer shard. One transactional writer, bounded B0 profile.
  * Caller holds an exclusive managed-root lock and validates all ancestor paths before opening. */
+export interface HistoricalLedgerOptions { readOnly?: boolean }
+export interface HistoricalSearchRow {
+  observationId: string; packageSha256: string; packageSize: number; upstreamPackageId: string | null; updateId: string | null;
+  upstreamRevision: string | null; sourceUrl: string; sourceEvidenceSha256: string; artifactSha256: string; artifactSize: number;
+  filename: string; product: string; branch: string; architecture: string; build: string | null; kb: string | null;
+  machine: number; timestamp: number; sizeOfImage: number; format: 'PE32' | 'PE32+';
+}
 export class HistoricalLedger {
   private readonly db: DatabaseSync;
-  constructor(path: string) {
+  constructor(path: string, options: HistoricalLedgerOptions = {}) {
+    if (Object.keys(options).some(key => key !== 'readOnly') || (options.readOnly !== undefined && typeof options.readOnly !== 'boolean')) throw new WinbinError('INVALID_INPUT', 'Invalid historical ledger options.');
+    const readOnly = options.readOnly ?? false;
     let exists = false;
     try {
       const file = lstatSync(path);
@@ -56,14 +65,17 @@ export class HistoricalLedger {
       exists = true;
     } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
     // No extensions, trusted schema, network share or untrusted published SQLite is admitted here.
-    this.db = new DatabaseSync(path, { allowExtension: false });
+    if (readOnly && !exists) throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Read-only historical ledger is absent.');
+    this.db = new DatabaseSync(path, { allowExtension: false, readOnly });
     try {
-      this.db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
+      this.db.exec(readOnly
+        ? 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA query_only=ON;'
+        : 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
       if (exists) {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
         if (![1, 2].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
-        this.migrateStructuralSchema();
+        if (!readOnly) this.migrateStructuralSchema();
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
           CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL) STRICT;
@@ -317,11 +329,11 @@ export class HistoricalLedger {
       o1.id AS left_observation_id, o1.package_id AS left_package_id, p1.sha256 AS left_package_sha256, p1.size AS left_package_size,
       p1.upstream_id AS left_upstream_package_id, p1.update_id AS left_update_id, p1.revision AS left_upstream_revision,
       p1.source_url AS left_source_url, p1.evidence_sha256 AS left_source_evidence_sha256, o1.artifact_sha256 AS left_artifact_sha256,
-      a1.size AS left_artifact_size, o1.build AS left_build, o1.kb AS left_kb,
+      a1.size AS left_artifact_size, o1.product AS left_product, o1.branch AS left_branch, o1.architecture AS left_architecture, o1.build AS left_build, o1.kb AS left_kb,
       o2.id AS right_observation_id, o2.package_id AS right_package_id, p2.sha256 AS right_package_sha256, p2.size AS right_package_size,
       p2.upstream_id AS right_upstream_package_id, p2.update_id AS right_update_id, p2.revision AS right_upstream_revision,
       p2.source_url AS right_source_url, p2.evidence_sha256 AS right_source_evidence_sha256, o2.artifact_sha256 AS right_artifact_sha256,
-      a2.size AS right_artifact_size, o2.build AS right_build, o2.kb AS right_kb
+      a2.size AS right_artifact_size, o2.product AS right_product, o2.branch AS right_branch, o2.architecture AS right_architecture, o2.build AS right_build, o2.kb AS right_kb
       FROM observations o1 JOIN packages p1 ON p1.id=o1.package_id JOIN artifacts a1 ON a1.sha256=o1.artifact_sha256
       JOIN observations o2 ON o2.filename=o1.filename AND o2.product=o1.product AND o2.architecture=o1.architecture
         AND o2.package_id>o1.package_id
@@ -335,7 +347,8 @@ export class HistoricalLedger {
       upstreamPackageId: row[`${side}_upstream_package_id`] as string | null, updateId: row[`${side}_update_id`] as string | null,
       upstreamRevision: row[`${side}_upstream_revision`] as string | null, sourceUrl: String(row[`${side}_source_url`]),
       sourceEvidenceSha256: String(row[`${side}_source_evidence_sha256`]), artifactSha256: String(row[`${side}_artifact_sha256`]),
-      artifactSize: Number(row[`${side}_artifact_size`]), build: row[`${side}_build`] as string | null, kb: row[`${side}_kb`] as string | null,
+      artifactSize: Number(row[`${side}_artifact_size`]), product: String(row[`${side}_product`]), branch: String(row[`${side}_branch`]), architecture: String(row[`${side}_architecture`]),
+      build: row[`${side}_build`] as string | null, kb: row[`${side}_kb`] as string | null,
     });
     return rows.map(row => {
       const left = project(row, 'left'), right = project(row, 'right');

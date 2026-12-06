@@ -64,6 +64,7 @@ test('official stdio MCP handshake and five tools preserve CLI parity and stdout
     ['resolve_artifact', {}, 1],
     ['search_artifacts', { build: '26100' }, 1],
     ['search_artifacts', { architecture: 'x64' }, 1],
+    ['historical_compare', { filename: 'compatctrl.dll', product: 'Windows 11', architecture: 'x64', branch: null }, 1],
     ['acquire_artifact', {}, 1],
     ['acquire_artifact', { candidateId: `sha256:${'a'.repeat(64)}`, url: 'https://example.com/unsafe' }, 1],
   ] as const) {
