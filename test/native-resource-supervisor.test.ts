@@ -36,3 +36,40 @@ test('resource self-test enforces host admission before creating a child', async
   const child = source.indexOf('Start-B0ResourceChild');
   assert.ok(hostMemory >= 0 && hostCpu > hostMemory && hostDisk > hostCpu && child > hostDisk);
 });
+
+test('resource execution requires an external reviewed manifest before child start', async () => {
+  const source = await resourceBranch();
+  const fullSource = await readFile(join(process.cwd(), 'scripts', 'b0-offline.ps1'), 'utf8');
+  const validation = source.indexOf('Read-B0ResourceManifest $ResourceManifest');
+  const child = source.indexOf('Start-B0ResourceChild');
+  assert.ok(validation >= 0 && child > validation, 'manifest validation must precede child creation');
+  assert.match(fullSource, /\[Parameter\(Mandatory, ParameterSetName='ResourceExecution'\)\]\[string\]\$ResourceManifest/);
+  assert.match(fullSource, /reviewStatus -ne 'accepted'/);
+  assert.match(fullSource, /source revision is stale or mismatched/);
+  assert.match(fullSource, /supervisor digest is stale or mismatched/);
+});
+
+test('resource manifest enforces exact scope and canonical digest', async () => {
+  const source = await resourceBranch();
+  const fullSource = await readFile(join(process.cwd(), 'scripts', 'b0-offline.ps1'), 'utf8');
+  assert.match(fullSource, /Resource execution manifest schema is not exact/);
+  assert.match(fullSource, /production limits are not exact/);
+  assert.match(fullSource, /test caps are not exact/);
+  assert.match(fullSource, /canonical metadata digest is mismatched/);
+  assert.match(source, /manifestSha256 = \$validatedManifest\.manifestSha256/);
+});
+
+test('resource receipt distinguishes canonical metadata from executable bytes', async () => {
+  const source = await resourceBranch();
+  assert.match(source, /hashSemantics = @\{ manifest = 'canonical-metadata-utf8'; supervisor = 'raw-executable-bytes' \}/);
+  assert.match(source, /sourceRevision = \$validatedManifest\.sourceRevision/);
+  assert.match(source, /supervisorSha256 = \$validatedManifest\.supervisorSha256/);
+});
+
+test('non-executing resource plan remains before manifest and child paths', async () => {
+  const source = await readFile(join(process.cwd(), 'scripts', 'b0-offline.ps1'), 'utf8');
+  const plan = source.indexOf('if ($SelfTestResourcePlan) { & $plan; exit 0 }');
+  const validation = source.indexOf('function Read-B0ResourceManifest');
+  const child = source.indexOf('Start-B0ResourceChild');
+  assert.ok(plan >= 0 && validation > plan && child > validation);
+});
