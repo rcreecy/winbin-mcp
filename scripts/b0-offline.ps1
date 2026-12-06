@@ -17,6 +17,7 @@ param(
     [Parameter(Mandatory, ParameterSetName='TimeoutRecovery')][switch]$SelfTestTimeoutRecovery,
     [Parameter(Mandatory, ParameterSetName='ResourcePlan')][switch]$SelfTestResourcePlan,
     [Parameter(Mandatory, ParameterSetName='ResourceExecution')][switch]$SelfTestResourceExecution,
+    [Parameter(Mandatory, ParameterSetName='OutputBounds')][switch]$SelfTestOutputBounds,
     [Parameter(Mandatory, ParameterSetName='Environment')][switch]$SelfTestEnvironment,
     [Parameter(Mandatory, ParameterSetName='ResourceExecution')][string]$ResourceManifest
 )
@@ -50,27 +51,6 @@ $plan = {
 }
 if ($SelfTestResourcePlan) { & $plan; exit 0 }
 if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'B0 requires 64-bit Windows PowerShell 7.' }
-if ($SelfTestEnvironment) {
-    $env:WINBIN_TEST_SENTINEL = 'must-not-reach-child'
-    $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
-    $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
-    $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
-    Set-B0ChildEnvironment $start '' ''
-    $start.ArgumentList.Add('-e')
-    $start.ArgumentList.Add('process.stdout.write(JSON.stringify({keys:Object.keys(process.env).sort(),nodeOptions:process.env.NODE_OPTIONS,sentinel:process.env.WINBIN_TEST_SENTINEL}))')
-    $expectedKeys = @($b0EnvironmentAllowlist | Where-Object { $null -ne [Environment]::GetEnvironmentVariable($_) }) + 'NODE_OPTIONS'
-    $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
-    if (-not $process.Start()) { throw 'Could not start B0 environment self-test child.' }
-    if (-not $process.WaitForExit(5000)) { $process.Kill($true); if (-not $process.WaitForExit(5000)) { throw 'B0 environment self-test child did not terminate.' }; throw 'B0 environment self-test child exceeded its deadline.' }
-    if ($process.ExitCode -ne 0) { throw 'B0 environment self-test child failed.' }
-    $output = $process.StandardOutput.ReadToEnd()
-    if ([Text.Encoding]::UTF8.GetByteCount($output) -gt 4096) { throw 'B0 environment self-test output exceeded its bound.' }
-    $result = $output | ConvertFrom-Json
-    if ($result.sentinel -or $result.nodeOptions -ne '' -or (Compare-Object @($result.keys) @($expectedKeys | Sort-Object))) { throw 'B0 child environment differs from the explicit allowlist.' }
-    [ordered]@{ experiment = 'B0-NATIVE-SELFTEST'; case = 'environment-allowlist'; environmentKeys = @($result.keys); sentinelAbsent = $true; nodeOptionsEmpty = $true; networkRequests = 0; packageRead = $false; payloadExecution = $false } | ConvertTo-Json -Depth 4
-    exit 0
-}
-
 function Read-B0ResourceManifest([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'Resource execution manifest must be an existing regular file.' }
     $raw = [IO.File]::ReadAllBytes([IO.Path]::GetFullPath($Path))
@@ -125,7 +105,12 @@ function Read-B0ResourceManifest([string]$Path) {
 Add-Type -TypeDefinition @'
 using System;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 public sealed class B0Job : IDisposable {
   [StructLayout(LayoutKind.Sequential)] public struct BasicLimit {
     public long ProcessTime, JobTime; public uint Flags; public UIntPtr MinWorkingSet, MaxWorkingSet;
@@ -166,8 +151,170 @@ public sealed class B0Job : IDisposable {
   public Accounting Counters() { Accounting value; if (!QueryInformationJobObject(handle, 8, out value, (uint)Marshal.SizeOf<Accounting>(), IntPtr.Zero)) throw new Win32Exception(); return value; }
   public void Dispose() { if (handle != IntPtr.Zero) { CloseHandle(handle); handle = IntPtr.Zero; } }
 }
+public sealed class B0OutputBudget {
+  readonly long aggregateLimit;
+  long bytesRead;
+  int exceeded;
+  public B0OutputBudget(long limit) { if (limit <= 0) throw new ArgumentOutOfRangeException(nameof(limit)); aggregateLimit = limit; }
+  public long AggregateLimit { get { return aggregateLimit; } }
+  public long BytesRead { get { return Interlocked.Read(ref bytesRead); } }
+  public bool Exceeded { get { return Volatile.Read(ref exceeded) != 0; } }
+  public long AddBytes(int count) {
+    long total = Interlocked.Add(ref bytesRead, count);
+    if (total > aggregateLimit) Interlocked.Exchange(ref exceeded, 1);
+    return total;
+  }
+}
+public sealed class B0BoundedOutput : IDisposable {
+  readonly Process owner;
+  readonly Stream source;
+  readonly long streamLimit;
+  readonly B0OutputBudget budget;
+  readonly object retainedLock = new object();
+  readonly byte[] retained;
+  readonly Task completion;
+  long bytesRead;
+  int retainedCount;
+  int exceeded;
+  public B0BoundedOutput(Process process, Stream input, long perStreamLimit, B0OutputBudget sharedBudget) {
+    if (process == null || input == null || perStreamLimit <= 0 || perStreamLimit > int.MaxValue || sharedBudget == null) throw new ArgumentOutOfRangeException();
+    owner = process; source = input; streamLimit = perStreamLimit; budget = sharedBudget;
+    retained = new byte[(int)perStreamLimit];
+    completion = Task.Run((Func<Task>)DrainAsync);
+  }
+  async Task DrainAsync() {
+    byte[] chunk = new byte[4096];
+    while (true) {
+      int read;
+      try { read = await source.ReadAsync(chunk, 0, chunk.Length, CancellationToken.None).ConfigureAwait(false); }
+      catch (IOException) { if (owner.HasExited) return; throw; }
+      if (read == 0) return;
+      long streamBytes = Interlocked.Add(ref bytesRead, read);
+      long aggregateBytes = budget.AddBytes(read);
+      if (streamBytes > streamLimit || aggregateBytes > budget.AggregateLimit) {
+        if (Interlocked.Exchange(ref exceeded, 1) == 0) {
+          try { if (!owner.HasExited) owner.Kill(true); } catch { }
+        }
+        continue;
+      }
+      lock (retainedLock) { Buffer.BlockCopy(chunk, 0, retained, retainedCount, read); retainedCount += read; }
+    }
+  }
+  public Task Completion { get { return completion; } }
+  public long BytesRead { get { return Interlocked.Read(ref bytesRead); } }
+  public int RetainedBytes { get { return Volatile.Read(ref retainedCount); } }
+  public bool Exceeded { get { return Volatile.Read(ref exceeded) != 0 || budget.Exceeded; } }
+  public string GetText() {
+    completion.GetAwaiter().GetResult();
+    int count = Volatile.Read(ref retainedCount);
+    using (var input = new MemoryStream(retained, 0, count, false, true))
+    using (var reader = new StreamReader(input, Encoding.UTF8, true)) return reader.ReadToEnd();
+  }
+  public void Dispose() { Array.Clear(retained, 0, retained.Length); }
+}
 '@
+function Start-B0BoundedOutput([Diagnostics.Process]$Process, [long]$StdoutLimit, [long]$StderrLimit, [long]$AggregateLimit) {
+    $budget = [B0OutputBudget]::new($AggregateLimit)
+    [pscustomobject]@{
+        Budget = $budget
+        Stdout = [B0BoundedOutput]::new($Process, $Process.StandardOutput.BaseStream, $StdoutLimit, $budget)
+        Stderr = [B0BoundedOutput]::new($Process, $Process.StandardError.BaseStream, $StderrLimit, $budget)
+    }
+}
+function Complete-B0BoundedOutput($Capture) {
+    $captureError = $null
+    try { $Capture.Stdout.Completion.GetAwaiter().GetResult() | Out-Null } catch { $captureError = $_ }
+    try { $Capture.Stderr.Completion.GetAwaiter().GetResult() | Out-Null } catch { if (-not $captureError) { $captureError = $_ } }
+    if ($captureError) { throw $captureError }
+}
+function Assert-B0OutputWithinBounds($Capture) {
+    if ($Capture.Stdout.Exceeded -or $Capture.Stderr.Exceeded -or $Capture.Budget.Exceeded) { throw 'B0 child output exceeded collection-time byte limits; child termination and retained state require inspection.' }
+}
+function Invoke-B0BoundedOutputFixture([string]$Code, [long]$PerStreamLimit, [long]$AggregateLimit, [int]$DeadlineMs = 2000) {
+    $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
+    $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+    Set-B0ChildEnvironment $start '' ''
+    $start.ArgumentList.Add('-e'); $start.ArgumentList.Add($Code)
+    $process = [Diagnostics.Process]::new(); $process.StartInfo = $start; $capture = $null; $timedOut = $false; $childExited = $false; $started = $false
+    try {
+        if (-not $process.Start()) { throw 'Could not start B0 output-bounds fixture child.' }
+        $started = $true
+        $capture = Start-B0BoundedOutput $process $PerStreamLimit $PerStreamLimit $AggregateLimit
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        while (-not $process.HasExited -and -not $capture.Stdout.Exceeded -and -not $capture.Stderr.Exceeded -and $timer.ElapsedMilliseconds -lt $DeadlineMs) { $process.WaitForExit(20) | Out-Null }
+        $timedOut = -not $process.HasExited -and $timer.ElapsedMilliseconds -ge $DeadlineMs
+        if (($timedOut -or $capture.Stdout.Exceeded -or $capture.Stderr.Exceeded) -and -not $process.HasExited) {
+            $process.Kill($true)
+            if (-not $process.WaitForExit(5000)) { throw 'B0 output-bounds fixture child did not terminate.' }
+        }
+        $childExited = $process.HasExited
+        Complete-B0BoundedOutput $capture
+        [pscustomobject]@{
+            Stdout = $capture.Stdout.GetText(); Stderr = $capture.Stderr.GetText();
+            StdoutBytes = $capture.Stdout.BytesRead; StderrBytes = $capture.Stderr.BytesRead; AggregateBytes = $capture.Budget.BytesRead;
+            StdoutRetainedBytes = $capture.Stdout.RetainedBytes; StderrRetainedBytes = $capture.Stderr.RetainedBytes;
+            OutputExceeded = $capture.Stdout.Exceeded -or $capture.Stderr.Exceeded -or $capture.Budget.Exceeded;
+            TimedOut = $timedOut; ChildExited = $childExited; ExitCode = $process.ExitCode
+        }
+    } finally {
+        try {
+            if ($started -and -not $process.HasExited) { $process.Kill($true); if (-not $process.WaitForExit(5000)) { throw 'B0 output-bounds fixture cleanup failed.' } }
+            if ($capture) { Complete-B0BoundedOutput $capture }
+        } finally {
+            try { if ($capture) { $capture.Stdout.Dispose(); $capture.Stderr.Dispose() } }
+            finally { $process.Dispose() }
+        }
+    }
+}
 $resourceTestMemoryBytes = [UInt64](64MB)
+if ($SelfTestEnvironment) {
+    $env:WINBIN_TEST_SENTINEL = 'must-not-reach-child'
+    $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
+    $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+    Set-B0ChildEnvironment $start '' ''
+    $start.ArgumentList.Add('-e')
+    $start.ArgumentList.Add('process.stdout.write(JSON.stringify({keys:Object.keys(process.env).sort(),nodeOptions:process.env.NODE_OPTIONS,sentinel:process.env.WINBIN_TEST_SENTINEL}))')
+    $expectedKeys = @($b0EnvironmentAllowlist | Where-Object { $null -ne [Environment]::GetEnvironmentVariable($_) }) + 'NODE_OPTIONS'
+    $process = [Diagnostics.Process]::new(); $process.StartInfo = $start; $capture = $null; $started = $false
+    try {
+        if (-not $process.Start()) { throw 'Could not start B0 environment self-test child.' }
+        $started = $true
+        $capture = Start-B0BoundedOutput $process 4096 4096 8192
+        if (-not $process.WaitForExit(5000)) { $process.Kill($true); if (-not $process.WaitForExit(5000)) { throw 'B0 environment self-test child did not terminate.' }; throw 'B0 environment self-test child exceeded its deadline.' }
+        Complete-B0BoundedOutput $capture; Assert-B0OutputWithinBounds $capture
+        if ($process.ExitCode -ne 0) { throw 'B0 environment self-test child failed.' }
+        $result = $capture.Stdout.GetText() | ConvertFrom-Json
+        if ($result.sentinel -or $result.nodeOptions -ne '' -or (Compare-Object @($result.keys) @($expectedKeys | Sort-Object))) { throw 'B0 child environment differs from the explicit allowlist.' }
+        [ordered]@{ experiment = 'B0-NATIVE-SELFTEST'; case = 'environment-allowlist'; environmentKeys = @($result.keys); sentinelAbsent = $true; nodeOptionsEmpty = $true; networkRequests = 0; packageRead = $false; payloadExecution = $false } | ConvertTo-Json -Depth 4
+    } finally {
+        try {
+            if ($started -and -not $process.HasExited) { $process.Kill($true); if (-not $process.WaitForExit(5000)) { throw 'B0 environment self-test child cleanup failed.' } }
+            if ($capture) { Complete-B0BoundedOutput $capture }
+        } finally {
+            try { if ($capture) { $capture.Stdout.Dispose(); $capture.Stderr.Dispose() } }
+            finally { $process.Dispose() }
+        }
+    }
+    exit 0
+}
+if ($SelfTestOutputBounds) {
+    $exact = Invoke-B0BoundedOutputFixture 'const a=Buffer.alloc(16384,65),b=Buffer.alloc(16384,66);let n=2;function done(){if(--n===0)process.exit(7)}process.stdout.write(a,done);process.stderr.write(b,done)' 16384 32768
+    $perStream = Invoke-B0BoundedOutputFixture 'process.stdout.write("X".repeat(65))' 64 128
+    $aggregate = Invoke-B0BoundedOutputFixture 'process.stdout.write("O".repeat(48));process.stderr.write("E".repeat(33))' 64 80
+    $timeout = Invoke-B0BoundedOutputFixture 'setInterval(()=>{},1000)' 64 128 100
+    $recovery = Invoke-B0BoundedOutputFixture 'process.stdout.write("recovered")' 64 128
+    if ($exact.OutputExceeded -or $exact.StdoutBytes -ne 16384 -or $exact.StderrBytes -ne 16384 -or $exact.AggregateBytes -ne 32768 -or $exact.StdoutRetainedBytes -ne 16384 -or $exact.StderrRetainedBytes -ne 16384) { throw 'B0 output self-test exact-limit case failed.' }
+    if ($exact.ExitCode -ne 7 -or $exact.Stdout -cnotmatch '^A{16384}$' -or $exact.Stderr -cnotmatch '^B{16384}$') { throw 'B0 output self-test child-failure case failed.' }
+    if (-not $perStream.OutputExceeded -or -not $perStream.ChildExited -or $perStream.StdoutBytes -le 64 -or $perStream.StdoutRetainedBytes -gt 64) { throw 'B0 output self-test one-byte-over case failed.' }
+    if ($exact.OutputExceeded -or $exact.StdoutBytes -eq 0 -or $exact.StderrBytes -eq 0) { throw 'B0 output self-test simultaneous-stream case failed.' }
+    if (-not $aggregate.OutputExceeded -or -not $aggregate.ChildExited -or $aggregate.AggregateBytes -le 80 -or ($aggregate.StdoutRetainedBytes + $aggregate.StderrRetainedBytes) -gt 80) { throw 'B0 output self-test aggregate-limit case failed.' }
+    if (-not $timeout.TimedOut -or -not $timeout.ChildExited) { throw 'B0 output self-test timeout cleanup case failed.' }
+    if ($recovery.OutputExceeded -or $recovery.Stdout -ne 'recovered' -or $recovery.ExitCode -ne 0) { throw 'B0 output self-test fresh-child recovery case failed.' }
+    [ordered]@{ experiment = 'B0-NATIVE-SELFTEST'; case = 'streaming-output-bounds'; perStreamLimitBytes = 64; aggregateLimitBytes = 128; normalOutput = $true; exactLimit = $true; oneByteBeyondRejected = $true; simultaneousStreamsDrained = $true; aggregateExceededRejected = $true; timeoutChildExited = $true; childFailureRetainedWithinBounds = $true; freshChildRecovery = $true; networkRequests = 0; packageRead = $false; payloadExecution = $false } | ConvertTo-Json -Depth 4
+    exit 0
+}
 if ($SelfTestResourceExecution) {
     $validatedManifest = Read-B0ResourceManifest $ResourceManifest
     $resourceManifestSha256 = $validatedManifest.manifestSha256
@@ -195,16 +342,29 @@ if ($SelfTestResourceExecution) {
         if (-not $process.Start()) { throw 'Could not start native resource self-test child.' }
         return $process
     }
-    $job = $null; $process = $null; $stdoutTask = $null; $stderrTask = $null; $assignmentSucceeded = $false; $allocationAttempted = $false; $fallbackUsed = $false; $timeoutObserved = $false; $jobDisposed = $false; $childExited = $false; $childExitCode = $null; $counters = $null; $limits = $null; $stdout = ''; $stderr = ''
+    $job = $null; $process = $null; $outputCapture = $null; $assignmentSucceeded = $false; $allocationAttempted = $false; $fallbackUsed = $false; $timeoutObserved = $false; $jobDisposed = $false; $childExited = $false; $childExitCode = $null; $counters = $null; $limits = $null; $stdout = ''; $stderr = ''
     try {
         $job = [B0Job]::new($resourceTestMemoryBytes); $limits = $job.Limits()
         if ($limits.JobMemory.ToUInt64() -ne $resourceTestMemoryBytes) { throw 'Native resource self-test memory cap did not round-trip.' }
         $process = Start-B0ResourceChild $allocationCode
-        $stdoutTask = $process.StandardOutput.ReadToEndAsync(); $stderrTask = $process.StandardError.ReadToEndAsync()
+        $outputCapture = Start-B0BoundedOutput $process $outputBytes $outputBytes (2 * $outputBytes)
         $job.Assign($process.Handle); $assignmentSucceeded = $true; $process.StandardInput.WriteLine('B0-RESOURCE-ASSIGNED'); $process.StandardInput.Close()
         $timer = [Diagnostics.Stopwatch]::StartNew()
-        while (-not $process.HasExited -and $timer.ElapsedMilliseconds -lt $childTimeoutMs) { Start-Sleep -Milliseconds 25 }
+        while (-not $process.HasExited -and $timer.ElapsedMilliseconds -lt $childTimeoutMs) { Assert-B0OutputWithinBounds $outputCapture; Start-Sleep -Milliseconds 25 }
         $timeoutObserved = $timer.ElapsedMilliseconds -ge $childTimeoutMs -and -not $process.HasExited
+        if ($timeoutObserved) {
+            try { $process.Kill($true) } catch {
+                if (-not $process.HasExited) { throw }
+            }
+            if (-not $process.WaitForExit($cleanupWaitMs)) {
+                $fallbackUsed = $true
+                try { if (-not $process.HasExited) { $process.Kill($true) } } catch {
+                    if (-not $process.HasExited) { throw }
+                }
+                if (-not $process.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test child did not terminate after bounded kill fallback.' }
+            }
+        }
+        Complete-B0BoundedOutput $outputCapture; Assert-B0OutputWithinBounds $outputCapture
         $counters = $job.Counters(); $limits = $job.Limits()
     } finally {
         if ($job) { $job.Dispose(); $jobDisposed = $true }
@@ -217,19 +377,22 @@ if ($SelfTestResourceExecution) {
                 if (-not $process.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test child did not terminate after bounded kill fallback.' }
             }
             $childExited = $process.HasExited; if ($childExited) { $childExitCode = $process.ExitCode }
-            $stdout = $stdoutTask.GetAwaiter().GetResult(); $stderr = $stderrTask.GetAwaiter().GetResult()
-            $process.Dispose()
+            try {
+                if ($outputCapture) {
+                    try { Complete-B0BoundedOutput $outputCapture; $stdout = $outputCapture.Stdout.GetText(); $stderr = $outputCapture.Stderr.GetText() }
+                    finally { $outputCapture.Stdout.Dispose(); $outputCapture.Stderr.Dispose() }
+                }
+            } finally { $process.Dispose() }
         }
     }
-    if ([Text.Encoding]::UTF8.GetByteCount($stdout) -gt $outputBytes -or [Text.Encoding]::UTF8.GetByteCount($stderr) -gt $outputBytes) { throw 'Native resource self-test child output exceeded its bound.' }
     $allocationAttempted = $stdout -match '(?m)^ALLOCATE-START\s*$'
     $terminatedProcesses = if ($counters) { [int]$counters.Basic.TerminatedProcesses } else { 0 }
     $peakJobMemoryBytes = if ($limits) { [UInt64]$limits.PeakJobMemory.ToUInt64() } else { 0 }
     $resourceOutcome = if (-not $allocationAttempted) { 'incomplete' } elseif ($terminatedProcesses -gt 0 -and $peakJobMemoryBytes -ge $resourceTestMemoryBytes) { 'resource-limited' } elseif ($timeoutObserved) { 'timeout' } elseif ($childExited) { 'child-exited-before-bound' } else { 'unknown' }
-    $recoveryJob = $null; $recovery = $null; $recoveryStdoutTask = $null; $recoveryStderrTask = $null; $recoveryAssignmentSucceeded = $false; $recoveryFallbackUsed = $false; $recoveryJobDisposed = $false; $recoveryChildExited = $false
+    $recoveryJob = $null; $recovery = $null; $recoveryCapture = $null; $recoveryAssignmentSucceeded = $false; $recoveryFallbackUsed = $false; $recoveryJobDisposed = $false; $recoveryChildExited = $false
     try {
         $recoveryJob = [B0Job]::new($resourceTestMemoryBytes); $recovery = Start-B0ResourceChild $recoveryCode
-        $recoveryStdoutTask = $recovery.StandardOutput.ReadToEndAsync(); $recoveryStderrTask = $recovery.StandardError.ReadToEndAsync()
+        $recoveryCapture = Start-B0BoundedOutput $recovery $outputBytes $outputBytes (2 * $outputBytes)
         $recoveryJob.Assign($recovery.Handle); $recoveryAssignmentSucceeded = $true; $recovery.StandardInput.WriteLine('B0-RESOURCE-ASSIGNED'); $recovery.StandardInput.Close()
     } finally {
         if ($recoveryJob) { $recoveryJob.Dispose(); $recoveryJobDisposed = $true }
@@ -242,11 +405,14 @@ if ($SelfTestResourceExecution) {
                 if (-not $recovery.WaitForExit($cleanupWaitMs)) { throw 'Native resource self-test recovery child did not terminate after bounded kill fallback.' }
             }
             $recoveryChildExited = $recovery.HasExited
-            $recoveryStdout = $recoveryStdoutTask.GetAwaiter().GetResult(); $recoveryStderr = $recoveryStderrTask.GetAwaiter().GetResult()
-            $recovery.Dispose()
+            try {
+                if ($recoveryCapture) {
+                    try { Complete-B0BoundedOutput $recoveryCapture; $recoveryStdout = $recoveryCapture.Stdout.GetText(); $recoveryStderr = $recoveryCapture.Stderr.GetText() }
+                    finally { $recoveryCapture.Stdout.Dispose(); $recoveryCapture.Stderr.Dispose() }
+                }
+            } finally { $recovery.Dispose() }
         }
     }
-    if ([Text.Encoding]::UTF8.GetByteCount($recoveryStdout) -gt $outputBytes -or [Text.Encoding]::UTF8.GetByteCount($recoveryStderr) -gt $outputBytes) { throw 'Native resource self-test recovery output exceeded its bound.' }
     if (-not $assignmentSucceeded -or -not $allocationAttempted -or $fallbackUsed -or -not $childExited -or -not $jobDisposed -or $resourceOutcome -notin @('resource-limited', 'timeout') -or -not $recoveryAssignmentSucceeded -or $recoveryFallbackUsed -or -not $recoveryJobDisposed -or -not $recoveryChildExited) { throw 'Native resource self-test did not satisfy its timeout/allocation accounting predicate.' }
     [ordered]@{
         experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'resource-execution';
@@ -355,18 +521,22 @@ $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $st
 $workerArgs = @('--max-old-space-size=128', $worker, '--offline', $packagePath, $workspacePath)
 if ($StructuralChecksum) { $workerArgs += '--structural-checksum' } elseif ($StructuralSimilarity) { $workerArgs += '--structural-similarity' } elseif ($StructuralSignedEnvelope) { $workerArgs += '--structural-signed-envelope' } elseif ($StructuralLoadConfiguration) { $workerArgs += '--structural-load-configuration' } elseif ($StructuralVersion) { $workerArgs += '--structural-version' } elseif ($StructuralDebug) { $workerArgs += '--structural-debug' } elseif ($StructuralIntelligence) { $workerArgs += '--structural-intelligence' } elseif ($Structural) { $workerArgs += '--structural' }
 if ($manifestPath) { $workerArgs += '--manifest'; $workerArgs += $manifestPath }
+$reportLimit = if ($StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum) { 4MB } else { 65536 }
+$diagnosticLimit = 65536
+$aggregateOutputLimit = $reportLimit + $diagnosticLimit
 $workerArgs | ForEach-Object { $start.ArgumentList.Add($_) }
 Set-B0ChildEnvironment $start $workspacePath ((& git -C $repo rev-parse HEAD).Trim())
 $job = [B0Job]::new(); $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
-$startedProcess = $false
+$startedProcess = $false; $outputCapture = $null
 $timer = [Diagnostics.Stopwatch]::StartNew(); $sampledWorkspacePeak = 0L; $sampleCount = 0
 try {
     if (-not $process.Start()) { throw 'Could not start B0 coordinator.' }
     $startedProcess = $true
-    $output = $process.StandardOutput.ReadToEndAsync(); $errors = $process.StandardError.ReadToEndAsync()
+    $outputCapture = Start-B0BoundedOutput $process $reportLimit $diagnosticLimit $aggregateOutputLimit
     $job.Assign($process.Handle)
     $process.StandardInput.WriteLine('B0-JOB-ASSIGNED'); $process.StandardInput.Close()
     while (-not $process.WaitForExit(100)) {
+        Assert-B0OutputWithinBounds $outputCapture
         if ($timer.Elapsed.TotalMinutes -ge 30) { throw 'B0 exceeded 30-minute deadline; job closed, retained state requires inspection.' }
         # B0 writes only the bounded private SQLite database/journal and lock. No proprietary transient extraction tree.
         $size = 0L
@@ -379,17 +549,16 @@ try {
         $sampledWorkspacePeak = [Math]::Max($sampledWorkspacePeak, $size); $sampleCount++
         if ($size -gt 2GB) { throw 'B0 transient reservation exceeded.' }
     }
+    Complete-B0BoundedOutput $outputCapture
+    Assert-B0OutputWithinBounds $outputCapture
+    $text = $outputCapture.Stdout.GetText(); $diagnostic = $outputCapture.Stderr.GetText()
     if ($process.ExitCode -ne 0) {
-        $diagnostic = $errors.GetAwaiter().GetResult()
         if ([Text.Encoding]::UTF8.GetByteCount($diagnostic) -le 65536) {
             $failureFile = [IO.File]::Open($reportPath + '.failure.log', [IO.FileMode]::CreateNew)
             try { $bytes = [Text.UTF8Encoding]::new($false).GetBytes($diagnostic); $failureFile.Write($bytes) } finally { $failureFile.Dispose() }
         }
         throw "B0 failed with exit code $($process.ExitCode); private diagnostics and state require inspection."
     }
-    $text = $output.GetAwaiter().GetResult(); $null = $errors.GetAwaiter().GetResult()
-    $reportLimit = if ($StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum) { 4MB } else { 65536 }
-    if ([Text.Encoding]::UTF8.GetByteCount($text) -gt $reportLimit) { throw 'B0 report exceeded metadata bound.' }
     $result = $text | ConvertFrom-Json
     $counters = $job.Counters(); $limits = $job.Limits()
     $reportValue = [ordered]@{
@@ -420,5 +589,9 @@ try {
     try {
         # Assignment can fail before the child belongs to this job. Process.Dispose is not termination.
         if ($startedProcess -and -not $process.HasExited) { $process.Kill($true); if (-not $process.WaitForExit(5000)) { throw 'B0 child termination needs manual inspection.' } }
+        if ($outputCapture) {
+            try { Complete-B0BoundedOutput $outputCapture }
+            finally { $outputCapture.Stdout.Dispose(); $outputCapture.Stderr.Dispose() }
+        }
     } finally { $process.Dispose() }
 }

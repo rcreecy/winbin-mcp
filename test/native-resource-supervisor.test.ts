@@ -17,6 +17,10 @@ async function resourceBranch(): Promise<string> {
 
 test('resource self-test has bounded cleanup for children outside the job', async () => {
   const source = await resourceBranch();
+  const timeout = source.indexOf('$timeoutObserved = $timer.ElapsedMilliseconds');
+  const timeoutKill = source.indexOf('$process.Kill($true)', timeout);
+  const timeoutDrain = source.indexOf('Complete-B0BoundedOutput $outputCapture', timeout);
+  assert.ok(timeout >= 0 && timeoutKill > timeout && timeoutDrain > timeoutKill, 'resource timeout must kill before draining redirected output');
   assert.match(source, /if \(-not \$process\.HasExited -and -not \$process\.WaitForExit\(\$cleanupWaitMs\)\) \{[\s\S]*?\$process\.Kill\(\$true\)/);
   assert.match(source, /if \(-not \$recovery\.HasExited -and -not \$recovery\.WaitForExit\(\$cleanupWaitMs\)\) \{[\s\S]*?\$recovery\.Kill\(\$true\)/);
 });
@@ -86,7 +90,7 @@ test('B0 child processes clear inherited environment and restore only the explic
   const source = await readFile(join(process.cwd(), 'scripts', 'b0-offline.ps1'), 'utf8');
   assert.match(source, /\$b0EnvironmentAllowlist = @\('PATH', 'SystemRoot', 'WINDIR', 'SystemDrive', 'TEMP', 'TMP'\)/);
   assert.match(source, /function Set-B0ChildEnvironment[\s\S]*?\$StartInfo\.Environment\.Clear\(\)[\s\S]*?\$StartInfo\.Environment\['NODE_OPTIONS'\] = ''/);
-  assert.equal((source.match(/Set-B0ChildEnvironment \$start/g) ?? []).length, 3, 'resource, environment-test and normal workers must use the allowlist');
+  assert.equal((source.match(/Set-B0ChildEnvironment \$start/g) ?? []).length, 4, 'resource, output-fixture, environment-test and normal workers must use the allowlist');
   assert.equal((source.match(/Set-B0ChildEnvironment \$testStart/g) ?? []).length, 1, 'assignment/timeout self-test child must use the allowlist');
   assert.doesNotMatch(source, /\$start\.Environment\['NODE_OPTIONS'\]/);
 });
@@ -105,4 +109,48 @@ test('Windows B0 environment self-test excludes a synthetic inherited sentinel',
   assert.ok(result.environmentKeys.includes('PATH'));
   assert.ok(result.environmentKeys.includes('SystemRoot'));
   assert.ok(!result.environmentKeys.includes('WINBIN_TEST_SENTINEL'));
+});
+
+test('B0 supervisor drains stdout and stderr under independent and aggregate collection-time limits', async () => {
+  const source = await readFile(join(process.cwd(), 'scripts', 'b0-offline.ps1'), 'utf8');
+  const worker = source.slice(source.indexOf('$worker = Join-Path $repo'), source.length);
+  assert.match(source, /public sealed class B0OutputBudget[\s\S]*?Interlocked\.Add\(ref bytesRead, count\)/);
+  assert.match(source, /public sealed class B0BoundedOutput[\s\S]*?Interlocked\.Add\(ref bytesRead, read\)[\s\S]*?Interlocked\.Exchange\(ref exceeded, 1\)[\s\S]*?owner\.Kill\(true\)/);
+  assert.match(source, /retained = new byte\[\(int\)perStreamLimit\]/);
+  assert.match(source, /StdoutRetainedBytes = \$capture\.Stdout\.RetainedBytes; StderrRetainedBytes = \$capture\.Stderr\.RetainedBytes/);
+  assert.match(worker, /Start-B0BoundedOutput \$process \$reportLimit \$diagnosticLimit \$aggregateOutputLimit/);
+  assert.match(worker, /Assert-B0OutputWithinBounds \$outputCapture/);
+  assert.match(worker, /Complete-B0BoundedOutput \$outputCapture/);
+  assert.doesNotMatch(worker, /ReadToEndAsync\(\)/);
+  assert.match(source, /\$SelfTestOutputBounds/);
+  assert.match(source, /one-byte-over case failed/);
+  assert.match(source, /simultaneous-stream case failed/);
+  assert.match(source, /aggregate-limit case failed/);
+  assert.match(source, /timeout cleanup case failed/);
+  assert.match(source, /fresh-child recovery case failed/);
+  assert.equal((source.match(/Invoke-B0BoundedOutputFixture '/g) ?? []).length, 5, 'combine compatible cases to limit Windows child-process load');
+});
+
+test('GitHub Windows CI runs bounded inert stdout/stderr supervisor fixtures', { skip: process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true' }, async () => {
+  const script = join(process.cwd(), 'scripts', 'b0-offline.ps1');
+  const { stdout } = await execFileAsync('pwsh', ['-NoProfile', '-File', script, '-SelfTestOutputBounds'], {
+    timeout: 30_000,
+    maxBuffer: 16 * 1024,
+    windowsHide: true,
+  });
+  const result = JSON.parse(stdout) as {
+    case: string;
+    normalOutput: boolean;
+    exactLimit: boolean;
+    oneByteBeyondRejected: boolean;
+    simultaneousStreamsDrained: boolean;
+    aggregateExceededRejected: boolean;
+    timeoutChildExited: boolean;
+    childFailureRetainedWithinBounds: boolean;
+    freshChildRecovery: boolean;
+  };
+  assert.equal(result.case, 'streaming-output-bounds');
+  for (const field of ['normalOutput', 'exactLimit', 'oneByteBeyondRejected', 'simultaneousStreamsDrained', 'aggregateExceededRejected', 'timeoutChildExited', 'childFailureRetainedWithinBounds', 'freshChildRecovery'] as const) {
+    assert.equal(result[field], true, `${field} must be proven by the inert supervisor fixtures`);
+  }
 });
