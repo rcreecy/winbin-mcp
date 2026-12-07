@@ -6,9 +6,9 @@ Status: design and validation preparation only. This profile is not installed, e
 
 PR #68 and PR #72 are integrated at source `0f57d3c74784b481df49acbe82836e1866afb5e4`. The Node parser worker environment is allowlisted, `NODE_OPTIONS` is cleared, fixed filesystem read grants are used, and tests cover the exact platform environment and launch forwarding. PR #72 is test-only; its CI does not establish operating-system containment.
 
-The Windows B0 supervisor still starts Node through `ProcessStartInfo` at `scripts/b0-offline.ps1` lines 154, 240 and 316. The main worker overrides `NODE_OPTIONS`, `TEMP`, `TMP` and `B0_SOURCE_REVISION`, but does not clear the inherited environment first. Those assignments do not remove other parent variables. This is a separate source follow-up within SEC-005; the allowlisted Node worker does not make its parent launcher environment minimal.
+PR #75 clears the inherited `ProcessStartInfo.Environment` for B0 resource-test, assignment/timeout-test and normal-worker launches, then restores only the explicit worker allowlist. The Windows inert sentinel test passed. This source change does not provide OS-enforced containment; that profile and its operational validation remain open under SEC-005.
 
-SEC-006 is also a prerequisite for any B0 self-test in this profile: the current B0 supervisor calls `ReadToEndAsync()` for stdout/stderr and checks byte size only after collection. That is not a collection-time output bound. Do not run the B0 self-test modes below until bounded collection and its regressions are independently reviewed and integrated.
+The B0 stdout/stderr collection bound and timeout kill-before-drain ordering were integrated by PR #77 and passed post-merge CI `47713872188` on Windows, Ubuntu and Intel macOS. B0 self-test modes remain subject to their exact reviewed manifest, host admission and operational gates; this source change alone does not authorize a native run. SEC-006/#65 remains open for the separate WUA supervisor collection bound in `scripts/historical-wua-offline.ps1`.
 
 ## Containment options
 
