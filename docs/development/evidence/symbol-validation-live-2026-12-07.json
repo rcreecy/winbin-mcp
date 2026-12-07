@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-07T22:55:28.085Z",
+  "url": "https://msdl.microsoft.com/download/symbols/compatctrl.dll/DFD5C9432e000/compatctrl.dll",
+  "bytes": 198064,
+  "sha256": "e2b74cb15141ec019d085800f847947cb0c0e02de87b770fee4a2597021416b0",
+  "machine": 34404,
+  "timestamp": 3755329859,
+  "sizeOfImage": 188416,
+  "format": "PE32+",
+  "structuralOutcome": "PASS",
+  "rawIdentityOutcome": "FAIL",
+  "elapsedMs": 502,
+  "exitCode": 1,
+  "limitations": [
+    "Fixed read-only request; no retry, cache write, PDB parsing or execution.",
+    "Raw identity is exact-byte equality, not authenticity or semantic equivalence."
+  ]
+}
