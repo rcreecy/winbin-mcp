@@ -47,6 +47,8 @@ export function pdbSymbolUrl(filename: string, identity: PeCodeViewIdentity): st
   if (!identity || identity.format !== 'RSDS' || typeof identity.guid !== 'string' ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identity.guid) ||
       !Number.isInteger(identity.age) || identity.age < 0 || identity.age > 0xffffffff ||
+      typeof identity.pathSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(identity.pathSha256) ||
+      !Number.isInteger(identity.pathBytes) || identity.pathBytes < 1 || identity.pathBytes > 4096 ||
       typeof filename !== 'string' || !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}\.pdb$/i.test(filename)) {
     throw new WinbinError('INVALID_INPUT', 'Invalid RSDS symbol identity');
   }

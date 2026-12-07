@@ -119,6 +119,7 @@ test('derives a sanitized PDB symbol locator from an RSDS identity', () => {
   for (const [filename, identity] of [
     ['C:\\private\\sample.pdb', { format: 'RSDS', guid: '12345678-9abc-4def-8123-456789abcdef', age: 7, pathSha256: 'a'.repeat(64), pathBytes: 21 }],
     ['sample.pdb', { format: 'NB10', guid: '12345678-9abc-4def-8123-456789abcdef', age: 7, pathSha256: 'a'.repeat(64), pathBytes: 21 }],
+    ['sample.pdb', { format: 'RSDS', guid: '12345678-9abc-4def-8123-456789abcdef', age: 7, pathSha256: 'not-a-digest', pathBytes: 21 }],
   ] as const) assert.throws(() => pdbSymbolUrl(filename, identity as never), (error: unknown) => error instanceof WinbinError && error.code === 'INVALID_INPUT');
 });
 
