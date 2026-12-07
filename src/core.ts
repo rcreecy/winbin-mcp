@@ -8,6 +8,7 @@ import type { SearchQuery } from './index.js';
 import { knownCandidate, knownSource, packageIdentity } from './package-source.js';
 import { researchContext } from './research.js';
 import { HistoricalLedger } from './historical-ledger.js';
+import { buildHistoricalComparisonManifest } from './historical-comparison.js';
 
 export const toolNames = ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare'] as const;
 export type ToolName = typeof toolNames[number];
@@ -61,7 +62,9 @@ export class Core {
           const coverage = { state: 'processed_partial', packageCount: summary.packages, artifactCount, observationCount: summary.observations,
             returnedPairCount: pairs.length, limitApplied, denominator: null, limitations };
           const snapshotId = `historical:${createHash('sha256').update(JSON.stringify({ implementation, source, summary, query, coverage, pairs })).digest('hex')}`;
-          result = { snapshotId, query, pairs, retrievalTime: null, coverage };
+          const sourceRevision = createHash('sha1').update(implementation, 'utf8').digest('hex');
+          const manifest = buildHistoricalComparisonManifest(sourceRevision, snapshotId.slice('historical:'.length), query, pairs);
+          result = { snapshotId, query, pairs, manifest, retrievalTime: null, coverage };
           break;
         }
         case 'acquire_artifact': {

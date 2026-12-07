@@ -11,25 +11,26 @@ const pair = (left: string, right: string, content: 'same' | 'different'): Histo
 
 test('comparison manifest sorts, binds source revision and verifies exact canonical bytes', () => {
   const query = { filename: 'test.dll', product: 'Windows', architecture: 'x64', branch: null, limit: 16 };
-  const built = buildHistoricalComparisonManifest('a'.repeat(40), query, [pair('2', '3', 'different'), pair('1', '2', 'same')]);
+  const built = buildHistoricalComparisonManifest('a'.repeat(40), 'b'.repeat(64), query, [pair('2', '3', 'different'), pair('1', '2', 'same')]);
   assert.deepEqual(built.pairs.map(value => value.left.observationId), ['1', '2']);
   assert.equal(built.pairCount, 2); assert.match(built.manifestSha256, /^[a-f0-9]{64}$/);
   assert.deepEqual(verifyHistoricalComparisonManifest(built), built);
   const changed = structuredClone(built); changed.pairs[0]!.left.build = 'changed'; assert.throws(() => verifyHistoricalComparisonManifest(changed), /digest mismatch/);
+  const snapshotChanged = structuredClone(built); snapshotChanged.snapshotSha256 = 'c'.repeat(64); assert.throws(() => verifyHistoricalComparisonManifest(snapshotChanged), /digest mismatch/);
 });
 
 test('comparison manifest rejects duplicate pairs, unsupported continuity and excess output', () => {
   const query = { filename: 'test.dll', product: 'Windows', architecture: 'x64', branch: null };
-  assert.throws(() => buildHistoricalComparisonManifest('a'.repeat(40), query, [pair('1', '2', 'same'), pair('1', '2', 'same')]), /duplicate/);
-  assert.throws(() => buildHistoricalComparisonManifest('a'.repeat(40), query, Array.from({ length: 17 }, (_, index) => pair(String(index), String(index + 1), 'different'))), /limit/);
-  assert.throws(() => verifyHistoricalComparisonManifest({ schemaVersion: 1, sourceRevision: 'a'.repeat(40), query, pairCount: 0, pairs: [], manifestSha256: '0'.repeat(64), continuity: 'verified' }), /unrecognized|digest mismatch/);
+  assert.throws(() => buildHistoricalComparisonManifest('a'.repeat(40), 'b'.repeat(64), query, [pair('1', '2', 'same'), pair('1', '2', 'same')]), /duplicate/);
+  assert.throws(() => buildHistoricalComparisonManifest('a'.repeat(40), 'b'.repeat(64), query, Array.from({ length: 17 }, (_, index) => pair(String(index), String(index + 1), 'different'))), /limit/);
+  assert.throws(() => verifyHistoricalComparisonManifest({ schemaVersion: 2, sourceRevision: 'a'.repeat(40), query, pairCount: 0, pairs: [], manifestSha256: '0'.repeat(64), continuity: 'verified' }), /expected string|required|unrecognized|digest mismatch/);
 });
 
 test('comparison verifier rejects duplicate and reversed pairs even with recomputed digests', () => {
   const query = { filename: 'test.dll', product: 'Windows', architecture: 'x64', branch: null };
-  const built = buildHistoricalComparisonManifest('a'.repeat(40), query, [pair('1', '2', 'same'), pair('2', '3', 'different')]);
+  const built = buildHistoricalComparisonManifest('a'.repeat(40), 'b'.repeat(64), query, [pair('1', '2', 'same'), pair('2', '3', 'different')]);
   for (const pairs of [[built.pairs[0], built.pairs[0]], [built.pairs[1], built.pairs[0]]]) {
-    const base = { schemaVersion: 1 as const, sourceRevision: built.sourceRevision, query: built.query, pairCount: pairs.length, pairs };
+    const base = { schemaVersion: 2 as const, sourceRevision: built.sourceRevision, snapshotSha256: built.snapshotSha256, query: built.query, pairCount: pairs.length, pairs };
     const manifest = { ...base, manifestSha256: createHash('sha256').update(JSON.stringify(base)).digest('hex') };
     assert.throws(() => verifyHistoricalComparisonManifest(manifest), /duplicate|canonical/);
   }
