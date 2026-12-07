@@ -5,7 +5,7 @@ import { dirname, join, parse, resolve } from 'node:path';
 import { download, providerUrl } from './download.js';
 import { WinbinError } from './errors.js';
 import { inspectPe } from './pe.js';
-import type { PeObservation } from './pe.js';
+import type { PeCodeViewIdentity, PeObservation } from './pe.js';
 
 export interface Candidate {
   id: string;
@@ -40,6 +40,18 @@ export function symbolUrl(candidate: Candidate): string {
   const { timestamp, sizeOfImage } = candidate.expected;
   const key = timestamp.toString(16).toUpperCase().padStart(8, '0') + sizeOfImage.toString(16).toLowerCase();
   return `https://msdl.microsoft.com/download/symbols/${candidate.filename}/${key}/${candidate.filename}`;
+}
+
+/** Derive the bounded public-symbol locator from an already observed RSDS identity. */
+export function pdbSymbolUrl(filename: string, identity: PeCodeViewIdentity): string {
+  if (!identity || identity.format !== 'RSDS' || typeof identity.guid !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identity.guid) ||
+      !Number.isInteger(identity.age) || identity.age < 0 || identity.age > 0xffffffff ||
+      typeof filename !== 'string' || !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}\.pdb$/i.test(filename)) {
+    throw new WinbinError('INVALID_INPUT', 'Invalid RSDS symbol identity');
+  }
+  const key = identity.guid.replaceAll('-', '').toUpperCase() + identity.age.toString(16).toUpperCase();
+  return `https://msdl.microsoft.com/download/symbols/${filename}/${key}/${filename}`;
 }
 
 export function verifyCandidate(bytes: Buffer, candidate: Candidate): PeObservation {

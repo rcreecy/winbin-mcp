@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
-import { acquire, acquireFromSource, safeRoot, symbolUrl } from '../src/acquisition.js';
+import { acquire, acquireFromSource, pdbSymbolUrl, safeRoot, symbolUrl } from '../src/acquisition.js';
 import type { Candidate } from '../src/acquisition.js';
 import { WinbinError } from '../src/errors.js';
 import { inspectPe } from '../src/pe.js';
@@ -111,6 +111,15 @@ test('commits exact content atomically and revalidates cache without another tra
   assert.equal(second.path, first.path);
   assert.equal(second.acquiredAt, first.acquiredAt);
   assert.equal(transfers, 1);
+});
+
+test('derives a sanitized PDB symbol locator from an RSDS identity', () => {
+  assert.equal(pdbSymbolUrl('sample.pdb', { format: 'RSDS', guid: '12345678-9abc-4def-8123-456789abcdef', age: 7, pathSha256: 'a'.repeat(64), pathBytes: 21 }),
+    'https://msdl.microsoft.com/download/symbols/sample.pdb/123456789ABC4DEF8123456789ABCDEF7/sample.pdb');
+  for (const [filename, identity] of [
+    ['C:\\private\\sample.pdb', { format: 'RSDS', guid: '12345678-9abc-4def-8123-456789abcdef', age: 7, pathSha256: 'a'.repeat(64), pathBytes: 21 }],
+    ['sample.pdb', { format: 'NB10', guid: '12345678-9abc-4def-8123-456789abcdef', age: 7, pathSha256: 'a'.repeat(64), pathBytes: 21 }],
+  ] as const) assert.throws(() => pdbSymbolUrl(filename, identity as never), (error: unknown) => error instanceof WinbinError && error.code === 'INVALID_INPUT');
 });
 
 test('digest mismatch leaves no object, staging file, or lock', async t => {
