@@ -75,6 +75,19 @@
     "dismGetWimInfo": "blocked with Windows elevation error 740",
     "nativeWimReadOnlyEnumeration": "system wimgapi.dll opened both images, loaded image 1 and enumerated seven embedded members per image; no mount or installation",
     "nativeWimExtractionAttempt": "WIMExtractImagePath was attempted against a named CAB and returned Windows error 1314; no output file was created",
+    "nativeWimReadImageFileExtraction": "WIMCreateImageFile plus sequential WIMReadImageFile extracted the ten embedded CAB members to ignored private paths; no mount or installation",
+    "extractedCabEvidence": [
+      {"kb": "KB5043080", "name": "DesktopDeployment.cab", "bytes": 7224262, "cabinetBytes": 7214558, "trailerBytes": 9704, "sha256": "1f0aa7adc13689a6bc89cc64ea5746b962f4d45005fce78219e1de85dbc4b53f", "parser": "INTEGRITY_FAILURE:CAB data checksum mismatch"},
+      {"kb": "KB5043080", "name": "DesktopDeployment_x86.cab", "bytes": 5856483, "cabinetBytes": 5846771, "trailerBytes": 9712, "sha256": "34c998f983421af0ac2c55b57a817b80f39663f029691654db8e6374909248b8", "parser": "INTEGRITY_FAILURE:CAB data checksum mismatch"},
+      {"kb": "KB5043080", "name": "onepackage.AggregatedMetadata.cab", "bytes": 21410, "cabinetBytes": 11610, "trailerBytes": 9800, "sha256": "f61d2eee9aeac282abe4f6679752d18e560db9b854c173e5368892955a3e4226", "parser": "UNSUPPORTED:compression"},
+      {"kb": "KB5043080", "name": "SSU-26100.1738-x64.cab", "bytes": 20094087, "cabinetBytes": 20084383, "trailerBytes": 9704, "sha256": "0aa972a9ee5b04f724437f334aff318836eb0754b50dbf15e35fd9015b2ec330", "parser": "RESOURCE_LIMIT:folder-or-file-count"},
+      {"kb": "KB5043080", "name": "wsusscan.cab", "bytes": 344062, "cabinetBytes": 334262, "trailerBytes": 9800, "sha256": "41b630d4947765bcab2c95ca4d7272012c9b2af379aa90dc12bda5fc41279b5b", "parser": "accepted:1-file/1-folder"},
+      {"kb": "KB5048667", "name": "DesktopDeployment.cab", "bytes": 7314114, "cabinetBytes": 7304394, "trailerBytes": 9720, "sha256": "13dddbd30746c16844387294cdaf1a4fefe7b7e75781880501fbf7478c006cea", "parser": "INTEGRITY_FAILURE:CAB data checksum mismatch"},
+      {"kb": "KB5048667", "name": "DesktopDeployment_x86.cab", "bytes": 5923339, "cabinetBytes": 5913611, "trailerBytes": 9728, "sha256": "8fc8382ada96f0e029436bbd261d69457116bb8d8f6058d712db16915ff739a9", "parser": "INTEGRITY_FAILURE:CAB data checksum mismatch"},
+      {"kb": "KB5048667", "name": "onepackage.AggregatedMetadata.cab", "bytes": 21454, "cabinetBytes": 11614, "trailerBytes": 9840, "sha256": "81342642e83fa86356ec9f92d634a2fae88dfe6376b03480de7b1f7a72f2018c", "parser": "UNSUPPORTED:compression"},
+      {"kb": "KB5048667", "name": "SSU-26100.2592-x64.cab", "bytes": 19375445, "cabinetBytes": 19365621, "trailerBytes": 9824, "sha256": "2d4c0bb9e85705895820bf118d56465645db855e1405911ab3e9688cb9df6328", "parser": "UNSUPPORTED:compression"},
+      {"kb": "KB5048667", "name": "wsusscan.cab", "bytes": 287511, "cabinetBytes": 277711, "trailerBytes": 9800, "sha256": "e67b848fe992be78dfd8f3a90f2b7c31522511251fe8be1bd87cffc1cab898a3", "parser": "accepted:1-file/1-folder"}
+    ],
     "contentExecuted": false,
     "networkRequestsAfterDownload": 0,
     "limitations": [
