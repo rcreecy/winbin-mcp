@@ -8,10 +8,13 @@ param(
     [string]$Output
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'historical-wua-bounded-output.ps1')
 $MaxRequestsPerGuid = 2
 $MaxGuidCount = 3
 $MaxContentRecords = 16
 $MaxOutputBytes = 65536
+$MaxStderrBytes = 8192
+$MaxAggregateChildOutputBytes = 69632
 $ChildDeadlineMs = 60000
 $repo = Split-Path $PSScriptRoot -Parent
 $sourceRevision = (& git -C $repo rev-parse HEAD).Trim()
@@ -131,52 +134,36 @@ Assert-NoReparseAncestors (Split-Path $outputPath -Parent)
 $pwsh = (Get-Command pwsh -ErrorAction Stop).Source
 function Invoke-SupervisedChild {
     param([ValidateSet('discover', 'observe')][string]$ChildMode, [string]$TargetId, [int]$Revision)
-    $psi = [Diagnostics.ProcessStartInfo]::new()
-    $psi.FileName = $pwsh
-    $psi.ArgumentList.Add('-NoProfile')
-    $psi.ArgumentList.Add('-File')
-    $psi.ArgumentList.Add($PSCommandPath)
-    $psi.ArgumentList.Add('-Child')
-    $psi.ArgumentList.Add('-Mode')
-    $psi.ArgumentList.Add($ChildMode)
-    $psi.ArgumentList.Add('-UpdateId')
-    $psi.ArgumentList.Add($TargetId)
-    if ($ChildMode -eq 'observe') { $psi.ArgumentList.Add('-ExpectedRevision'); $psi.ArgumentList.Add([string]$Revision) }
-    $psi.UseShellExecute = $false
-    $psi.CreateNoWindow = $true
-    $psi.RedirectStandardOutput = $true
-    $psi.RedirectStandardError = $true
-    $process = [Diagnostics.Process]::new()
-    $process.StartInfo = $psi
+    $arguments = @('-NoProfile', '-File', $PSCommandPath, '-Child', '-Mode', $ChildMode, '-UpdateId', $TargetId)
+    if ($ChildMode -eq 'observe') { $arguments += @('-ExpectedRevision', [string]$Revision) }
     $started = [DateTime]::UtcNow
-    if (-not $process.Start()) { throw 'Unable to start WUA child.' }
-    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
-    $stderrTask = $process.StandardError.ReadToEndAsync()
-    $finished = $process.WaitForExit($ChildDeadlineMs)
-    $timedOut = -not $finished
-    if ($timedOut) {
-        try { $process.Kill() } catch { }
-        $process.WaitForExit(5000) | Out-Null
-        $elapsed = [int]([DateTime]::UtcNow - $started).TotalMilliseconds
-        $process.Dispose()
+    $captured = Invoke-WinbinBoundedProcess -FileName $pwsh -Arguments $arguments `
+        -StdoutLimit $MaxOutputBytes -StderrLimit $MaxStderrBytes `
+        -AggregateLimit $MaxAggregateChildOutputBytes -DeadlineMs $ChildDeadlineMs
+    $elapsed = [int]([DateTime]::UtcNow - $started).TotalMilliseconds
+    if (-not $captured.CollectorsCompleted -or -not $captured.ChildExited) {
+        throw 'WUA child cleanup is incomplete; stopping before another search.'
+    }
+    if ($captured.TimedOut) {
         return [ordered]@{ schemaVersion = 1; outcome = 'child-only-timeout'; elapsedMs = $elapsed; payloadRequests = 0; networkActivity = 'not-measured'; serviceCancellation = 'not-claimed' }
     }
-    $stdout = $stdoutTask.GetAwaiter().GetResult()
-    $stderr = $stderrTask.GetAwaiter().GetResult()
-    $elapsed = [int]([DateTime]::UtcNow - $started).TotalMilliseconds
-    if ([Text.Encoding]::UTF8.GetByteCount($stdout) -gt $MaxOutputBytes) {
+    if ($captured.LimitExceeded) {
         return [ordered]@{ schemaVersion = 1; outcome = 'resource-limited'; reason = 'child-output-bytes'; elapsedMs = $elapsed; payloadRequests = 0; networkActivity = 'not-measured' }
     }
+    if ($null -eq $captured.Stdout) {
+        return [ordered]@{ schemaVersion = 1; outcome = 'resource-limited'; reason = 'child-output-collection'; elapsedMs = $elapsed; payloadRequests = 0; networkActivity = 'not-measured' }
+    }
     try {
+        $stdout = [Text.UTF8Encoding]::new($false, $true).GetString($captured.Stdout.Bytes)
         $parsed = $stdout | ConvertFrom-Json -Depth 12
         if ($null -eq $parsed) { throw 'empty-child-output' }
         $parsed | Add-Member -NotePropertyName elapsedMs -NotePropertyValue $elapsed -Force
-        $parsed | Add-Member -NotePropertyName childExitCode -NotePropertyValue $process.ExitCode -Force
-        if (-not [string]::IsNullOrWhiteSpace($stderr)) { $parsed | Add-Member -NotePropertyName stderrObserved -NotePropertyValue $true -Force }
+        $parsed | Add-Member -NotePropertyName childExitCode -NotePropertyValue $captured.ExitCode -Force
+        if ($captured.StderrBytes -gt 0) { $parsed | Add-Member -NotePropertyName stderrObserved -NotePropertyValue $true -Force }
         return $parsed
     } catch {
-        return [ordered]@{ schemaVersion = 1; outcome = 'failed'; reason = 'invalid-child-output'; elapsedMs = $elapsed; childExitCode = $process.ExitCode; payloadRequests = 0; networkActivity = 'not-measured' }
-    } finally { $process.Dispose() }
+        return [ordered]@{ schemaVersion = 1; outcome = 'failed'; reason = 'invalid-child-output'; elapsedMs = $elapsed; childExitCode = $captured.ExitCode; payloadRequests = 0; networkActivity = 'not-measured' }
+    }
 }
 $startedAt = [DateTime]::UtcNow
 $observations = @()
@@ -202,7 +189,7 @@ $report = [ordered]@{
     maxSearchesPerTarget = $MaxRequestsPerGuid
     searchCount = $searchCount
     observations = $observations
-    limits = [ordered]@{ maxContentRecords = $MaxContentRecords; maxOutputBytes = $MaxOutputBytes; childDeadlineMs = $ChildDeadlineMs }
+    limits = [ordered]@{ maxContentRecords = $MaxContentRecords; maxOutputBytes = $MaxOutputBytes; maxStderrBytes = $MaxStderrBytes; maxAggregateChildOutputBytes = $MaxAggregateChildOutputBytes; childDeadlineMs = $ChildDeadlineMs }
     networkActivity = 'not-measured'
     locatorRequests = 0
     packageRequests = 0

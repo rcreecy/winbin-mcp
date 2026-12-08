@@ -22,13 +22,15 @@ The procedure must start with an exact Microsoft update identity (`UpdateID`, a 
 
 Run once on a Windows host with the installed Windows Update Agent COM interfaces. The operator must use the default local WUA session, set and read back the documented `IUpdateSearcher::Online` and `CanAutomaticallyUpgradeService` properties as `false`, and use the documented `IUpdateSearcher::Search` criteria for the exact supplied update ID. This pins the observation to the local/offline WUA source, prevents automatic service-upgrade behavior and gives it a zero-network budget; do not fall back to an online search when the exact criteria or offline source are unsupported. Record the selected search scope/service without changing service configuration.
 
-1. Start a dedicated child process under an operator supervisor. The supervisor must be able to terminate only that child process at 60 seconds; if it cannot establish this boundary, record `unsupported` before creating the COM session.
+1. Start a dedicated child process under an operator supervisor. The supervisor must be able to terminate only that child process tree at 60 seconds; if it cannot establish this boundary, record `unsupported` before creating the COM session.
 2. Create one `Microsoft.Update.Session` and one `IUpdateSearcher`; set and read back `Online=false` and `CanAutomaticallyUpgradeService=false` before the search. If either property cannot be set/read back exactly, record `unsupported` and do not call `Search`. A child-process timeout is a supervisor boundary, not a claim that WUA exposes cancellable `Search` semantics or that the WUA service stopped. Terminating the child must not terminate or reconfigure the WUA service.
 3. Issue one exact offline search for the supplied update ID. Do not enumerate a broad history, change service selection, or retry a failed search.
 4. For each returned update, compare `Identity.UpdateID` and `Identity.RevisionNumber` to the supplied pair. Accept at most one exact match. A missing exact match, a revision mismatch or multiple exact matches is a terminal outcome.
 5. For the exact match only, read `DownloadContents`, `MinDownloadSize` and `MaxDownloadSize`. Read no other collection beyond the bounds below.
 6. For each returned content object, read `DownloadUrl` and retain the full locator only in the operator-private output. Public or repository evidence must redact query values and credentials; it may retain the URL scheme/host and a digest of the normalized locator.
 7. Stop and write the bounded result. Do not dereference a locator or invoke `Download`, `Install`, `AcceptEula`, servicing, update approval, cache mutation or any other state-changing operation.
+
+The observer supervisor drains child stdout and stderr concurrently in fixed 4 KiB chunks. It retains at most 64 KiB of stdout, retains no diagnostic text, counts stderr to an independent 8 KiB cap, and enforces a 68 KiB aggregate child-output cap. It kills the child tree when a cap is exceeded. At the 60-second deadline it kills and waits for the child before waiting for stream completion; cleanup failure stops the observer before another child is started. This bounded collection is separate from the unchanged 64 KiB serialized report cap.
 
 The operation is bounded to one search session, one exact identity/revision pair, one accepted update, at most 16 content records, at most 64 KiB of serialized result and a 60-second supervised child-process lifetime. On a supervisor timeout or property/COM error, stop without retry and record the corresponding terminal outcome. With both properties false, the procedure performs zero network, locator or package requests by design; it must not be used to execute or stage acquired content.
 
@@ -44,7 +46,8 @@ requested: { updateId, revisionNumber, sourceEvidenceRef }
 observed: { updateId?, revisionNumber?, minDownloadSizeBytes?, maxDownloadSizeBytes?,
             contentCount?, locators[] }
 locators[]: { ordinal, scheme, host, normalizedLocatorSha256, queryPresent }
-limits: { maxContentRecords: 16, maxOutputBytes: 65536, maxWallClockMs: 60000 }
+limits: { maxContentRecords: 16, maxOutputBytes: 65536, maxStderrBytes: 8192,
+          maxAggregateChildOutputBytes: 69632, childDeadlineMs: 60000 }
 payloadRequests: 0
 packageFileAssertions: 0
 fileSpecificSize: unknown

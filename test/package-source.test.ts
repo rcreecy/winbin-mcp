@@ -8,25 +8,42 @@ import { WinbinError } from '../src/errors.js';
 import { parserWorkerEnvironment } from '../src/worker-environment.js';
 
 test('parser worker environment preserves only launch requirements', t => {
-  const pathName = Object.keys(process.env).find(name => name.toLowerCase() === 'path') ?? 'PATH';
-  const systemRootName = Object.keys(process.env).find(name => name.toLowerCase() === 'systemroot') ?? 'SystemRoot';
-  const names = ['WINBIN_TEST_SENTINEL', 'NODE_OPTIONS', pathName, systemRootName];
-  const previous = new Map(names.map(name => [name, process.env[name]]));
+  const synthetic = new Map([
+    ['WINBIN_TEST_SENTINEL', 'synthetic-marker'],
+    ['NODE_OPTIONS', '--require synthetic-untrusted-hook'],
+    ['PATH', 'synthetic-path'],
+    ['SystemRoot', 'synthetic-system-root'],
+    ['WINDIR', 'synthetic-windir'],
+    ['SYSTEMDRIVE', 'synthetic-drive'],
+    ['TEMP', 'synthetic-temp'],
+    ['TMP', 'synthetic-tmp'],
+  ]);
+  const previous = new Map([...synthetic.keys()].map(name => {
+    const existingName = Object.keys(process.env).find(key => key.toLowerCase() === name.toLowerCase()) ?? name;
+    return [existingName, process.env[existingName]];
+  }));
   t.after(() => {
     for (const [name, value] of previous) {
       if (value === undefined) delete process.env[name]; else process.env[name] = value;
     }
   });
-  process.env.WINBIN_TEST_SENTINEL = 'synthetic-secret-marker';
-  process.env.NODE_OPTIONS = '--require synthetic-untrusted-hook';
-  process.env[pathName] = 'synthetic-path';
-  process.env[systemRootName] = 'synthetic-system-root';
+  for (const [name, value] of synthetic) process.env[name] = value;
+
   const environment = parserWorkerEnvironment();
-  assert.equal(environment.WINBIN_TEST_SENTINEL, undefined);
-  assert.equal(environment.NODE_OPTIONS, '');
-  assert.equal(environment[pathName], 'synthetic-path');
-  if (process.platform === 'win32') assert.equal(environment[systemRootName], 'synthetic-system-root');
-  else assert.equal(environment[systemRootName], undefined);
+  const expectedNames = process.platform === 'win32'
+    ? ['node_options', 'path', 'systemroot', 'windir', 'systemdrive', 'temp', 'tmp']
+    : ['node_options', 'path'];
+  assert.deepEqual(Object.keys(environment).map(name => name.toLowerCase()).sort(), expectedNames.sort());
+  for (const [name, value] of synthetic) {
+    const key = Object.keys(environment).find(candidate => candidate.toLowerCase() === name.toLowerCase());
+    if (name === 'NODE_OPTIONS') {
+      assert.equal(key && environment[key], '');
+    } else if (expectedNames.includes(name.toLowerCase())) {
+      assert.equal(key && environment[key], value);
+    } else {
+      assert.equal(key, undefined);
+    }
+  }
 });
 
 test('package worker resource failures remain distinct from integrity failures', async t => {
@@ -68,6 +85,7 @@ test('package parser launch uses the explicit platform environment allowlist', a
   assert.equal(output.toString(), 'synthetic-worker-response');
   assert.equal(receivedEnvironment?.WINBIN_TEST_SENTINEL, undefined);
   assert.equal(receivedEnvironment?.NODE_OPTIONS, '');
+  assert.deepEqual(receivedEnvironment, parserWorkerEnvironment());
   const pathName = Object.keys(process.env).find(name => name.toLowerCase() === 'path');
   if (pathName && process.env[pathName] !== undefined) assert.equal(receivedEnvironment?.[pathName], process.env[pathName]);
   if (process.platform === 'win32') {
