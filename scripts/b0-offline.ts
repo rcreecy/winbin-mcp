@@ -126,7 +126,7 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
       'no-new-field-rights-or-publication-approval', 'database-cost-is-one-small-sample', 'deferred-fields-require-future-reacquisition', 'native-job-metrics-reported-separately'];
     console.log(JSON.stringify({ experiment: 'B0-OFFLINE', schemaVersion: 1, networkRequests: 0, payloadDownloads: 0,
       packageSha256: descriptor.sha256, artifactSha256: structural ? null : artifactSha256, sourceRevision: process.env.B0_SOURCE_REVISION ?? null,
-      manifest: manifest ? { schemaVersion: manifest.schemaVersion, packageFile: manifest.packageFile, descriptor: manifest.descriptor, context: manifest.context, prerequisites: manifest.prerequisites } : null,
+      manifest: manifest ? { schemaVersion: manifest.schemaVersion, packageFile: manifest.packageFile, descriptor: manifest.descriptor, context: manifest.context, prerequisites: manifest.prerequisites, ...(manifest.schemaVersion === 2 ? { container: manifest.container } : {}) } : null,
       extractorSha256, implementation, reused, workerRuns: reused ? 0 : structural ? 1 : 2, mode: checksum ? 'structural-checksum' : similarity ? 'structural-similarity' : signedEnvelope ? 'structural-signed-envelope' : loadConfiguration ? 'structural-load-configuration' : version ? 'structural-version' : debug ? 'structural-debug' : intelligence ? 'structural-intelligence' : structural ? 'structural' : 'selected-pe', summary,
       structuralSummary, databaseBytes, databaseMs,
       packageVerificationMs: verificationMs, wallMs: performance.now() - started,
