@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "experiment": "B0-NATIVE-JOB",
+  "sourceRevision": "4486b4651b0d369e50eef8d4778b17e68b869c92",
+  "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+  "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+  "first": {
+    "reportSha256": "68f7a9968b55a897f12fab50bd72283b3f4577f2317b4183341b842b0949cf22",
+    "reused": false,
+    "workerRuns": 2,
+    "summary": { "packages": 1, "artifacts": 1, "observations": 1, "extractions": 1, "attempts": 1 },
+    "databaseBytes": 159744,
+    "wallMs": 1029.9556,
+    "familyPeakCommittedBytes": 207745024,
+    "totalProcesses": 5,
+    "activeProcessesAtEnd": 0,
+    "networkRequests": 0,
+    "payloadDownloads": 0
+  },
+  "repeat": {
+    "reportSha256": "35870e0c6c01f395716b5b3dfc568f67bc405f82cf2878269fb65938e4b1dcd5",
+    "reused": true,
+    "workerRuns": 0,
+    "summary": { "packages": 1, "artifacts": 1, "observations": 1, "extractions": 1, "attempts": 1 },
+    "databaseBytes": 159744,
+    "wallMs": 264.2831,
+    "familyPeakCommittedBytes": 90845184,
+    "totalProcesses": 1,
+    "activeProcessesAtEnd": 0,
+    "networkRequests": 0,
+    "payloadDownloads": 0
+  },
+  "limits": { "activeProcesses": 2, "memoryBytes": 2147483648, "processingWorkers": 1, "deadlineSeconds": 1800, "transientBytes": 2147483648 },
+  "limitations": [
+    "One existing Setup Dynamic Update, not a historical pair or representative corpus.",
+    "The reports use a dirty working tree because this evidence includes the compatibility repair before commit.",
+    "No throughput extrapolation, placement advantage or historical pair acceptance."
+  ]
+}
