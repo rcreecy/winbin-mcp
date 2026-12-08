@@ -7,6 +7,10 @@ const rules: Readonly<Record<string, RegExp>> = {
   'catalog.sf.dl.delivery.mp.microsoft.com': /^\/filestreamingservice\/files\/[a-f0-9-]+\/public\/[a-zA-Z0-9_.-]+\.cab$/,
   'msdl.microsoft.com': /^\/download\/symbols\/[a-zA-Z0-9_.-]+\/[A-Fa-f0-9]+\/[a-zA-Z0-9_.-]+$/,
 };
+const observedSymbolRedirectHosts = new Set([
+  'vsblobprodscussu5shard26.blob.core.windows.net',
+  'vsblobprodscussu5shard83.blob.core.windows.net',
+]);
 
 export function providerUrl(value: string): URL {
   let url: URL;
@@ -35,7 +39,7 @@ export function redirectUrl(value: string, previous: URL): URL {
   try { next = new URL(value, previous); }
   catch { throw new WinbinError('INVALID_INPUT', 'Malformed provider redirect'); }
   if (previous.hostname === 'msdl.microsoft.com' &&
-      next.hostname === 'vsblobprodscussu5shard26.blob.core.windows.net' &&
+      observedSymbolRedirectHosts.has(next.hostname) &&
       next.protocol === 'https:' && !next.port && !next.username && !next.password && !next.hash &&
       /^\/b-[a-f0-9]{32}\/[A-F0-9]{66}\.blob$/.test(next.pathname) && next.href.length <= 4096) {
     const allowed = new Set(['sv', 'sr', 'sig', 'skoid', 'sktid', 'skt', 'ske', 'sks', 'skv', 'se', 'sp', 'rscl']);
