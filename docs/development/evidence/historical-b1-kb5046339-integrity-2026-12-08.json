@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-B1-KB5046339-INTEGRITY",
+  "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+  "packageBytes": 9336913,
+  "cabBodyBytes": 9327113,
+  "unresolvedTrailerBytes": 9800,
+  "cabInventory": {
+    "files": 57,
+    "folders": 1,
+    "declaredExpandedBytes": 23369228,
+    "extractedFiles": 57,
+    "missingFiles": 0,
+    "nonPeFiles": 46,
+    "allMemberAggregateSha256": "a178362b30c85d074a0a965c0e93588443e4a4e8019fae9fcaea41fd33ceb4a3"
+  },
+  "trailer": {
+    "derPrefixObservation": "PKCS#7 SignedData; SHA-256 digest algorithms and sha256RSA signature algorithm observed by certutil -asn",
+    "authenticode": {
+      "tool": "PowerShell Get-AuthenticodeSignature",
+      "status": "Valid",
+      "statusMessage": "Signature verified.",
+      "subject": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "issuer": "CN=Microsoft Code Signing PCA 2010, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "thumbprint": "7920AC8FB05E0FFFE21E8FF4B4F03093BA6AC16E",
+      "notBefore": "2024-08-22T12:25:57-07:00",
+      "notAfter": "2025-07-05T12:25:57-07:00"
+    }
+  },
+  "scope": {
+    "networkRequests": 0,
+    "payloadDownloads": 0,
+    "contentExecuted": false,
+    "fullMemberBytesRetained": false,
+    "sourceEvidence": "The exact package was admitted by the clean B0 evidence at historical-b1-kb5046339-clean-b0-2026-12-08.json.",
+    "limitations": [
+      "The signature result is valid under the local Windows Get-AuthenticodeSignature policy; it is not an independent root, revocation or timestamp audit.",
+      "The PKCS#7 trailer is identified and retained in package identity, but certificate-chain semantics are not projected into the product ledger.",
+      "Complete member inventory does not constitute complete semantic extraction or V-HIST-01 acceptance.",
+      "Vendor-declared replacement does not qualify component continuity, installed state or CVE applicability."
+    ]
+  },
+  "primaryReferences": [
+    "https://learn.microsoft.com/en-us/windows/win32/seccrypto/time-stamping-authenticode-signatures",
+    "https://learn.microsoft.com/en-us/windows/win32/msi/digital-signatures-and-external-cabinet-files",
+    "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cab/"
+  ]
+}
