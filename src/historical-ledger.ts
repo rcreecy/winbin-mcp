@@ -4,9 +4,25 @@ import { lstatSync } from 'node:fs';
 import { WinbinError } from './errors.js';
 import { z } from 'zod';
 import { admitHistoricalStructuralResult } from './historical-structural.js';
+import type { HistoricalContainerProvenance } from './historical-manifest.js';
 import type { HistoricalPackageDescriptor, HistoricalStructuralResult } from './historical-package.js';
 
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
+const containerName = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\.cab$/i;
+function validateContainer(value: HistoricalContainerProvenance | null): void {
+  if (!value) return;
+  sha.parse(value.outerSha256); sha.parse(value.outerEvidenceSha256); sha.parse(value.memberSha256);
+  if (!Number.isSafeInteger(value.outerSize) || value.outerSize < 1 || value.outerSize > 2 * 1024 * 1024 * 1024 ||
+      !Number.isSafeInteger(value.memberBytes) || value.memberBytes < 1 || !containerName.test(value.memberName)) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'Nested container provenance is outside its bounds.');
+  }
+  let url: URL;
+  try { url = new URL(value.outerSourceUrl); } catch { throw new WinbinError('INTEGRITY_FAILURE', 'Nested container source URL is invalid.'); }
+  if (url.protocol !== 'https:' || url.hostname !== 'catalog.sf.dl.delivery.mp.microsoft.com' || url.port || url.username || url.password || url.search || url.hash ||
+      !/^\/filestreamingservice\/files\/[a-f0-9-]+\/public\/[A-Za-z0-9_.-]+\.(?:msu|wim)$/i.test(url.pathname) || url.href !== value.outerSourceUrl) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'Nested container source URL is not an approved Microsoft locator.');
+  }
+}
 const text = z.string().min(1).max(512);
 const observation = z.object({
   packageSha256: sha, packageSize: z.number().int().positive().max(64 * 1024 * 1024),
@@ -22,6 +38,7 @@ export type HistoricalObservation = z.infer<typeof observation>;
 export interface HistoricalStructuralContext {
   packageSha256: string; packageSize: number; upstreamPackageId: string | null; updateId: string | null; upstreamRevision: string | null;
   sourceUrl: string; sourceEvidenceSha256: string; product: string; branch: string; architecture: string; build: string | null; kb: string | null;
+  container?: HistoricalContainerProvenance | null;
   extractorSha256: string; configurationSha256: string;
 }
 export interface HistoricalComparisonQuery {
@@ -73,19 +90,20 @@ export class HistoricalLedger {
         : 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
       if (exists) {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
-        if (![1, 2].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
+        if (![1, 2, 3].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
-        if (!readOnly) this.migrateStructuralSchema();
+        if (!readOnly) { this.migrateStructuralSchema(); this.migrateNestedSchema(); }
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
-          CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL) STRICT;
+          CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL,
+            container_sha256 TEXT, container_size INTEGER, container_source_url TEXT, container_evidence_sha256 TEXT, container_member TEXT) STRICT;
           CREATE TABLE artifacts(sha256 TEXT PRIMARY KEY, size INTEGER NOT NULL, machine INTEGER NOT NULL, timestamp INTEGER NOT NULL, size_of_image INTEGER NOT NULL, format TEXT NOT NULL) STRICT;
           CREATE TABLE observations(id TEXT PRIMARY KEY, package_id TEXT NOT NULL REFERENCES packages, artifact_sha256 TEXT NOT NULL REFERENCES artifacts, filename TEXT NOT NULL, product TEXT NOT NULL, branch TEXT NOT NULL, architecture TEXT NOT NULL, build TEXT, kb TEXT, association TEXT NOT NULL CHECK(association='package-membership')) STRICT;
           CREATE INDEX observation_lookup ON observations(filename, branch, architecture, id);
           CREATE TABLE extractions(id TEXT PRIMARY KEY, artifact_sha256 TEXT NOT NULL REFERENCES artifacts, extractor_sha256 TEXT NOT NULL, configuration_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status='observed'), deferred TEXT NOT NULL) STRICT;
           CREATE TABLE attempts(id TEXT PRIMARY KEY, input_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('running','interrupted','complete')), memory_reserved INTEGER NOT NULL, transient_reserved INTEGER NOT NULL, observation_id TEXT REFERENCES observations) STRICT;
           PRAGMA application_id=1463961649; PRAGMA user_version=1; COMMIT;`);
-        this.migrateStructuralSchema();
+        this.migrateStructuralSchema(); this.migrateNestedSchema();
       }
     } catch (error) { this.db.close(); throw error; }
   }
@@ -128,6 +146,18 @@ export class HistoricalLedger {
         output_sha256 TEXT NOT NULL, field_group TEXT NOT NULL, deferred TEXT NOT NULL) STRICT;
       PRAGMA user_version=2; COMMIT;`);
   }
+  private migrateNestedSchema(): void {
+    const columns = new Set((this.db.prepare('PRAGMA table_info(packages)').all() as Array<{ name: string }>).map(row => row.name));
+    this.db.exec('BEGIN IMMEDIATE;');
+    try {
+      if (!columns.has('container_sha256')) this.db.exec('ALTER TABLE packages ADD COLUMN container_sha256 TEXT');
+      if (!columns.has('container_size')) this.db.exec('ALTER TABLE packages ADD COLUMN container_size INTEGER');
+      if (!columns.has('container_source_url')) this.db.exec('ALTER TABLE packages ADD COLUMN container_source_url TEXT');
+      if (!columns.has('container_evidence_sha256')) this.db.exec('ALTER TABLE packages ADD COLUMN container_evidence_sha256 TEXT');
+      if (!columns.has('container_member')) this.db.exec('ALTER TABLE packages ADD COLUMN container_member TEXT');
+      this.db.exec('PRAGMA user_version=3; COMMIT;');
+    } catch (error) { this.db.exec('ROLLBACK;'); throw error; }
+  }
   close(): void { this.db.close(); }
   private transaction<T>(work: () => T): T {
     this.db.exec('BEGIN IMMEDIATE');
@@ -153,7 +183,7 @@ export class HistoricalLedger {
   commit(id: string, input: HistoricalObservation): string {
     uuid.parse(id); const value = observation.parse(input);
     const packageId = packageKey(value);
-    const packageRecord = [packageId, value.packageSha256, value.packageSize, value.upstreamPackageId, value.updateId, value.upstreamRevision, value.sourceUrl, value.sourceEvidenceSha256] as const;
+    const packageRecord = [packageId, value.packageSha256, value.packageSize, value.upstreamPackageId, value.updateId, value.upstreamRevision, value.sourceUrl, value.sourceEvidenceSha256, null, null, null, null, null] as const;
     const artifactRecord = [value.artifactSha256, value.artifactSize, value.machine, value.timestamp, value.sizeOfImage, value.format] as const;
     const observationId = observationKey(value);
     return this.transaction(() => {
@@ -176,8 +206,11 @@ export class HistoricalLedger {
   commitStructural(id: string, context: HistoricalStructuralContext, result: HistoricalStructuralResult): number {
     uuid.parse(id);
     const value = admitHistoricalStructuralResult(result, result.input.descriptor as HistoricalPackageDescriptor);
-    [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256].forEach(value => sha.parse(value));
-    const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256]);
+    const container = context.container ?? null;
+    validateContainer(container);
+    if (container && (container.memberSha256 !== context.packageSha256 || container.memberBytes !== context.packageSize)) throw new WinbinError('INTEGRITY_FAILURE', 'Nested container provenance does not bind the structural package.');
+    [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256, ...(container ? [container.outerSha256, container.outerEvidenceSha256] : [])].forEach(value => sha.parse(value));
+    const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256, container]);
     const descriptor = value.input.descriptor;
     if (descriptor.sha256 !== context.packageSha256 || descriptor.size !== context.packageSize ||
         descriptor.packageId !== context.upstreamPackageId || descriptor.updateId !== context.updateId ||
@@ -188,13 +221,14 @@ export class HistoricalLedger {
     if (value.profile.configurationSha256 !== context.configurationSha256) {
       throw new WinbinError('INTEGRITY_FAILURE', 'Historical structural configuration differs from its trusted context.');
     }
-    const packageRecord = [packageId, context.packageSha256, context.packageSize, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256] as const;
+    const packageRecord = [packageId, context.packageSha256, context.packageSize, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256,
+      container?.outerSha256 ?? null, container?.outerSize ?? null, container?.outerSourceUrl ?? null, container?.outerEvidenceSha256 ?? null, container?.memberName ?? null] as const;
     return this.transaction(() => {
       const attempt = this.db.prepare("SELECT input_sha256 FROM attempts WHERE id=? AND status='running'").get(id);
       if (attempt?.input_sha256 !== context.packageSha256) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical attempt input changed.');
       const present = this.db.prepare('SELECT * FROM packages WHERE id=?').get(packageId);
       if (present && JSON.stringify(Object.values(present)) !== JSON.stringify(packageRecord)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting historical package evidence requires explicit reconciliation.');
-      if (!present) this.db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?)').run(...packageRecord);
+      if (!present) this.db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...packageRecord);
       let observed = 0;
       for (const member of value.members) {
         const memberId = hash([packageId, value.profile.id, value.profile.configurationSha256, member.inventoryName, member.rawSha256]);
@@ -372,8 +406,9 @@ export class HistoricalLedger {
     return Object.fromEntries(['structural_members', 'structural_sections', 'structural_imports', 'structural_delay_imports', 'structural_exports', 'structural_debug', 'structural_versions', 'structural_load_configuration', 'structural_certificates', 'structural_similarity', 'structural_checksums', 'structural_extractions'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
   }
   hasStructuralExtraction(context: HistoricalStructuralContext): boolean {
+    validateContainer(context.container ?? null);
     [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256].forEach(value => sha.parse(value));
-    const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256]);
+    const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256, context.container ?? null]);
     const row = this.db.prepare(`SELECT COUNT(*) AS total,
       SUM(CASE WHEN EXISTS (
         SELECT 1 FROM observations o

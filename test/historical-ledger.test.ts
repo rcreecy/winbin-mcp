@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { mkdtemp, readdir, rmdir, unlink, writeFile } from 'node:fs/promises';
@@ -104,6 +105,7 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
   const context: HistoricalStructuralContext = { packageSha256: input.packageSha256, packageSize: input.packageSize, upstreamPackageId: input.upstreamPackageId,
     updateId: input.updateId, upstreamRevision: input.upstreamRevision, sourceUrl: input.sourceUrl, sourceEvidenceSha256: input.sourceEvidenceSha256,
     product: input.product, branch: input.branch, architecture: input.architecture, build: input.build, kb: input.kb,
+    container: { outerSha256: '1'.repeat(64), outerSize: 2000, outerSourceUrl: 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/12345678-1234-4234-8234-123456789abc/public/test.msu', outerEvidenceSha256: '2'.repeat(64), memberName: 'test.cab', memberBytes: input.packageSize, memberSha256: input.packageSha256 },
     extractorSha256: input.extractorSha256, configurationSha256: input.configurationSha256 };
   const extractionKey = createHash('sha256').update(JSON.stringify({ profile: 'cab-structural-v2', inputSha256: input.packageSha256, configurationSha256: input.configurationSha256 })).digest('hex');
   const result = { schemaVersion: 1, profile: { id: 'cab-structural-v2', version: 1, configurationSha256: input.configurationSha256 }, extractionKey,
@@ -122,6 +124,7 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     assert.equal(observed, 1); assert.deepEqual(ledger.summary(), { packages: 1, artifacts: 1, observations: 1, extractions: 0, attempts: 1 });
     assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_imports: 1, structural_delay_imports: 0, structural_exports: 2, structural_debug: 0, structural_versions: 0, structural_load_configuration: 0, structural_certificates: 0, structural_similarity: 0, structural_checksums: 0, structural_extractions: 2 });
     assert.equal(ledger.hasStructuralExtraction(context), true);
+    assert.equal(ledger.hasStructuralExtraction({ ...context, container: { ...context.container!, outerSha256: '3'.repeat(64) } }), false);
     const wrongDescriptor = structuredClone(result) as HistoricalStructuralResult;
     if (wrongDescriptor.input.descriptor.sourceUrl !== input.sourceUrl) throw new Error('descriptor fixture source changed');
     wrongDescriptor.input.descriptor.sourceUrl = `${input.sourceUrl.slice(0, -8)}other.cab`;
@@ -146,6 +149,17 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     assert.throws(() => ledger.commitStructural(retry, context, conflicting), { code: 'INTEGRITY_FAILURE' });
     ledger.interrupt(retry);
   } finally { ledger.close(); }
+});
+
+test('historical ledger migrates and persists nested container columns without changing the v1 reduction shape', async t => {
+  const path = await fixture(t), ledger = new HistoricalLedger(path);
+  ledger.close();
+  const db = new DatabaseSync(path);
+  try {
+    assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 3);
+    const columns = (db.prepare('PRAGMA table_info(packages)').all() as Array<{ name: string }>).map(row => row.name);
+    assert.deepEqual(columns.slice(-5), ['container_sha256', 'container_size', 'container_source_url', 'container_evidence_sha256', 'container_member']);
+  } finally { db.close(); }
 });
 
 test('debug profile persists nonempty evidence, reuses it, and rolls back conflicts', async t => {
