@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-36 — clean KB5046339 B1 structural run (2026-12-08)
+
+The exact package manifest became processable after binding the Catalog POST response, the verified 9,336,913-byte raw package and the primary Microsoft Support page's explicit statement that KB5046339 has no prerequisites. The clean native `cab-structural-v8` run at source `f6e400b7b151addfcd1d65df414a3e2c7ad2c1f1` used one serial worker under the existing 2 GiB/two-process/30-minute envelope, made zero network requests and zero payload downloads, and observed 11 eligible PE members, 89 sections, 3,265 imports, 356 delay-imports, 81 exports, 11 certificates, 11 similarity rows and 11 checksum rows. It produced 11 extractions in a 974,848-byte construction database; wall time was 1,283.833 ms and peak committed family memory was 203,345,920 bytes. No active or terminated processes remained. Portable evidence is [historical-b1-kb5046339-clean-b0-2026-12-08.json](evidence/historical-b1-kb5046339-clean-b0-2026-12-08.json), binding the full private report SHA-256 `c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff`.
+
+This is the first clean local B1 structural observation for the candidate and clears the package-admission blocker. It does not establish Microsoft signature authenticity, CAB trailer semantics, complete package/file coverage, component lineage, installed state, CVE attribution or V-HIST-01 acceptance. The prerequisite assertion is sourced from [Microsoft Support's KB5046339 page](https://support.microsoft.com/en-us/servicing/os/windows/setup-du/2024/10/kb5046339-setup-dynamic-update-for-windows-11-version-24h2-october-24-2024); the Catalog/file declarations remain independently bound observations.
+
 ## E-HIST-35 — bounded KB5046339 acquisition and prerequisite gate (2026-12-08)
 
 Following the separately approved scope expansion, the exact Catalog-declared KB5046339 locator was fetched once with a 10,000,000-byte and 60-second bound. The private raw package was 9,336,913 bytes and matched SHA-256 `e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613`, which also matches the upstream SHA-256 declaration projected from the POST response. No redirect or retry was observed, and no acquired content was executed.

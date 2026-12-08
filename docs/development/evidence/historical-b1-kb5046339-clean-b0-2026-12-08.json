@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-B1-KB5046339-CLEAN-B0",
+  "sourceRevision": "f6e400b7b151addfcd1d65df414a3e2c7ad2c1f1",
+  "sourceWorkingTreeDirty": false,
+  "reportSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff",
+  "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+  "mode": "structural-checksum",
+  "networkRequests": 0,
+  "payloadDownloads": 0,
+  "summary": {"packages": 1, "artifacts": 11, "observations": 11, "extractions": 0, "attempts": 1},
+  "structuralSummary": {
+    "structural_members": 11,
+    "structural_sections": 89,
+    "structural_imports": 3265,
+    "structural_delay_imports": 356,
+    "structural_exports": 81,
+    "structural_debug": 0,
+    "structural_versions": 0,
+    "structural_load_configuration": 0,
+    "structural_certificates": 11,
+    "structural_similarity": 11,
+    "structural_checksums": 11,
+    "structural_extractions": 11
+  },
+  "databaseBytes": 974848,
+  "wallMs": 1283.833,
+  "familyPeakCommittedBytes": 203345920,
+  "activeProcessesAtEnd": 0,
+  "limitTerminatedProcesses": 0,
+  "nativeJobMemoryLimit": 2147483648,
+  "limitations": [
+    "This is one package and one structural profile, not V-HIST-01 acceptance.",
+    "CAB trailer semantics, signatures/authenticity and complete file semantics remain unresolved.",
+    "The component relationship to KB5045520 remains explicitly unresolved; no lineage, installed-state or CVE claim follows."
+  ]
+}
