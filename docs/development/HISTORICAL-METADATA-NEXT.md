@@ -1,3 +1,7 @@
+# Consumed bounded Catalog dialog POST checkpoint
+
+The separately approved one-POST scope is complete at source `c4a6c9b51f1f2c10f742a2aeba543f6bff9ab7cc`. The fixed KB5046339 update identity returned HTTP 200 and one declared `.cab` locator with upstream SHA-1/SHA-256 values; the response was projected offline into [portable evidence](evidence/historical-catalog-dialog-post-2026-12-08.json). No locator dereference, package download, execution, staging or mutation occurred. The request authorization is consumed. The declared manifest is not a B1 admission: raw package size/bytes, availability, prerequisite closure and exact package identity remain unverified. Any package request requires separate approval and a fresh exact-subject review.
+
 # Proposed minimal Catalog contract probe
 
 Status: the exact two-GET proposal below was separately authorized and one execution stopped after its first GET; its authorization is consumed. The receiver returned observed HTTP 406 with no body, so no linked source was available for offline inspection. Supports IDX-001–004 / ADR-021. Existing H0 six-GET and four-GET approvals are also complete and consumed. Do not repeat any of these experiments without new authorization.
