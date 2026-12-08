@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-B1-KB5046339-ACQUISITION",
+  "sourceRevision": "d4a8f63",
+  "updateId": "a21d8d4b-3c11-479b-922d-2f50fc9098bd",
+  "kb": "KB5046339",
+  "url": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/4d532dde-d5f5-48dd-927c-f7e8241195a9/public/windows11.0-kb5046339-x64_3391cecb84e3e56f67aa139e2e66d9cec9d35a91.cab",
+  "networkRequests": 1,
+  "payloadDownloads": 1,
+  "redirects": 0,
+  "retries": 0,
+  "bytes": 9336913,
+  "sha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+  "structuralObservation": {
+    "profile": "cab-structural-v8",
+    "files": 57,
+    "folders": 1,
+    "declaredExpandedBytes": 23369228,
+    "eligibleMembers": 11,
+    "unsupportedMembers": 0,
+    "malformedMembers": 0,
+    "uniqueContent": 11,
+    "coverage": "partial",
+    "cabBodyBytes": 9327113,
+    "unresolvedTrailerBytes": 9800
+  },
+  "prerequisites": "unresolved",
+  "payloadExecution": false,
+  "durableB0Admission": false,
+  "limitations": [
+    "The raw package identity is verified locally against the Catalog-declared SHA-256 and known byte count.",
+    "No sourced prerequisite or none assertion was available, so the processable manifest gate remains closed.",
+    "The direct structural observation is not a durable B0 ledger run or V-HIST-01 acceptance; signatures and trailer semantics remain unresolved."
+  ]
+}

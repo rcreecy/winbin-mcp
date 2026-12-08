@@ -1,5 +1,13 @@
 # Research backlog
 
+## E-HIST-35 — bounded KB5046339 acquisition and prerequisite gate (2026-12-08)
+
+Following the separately approved scope expansion, the exact Catalog-declared KB5046339 locator was fetched once with a 10,000,000-byte and 60-second bound. The private raw package was 9,336,913 bytes and matched SHA-256 `e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613`, which also matches the upstream SHA-256 declaration projected from the POST response. No redirect or retry was observed, and no acquired content was executed.
+
+The current structural engine then observed the private bytes offline under `cab-structural-v8`: 57 CAB files, one folder, 23,369,228 declared expanded bytes, 11 eligible PE members, 11 unique contents, zero unsupported members and zero malformed members. The CAB body is 9,327,113 bytes with a 9,800-byte trailer retained as unresolved. This is a direct structural observation, not a durable B0 ledger run.
+
+The remaining hard gate is prerequisite closure. No sourced `none` or declared prerequisite assertion is available for this exact update/package input, so the strict processable-manifest reader correctly refuses B0 admission. Portable aggregate evidence is [historical-b1-kb5046339-acquisition-2026-12-08.json](evidence/historical-b1-kb5046339-acquisition-2026-12-08.json). A future mission must obtain exact prerequisite evidence or an authoritative sourced `none` assertion before durable structural processing; it must not infer closure from the package filename, Catalog locator, package contents or supersedence chronology.
+
 ## E-HIST-34 — bounded Catalog dialog POST and declared package manifest (2026-12-08)
 
 The approved fixed `--live-catalog-dialog-post` profile made exactly one credential-free `POST` to `https://www.catalog.update.microsoft.com/DownloadDialog.aspx` for the previously evidenced KB5046339 update ID `a21d8d4b-3c11-479b-922d-2f50fc9098bd`. The form body was the observed serialized `updateIDs` shape; its SHA-256 is `5a4d2b08d0326fed0c1ed2e13eb7a37e4b6f6f70ee6c56d1c3e9ce71288b9758`. The response was HTTP 200 HTML, 40,901 bytes, SHA-256 `1081fa873316bdca7da4559fba3b1da17693a4dd18ecc9797ac9adcebc10bdf6`, in 546 ms. No redirect, retry, credential, cookie, JavaScript evaluation, locator dereference, package download or mutation occurred.
