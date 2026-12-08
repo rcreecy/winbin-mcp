@@ -17,6 +17,7 @@ test('comparison manifest sorts, binds source revision and verifies exact canoni
   assert.deepEqual(verifyHistoricalComparisonManifest(built), built);
   const changed = structuredClone(built); changed.pairs[0]!.left.build = 'changed'; assert.throws(() => verifyHistoricalComparisonManifest(changed), /digest mismatch/);
   const snapshotChanged = structuredClone(built); snapshotChanged.snapshotSha256 = 'c'.repeat(64); assert.throws(() => verifyHistoricalComparisonManifest(snapshotChanged), /digest mismatch/);
+  const snapshotMissing = structuredClone(built); delete (snapshotMissing as Partial<typeof built>).snapshotSha256; assert.throws(() => verifyHistoricalComparisonManifest(snapshotMissing), /expected string|required/);
 });
 
 test('comparison manifest rejects duplicate pairs, unsupported continuity and excess output', () => {
