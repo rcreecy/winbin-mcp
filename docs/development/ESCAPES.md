@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-021 — WIM adapter chunked reads produced incorrect reconstructed bytes
+
+Requirements: IDX-004, SEC-001–002, ADR-021, V-HIST-01. The initial bounded WIM adapter at `45f2aa8` read each member in repeated 1 MiB calls while recreating an empty `OVERLAPPED` value. That produced stable but incorrect CAB hashes for large members; the first smoke receipt was committed as evidence before an independent `expand.exe` extraction check. The defect was detected when the same member read in one bounded call produced a different hash and successfully expanded through the Windows CAB tool. No ledger admission, publication, execution or external mutation used the incorrect bytes.
+
+The repair uses one exact native read per manifest member, bounded by the declared member size, and refreshes the private hashes. A two-member smoke run now reproduces the one-call hash and `expand.exe` succeeds. The full two-package extraction was rerun; corrected hashes and parser outcomes are in `historical-b1-checkpoint-screening-2026-12-08.json`. Root cause: the WIM file API's read-position behavior was assumed to be sequential across reset overlapped structures without an independent byte-equivalence check. Prevention: keep the exact-read bound, require an independent native/existing-tool extraction check before evidence admission, and never treat a stable hash as sufficient proof of reconstruction correctness.
+
 ## ESC-020 — live Catalog detail labels differed from fixture contract
 
 Requirements: IDX-002–004, COV-001, VER-001. The accepted candidate-detail profile on merged `fafcf23` made its one authorized Microsoft GET safely, but the first offline replay returned `unsupported-detail-fields` because the live page labels were `Supported products:` and `KB article numbers:` while the fixture parser recognized only `Products:` and `KB:`. No package-file assertion, locator dereference or payload request occurred; the safe unsupported outcome prevented an incorrect projection.

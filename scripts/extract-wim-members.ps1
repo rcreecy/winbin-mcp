@@ -76,14 +76,10 @@ try {
         $destination = Join-Path $staging $name
         $stream = [IO.File]::Open($destination, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
         try {
-            $buffer = New-Object byte[] 1048576; [int64]$written = 0
-            while ($written -lt $expected) {
-                $want = [uint32][Math]::Min($buffer.Length, $expected - $written); [uint32]$read = 0
-                $overlapped = New-Object WinbinWimNative+OVERLAPPED
-                if (-not [WinbinWimNative]::WIMReadImageFile($handle, $buffer, $want, [ref]$read, [ref]$overlapped) -or $read -eq 0) { throw "WIM member read failed: $name" }
-                $stream.Write($buffer, 0, [int]$read); $written += $read
-            }
-            if ($written -ne $expected) { throw "WIM member size mismatch: $name" }
+            $buffer = New-Object byte[] ([int]$expected); [uint32]$read = 0
+            $overlapped = New-Object WinbinWimNative+OVERLAPPED
+            if (-not [WinbinWimNative]::WIMReadImageFile($handle, $buffer, [uint32]$expected, [ref]$read, [ref]$overlapped) -or $read -ne $expected) { throw "WIM member size/read mismatch: $name" }
+            $stream.Write($buffer, 0, [int]$read)
         } finally { $stream.Dispose(); [WinbinWimNative]::WIMCloseHandle($handle) | Out-Null }
         $digest = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash.ToLowerInvariant()
         $results.Add([ordered]@{ name = $name; bytes = $expected; sha256 = $digest })
