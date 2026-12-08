@@ -94,7 +94,7 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
       const output = await promisify(execFile)(process.execPath, childArgs,
       { timeout: 15000, maxBuffer: intelligence || debug || version || loadConfiguration || signedEnvelope || similarity || checksum ? 4 * 1024 * 1024 : 65536, windowsHide: true, env: parserWorkerEnvironment() });
       const persist = performance.now();
-      if (structural) structuralResult = admitHistoricalStructuralResult(JSON.parse(output.stdout), descriptor);
+      if (structural) structuralResult = admitHistoricalStructuralResult(JSON.parse(output.stdout), descriptor, { allowNestedContainer: manifest?.schemaVersion === 2 });
       else result = admitHistoricalPackageResult(JSON.parse(output.stdout), descriptor, baseline);
       if (manifestPath) {
         const currentManifest = readHistoricalPackageManifest(manifestPath);

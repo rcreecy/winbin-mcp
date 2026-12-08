@@ -205,9 +205,9 @@ export class HistoricalLedger {
   /** Batch structural reduction. One transaction preserves package/context identity and partial member outcomes. */
   commitStructural(id: string, context: HistoricalStructuralContext, result: HistoricalStructuralResult): number {
     uuid.parse(id);
-    const value = admitHistoricalStructuralResult(result, result.input.descriptor as HistoricalPackageDescriptor);
     const container = context.container ?? null;
     validateContainer(container);
+    const value = admitHistoricalStructuralResult(result, result.input.descriptor as HistoricalPackageDescriptor, { allowNestedContainer: Boolean(container) });
     if (container && (container.memberSha256 !== context.packageSha256 || container.memberBytes !== context.packageSize)) throw new WinbinError('INTEGRITY_FAILURE', 'Nested container provenance does not bind the structural package.');
     [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256, ...(container ? [container.outerSha256, container.outerEvidenceSha256] : [])].forEach(value => sha.parse(value));
     const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256, container]);

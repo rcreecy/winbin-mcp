@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { WinbinError } from './errors.js';
 import { validateHistoricalPackageDescriptor } from './historical-package.js';
-import type { HistoricalPackageDescriptor, HistoricalStructuralResult } from './historical-package.js';
+import type { HistoricalPackageDescriptor, HistoricalPackageDescriptorValidationOptions, HistoricalStructuralResult } from './historical-package.js';
 
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
 const phase = z.object({ wallMs: z.number().min(0).max(1800000), cpuUserMicros: z.number().int().nonnegative().max(1800000000), cpuSystemMicros: z.number().int().nonnegative().max(1800000000) }).strict();
@@ -53,9 +53,9 @@ const result = z.object({ schemaVersion: z.literal(1), profile: z.object({ id: z
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function fail(): never { throw new WinbinError('INTEGRITY_FAILURE', 'Historical structural result differs from its bounded input/profile.'); }
 
-export function admitHistoricalStructuralResult(input: unknown, descriptor: HistoricalPackageDescriptor): HistoricalStructuralResult {
+export function admitHistoricalStructuralResult(input: unknown, descriptor: HistoricalPackageDescriptor, options: HistoricalPackageDescriptorValidationOptions = {}): HistoricalStructuralResult {
   try {
-    const value = result.parse(input), expected = validateHistoricalPackageDescriptor(descriptor), actual = validateHistoricalPackageDescriptor(value.input.descriptor);
+    const value = result.parse(input), expected = validateHistoricalPackageDescriptor(descriptor, options), actual = validateHistoricalPackageDescriptor(value.input.descriptor, options);
     if (JSON.stringify(expected) !== JSON.stringify(actual) || value.input.actualSha256 !== expected.sha256 || value.input.size !== expected.size ||
       value.envelope.bodyBytes + value.envelope.unresolvedTrailerBytes !== expected.size || value.inventory.eligibleMembers !== value.members.length ||
       value.inventory.unsupportedMembers !== value.members.filter(member => member.status === 'unsupported-format').length ||

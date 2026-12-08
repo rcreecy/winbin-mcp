@@ -21,4 +21,5 @@ const descriptor = manifest?.descriptor ?? { schemaVersion: 1 as const, packageI
   sourceUrl: packageIdentity.url, sha256: packageIdentity.sha256, size: 9333093 };
 const packageBytes = readHistoricalPackage(packagePath, descriptor.size, descriptor.sha256);
 const intelligence = profile === '--structural-checksum' ? 'checksum' : profile === '--structural-similarity' ? 'similarity' : profile === '--structural-signed-envelope' ? 'signed-envelope' : profile === '--structural-load-configuration' ? 'load-configuration' : profile === '--structural-version' ? 'version' : profile === '--structural-debug' ? 'debug' : profile === '--structural-intelligence' ? true : false;
-console.log(JSON.stringify(profile ? inspectHistoricalPackageMembers(packageBytes, descriptor, intelligence) : inspectHistoricalPackage(packageBytes, descriptor, 'compatctrl.dll')));
+const descriptorOptions = { allowNestedContainer: manifest?.schemaVersion === 2 };
+console.log(JSON.stringify(profile ? inspectHistoricalPackageMembers(packageBytes, descriptor, intelligence, descriptorOptions) : inspectHistoricalPackage(packageBytes, descriptor, 'compatctrl.dll', descriptorOptions)));

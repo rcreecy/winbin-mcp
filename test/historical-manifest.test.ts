@@ -44,10 +44,12 @@ test('historical package manifest binds exact descriptor, context and complete p
   });
 });
 test('historical package manifest v2 binds an extracted CAB to its retained outer container', () => {
-  const manifest = validateHistoricalPackageManifest({ ...fixture(), schemaVersion: 2,
+  const outerSourceUrl = 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/12345678-1234-4234-8234-123456789abc/public/windows11-kb5043080.msu';
+  assert.throws(() => validateHistoricalPackageManifest({ ...fixture(), descriptor: { ...descriptor, sourceUrl: outerSourceUrl }, schemaVersion: 1 }), { code: 'INVALID_INPUT' });
+  const manifest = validateHistoricalPackageManifest({ ...fixture(), descriptor: { ...descriptor, sourceUrl: outerSourceUrl }, schemaVersion: 2,
     container: {
       outerSha256: '1'.repeat(64), outerSize: 533761740,
-      outerSourceUrl: 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/12345678-1234-4234-8234-123456789abc/public/windows11-kb5043080.msu',
+      outerSourceUrl,
       outerEvidenceSha256: '2'.repeat(64), memberName: 'second.cab', memberBytes: descriptor.size, memberSha256: descriptor.sha256,
     } });
   assert.equal(manifest.schemaVersion, 2);

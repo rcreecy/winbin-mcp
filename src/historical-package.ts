@@ -21,6 +21,7 @@ export interface HistoricalPackageDescriptor {
   sha256: string;
   size: number;
 }
+export interface HistoricalPackageDescriptorValidationOptions { allowNestedContainer?: boolean }
 export interface PhaseMetrics { wallMs: number; cpuUserMicros: number; cpuSystemMicros: number }
 export interface HistoricalPackageResult {
   schemaVersion: 1;
@@ -61,7 +62,7 @@ export interface HistoricalStructuralResult {
 function invalid(): never { throw new WinbinError('INVALID_INPUT', 'Invalid bounded historical package descriptor or selected filename.'); }
 function integrity(message: string): never { throw new WinbinError('INTEGRITY_FAILURE', message); }
 /** Source locators are retained declarations, not an authorization to fetch or proof of upstream authenticity. */
-export function validateHistoricalPackageDescriptor(value: unknown): HistoricalPackageDescriptor {
+export function validateHistoricalPackageDescriptor(value: unknown, options: HistoricalPackageDescriptorValidationOptions = {}): HistoricalPackageDescriptor {
   const keys = ['schemaVersion', 'packageId', 'updateId', 'revision', 'sourceUrl', 'sha256', 'size'];
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== keys.length || !keys.every(key => Object.hasOwn(value, key))) return invalid();
   const input = value as Record<string, unknown>;
@@ -72,7 +73,9 @@ export function validateHistoricalPackageDescriptor(value: unknown): HistoricalP
       typeof size !== 'number' || !Number.isSafeInteger(size) || size < 1) return invalid();
   if (updateId !== null && !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(updateId as string)) return invalid();
   if (size > MAX_PACKAGE) throw new WinbinError('RESOURCE_LIMIT', 'Historical package exceeds 64 MiB.');
-  const url = providerUrl(sourceUrl);
+  let url: URL;
+  if (options.allowNestedContainer && /^https:\/\/catalog\.sf\.dl\.delivery\.mp\.microsoft\.com\/filestreamingservice\/files\/[a-f0-9-]+\/public\/[A-Za-z0-9_.-]+\.(?:msu|wim)$/i.test(sourceUrl)) url = new URL(sourceUrl);
+  else url = providerUrl(sourceUrl);
   if (url.hostname !== 'catalog.sf.dl.delivery.mp.microsoft.com' || url.href !== sourceUrl) return invalid();
   return { schemaVersion: 1, packageId: packageId as string | null, updateId: updateId as string | null,
     revision: revision as string | null, sourceUrl, sha256, size };
@@ -83,11 +86,11 @@ function measured<T>(work: () => T): { value: T; metrics: PhaseMetrics } {
   return { value, metrics: { wallMs: performance.now() - wall, cpuUserMicros: used.user, cpuSystemMicros: used.system } };
 }
 /** Pure, bounded selected-member processing. No I/O, execution, reconstruction or whole-package PE coverage is provided. */
-export function inspectHistoricalPackage(bytes: Buffer, descriptor: HistoricalPackageDescriptor, filename: string): HistoricalPackageResult {
+export function inspectHistoricalPackage(bytes: Buffer, descriptor: HistoricalPackageDescriptor, filename: string, options: HistoricalPackageDescriptorValidationOptions = {}): HistoricalPackageResult {
   const validation = measured(() => {
     if (!Buffer.isBuffer(bytes)) return invalid();
     if (bytes.length > MAX_PACKAGE) throw new WinbinError('RESOURCE_LIMIT', 'Historical package exceeds 64 MiB.');
-    const checked = validateHistoricalPackageDescriptor(descriptor);
+    const checked = validateHistoricalPackageDescriptor(descriptor, options);
     if (typeof filename !== 'string' || !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(filename)) return invalid();
     if (bytes.length !== checked.size) return integrity('Historical raw package size differs from its expected size.');
     const actualSha256 = hash(bytes);
@@ -127,11 +130,11 @@ export function inspectHistoricalPackage(bytes: Buffer, descriptor: HistoricalPa
 }
 
 /** Enumerate eligible package members and capture only bounded PE section structure. Existing v1 remains unchanged. */
-export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: HistoricalPackageDescriptor, intelligence: boolean | 'debug' | 'version' | 'load-configuration' | 'signed-envelope' | 'similarity' | 'checksum' = false): HistoricalStructuralResult {
+export function inspectHistoricalPackageMembers(bytes: Buffer, descriptor: HistoricalPackageDescriptor, intelligence: boolean | 'debug' | 'version' | 'load-configuration' | 'signed-envelope' | 'similarity' | 'checksum' = false, options: HistoricalPackageDescriptorValidationOptions = {}): HistoricalStructuralResult {
   const validation = measured(() => {
     if (!Buffer.isBuffer(bytes)) return invalid();
     if (bytes.length > MAX_PACKAGE) throw new WinbinError('RESOURCE_LIMIT', 'Historical package exceeds 64 MiB.');
-    const checked = validateHistoricalPackageDescriptor(descriptor);
+    const checked = validateHistoricalPackageDescriptor(descriptor, options);
     if (bytes.length !== checked.size) return integrity('Historical raw package size differs from its expected size.');
     const actualSha256 = hash(bytes);
     if (actualSha256 !== checked.sha256) return integrity('Historical raw package SHA-256 differs from its expected digest.');

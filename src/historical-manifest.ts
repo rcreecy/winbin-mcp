@@ -105,7 +105,7 @@ export function validateHistoricalPackageManifest(input: unknown): HistoricalPac
   if (typeof root.packageFile !== 'string' || !PACKAGE_FILE.test(root.packageFile)) {
     return invalid('Invalid historical package manifest schema or CAB filename.');
   }
-  const descriptor = validateHistoricalPackageDescriptor(root.descriptor);
+  const descriptor = validateHistoricalPackageDescriptor(root.descriptor, { allowNestedContainer: version === 2 });
   const context = record(root.context);
   exact(context, ['sourceEvidenceSha256', 'observedAt', 'product', 'branch', 'architecture', 'build', 'kb']);
   if (typeof context.sourceEvidenceSha256 !== 'string' || !SHA256.test(context.sourceEvidenceSha256) ||
