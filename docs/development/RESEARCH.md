@@ -1,5 +1,11 @@
 # Research backlog
 
+## E-HIST-39 — bounded WIM container closure reconciliation (2026-12-08)
+
+The new strict closure reconciler joined each retained seven-member WIM inventory to its private adapter receipt. For both KB5043080 and KB5048667, all seven declared members now have an explicit disposition: five CAB members are bound to exact extracted byte counts and SHA-256 values, while the PSF and servicing-WIM members remain explicitly deferred with no fabricated digest. The reconciler also binds the outer MSU size/digest, rejects undeclared or duplicate adapter members, rejects extracted/deferred disposition drift, and checks aggregate member bytes. The run made zero network requests and executed no payload.
+
+Portable evidence is [historical-b1-container-closure-2026-12-08.json](evidence/historical-b1-container-closure-2026-12-08.json). This closes the inventory/disposition omission blocker for the retained containers, but not semantic PSF/WIM extraction or full V-HIST-01 package closure.
+
 ## E-HIST-38 — clean x86 deployment-CAB B1 pair and replay (2026-12-08)
 
 The retained KB5043080 and KB5048667 MSU containers were admitted again through their exact extracted `DesktopDeployment_x86.cab` members under `cab-structural-v2`. Both clean native runs used the unchanged 2 GiB/two-process/serial-parser/30-minute envelope, zero network requests, zero payload downloads and zero terminated processes. Each admitted 13 structural members and 11 PE artifacts/observations with 62 sections; the baseline recorded 2,414 imports, 227 delay-import rows and 83 exports, while the descendant recorded 2,444 imports, 227 delay-import rows and 85 exports. The exact deployment pair has 13 same-name members with differing raw bytes. The descendant same-root replay reused the stored extraction with zero parser workers, 289.902 ms wall time and an unchanged 782,336-byte database.
