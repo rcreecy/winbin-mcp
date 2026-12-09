@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "experiment": "E-HIST-B1-RELATIONAL-QUERY",
+  "executionSourceRevision": "01cbdeef05346d4e4dd1dcfed5ec4584b3b7dac0",
+  "database": {
+    "path": ".local/historical/b1-replay-current-cold/construction.sqlite",
+    "bytes": 839680,
+    "sha256": "7339b90677038b830c83b88e41e08b115ea82d6536f22b21c0fe9af3a57a6634",
+    "constructionSourceRevision": "68f4b2bd3a47a22ed70a447c522b962b5d14c565",
+    "networkRequests": 0,
+    "payloadDownloads": 0
+  },
+  "entryPoint": "HistoricalLedger.find",
+  "query": {
+    "filename": "UpdateAgent.dll",
+    "branch": "24H2",
+    "architecture": "x64",
+    "limit": 16
+  },
+  "positive": {
+    "samples": 30,
+    "resultCount": 1,
+    "stableResults": true,
+    "minMs": 0.0986,
+    "p95Ms": 0.1927,
+    "maxMs": 0.5479,
+    "meanMs": 0.1320166667,
+    "row": {
+      "filename": "UpdateAgent.dll",
+      "product": "Windows 11",
+      "branch": "24H2",
+      "architecture": "x64",
+      "artifactSha256": "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8",
+      "artifactBytes": 4019616,
+      "machine": 34404,
+      "format": "PE32+"
+    }
+  },
+  "negative": [
+    { "case": "unknown filename", "query": { "filename": "__missing__", "branch": "24H2", "architecture": "x64", "limit": 16 }, "samples": 10, "resultCount": 0, "stableResults": true, "minMs": 0.0924, "maxMs": 0.139, "meanMs": 0.10481 },
+    { "case": "wrong architecture", "query": { "filename": "UpdateAgent.dll", "branch": "24H2", "architecture": "x86", "limit": 16 }, "samples": 10, "resultCount": 0, "stableResults": true, "minMs": 0.0916, "maxMs": 0.1104, "meanMs": 0.09605 }
+  ],
+  "ledgerSummary": { "packages": 1, "artifacts": 11, "observations": 11, "extractions": 0, "attempts": 1 },
+  "unavailableMetrics": [
+    "query CPU time",
+    "query peak memory",
+    "query transient storage",
+    "query output storage",
+    "query cleanup cost",
+    "query cache hit/miss counters"
+  ],
+  "limitations": [
+    "This is one bounded read-only query slice over one retained deployment-CAB construction database, not integrated V-HIST-01 acceptance.",
+    "The existing benchmark envelope requires integer values for CPU, memory, storage, cleanup and cache metrics; HistoricalLedger.find does not measure those dimensions, so they remain unavailable rather than being encoded as zero.",
+    "The positive query is an exact filename/branch/architecture lookup; it does not establish continuity, reconstruction, dependency closure or corpus capacity."
+  ],
+  "commands": [
+    "npm ci --ignore-scripts",
+    "npm run build",
+    "node --input-type=module -e \"import {performance} from 'node:perf_hooks'; import {HistoricalLedger} from './dist/src/historical-ledger.js'; const ledger=new HistoricalLedger('.local/historical/b1-replay-current-cold/construction.sqlite',{readOnly:true}); ledger.find('UpdateAgent.dll','24H2','x64'); ledger.close();\""
+  ],
+  "evidenceSha256": "f4f1e72ac6c17583ac16745664b86868d9edfe50ee1543b5b529b51be6fef1b9"
+}
