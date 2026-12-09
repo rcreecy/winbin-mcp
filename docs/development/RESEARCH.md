@@ -1,5 +1,13 @@
 # Research backlog
 
+## E-HIST-40 — durable member-level container closure (2026-12-08)
+
+The historical construction ledger now has an additive schema-4 closure model. `container_closures` binds an exact admitted package row to the outer container digest/size/evidence and records extracted/deferred/unsupported/rejected counts, completeness, adapter/profile identity, parser result and reuse state. `container_members` stores every declared member disposition and digest/reason; `container_member_profiles` preserves the prior profile when a profile change requires reacquisition. Public queries expose incomplete closures, profile usage and reacquisition candidates. Focused ledger tests cover migration, exact persistence, replay, profile change, and digest/inventory conflict rejection; `npm run build` and the focused historical ledger/container tests passed. This closes the evidence-only closure gap. It does not claim semantic PSF/WIM/metadata/SSU/wsusscan extraction, dependency closure, upstream authenticity, reconstruction, qualified continuity, M5, V-REP-01 or V-HIST-01 acceptance.
+
+## E-HIST-41 — typed dependency graph boundary (2026-12-08)
+
+The writable historical ledger now has schema 5 `historical_dependencies` rows with separate metadata, reconstruction and installation edge types and declared/corroborated/blocked/unresolved status. Source and target package identities are exact SHA-256 plus source-evidence pairs; a declared or corroborated edge cannot point at an unadmitted target, while a blocked reconstruction edge retains its missing baseline identity and reason. Focused tests passed for admitted target resolution, explicit missing baseline and unadmitted-target refusal. This prevents package metadata, byte reconstruction and installation ordering from being conflated, but no real prerequisite node or reconstruction transform has been admitted yet.
+
 ## E-HIST-39 — bounded WIM container closure reconciliation (2026-12-08)
 
 The new strict closure reconciler joined each retained seven-member WIM inventory to its private adapter receipt. For both KB5043080 and KB5048667, all seven declared members now have an explicit disposition: five CAB members are bound to exact extracted byte counts and SHA-256 values, while the PSF and servicing-WIM members remain explicitly deferred with no fabricated digest. The reconciler also binds the outer MSU size/digest, rejects undeclared or duplicate adapter members, rejects extracted/deferred disposition drift, and checks aggregate member bytes. The run made zero network requests and executed no payload.

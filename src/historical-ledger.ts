@@ -5,6 +5,7 @@ import { WinbinError } from './errors.js';
 import { z } from 'zod';
 import { admitHistoricalStructuralResult } from './historical-structural.js';
 import type { HistoricalContainerProvenance } from './historical-manifest.js';
+import type { HistoricalContainerClosure, HistoricalContainerClosureMember, HistoricalContainerMemberDisposition } from './historical-container.js';
 import type { HistoricalPackageDescriptor, HistoricalStructuralResult } from './historical-package.js';
 
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
@@ -64,6 +65,60 @@ const observationKey = (value: HistoricalObservation) => hash([packageKey(value)
 /** Private local construction database, never a consumer shard. One transactional writer, bounded B0 profile.
  * Caller holds an exclusive managed-root lock and validates all ancestor paths before opening. */
 export interface HistoricalLedgerOptions { readOnly?: boolean }
+export interface HistoricalContainerClosureProfile {
+  adapterId: string;
+  profileVersion: string;
+  parserResult: string;
+  reuseState: 'fresh' | 'reused' | 'replayed';
+  reacquisitionRequired: boolean;
+}
+export interface HistoricalContainerMemberRow extends HistoricalContainerClosureMember {
+  packageId: string;
+  closureId: string;
+  adapterId: string;
+  profileVersion: string;
+  parserResult: string;
+  reuseState: 'fresh' | 'reused' | 'replayed';
+  reacquisitionRequired: boolean;
+}
+export interface HistoricalContainerClosureRow {
+  closureId: string;
+  packageId: string;
+  outerSha256: string;
+  outerSize: number;
+  outerEvidenceSha256: string;
+  memberCount: number;
+  extractedMembers: number;
+  deferredMembers: number;
+  unsupportedMembers: number;
+  rejectedMembers: number;
+  extractedBytes: number;
+  declaredBytes: number;
+  completeness: 'complete' | 'incomplete';
+  adapterId: string;
+  profileVersion: string;
+  parserResult: string;
+  reuseState: 'fresh' | 'reused' | 'replayed';
+}
+export type HistoricalDependencyEdgeType = 'metadata' | 'reconstruction' | 'installation';
+export type HistoricalDependencyStatus = 'declared' | 'corroborated' | 'blocked' | 'unresolved';
+export interface HistoricalDependencyEdge {
+  type: HistoricalDependencyEdgeType;
+  status: HistoricalDependencyStatus;
+  targetPackageSha256: string | null;
+  targetSourceEvidenceSha256: string | null;
+  architecture: string | null;
+  build: string | null;
+  language: string | null;
+  branch: string | null;
+  reason: string;
+  evidenceSha256: string;
+}
+export interface HistoricalDependencyRow extends HistoricalDependencyEdge {
+  id: string;
+  fromPackageId: string;
+  toPackageId: string | null;
+}
 export interface HistoricalSearchRow {
   observationId: string; packageSha256: string; packageSize: number; upstreamPackageId: string | null; updateId: string | null;
   upstreamRevision: string | null; sourceUrl: string; sourceEvidenceSha256: string; artifactSha256: string; artifactSize: number;
@@ -90,9 +145,9 @@ export class HistoricalLedger {
         : 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
       if (exists) {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
-        if (![1, 2, 3].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
+        if (![1, 2, 3, 4, 5].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
-        if (!readOnly) { this.migrateStructuralSchema(); this.migrateNestedSchema(); }
+        if (!readOnly) { this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema(); }
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
           CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL,
@@ -103,7 +158,7 @@ export class HistoricalLedger {
           CREATE TABLE extractions(id TEXT PRIMARY KEY, artifact_sha256 TEXT NOT NULL REFERENCES artifacts, extractor_sha256 TEXT NOT NULL, configuration_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status='observed'), deferred TEXT NOT NULL) STRICT;
           CREATE TABLE attempts(id TEXT PRIMARY KEY, input_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('running','interrupted','complete')), memory_reserved INTEGER NOT NULL, transient_reserved INTEGER NOT NULL, observation_id TEXT REFERENCES observations) STRICT;
           PRAGMA application_id=1463961649; PRAGMA user_version=1; COMMIT;`);
-        this.migrateStructuralSchema(); this.migrateNestedSchema();
+        this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema();
       }
     } catch (error) { this.db.close(); throw error; }
   }
@@ -157,6 +212,51 @@ export class HistoricalLedger {
       if (!columns.has('container_member')) this.db.exec('ALTER TABLE packages ADD COLUMN container_member TEXT');
       this.db.exec('PRAGMA user_version=3; COMMIT;');
     } catch (error) { this.db.exec('ROLLBACK;'); throw error; }
+  }
+  private migrateContainerClosureSchema(): void {
+    this.db.exec(`BEGIN IMMEDIATE;
+      CREATE TABLE IF NOT EXISTS container_closures(
+        id TEXT PRIMARY KEY, package_id TEXT NOT NULL UNIQUE REFERENCES packages,
+        outer_sha256 TEXT NOT NULL, outer_size INTEGER NOT NULL, outer_evidence_sha256 TEXT NOT NULL,
+        member_count INTEGER NOT NULL, extracted_members INTEGER NOT NULL, deferred_members INTEGER NOT NULL,
+        unsupported_members INTEGER NOT NULL, rejected_members INTEGER NOT NULL, extracted_bytes INTEGER NOT NULL,
+        declared_bytes INTEGER NOT NULL, completeness TEXT NOT NULL CHECK(completeness IN ('complete','incomplete')),
+        adapter_id TEXT NOT NULL, profile_version TEXT NOT NULL, parser_result TEXT NOT NULL,
+        reuse_state TEXT NOT NULL CHECK(reuse_state IN ('fresh','reused','replayed'))
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS container_members(
+        closure_id TEXT NOT NULL REFERENCES container_closures, name TEXT NOT NULL,
+        bytes INTEGER NOT NULL, disposition TEXT NOT NULL CHECK(disposition IN ('extracted','deferred','unsupported','rejected')),
+        sha256 TEXT, reason TEXT, adapter_id TEXT NOT NULL, profile_version TEXT NOT NULL,
+        parser_result TEXT NOT NULL, reuse_state TEXT NOT NULL CHECK(reuse_state IN ('fresh','reused','replayed')),
+        reacquisition_required INTEGER NOT NULL CHECK(reacquisition_required IN (0,1)),
+        PRIMARY KEY(closure_id,name)
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS container_member_profiles(
+        closure_id TEXT NOT NULL, name TEXT NOT NULL, profile_key TEXT NOT NULL,
+        bytes INTEGER NOT NULL, disposition TEXT NOT NULL CHECK(disposition IN ('extracted','deferred','unsupported','rejected')),
+        sha256 TEXT, reason TEXT, adapter_id TEXT NOT NULL, profile_version TEXT NOT NULL,
+        parser_result TEXT NOT NULL, reuse_state TEXT NOT NULL CHECK(reuse_state IN ('fresh','reused','replayed')),
+        reacquisition_required INTEGER NOT NULL CHECK(reacquisition_required IN (0,1)),
+        PRIMARY KEY(closure_id,name,profile_key),
+        FOREIGN KEY(closure_id,name) REFERENCES container_members(closure_id,name)
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS container_closure_incomplete ON container_closures(completeness, id);
+      CREATE INDEX IF NOT EXISTS container_member_profile_lookup ON container_member_profiles(adapter_id, profile_version, closure_id, name);
+      PRAGMA user_version=4; COMMIT;`);
+  }
+  private migrateDependencySchema(): void {
+    this.db.exec(`BEGIN IMMEDIATE;
+      CREATE TABLE IF NOT EXISTS historical_dependencies(
+        id TEXT PRIMARY KEY, from_package_id TEXT NOT NULL REFERENCES packages, to_package_id TEXT REFERENCES packages,
+        edge_type TEXT NOT NULL CHECK(edge_type IN ('metadata','reconstruction','installation')),
+        status TEXT NOT NULL CHECK(status IN ('declared','corroborated','blocked','unresolved')),
+        target_package_sha256 TEXT, target_source_evidence_sha256 TEXT, architecture TEXT, build TEXT, language TEXT, branch TEXT,
+        reason TEXT NOT NULL, evidence_sha256 TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS historical_dependency_lookup ON historical_dependencies(from_package_id, edge_type, status, id);
+      CREATE INDEX IF NOT EXISTS historical_dependency_target ON historical_dependencies(target_package_sha256, target_source_evidence_sha256, id);
+      PRAGMA user_version=5; COMMIT;`);
   }
   close(): void { this.db.close(); }
   private transaction<T>(work: () => T): T {
@@ -404,6 +504,114 @@ export class HistoricalLedger {
   }
   structuralSummary(): Record<string, number> {
     return Object.fromEntries(['structural_members', 'structural_sections', 'structural_imports', 'structural_delay_imports', 'structural_exports', 'structural_debug', 'structural_versions', 'structural_load_configuration', 'structural_certificates', 'structural_similarity', 'structural_checksums', 'structural_extractions'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
+  }
+  /** Persist a validated member-level container closure without replacing a different package identity. */
+  commitContainerClosure(packageSha256: string, closure: HistoricalContainerClosure, profile: HistoricalContainerClosureProfile): HistoricalContainerClosureRow {
+    sha.parse(packageSha256); sha.parse(closure.outerSha256); sha.parse(closure.outerEvidenceSha256);
+    for (const value of [profile.adapterId, profile.profileVersion, profile.parserResult]) text.parse(value);
+    if (!['fresh', 'reused', 'replayed'].includes(profile.reuseState)) throw new WinbinError('INVALID_INPUT', 'Invalid historical container reuse state.');
+    if (typeof profile.reacquisitionRequired !== 'boolean') throw new WinbinError('INVALID_INPUT', 'Invalid historical container reacquisition state.');
+    if (!Number.isSafeInteger(closure.outerSize) || closure.outerSize < 1 || closure.outerSize > 2 * 1024 * 1024 * 1024 ||
+        !Array.isArray(closure.members) || closure.members.length < 1 || closure.members.length > 16) throw new WinbinError('INVALID_INPUT', 'Historical container closure is outside its bounds.');
+    const names = new Set<string>(); let declaredBytes = 0; let extractedBytes = 0;
+    let extractedMembers = 0; let deferredMembers = 0; let unsupportedMembers = 0; let rejectedMembers = 0;
+    for (const member of closure.members) {
+      if (!member || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(member.name) || names.has(member.name.toLowerCase())) throw new WinbinError('INTEGRITY_FAILURE', 'Historical container member identity is duplicated or unsafe.');
+      names.add(member.name.toLowerCase());
+      if (!Number.isSafeInteger(member.bytes) || member.bytes < 1 || member.bytes > 2 * 1024 * 1024 * 1024) throw new WinbinError('INTEGRITY_FAILURE', 'Historical container member size is outside its bounds.');
+      declaredBytes += member.bytes;
+      if (member.disposition === 'extracted') { if (!member.sha256 || member.reason !== null) throw new WinbinError('INTEGRITY_FAILURE', 'Extracted container member is not hash-bound.'); sha.parse(member.sha256); extractedMembers++; extractedBytes += member.bytes; }
+      else { if (member.sha256 !== null || !member.reason) throw new WinbinError('INTEGRITY_FAILURE', 'Non-extracted container member lacks an explicit reason.'); if (member.disposition === 'deferred') deferredMembers++; else if (member.disposition === 'unsupported') unsupportedMembers++; else if (member.disposition === 'rejected') rejectedMembers++; else throw new WinbinError('INVALID_INPUT', 'Invalid historical container disposition.'); }
+    }
+    if (declaredBytes > 2 * 1024 * 1024 * 1024 || extractedBytes > declaredBytes) throw new WinbinError('INTEGRITY_FAILURE', 'Historical container closure aggregate exceeds its bounds.');
+    const completeness = deferredMembers || unsupportedMembers || rejectedMembers ? 'incomplete' : 'complete';
+    return this.transaction(() => {
+      const packageRow = this.db.prepare('SELECT id, container_sha256, container_size, container_evidence_sha256 FROM packages WHERE sha256=? AND container_sha256=? AND container_size=? AND container_evidence_sha256=?').get(packageSha256, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256) as { id: string; container_sha256: string; container_size: number; container_evidence_sha256: string } | undefined;
+      if (!packageRow) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Container closure has no exact admitted package identity.');
+      const closureId = hash([packageRow.id, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256]);
+      const existing = this.db.prepare('SELECT * FROM container_closures WHERE id=?').get(closureId) as Record<string, unknown> | undefined;
+      const closureRecord = [closureId, packageRow.id, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256, closure.members.length, extractedMembers, deferredMembers, unsupportedMembers, rejectedMembers, extractedBytes, declaredBytes, completeness, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState] as const;
+      if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(closureRecord)) {
+        const existingNames = this.db.prepare('SELECT name,bytes,disposition,sha256,reason,adapter_id,profile_version,parser_result,reuse_state,reacquisition_required FROM container_members WHERE closure_id=? ORDER BY name').all(closureId) as Array<Record<string, unknown>>;
+        const sameProfile = existing.adapter_id === profile.adapterId && existing.profile_version === profile.profileVersion;
+        const incomingNames = closure.members.map(member => member.name.toLowerCase()).sort();
+        const storedNames = existingNames.map(row => String(row.name).toLowerCase()).sort();
+        if (JSON.stringify(incomingNames) !== JSON.stringify(storedNames)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting container member inventory requires explicit reconciliation.');
+        if (sameProfile) {
+          if (JSON.stringify(Object.values(existing).slice(0, -1)) !== JSON.stringify(closureRecord.slice(0, -1))) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting container closure evidence requires explicit reconciliation.');
+          for (const member of closure.members) this.db.prepare('UPDATE container_members SET reuse_state=? WHERE closure_id=? AND name=?').run(profile.reuseState, closureId, member.name);
+          this.db.prepare('UPDATE container_closures SET reuse_state=? WHERE id=?').run(profile.reuseState, closureId);
+          return this.projectContainerClosure(this.db.prepare('SELECT * FROM container_closures WHERE id=?').get(closureId) as Record<string, unknown>);
+        }
+        const oldKey = `${String(existing.adapter_id)}@${String(existing.profile_version)}`;
+        for (const row of existingNames) this.db.prepare('INSERT OR IGNORE INTO container_member_profiles VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(closureId, String(row.name), oldKey, Number(row.bytes), String(row.disposition), row.sha256 as string | null, row.reason as string | null, String(row.adapter_id), String(row.profile_version), String(row.parser_result), String(row.reuse_state), 1);
+        this.db.prepare('UPDATE container_closures SET member_count=?,extracted_members=?,deferred_members=?,unsupported_members=?,rejected_members=?,extracted_bytes=?,declared_bytes=?,completeness=?,adapter_id=?,profile_version=?,parser_result=?,reuse_state=? WHERE id=?').run(closure.members.length, extractedMembers, deferredMembers, unsupportedMembers, rejectedMembers, extractedBytes, declaredBytes, completeness, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState, closureId);
+        for (const member of closure.members) this.db.prepare('UPDATE container_members SET bytes=?,disposition=?,sha256=?,reason=?,adapter_id=?,profile_version=?,parser_result=?,reuse_state=?,reacquisition_required=? WHERE closure_id=? AND name=?').run(member.bytes, member.disposition, member.sha256, member.reason, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState, profile.reacquisitionRequired ? 1 : 0, closureId, member.name);
+      } else if (!existing) {
+        this.db.prepare('INSERT INTO container_closures VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...closureRecord);
+      } else {
+        const current = this.db.prepare('SELECT name,bytes,disposition,sha256,reason,adapter_id,profile_version,parser_result,reuse_state,reacquisition_required FROM container_members WHERE closure_id=? ORDER BY name').all(closureId) as Array<Record<string, unknown>>;
+        const expected = closure.members.map(member => [member.name, member.bytes, member.disposition, member.sha256, member.reason, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState, profile.reacquisitionRequired ? 1 : 0]);
+        if (JSON.stringify(current.map(row => [row.name, row.bytes, row.disposition, row.sha256, row.reason, row.adapter_id, row.profile_version, row.parser_result, row.reuse_state, row.reacquisition_required])) !== JSON.stringify(expected)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting container member evidence requires explicit reconciliation.');
+        return this.projectContainerClosure(existing);
+      }
+      if (!existing) for (const member of closure.members) this.db.prepare('INSERT INTO container_members VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(closureId, member.name, member.bytes, member.disposition, member.sha256, member.reason, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState, profile.reacquisitionRequired ? 1 : 0);
+      return this.projectContainerClosure(this.db.prepare('SELECT * FROM container_closures WHERE id=?').get(closureId) as Record<string, unknown>);
+    });
+  }
+  private projectContainerClosure(row: Record<string, unknown>): HistoricalContainerClosureRow {
+    return { closureId: String(row.id), packageId: String(row.package_id), outerSha256: String(row.outer_sha256), outerSize: Number(row.outer_size), outerEvidenceSha256: String(row.outer_evidence_sha256), memberCount: Number(row.member_count), extractedMembers: Number(row.extracted_members), deferredMembers: Number(row.deferred_members), unsupportedMembers: Number(row.unsupported_members), rejectedMembers: Number(row.rejected_members), extractedBytes: Number(row.extracted_bytes), declaredBytes: Number(row.declared_bytes), completeness: row.completeness as 'complete' | 'incomplete', adapterId: String(row.adapter_id), profileVersion: String(row.profile_version), parserResult: String(row.parser_result), reuseState: row.reuse_state as 'fresh' | 'reused' | 'replayed' };
+  }
+  incompleteContainerClosures(limit = 16): Array<HistoricalContainerClosureRow> {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical closure query limit.');
+    return (this.db.prepare('SELECT * FROM container_closures WHERE completeness=\'incomplete\' ORDER BY id LIMIT ?').all(limit) as Array<Record<string, unknown>>).map(row => this.projectContainerClosure(row));
+  }
+  containerMembersByProfile(adapterId: string, profileVersion: string, limit = 16): Array<HistoricalContainerMemberRow> {
+    text.parse(adapterId); text.parse(profileVersion); if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical member query limit.');
+    return (this.db.prepare('SELECT c.package_id, m.closure_id, m.name, m.bytes, m.disposition, m.sha256, m.reason, m.adapter_id, m.profile_version, m.parser_result, m.reuse_state, m.reacquisition_required FROM container_members m JOIN container_closures c ON c.id=m.closure_id WHERE m.adapter_id=? AND m.profile_version=? ORDER BY m.closure_id,m.name LIMIT ?').all(adapterId, profileVersion, limit) as Array<Record<string, unknown>>).map(row => this.projectContainerMember(row));
+  }
+  containerMembersNeedingReacquisition(limit = 16): Array<HistoricalContainerMemberRow> {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical member query limit.');
+    const rows = this.db.prepare(`SELECT c.package_id, m.closure_id, m.name, m.bytes, m.disposition, m.sha256, m.reason, m.adapter_id, m.profile_version, m.parser_result, m.reuse_state, m.reacquisition_required FROM container_members m JOIN container_closures c ON c.id=m.closure_id WHERE m.reacquisition_required=1 OR EXISTS (SELECT 1 FROM container_member_profiles h WHERE h.closure_id=m.closure_id AND h.name=m.name AND h.reacquisition_required=1) ORDER BY m.closure_id,m.name LIMIT ?`).all(limit) as Array<Record<string, unknown>>;
+    return rows.map(row => this.projectContainerMember(row));
+  }
+  private projectContainerMember(row: Record<string, unknown>): HistoricalContainerMemberRow {
+    return { packageId: String(row.package_id), closureId: String(row.closure_id), name: String(row.name), bytes: Number(row.bytes), disposition: row.disposition as HistoricalContainerMemberDisposition, sha256: row.sha256 as string | null, reason: row.reason as string | null, adapterId: String(row.adapter_id), profileVersion: String(row.profile_version), parserResult: String(row.parser_result), reuseState: row.reuse_state as 'fresh' | 'reused' | 'replayed', reacquisitionRequired: Number(row.reacquisition_required) === 1 };
+  }
+  /** Record one typed package edge; absent targets remain explicit blocked/unresolved nodes. */
+  recordDependencyEdge(fromPackageSha256: string, fromSourceEvidenceSha256: string, edge: HistoricalDependencyEdge): HistoricalDependencyRow {
+    sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256); sha.parse(edge.evidenceSha256);
+    if (!['metadata', 'reconstruction', 'installation'].includes(edge.type) || !['declared', 'corroborated', 'blocked', 'unresolved'].includes(edge.status)) throw new WinbinError('INVALID_INPUT', 'Invalid historical dependency edge type or status.');
+    for (const value of [edge.reason, edge.architecture, edge.build, edge.language, edge.branch]) if (value !== null) text.parse(value);
+    if (edge.targetPackageSha256 !== null) sha.parse(edge.targetPackageSha256);
+    if (edge.targetSourceEvidenceSha256 !== null) sha.parse(edge.targetSourceEvidenceSha256);
+    if ((edge.targetPackageSha256 === null) !== (edge.targetSourceEvidenceSha256 === null)) throw new WinbinError('INVALID_INPUT', 'Historical dependency target identity is incomplete.');
+    return this.transaction(() => {
+      const from = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=?').get(fromPackageSha256, fromSourceEvidenceSha256) as { id: string } | undefined;
+      if (!from) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Dependency edge has no exact admitted source package.');
+      let toPackageId: string | null = null;
+      if (edge.targetPackageSha256 !== null && edge.targetSourceEvidenceSha256 !== null) {
+        const target = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=?').get(edge.targetPackageSha256, edge.targetSourceEvidenceSha256) as { id: string } | undefined;
+        if (!target && (edge.status === 'declared' || edge.status === 'corroborated')) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Declared/corroborated dependency target is not admitted with exact identity.');
+        toPackageId = target?.id ?? null;
+      }
+      if ((edge.status === 'blocked' || edge.status === 'unresolved') && edge.targetPackageSha256 === null && !edge.reason) throw new WinbinError('INVALID_INPUT', 'Blocked dependency must retain a reason.');
+      const id = hash([from.id, edge]);
+      const row = [id, from.id, toPackageId, edge.type, edge.status, edge.targetPackageSha256, edge.targetSourceEvidenceSha256, edge.architecture, edge.build, edge.language, edge.branch, edge.reason, edge.evidenceSha256] as const;
+      const existing = this.db.prepare('SELECT * FROM historical_dependencies WHERE id=?').get(id);
+      if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(row)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting dependency evidence requires explicit reconciliation.');
+      if (!existing) this.db.prepare('INSERT INTO historical_dependencies VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...row);
+      return this.projectDependency(this.db.prepare('SELECT * FROM historical_dependencies WHERE id=?').get(id) as Record<string, unknown>);
+    });
+  }
+  dependenciesForPackage(fromPackageSha256: string, fromSourceEvidenceSha256: string, limit = 16): Array<HistoricalDependencyRow> {
+    sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256); if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical dependency query limit.');
+    const from = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=?').get(fromPackageSha256, fromSourceEvidenceSha256) as { id: string } | undefined;
+    if (!from) return [];
+    return (this.db.prepare('SELECT * FROM historical_dependencies WHERE from_package_id=? ORDER BY id LIMIT ?').all(from.id, limit) as Array<Record<string, unknown>>).map(row => this.projectDependency(row));
+  }
+  private projectDependency(row: Record<string, unknown>): HistoricalDependencyRow {
+    return { id: String(row.id), fromPackageId: String(row.from_package_id), toPackageId: row.to_package_id as string | null, type: row.edge_type as HistoricalDependencyEdgeType, status: row.status as HistoricalDependencyStatus, targetPackageSha256: row.target_package_sha256 as string | null, targetSourceEvidenceSha256: row.target_source_evidence_sha256 as string | null, architecture: row.architecture as string | null, build: row.build as string | null, language: row.language as string | null, branch: row.branch as string | null, reason: String(row.reason), evidenceSha256: String(row.evidence_sha256) };
   }
   hasStructuralExtraction(context: HistoricalStructuralContext): boolean {
     validateContainer(context.container ?? null);

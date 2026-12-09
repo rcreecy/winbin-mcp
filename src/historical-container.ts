@@ -5,7 +5,7 @@ const MEMBER_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
 const MAX_OUTER_BYTES = 2 * 1024 * 1024 * 1024;
 const MAX_MEMBERS = 16;
 
-export type HistoricalContainerMemberDisposition = 'extracted' | 'deferred' | 'unsupported';
+export type HistoricalContainerMemberDisposition = 'extracted' | 'deferred' | 'unsupported' | 'rejected';
 
 export interface HistoricalContainerClosureMember {
   name: string;
@@ -42,6 +42,7 @@ export interface HistoricalContainerClosureSummary {
   extractedMembers: number;
   deferredMembers: number;
   unsupportedMembers: number;
+  rejectedMembers: number;
   extractedBytes: number;
   declaredBytes: number;
 }
@@ -85,12 +86,12 @@ export function reconcileHistoricalContainerClosure(input: unknown, adapter: unk
     const name = boundedName(value.name), key = name.toLowerCase();
     if (declared.has(key)) invalid('Historical container member inventory contains a duplicate name.');
     const bytes = boundedBytes(value.bytes, `Member ${name} size`);
-    if (value.disposition !== 'extracted' && value.disposition !== 'deferred' && value.disposition !== 'unsupported') invalid(`Member ${name} disposition is invalid.`);
+    if (value.disposition !== 'extracted' && value.disposition !== 'deferred' && value.disposition !== 'unsupported' && value.disposition !== 'rejected') invalid(`Member ${name} disposition is invalid.`);
     const disposition = value.disposition as HistoricalContainerMemberDisposition;
     const sha256 = value.sha256 === null ? null : typeof value.sha256 === 'string' && SHA256.test(value.sha256) ? value.sha256 : invalid(`Member ${name} digest is invalid.`);
     const reason = value.reason === null ? null : boundedReason(value.reason);
     if (disposition === 'extracted' && (sha256 === null || reason !== null)) invalid(`Extracted member ${name} must be hash-bound without a deferral reason.`);
-    if (disposition !== 'extracted' && (sha256 !== null || reason === null)) invalid(`Deferred member ${name} must retain an explicit reason without a raw digest.`);
+    if (disposition !== 'extracted' && (sha256 !== null || reason === null)) invalid(`Non-extracted member ${name} must retain an explicit reason without a raw digest.`);
     const member = { name, bytes, disposition, sha256, reason };
     declared.set(key, member); members.push(member); declaredBytes += bytes;
     if (declaredBytes > MAX_OUTER_BYTES) invalid('Historical container member inventory exceeds the aggregate bound.');
@@ -128,6 +129,7 @@ export function reconcileHistoricalContainerClosure(input: unknown, adapter: unk
     extractedMembers: members.filter(member => member.disposition === 'extracted').length,
     deferredMembers: members.filter(member => member.disposition === 'deferred').length,
     unsupportedMembers: members.filter(member => member.disposition === 'unsupported').length,
+    rejectedMembers: members.filter(member => member.disposition === 'rejected').length,
     extractedBytes, declaredBytes,
   };
 }

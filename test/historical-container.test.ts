@@ -10,7 +10,7 @@ test('container closure binds every declared member and preserves deferred strat
       { name: 'payload.psf', bytes: 900, disposition: 'deferred', sha256: null, reason: 'PSF semantics are not implemented.' }] }, adapter);
   assert.deepEqual(result, { closure: { schemaVersion: 1, outerSha256: outer, outerSize: 1000, outerEvidenceSha256: evidence,
     members: [{ name: 'payload.cab', bytes: 100, disposition: 'extracted', sha256: first, reason: null }, { name: 'payload.psf', bytes: 900, disposition: 'deferred', sha256: null, reason: 'PSF semantics are not implemented.' }] },
-    extractedMembers: 1, deferredMembers: 1, unsupportedMembers: 0, extractedBytes: 100, declaredBytes: 1000 });
+    extractedMembers: 1, deferredMembers: 1, unsupportedMembers: 0, rejectedMembers: 0, extractedBytes: 100, declaredBytes: 1000 });
 });
 test('container closure rejects omissions, digest drift and undeclared adapter members', () => {
   const base = { schemaVersion: 1, outerSha256: outer, outerSize: 1000, outerEvidenceSha256: evidence, members: [{ name: 'payload.cab', bytes: 100, disposition: 'extracted', sha256: first, reason: null }, { name: 'payload.psf', bytes: 900, disposition: 'deferred', sha256: null, reason: 'deferred' }] };
