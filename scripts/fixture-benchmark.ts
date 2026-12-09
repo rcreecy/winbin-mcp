@@ -1,9 +1,10 @@
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { collectFixtureProfiles } from './fixture-benchmark-profiles.js';
 
 // Lane-local collector: no historical report conversion, package input or arbitrary worker.
 export const FIXTURE_CAPS = Object.freeze({ inputBytes: 65_536, iterations: 256, wallMs: 10_000,
@@ -163,10 +164,21 @@ export async function collectFixtureBenchmark(options: Partial<Limits> = {}, sce
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.length !== 3 || process.argv[2] !== '--synthetic') throw new Error('Usage: fixture-benchmark.js --synthetic');
-  const first = await collectFixtureBenchmark();
-  const replay = await collectFixtureBenchmark();
-  const replayMatches = first.replay !== null && JSON.stringify(first.replay) === JSON.stringify(replay.replay);
-  process.stdout.write(`${JSON.stringify({ first, replay, replayMatches }, null, 2)}\n`);
-  if (first.status !== 'complete' || replay.status !== 'complete' || !replayMatches) process.exitCode = 1;
+  if (process.argv.length !== 3 || !['--synthetic', '--synthetic-profiles'].includes(process.argv[2]!)) {
+    throw new Error('Usage: fixture-benchmark.js --synthetic | --synthetic-profiles');
+  }
+  if (process.argv[2] === '--synthetic-profiles') {
+    const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: fileURLToPath(new URL('../../', import.meta.url)), encoding: 'utf8', timeout: 5000, maxBuffer: 128, windowsHide: true,
+    }).trim();
+    const report = await collectFixtureProfiles(collectFixtureBenchmark, sourceRevision);
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    if (report.status !== 'verified') process.exitCode = 1;
+  } else {
+    const first = await collectFixtureBenchmark();
+    const replay = await collectFixtureBenchmark();
+    const replayMatches = first.replay !== null && JSON.stringify(first.replay) === JSON.stringify(replay.replay);
+    process.stdout.write(`${JSON.stringify({ first, replay, replayMatches }, null, 2)}\n`);
+    if (first.status !== 'complete' || replay.status !== 'complete' || !replayMatches) process.exitCode = 1;
+  }
 }
