@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "experiment": "HISTORICAL-B1-DURABLE-CLOSURE-ENTRYPOINT",
-  "sourceRevision": "b975bd1-plus-follow-up-closure-entrypoint-fix",
+  "sourceRevision": "bc12e8e217c603d544a9826e45c5c0e42c052c11",
   "scope": {
     "networkRequests": 0,
     "payloadExecution": false,
