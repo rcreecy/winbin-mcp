@@ -27,9 +27,11 @@ async function removeTemporary(path: string): Promise<void> {
 async function closeBounded(action: () => Promise<void>): Promise<void> {
   await Promise.race([action().catch(() => {}), new Promise<void>(resolve => setTimeout(resolve, 1000))]);
 }
-const known = { sourceId: packageIdentity.url, recordId: 'compatctrl.dll', packageSha256: packageIdentity.sha256,
+const expectedKnownSha = '53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160';
+const expectedKnownPackageSha = packageIdentity.sha256;
+const known = { sourceId: packageIdentity.url, recordId: 'compatctrl.dll', packageSha256: expectedKnownPackageSha,
   updateId: packageIdentity.updateId, kb: packageIdentity.kb, filename: 'compatctrl.dll', classification: 'observed' as const,
-  content: { sha256: '53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160', machine: 34404,
+  content: { sha256: expectedKnownSha, machine: 34404,
     timestamp: 3755329859, sizeOfImage: 188416, format: 'PE32+' as const } };
 const alternate = { ...known, recordId: 'compatctrl-alt.dll', packageSha256: 'b'.repeat(64), updateId: 'alternate-update',
   content: { ...known.content, sha256: 'a'.repeat(64) } };
@@ -39,14 +41,27 @@ function completedCheckpoint() {
   const claimed = claimCheckpoint(initial, checkpointDigest(initial), 'a'.repeat(40), { runId: '90201', attempt: 1 }, '2026-12-09T20:00:00.000Z')!;
   return finalizeCheckpoint(claimed, checkpointDigest(claimed), { state: 'processed_partial', observation: known }, '2026-12-09T20:00:01.000Z');
 }
+function assertKnownResolution(value: unknown, expectedSnapshot: string): void {
+  const result = (value as { result: { snapshotId: string; candidate: { id: string; expected: { sha256: string }; observations: Array<{ recordId: string; packageSha256: string }> } } }).result;
+  assert.equal(result.snapshotId, expectedSnapshot);
+  assert.equal(result.candidate.id, `sha256:${expectedKnownSha}`);
+  assert.equal(result.candidate.expected.sha256, expectedKnownSha);
+  assert.ok(result.candidate.observations.some(observation => observation.recordId === 'compatctrl.dll' && observation.packageSha256 === expectedKnownPackageSha));
+}
+function assertSnapshot(value: unknown, expectedSnapshot: string): void {
+  const response = value as { result?: { snapshotId?: string }; error?: { details?: { snapshotId?: string } } };
+  assert.equal(response.result?.snapshotId ?? response.error?.details?.snapshotId, expectedSnapshot);
+}
 
 test('restored inert index preserves CLI/MCP exact, empty and ambiguous outcomes', { timeout: 30000 }, async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-recovery-')));
   const completed = completedCheckpoint();
   const restored = await restoreHosted(completed, root);
   assert.equal(restored.snapshotId, completed.processing.snapshotId);
+  assert.equal(known.content.sha256, expectedKnownSha);
+  assert.equal(known.packageSha256, expectedKnownPackageSha);
   const index = new LocalIndex(join(root, 'index.sqlite'));
-  index.ingest(alternate);
+  const expectedQuerySnapshot = index.ingest(alternate).snapshotId;
   index.close();
 
   const transport = new StdioClientTransport({ command: process.execPath, args: [mcpPath], env: { ...getDefaultEnvironment(), WINBIN_DATA_DIR: root }, stderr: 'pipe', maxBufferSize: 65536 });
@@ -63,9 +78,13 @@ test('restored inert index preserves CLI/MCP exact, empty and ambiguous outcomes
     const parsed = JSON.parse(cli.stdout) as { ok: boolean; result?: { snapshotId?: string }; error?: { code: string } };
     t.diagnostic(JSON.stringify({ item, cliCode: cli.code, cliOk: parsed.ok, snapshotId: parsed.result?.snapshotId, errorCode: parsed.error?.code }));
     assert.equal(cli.code, item.code);
+    if (item.name === 'resolve_artifact' && item.code === 0) assertKnownResolution(parsed, expectedQuerySnapshot);
+    else assertSnapshot(parsed, expectedQuerySnapshot);
     const mcp = await client.callTool({ name: item.name, arguments: item.args });
     const mcpResult = mcp.structuredContent as { ok: boolean; result?: { snapshotId?: string }; error?: { code: string } };
     t.diagnostic(JSON.stringify({ mcpOk: mcpResult.ok, snapshotId: mcpResult.result?.snapshotId, errorCode: mcpResult.error?.code }));
+    if (item.name === 'resolve_artifact' && item.code === 0) assertKnownResolution(mcp.structuredContent, expectedQuerySnapshot);
+    else assertSnapshot(mcp.structuredContent, expectedQuerySnapshot);
     assert.deepEqual(mcp.structuredContent, parsed);
     assert.equal(mcp.isError ?? false, item.code !== 0);
     if (item.code !== 0) assert.equal((parsed as { error: { code: string } }).error.code, 'AMBIGUOUS');
