@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-B1-NESTED-ADMISSION",
+  "sourceRevision": "822c55a16d1edabbfae21091119afb9784c6754d",
+  "manifestSchemaVersion": 2,
+  "outer": {
+    "sha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+    "size": 533699199,
+    "member": "DesktopDeployment.cab"
+  },
+  "package": {
+    "sha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+    "size": 7314114,
+    "profile": "cab-structural-v1",
+    "envelope": { "format": "CAB", "bodyBytes": 7304394, "unresolvedTrailerBytes": 9720 },
+    "inventory": { "files": 13, "folders": 1, "declaredExpandedBytes": 17122328, "eligibleMembers": 13, "unsupportedMembers": 0, "malformedMembers": 0, "uniqueContent": 13, "coverage": "partial" }
+  },
+  "ledger": {
+    "packages": 1,
+    "artifacts": 13,
+    "observations": 13,
+    "extractions": 0,
+    "attempts": 1,
+    "structuralMembers": 13,
+    "structuralSections": 101,
+    "structuralExtractions": 13,
+    "databaseBytes": 208896
+  },
+  "runtime": {
+    "networkRequests": 0,
+    "payloadDownloads": 0,
+    "workerRuns": 1,
+    "activeProcessesAtEnd": 0,
+    "limitTerminatedProcesses": 0,
+    "familyPeakCommittedBytes": 214310912,
+    "wallMs": 592.5493,
+    "sourceWorkingTreeDirty": false,
+    "reportSha256": "cb8f2eb497e515499f0b8fcedeb0efa12f2f15c3cfe5c9437d119e6b0d67ef23"
+  },
+  "limitations": [
+    "One embedded CAB only; no checkpoint reconstruction or installed-state claim.",
+    "v1 observes sections and raw identities; imports, exports, debug, version, signing and other groups remain deferred.",
+    "Declared checkpoint and SSU prerequisites are evidence-bound but not a reconstruction or servicing-state proof.",
+    "No acquired content was executed, mounted or published."
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-B1-CONTAINER-CLOSURE",
+  "sourceRevision": "8703c50",
+  "scope": {
+    "containers": 2,
+    "declaredMembersPerContainer": 7,
+    "extractedMembersPerContainer": 5,
+    "deferredMembersPerContainer": 2,
+    "networkRequests": 0,
+    "payloadExecution": false,
+    "mountOrInstall": false
+  },
+  "containers": [
+    {
+      "kb": "KB5043080",
+      "outerSha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+      "outerBytes": 533761740,
+      "declaredBytes": 533748420,
+      "extractedBytes": 33540304,
+      "extractedMembers": 5,
+      "deferredMembers": 2,
+      "summarySha256": "625cecace24ced2f80983a1952be84ffcaddc6a4af6f48c4f7b89d816720da6a"
+    },
+    {
+      "kb": "KB5048667",
+      "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+      "outerBytes": 533699199,
+      "declaredBytes": 533685744,
+      "extractedBytes": 32921863,
+      "extractedMembers": 5,
+      "deferredMembers": 2,
+      "summarySha256": "40642e02183b7774ec959c4d2a70c59a917f2d8b0ef24bafc4f657ba50c91890"
+    }
+  ],
+  "deferredKinds": ["PSF", "servicing WIM"],
+  "limitations": [
+    "Closure is complete as an inventory/disposition ledger, not as semantic extraction.",
+    "The five extracted members are hash-bound to the WIM adapter receipts; deferred members retain no fabricated digest.",
+    "No reconstruction, installed-state continuity, lineage, CVE applicability or publication is claimed."
+  ]
+}

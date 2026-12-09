@@ -7,6 +7,7 @@ import type { TestContext } from 'node:test';
 import { openCore, toolNames } from '../src/core.js';
 import { packageIdentity } from '../src/package-source.js';
 import { HistoricalLedger } from '../src/historical-ledger.js';
+import { verifyHistoricalComparisonManifest } from '../src/historical-comparison.js';
 
 async function prepared(t: TestContext) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-core-')));
@@ -74,7 +75,7 @@ test('historical comparison projects exact provenance with partial unresolved co
   const result = await core.execute('historical_compare', { filename: 'compatctrl.dll', product: 'Windows 11', architecture: 'x64', branch: null });
   assert.equal(result.ok, true);
   if (result.ok) {
-    const value = result.result as { snapshotId: string; query: { branch: string | null; limit: number }; pairs: Array<{ left: { sourceUrl: string; sourceEvidenceSha256: string; product: string; branch: string; architecture: string }; right: { sourceUrl: string; sourceEvidenceSha256: string }; relationship: string }>; coverage: { state: string; packageCount: number; artifactCount: number; observationCount: number; returnedPairCount: number; limitApplied: number; limitations: string[] }; retrievalTime: null };
+    const value = result.result as { snapshotId: string; query: { branch: string | null; limit: number }; pairs: Array<{ left: { sourceUrl: string; sourceEvidenceSha256: string; product: string; branch: string; architecture: string }; right: { sourceUrl: string; sourceEvidenceSha256: string }; relationship: string }>; manifest: unknown; coverage: { state: string; packageCount: number; artifactCount: number; observationCount: number; returnedPairCount: number; limitApplied: number; limitations: string[] }; retrievalTime: null };
     assert.match(value.snapshotId, /^historical:[a-f0-9]{64}$/);
     assert.equal(value.query.branch, null);
     assert.equal(value.query.limit, 16);
@@ -87,6 +88,9 @@ test('historical comparison projects exact provenance with partial unresolved co
     assert.equal(value.pairs.length, 1);
     assert.equal(value.coverage.state, 'processed_partial');
     assert.equal(value.retrievalTime, null);
+    const manifest = verifyHistoricalComparisonManifest(value.manifest);
+    assert.equal(manifest.snapshotSha256, value.snapshotId.slice('historical:'.length));
+    assert.deepEqual(manifest.pairs, value.pairs);
     assert.equal(value.pairs[0]!.relationship, 'unresolved');
     assert.match(value.pairs[0]!.left.sourceUrl, /^https:\/\/catalog\.update\.microsoft\.com\//);
     assert.equal(value.pairs[0]!.left.sourceEvidenceSha256.length, 64);

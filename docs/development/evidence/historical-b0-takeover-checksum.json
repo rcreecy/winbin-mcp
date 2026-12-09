@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "experiment": "B0-NATIVE-JOB",
+  "profile": "cab-structural-v8",
+  "sourceRevision": "1804d0630983390e6ec18c94c3f73921850d822e",
+  "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+  "firstReportSha256": "8a7bb10dcf8175f68811795569f154d42fd4d9dbc877e6dc1f1edd0b49c5541f",
+  "repeatReportSha256": "62aaa5443d4b1bce7916484f51228ac1fdadc6d2b3b68195e08e14fa79deafd1",
+  "first": {
+    "reused": false,
+    "workerRuns": 1,
+    "summary": { "packages": 1, "artifacts": 11, "observations": 11, "extractions": 0, "attempts": 1 },
+    "structuralSummary": { "members": 11, "sections": 89, "imports": 3265, "delayImports": 356, "exports": 81, "certificates": 11, "similarity": 11, "checksums": 11, "extractions": 11 },
+    "databaseBytes": 991232,
+    "wallMs": 1430.7354,
+    "familyPeakCommittedBytes": 222932992,
+    "networkRequests": 0,
+    "payloadDownloads": 0
+  },
+  "repeat": {
+    "reused": true,
+    "workerRuns": 0,
+    "summary": { "packages": 1, "artifacts": 11, "observations": 11, "extractions": 0, "attempts": 1 },
+    "structuralSummary": { "members": 11, "sections": 89, "imports": 3265, "delayImports": 356, "exports": 81, "certificates": 11, "similarity": 11, "checksums": 11, "extractions": 11 },
+    "databaseBytes": 991232,
+    "wallMs": 329.6001,
+    "familyPeakCommittedBytes": 90308608,
+    "networkRequests": 0,
+    "payloadDownloads": 0
+  },
+  "limits": { "activeProcesses": 2, "memoryBytes": 2147483648, "processingWorkers": 1, "deadlineSeconds": 1800, "transientBytes": 2147483648 },
+  "limitations": [ "One existing Setup Dynamic Update, not a historical pair or representative corpus.", "Checksum is weak consistency evidence, not signer, trust, Authenticode or authenticity evidence.", "No payload execution, publication or V-HIST-01 acceptance is claimed." ]
+}

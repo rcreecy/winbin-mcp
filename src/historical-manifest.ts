@@ -12,8 +12,16 @@ const SHA256 = /^[a-f0-9]{64}$/;
 const PACKAGE_FILE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\.cab$/i;
 
 export type HistoricalPrerequisiteStatus = 'none' | 'declared' | 'unresolved';
-export interface HistoricalPackageManifest {
-  schemaVersion: 1;
+export interface HistoricalContainerProvenance {
+  outerSha256: string;
+  outerSize: number;
+  outerSourceUrl: string;
+  outerEvidenceSha256: string;
+  memberName: string;
+  memberBytes: number;
+  memberSha256: string;
+}
+interface HistoricalPackageManifestBase {
   packageFile: string;
   descriptor: HistoricalPackageDescriptor;
   context: {
@@ -31,6 +39,9 @@ export interface HistoricalPackageManifest {
     ids: string[];
   };
 }
+export interface HistoricalPackageManifestV1 extends HistoricalPackageManifestBase { schemaVersion: 1; }
+export interface HistoricalPackageManifestV2 extends HistoricalPackageManifestBase { schemaVersion: 2; container: HistoricalContainerProvenance; }
+export type HistoricalPackageManifest = HistoricalPackageManifestV1 | HistoricalPackageManifestV2;
 
 export interface HistoricalManifestSelection {
   updateId: string;
@@ -70,6 +81,16 @@ function observedAt(value: unknown): string {
   catch { return invalid('Invalid historical manifest observation time.'); }
   return value;
 }
+function outerSourceUrl(value: unknown): string {
+  if (typeof value !== 'string') return invalid('Invalid nested container source URL.');
+  let url: URL;
+  try { url = new URL(value); } catch { return invalid('Invalid nested container source URL.'); }
+  if (url.protocol !== 'https:' || url.hostname !== 'catalog.sf.dl.delivery.mp.microsoft.com' || url.port || url.username || url.password || url.search || url.hash ||
+      !/^\/filestreamingservice\/files\/[a-f0-9-]+\/public\/[A-Za-z0-9_.-]+\.(?:msu|wim)$/i.test(url.pathname)) {
+    return invalid('Unsupported nested container source URL.');
+  }
+  return url.href;
+}
 
 /**
  * Validate the operator-to-worker envelope for a complete, locally retained CAB.
@@ -78,11 +99,13 @@ function observedAt(value: unknown): string {
  */
 export function validateHistoricalPackageManifest(input: unknown): HistoricalPackageManifest {
   const root = record(input);
-  exact(root, ['schemaVersion', 'packageFile', 'descriptor', 'context', 'prerequisites']);
-  if (root.schemaVersion !== 1 || typeof root.packageFile !== 'string' || !PACKAGE_FILE.test(root.packageFile)) {
+  const version = root.schemaVersion;
+  if (version !== 1 && version !== 2) return invalid('Unsupported historical package manifest schema.');
+  exact(root, version === 1 ? ['schemaVersion', 'packageFile', 'descriptor', 'context', 'prerequisites'] : ['schemaVersion', 'packageFile', 'descriptor', 'context', 'prerequisites', 'container']);
+  if (typeof root.packageFile !== 'string' || !PACKAGE_FILE.test(root.packageFile)) {
     return invalid('Invalid historical package manifest schema or CAB filename.');
   }
-  const descriptor = validateHistoricalPackageDescriptor(root.descriptor);
+  const descriptor = validateHistoricalPackageDescriptor(root.descriptor, { allowNestedContainer: version === 2 });
   const context = record(root.context);
   exact(context, ['sourceEvidenceSha256', 'observedAt', 'product', 'branch', 'architecture', 'build', 'kb']);
   if (typeof context.sourceEvidenceSha256 !== 'string' || !SHA256.test(context.sourceEvidenceSha256) ||
@@ -100,8 +123,7 @@ export function validateHistoricalPackageManifest(input: unknown): HistoricalPac
     if (status === 'none' && prerequisites.ids.length !== 0) return invalid('A none prerequisite assertion cannot list dependencies.');
     if (status === 'declared' && prerequisites.ids.length === 0) return invalid('A declared prerequisite assertion must list dependencies.');
   }
-  return {
-    schemaVersion: 1,
+  const base = {
     packageFile: root.packageFile,
     descriptor,
     context: {
@@ -115,6 +137,20 @@ export function validateHistoricalPackageManifest(input: unknown): HistoricalPac
     },
     prerequisites: { status, evidenceSha256, ids: [...prerequisites.ids] as string[] },
   };
+  if (version === 1) return { schemaVersion: 1, ...base };
+  const container = record(root.container);
+  exact(container, ['outerSha256', 'outerSize', 'outerSourceUrl', 'outerEvidenceSha256', 'memberName', 'memberBytes', 'memberSha256']);
+  if (typeof container.outerSha256 !== 'string' || typeof container.outerSize !== 'number' || typeof container.outerEvidenceSha256 !== 'string' ||
+      typeof container.memberName !== 'string' || typeof container.memberBytes !== 'number' || typeof container.memberSha256 !== 'string') return invalid('Invalid nested container provenance.');
+  const outer = {
+    outerSha256: container.outerSha256, outerSize: container.outerSize, outerSourceUrl: outerSourceUrl(container.outerSourceUrl),
+    outerEvidenceSha256: container.outerEvidenceSha256, memberName: container.memberName, memberBytes: container.memberBytes, memberSha256: container.memberSha256,
+  };
+  if (!SHA256.test(outer.outerSha256) || !Number.isSafeInteger(outer.outerSize) || outer.outerSize < 1 || outer.outerSize > 2 * 1024 * 1024 * 1024 ||
+      !SHA256.test(outer.outerEvidenceSha256) || typeof outer.memberName !== 'string' || !PACKAGE_FILE.test(outer.memberName) ||
+      outer.memberName !== root.packageFile || !Number.isSafeInteger(outer.memberBytes) || outer.memberBytes !== descriptor.size ||
+      !SHA256.test(outer.memberSha256) || outer.memberSha256 !== descriptor.sha256) return invalid('Nested container provenance does not bind the extracted CAB.');
+  return { schemaVersion: 2, ...base, container: outer };
 }
 
 /** B0/B1 processing requires a complete prerequisite assertion; unresolved candidates remain explicit and blocked. */
@@ -203,6 +239,7 @@ export function historicalManifestContext(manifest: HistoricalPackageManifest, e
     architecture: manifest.context.architecture,
     build: manifest.context.build,
     kb: manifest.context.kb,
+    container: manifest.schemaVersion === 2 ? manifest.container : null,
     extractorSha256,
     configurationSha256,
   };

@@ -40,8 +40,25 @@ test('historical package manifest binds exact descriptor, context and complete p
   assert.deepEqual(historicalManifestContext(manifest, 'd'.repeat(64), 'e'.repeat(64)), {
     packageSha256: descriptor.sha256, packageSize: descriptor.size, upstreamPackageId: null, updateId: descriptor.updateId,
     upstreamRevision: descriptor.revision, sourceUrl: descriptor.sourceUrl, sourceEvidenceSha256: 'b'.repeat(64),
-    product: 'Windows 11', branch: '24H2', architecture: 'x64', build: null, kb: 'KB5126056', extractorSha256: 'd'.repeat(64), configurationSha256: 'e'.repeat(64),
+    product: 'Windows 11', branch: '24H2', architecture: 'x64', build: null, kb: 'KB5126056', container: null, extractorSha256: 'd'.repeat(64), configurationSha256: 'e'.repeat(64),
   });
+});
+test('historical package manifest v2 binds an extracted CAB to its retained outer container', () => {
+  const outerSourceUrl = 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/12345678-1234-4234-8234-123456789abc/public/windows11-kb5043080.msu';
+  assert.throws(() => validateHistoricalPackageManifest({ ...fixture(), descriptor: { ...descriptor, sourceUrl: outerSourceUrl }, schemaVersion: 1 }), { code: 'INVALID_INPUT' });
+  const manifest = validateHistoricalPackageManifest({ ...fixture(), descriptor: { ...descriptor, sourceUrl: outerSourceUrl }, schemaVersion: 2,
+    container: {
+      outerSha256: '1'.repeat(64), outerSize: 533761740,
+      outerSourceUrl,
+      outerEvidenceSha256: '2'.repeat(64), memberName: 'second.cab', memberBytes: descriptor.size, memberSha256: descriptor.sha256,
+    } });
+  assert.equal(manifest.schemaVersion, 2);
+  assert.equal(historicalManifestContext(manifest, 'd'.repeat(64), 'e'.repeat(64)).container?.memberName, 'second.cab');
+  for (const changed of [
+    { ...manifest, container: { ...manifest.container, memberName: 'other.cab' } },
+    { ...manifest, container: { ...manifest.container, memberSha256: '3'.repeat(64) } },
+    { ...manifest, container: { ...manifest.container, outerSourceUrl: 'https://example.test/file.msu' } },
+  ]) assert.throws(() => validateHistoricalPackageManifest(changed), { code: 'INVALID_INPUT' });
 });
 test('historical package manifest rejects path/shape drift and unresolved prerequisites before processing', () => {
   for (const changed of [

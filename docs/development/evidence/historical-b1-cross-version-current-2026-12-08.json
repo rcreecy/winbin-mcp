@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-B1-CROSS-VERSION-CURRENT",
+  "sourceRevision": "a4f81bfef31dddd01bee2ccce9f80f54db3769e4",
+  "profile": "cab-structural-v8",
+  "query": {"filename": "compatctrl.dll", "product": "Windows 11", "branch": "24H2", "architecture": "x64", "limit": 16},
+  "observations": [
+    {
+      "kb": "KB5045520",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "packageBytes": 9333093,
+      "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+      "artifactBytes": 198088,
+      "timestamp": 3755329859,
+      "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+      "reportSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47",
+      "databaseBytes": 991232,
+      "wallMs": 1479.8577,
+      "familyPeakCommittedBytes": 227102720,
+      "reused": false,
+      "workerRuns": 1
+    },
+    {
+      "kb": "KB5046339",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "packageBytes": 9336913,
+      "artifactSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+      "artifactBytes": 198048,
+      "timestamp": 376913107,
+      "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/4d532dde-d5f5-48dd-927c-f7e8241195a9/public/windows11.0-kb5046339-x64_3391cecb84e3e56f67aa139e2e66d9cec9d35a91.cab",
+      "reportSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff",
+      "databaseBytes": 974848,
+      "wallMs": 1283.833,
+      "familyPeakCommittedBytes": 203345920,
+      "reused": false,
+      "workerRuns": 1
+    }
+  ],
+  "comparison": {
+    "pairCount": 1,
+    "content": "different",
+    "relationship": "unresolved",
+    "structuralCountersEqual": true,
+    "combinedLedger": {
+      "packages": 2,
+      "artifacts": 22,
+      "observations": 22,
+      "attempts": 2,
+      "structuralMembers": 22,
+      "structuralSections": 178,
+      "structuralImports": 6530,
+      "structuralDelayImports": 712,
+      "structuralExports": 162,
+      "structuralCertificates": 22,
+      "structuralSimilarity": 22,
+      "structuralChecksums": 22,
+      "structuralExtractions": 22,
+      "databaseBytes": 1814528,
+      "databaseSha256": "a0ec73ce1de4dbecd57dbd2f36070b33a2a83b093e2fa6992c283e09d5a301cb"
+    },
+    "eachPackage": {"files": 57, "eligibleMembers": 11, "unsupportedMembers": 0, "malformedMembers": 0, "uniqueContent": 11},
+    "limitations": [
+      "Both observations are Setup Dynamic Update packages, not independent cumulative/checkpoint strata.",
+      "Vendor-declared replacement is retained separately from unresolved component continuity.",
+      "Build and package revision are not established by these inputs.",
+      "This is not V-HIST-01 acceptance."
+    ]
+  },
+  "reuse": {
+    "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+    "reportSha256": "cf48dbed206caa51bdba7da44f34be929e0e30dbc995590ec71bc79600e7118f",
+    "reused": true,
+    "workerRuns": 0,
+    "databaseBytes": 974848,
+    "wallMs": 374.8182,
+    "familyPeakCommittedBytes": 91541504,
+    "networkRequests": 0,
+    "payloadDownloads": 0,
+    "sourceWorkingTreeDirty": false
+  }
+}

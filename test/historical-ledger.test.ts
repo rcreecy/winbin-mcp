@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { mkdtemp, readdir, rmdir, unlink, writeFile } from 'node:fs/promises';
@@ -104,6 +105,7 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
   const context: HistoricalStructuralContext = { packageSha256: input.packageSha256, packageSize: input.packageSize, upstreamPackageId: input.upstreamPackageId,
     updateId: input.updateId, upstreamRevision: input.upstreamRevision, sourceUrl: input.sourceUrl, sourceEvidenceSha256: input.sourceEvidenceSha256,
     product: input.product, branch: input.branch, architecture: input.architecture, build: input.build, kb: input.kb,
+    container: { outerSha256: '1'.repeat(64), outerSize: 2000, outerSourceUrl: 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/12345678-1234-4234-8234-123456789abc/public/test.msu', outerEvidenceSha256: '2'.repeat(64), memberName: 'test.cab', memberBytes: input.packageSize, memberSha256: input.packageSha256 },
     extractorSha256: input.extractorSha256, configurationSha256: input.configurationSha256 };
   const extractionKey = createHash('sha256').update(JSON.stringify({ profile: 'cab-structural-v2', inputSha256: input.packageSha256, configurationSha256: input.configurationSha256 })).digest('hex');
   const result = { schemaVersion: 1, profile: { id: 'cab-structural-v2', version: 1, configurationSha256: input.configurationSha256 }, extractionKey,
@@ -122,6 +124,7 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     assert.equal(observed, 1); assert.deepEqual(ledger.summary(), { packages: 1, artifacts: 1, observations: 1, extractions: 0, attempts: 1 });
     assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_imports: 1, structural_delay_imports: 0, structural_exports: 2, structural_debug: 0, structural_versions: 0, structural_load_configuration: 0, structural_certificates: 0, structural_similarity: 0, structural_checksums: 0, structural_extractions: 2 });
     assert.equal(ledger.hasStructuralExtraction(context), true);
+    assert.equal(ledger.hasStructuralExtraction({ ...context, container: { ...context.container!, outerSha256: '3'.repeat(64) } }), false);
     const wrongDescriptor = structuredClone(result) as HistoricalStructuralResult;
     if (wrongDescriptor.input.descriptor.sourceUrl !== input.sourceUrl) throw new Error('descriptor fixture source changed');
     wrongDescriptor.input.descriptor.sourceUrl = `${input.sourceUrl.slice(0, -8)}other.cab`;
@@ -145,6 +148,61 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     const retry = ledger.reserve(input.packageSha256);
     assert.throws(() => ledger.commitStructural(retry, context, conflicting), { code: 'INTEGRITY_FAILURE' });
     ledger.interrupt(retry);
+  } finally { ledger.close(); }
+});
+
+test('historical ledger migrates and persists nested container columns without changing the v1 reduction shape', async t => {
+  const path = await fixture(t), ledger = new HistoricalLedger(path);
+  ledger.close();
+  const db = new DatabaseSync(path);
+  try {
+    assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 5);
+    const columns = (db.prepare('PRAGMA table_info(packages)').all() as Array<{ name: string }>).map(row => row.name);
+    assert.deepEqual(columns.slice(-5), ['container_sha256', 'container_size', 'container_source_url', 'container_evidence_sha256', 'container_member']);
+    assert.deepEqual((db.prepare('PRAGMA table_info(container_closures)').all() as Array<{ name: string }>).map(row => row.name).slice(0, 5), ['id', 'package_id', 'outer_sha256', 'outer_size', 'outer_evidence_sha256']);
+  } finally { db.close(); }
+});
+
+test('dependency graph preserves edge semantics and unresolved target identity', async t => {
+  const path = await fixture(t), seed = new HistoricalLedger(path); seed.close();
+  const db = new DatabaseSync(path);
+  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('p'.repeat(64), input.packageSha256, input.packageSize, null, null, null, input.sourceUrl, input.sourceEvidenceSha256, null, null, null, null, null);
+  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('q'.repeat(64), 'f'.repeat(64), input.packageSize, null, null, null, `${input.sourceUrl}2`, '1'.repeat(64), null, null, null, null, null);
+  db.close();
+  const ledger = new HistoricalLedger(path);
+  try {
+    const declared = ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { type: 'metadata', status: 'declared', targetPackageSha256: 'f'.repeat(64), targetSourceEvidenceSha256: '1'.repeat(64), architecture: 'x64', build: '26100', language: 'en-us', branch: '24H2', reason: 'Source-declared prerequisite.', evidenceSha256: '2'.repeat(64) });
+    assert.equal(declared.toPackageId, 'q'.repeat(64));
+    const blocked = ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { type: 'reconstruction', status: 'blocked', targetPackageSha256: 'e'.repeat(64), targetSourceEvidenceSha256: '3'.repeat(64), architecture: 'x64', build: '26100', language: null, branch: '24H2', reason: 'Exact baseline bytes are not admitted.', evidenceSha256: '4'.repeat(64) });
+    assert.equal(blocked.toPackageId, null);
+    assert.deepEqual(ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).map(edge => [edge.type, edge.status, edge.toPackageId]), [['metadata', 'declared', 'q'.repeat(64)], ['reconstruction', 'blocked', null]]);
+    assert.throws(() => ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { type: 'installation', status: 'corroborated', targetPackageSha256: 'e'.repeat(64), targetSourceEvidenceSha256: '3'.repeat(64), architecture: null, build: null, language: null, branch: null, reason: 'Not admitted.', evidenceSha256: '5'.repeat(64) }), { code: 'SNAPSHOT_UNAVAILABLE' });
+  } finally { ledger.close(); }
+});
+
+test('container closure is durable, queryable, replay-safe and records profile-change reacquisition', async t => {
+  const path = await fixture(t), seed = new HistoricalLedger(path); seed.close();
+  const db = new DatabaseSync(path);
+  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('p'.repeat(64), input.packageSha256, input.packageSize, null, null, null, input.sourceUrl, input.sourceEvidenceSha256, '1'.repeat(64), 2000, 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/12345678-1234-4234-8234-123456789abc/public/test.msu', '2'.repeat(64), 'test.cab');
+  db.close();
+  const ledger = new HistoricalLedger(path);
+  const closure = { schemaVersion: 1 as const, outerSha256: '1'.repeat(64), outerSize: 2000, outerEvidenceSha256: '2'.repeat(64), members: [
+    { name: 'test.cab', bytes: 1000, disposition: 'extracted' as const, sha256: input.packageSha256, reason: null },
+    { name: 'payload.psf', bytes: 1000, disposition: 'deferred' as const, sha256: null, reason: 'PSF semantics are not implemented.' },
+  ] };
+  try {
+    const first = ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: false });
+    assert.equal(first.completeness, 'incomplete');
+    assert.equal(ledger.incompleteContainerClosures().length, 1);
+    assert.equal(ledger.containerMembersByProfile('wim-inventory-v1', '1').length, 2);
+    assert.equal(ledger.containerMembersNeedingReacquisition().length, 0);
+    const replay = ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: false });
+    assert.equal(replay.closureId, first.closureId);
+    const changedProfile = ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true });
+    assert.equal(changedProfile.profileVersion, '2');
+    assert.equal(ledger.containerMembersNeedingReacquisition().length, 2);
+    const conflicting = { ...closure, members: [{ name: 'test.cab', bytes: 1000, disposition: 'extracted' as const, sha256: 'f'.repeat(64), reason: null }, { name: 'payload.psf', bytes: 1000, disposition: 'deferred' as const, sha256: null, reason: 'PSF semantics are not implemented.' }] };
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true }), { code: 'INTEGRITY_FAILURE' });
   } finally { ledger.close(); }
 });
 

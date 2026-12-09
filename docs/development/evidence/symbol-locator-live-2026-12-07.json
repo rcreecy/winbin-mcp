@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-07T21:50:09.9024251Z",
+  "url": "https://msdl.microsoft.com/download/symbols/compatctrl.dll/DFD5C9432e000/compatctrl.dll",
+  "transport": "accepted-transport",
+  "bytes": 198064,
+  "sha256": "e2b74cb15141ec019d085800f847947cb0c0e02de87b770fee4a2597021416b0",
+  "machine": 34404,
+  "timestamp": 3755329859,
+  "sizeOfImage": 188416,
+  "format": "PE32+",
+  "elapsedMs": 513,
+  "expectedPackageSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+  "identityOutcome": "FAIL",
+  "limitations": [
+    "Transport and PE structural identity matched the expected locator fields.",
+    "Raw symbol-server bytes did not match the package artifact digest.",
+    "No cache object, receipt, publication, or execution was created."
+  ]
+}

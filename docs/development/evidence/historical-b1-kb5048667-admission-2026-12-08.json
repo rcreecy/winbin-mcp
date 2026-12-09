@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-B1-KB5048667-NESTED-ADMISSION",
+  "package": {
+    "kb": "KB5048667",
+    "updateId": "4e985229-0105-412d-b51f-375761b88d42",
+    "role": "Windows 11 24H2 x64 checkpoint descendant/LCU",
+    "outerSourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/09ba511a-e6ca-4e90-8e3a-ec4e558f6c98/public/windows11.0-kb5048667-x64_d4ad0ca69de9a02bc356757581e0e0d6960c9f93.msu",
+    "outerSize": 533699199,
+    "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+    "memberName": "DesktopDeployment.cab",
+    "memberSize": 7314114,
+    "memberSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+    "memberEvidence": "historical-b1-checkpoint-screening-2026-12-08.json"
+  },
+  "prerequisites": {
+    "status": "declared",
+    "ids": ["KB5043080", "KB5049685"],
+    "claim": "Microsoft documents KB5043080 as the preceding checkpoint and KB5049685 as the combined servicing stack update for KB5048667.",
+    "sourceUrl": "https://support.microsoft.com/en-us/servicing/os/windows-11/2024/12/december-10-2024-kb5048667-os-build-26100-2605?shownav=false"
+  },
+  "limits": {
+    "payloadExecution": false,
+    "mountOrInstall": false,
+    "networkRequestsDuringAdmission": 0,
+    "profile": "cab-structural-v1",
+    "scope": "one extracted embedded CAB; no checkpoint reconstruction or installed-state claim"
+  }
+}

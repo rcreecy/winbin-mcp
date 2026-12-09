@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-B1-DEPLOYMENT-CAB-STRUCTURAL",
+  "profile": "cab-structural-v1",
+  "scope": {"packages": ["KB5043080", "KB5048667"], "members": ["DesktopDeployment.cab", "DesktopDeployment_x86.cab"], "payloadExecution": false, "networkRequests": 0, "mountOrInstall": false},
+  "runs": [
+    {"kb": "KB5043080", "member": "DesktopDeployment.cab", "rawSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927", "rawBytes": 7224262, "bodyBytes": 7214558, "trailerBytes": 9704, "files": 13, "folders": 1, "declaredExpandedBytes": 16855400, "eligibleMembers": 13, "malformedMembers": 0, "uniqueContent": 13, "memberAggregateSha256": "2710b966fde31daa7a1215c6ec28d7ebc36c7cd76a7c5e5f586181098d11fb90"},
+    {"kb": "KB5048667", "member": "DesktopDeployment.cab", "rawSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6", "rawBytes": 7314114, "bodyBytes": 7304394, "trailerBytes": 9720, "files": 13, "folders": 1, "declaredExpandedBytes": 17122328, "eligibleMembers": 13, "malformedMembers": 0, "uniqueContent": 13, "memberAggregateSha256": "4bc7994d960259fee8a4ee42b2c3cbaaa1df0f961b3ae4659148550d7a560f64"},
+    {"kb": "KB5043080", "member": "DesktopDeployment_x86.cab", "rawSha256": "83297eb988efbe31acdaa21e78f2f7a416c277bc9f35130309c3dc8e6c0e7a5e", "rawBytes": 5856483, "bodyBytes": 5846771, "trailerBytes": 9712, "files": 13, "folders": 1, "declaredExpandedBytes": 12816552, "eligibleMembers": 13, "malformedMembers": 0, "uniqueContent": 13, "memberAggregateSha256": "626c60f0303733e8f17540b032a44a3680030671a082477ca7f88ba9fcada90f"},
+    {"kb": "KB5048667", "member": "DesktopDeployment_x86.cab", "rawSha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594", "rawBytes": 5923339, "bodyBytes": 5913611, "trailerBytes": 9728, "files": 13, "folders": 1, "declaredExpandedBytes": 13010944, "eligibleMembers": 13, "malformedMembers": 0, "uniqueContent": 13, "memberAggregateSha256": "0a81c13201ceda8cf4f2896671a76904af06b843f459c6443a5648eb65f9ea9a"}
+  ],
+  "comparisons": [
+    {"left": "KB5043080/DesktopDeployment.cab", "right": "KB5048667/DesktopDeployment.cab", "commonMemberCount": 13, "differentRawMemberDigestCount": 13, "relationship": "bounded-content-difference-only"},
+    {"left": "KB5043080/DesktopDeployment_x86.cab", "right": "KB5048667/DesktopDeployment_x86.cab", "commonMemberCount": 13, "differentRawMemberDigestCount": 13, "relationship": "bounded-content-difference-only"}
+  ],
+  "limitations": [
+    "This is a private nested-CAB structural observation; the current durable manifest schema does not yet bind an embedded member to its MSU container without a dedicated nested-provenance extension.",
+    "The v1 structural profile observes sections and PE identity only; signing, version, imports/exports, checksums and component continuity are not asserted here.",
+    "The checkpoint relationship remains vendor-declared and does not prove installed state, servicing continuity or CVE applicability."
+  ]
+}

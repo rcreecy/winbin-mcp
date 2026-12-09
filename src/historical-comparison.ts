@@ -13,9 +13,9 @@ const observationSchema = z.object({
   build: z.string().min(1).max(512).nullable(), kb: z.string().min(1).max(512).nullable(),
 }).strict();
 const pairSchema = z.object({ left: observationSchema, right: observationSchema, content: z.enum(['same', 'different']), relationship: z.literal('unresolved') }).strict();
-const manifestBaseSchema = z.object({ schemaVersion: z.literal(1), sourceRevision, query: querySchema, pairCount: z.number().int().min(0).max(16), pairs: z.array(pairSchema).max(16) }).strict();
+const manifestBaseSchema = z.object({ schemaVersion: z.literal(2), sourceRevision, snapshotSha256: sha256, query: querySchema, pairCount: z.number().int().min(0).max(16), pairs: z.array(pairSchema).max(16) }).strict();
 export interface HistoricalComparisonManifest {
-  schemaVersion: 1; sourceRevision: string; query: Omit<HistoricalComparisonQuery, 'limit'> & { limit: number }; pairCount: number;
+  schemaVersion: 2; sourceRevision: string; snapshotSha256: string; query: Omit<HistoricalComparisonQuery, 'limit'> & { limit: number }; pairCount: number;
   pairs: Array<HistoricalComparisonPair>; manifestSha256: string;
 }
 const canonicalBytes = (value: Omit<HistoricalComparisonManifest, 'manifestSha256'>): Buffer => Buffer.from(JSON.stringify(value), 'utf8');
@@ -28,10 +28,10 @@ const canonicalizePairs = (pairs: readonly HistoricalComparisonPair[]): Array<Hi
 };
 
 /** Build a deterministic, portable comparison receipt without asserting continuity. */
-export function buildHistoricalComparisonManifest(source: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[]): HistoricalComparisonManifest {
-  sourceRevision.parse(source); const parsedQuery = querySchema.parse(query); const normalizedQuery = { ...parsedQuery, limit: parsedQuery.limit ?? 16 }; if (pairs.length > 16) throw new Error('Comparison manifest pair limit exceeded.');
+export function buildHistoricalComparisonManifest(source: string, snapshot: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[]): HistoricalComparisonManifest {
+  sourceRevision.parse(source); const snapshotSha256 = sha256.parse(snapshot); const parsedQuery = querySchema.parse(query); const normalizedQuery = { ...parsedQuery, limit: parsedQuery.limit ?? 16 }; if (pairs.length > 16) throw new Error('Comparison manifest pair limit exceeded.');
   const normalizedPairs = canonicalizePairs(pairs);
-  const base = { schemaVersion: 1 as const, sourceRevision: source, query: normalizedQuery, pairCount: normalizedPairs.length, pairs: normalizedPairs };
+  const base = { schemaVersion: 2 as const, sourceRevision: source, snapshotSha256, query: normalizedQuery, pairCount: normalizedPairs.length, pairs: normalizedPairs };
   return { ...base, manifestSha256: createHash('sha256').update(canonicalBytes(base)).digest('hex') };
 }
 
@@ -39,7 +39,7 @@ export function buildHistoricalComparisonManifest(source: string, query: Histori
 export function verifyHistoricalComparisonManifest(value: unknown): HistoricalComparisonManifest {
   if (!value || typeof value !== 'object' || !('manifestSha256' in value)) throw new Error('Comparison manifest digest is missing.');
   const candidate = value as Record<string, unknown>; const digest = sha256.parse(candidate.manifestSha256);
-  const parsed = manifestBaseSchema.parse({ schemaVersion: candidate.schemaVersion, sourceRevision: candidate.sourceRevision, query: candidate.query, pairCount: candidate.pairCount, pairs: candidate.pairs });
+  const parsed = manifestBaseSchema.parse({ schemaVersion: candidate.schemaVersion, sourceRevision: candidate.sourceRevision, snapshotSha256: candidate.snapshotSha256, query: candidate.query, pairCount: candidate.pairCount, pairs: candidate.pairs });
   const base = { ...parsed, query: { ...parsed.query, limit: parsed.query.limit ?? 16 } };
   if (base.pairCount !== base.pairs.length) throw new Error('Comparison manifest pair count is inconsistent.');
   const canonicalPairs = canonicalizePairs(base.pairs);

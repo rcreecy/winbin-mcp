@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-B1-KB5043080-NESTED-ADMISSION",
+  "package": {
+    "kb": "KB5043080",
+    "updateId": "8cea1349-3ff8-4482-af64-9db80cb71ffb",
+    "role": "Windows 11 24H2 x64 checkpoint baseline",
+    "outerSourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/d8b7f92b-bd35-4b4c-96e5-46ce984b31e0/public/windows11.0-kb5043080-x64_953449672073f8fb99badb4cc6d5d7849b9c83e8.msu",
+    "outerSize": 533761740,
+    "outerSha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+    "memberName": "DesktopDeployment.cab",
+    "memberSize": 7224262,
+    "memberSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+    "memberEvidence": "historical-b1-checkpoint-screening-2026-12-08.json"
+  },
+  "prerequisites": {
+    "status": "declared",
+    "ids": ["KB5043113"],
+    "claim": "Microsoft documents the latest servicing stack update KB5043113 as combined with the KB5043080 cumulative update.",
+    "sourceUrl": "https://support.microsoft.com/en-us/servicing/os/windows-11/2024/09/september-10-2024-kb5043080-os-build-26100-1742?nochrome=&shownav=false"
+  },
+  "limits": {
+    "payloadExecution": false,
+    "mountOrInstall": false,
+    "networkRequestsDuringAdmission": 0,
+    "profile": "cab-structural-v1",
+    "scope": "one extracted embedded CAB; no checkpoint reconstruction or installed-state claim"
+  }
+}

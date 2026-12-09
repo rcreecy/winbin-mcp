@@ -15,6 +15,7 @@ import { createH0Capture, createH0FollowupCapture, createHistoricalContractCaptu
   createHistoricalWuaResearchCapture, historicalWuaResearchUrls, historicalWuaResearchBudget,
   createHistoricalCatalogDetailResearchCapture, historicalCatalogDetailResearchUrls, historicalCatalogDetailResearchBudget,
   createHistoricalCatalogCandidateDetailCapture, historicalCatalogCandidateDetailUrls, historicalCatalogCandidateDetailBudget,
+  createHistoricalCatalogDialogPostCapture, historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody, historicalCatalogDialogPostUpdateId, historicalCatalogDialogPostBudget,
   h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
@@ -22,12 +23,13 @@ const code = (value: string) => (error: unknown) => error instanceof WinbinError
 function transport(t: TestContext, options: { address?: string; status?: number; headers?: Record<string, string>; chunks?: readonly Buffer[]; interrupt?: boolean; hold?: boolean } = {}) {
   let calls = 0;
   let seen: RequestOptions | undefined;
+  let body: Buffer | undefined;
   t.mock.method(dns, 'lookup', async () => ({ address: options.address ?? '13.107.4.50', family: 4 }));
   t.mock.method(https, 'request', (_url: URL, settings: RequestOptions, callback: (response: IncomingMessage) => void) => {
     calls++; seen = settings;
-    const req = new EventEmitter() as EventEmitter & { end(): void };
+    const req = new EventEmitter() as EventEmitter & { end(data?: string | Buffer): void };
     settings.signal?.addEventListener('abort', () => req.emit('error', new Error('private-path-secret')), { once: true });
-    req.end = () => queueMicrotask(() => {
+    req.end = (data?: string | Buffer) => { body = data === undefined ? undefined : Buffer.from(data); queueMicrotask(() => {
       const response = new PassThrough();
       Object.assign(response, { statusCode: options.status ?? 200,
         headers: options.headers ?? { 'content-type': 'text/html; charset=utf-8' } });
@@ -36,12 +38,12 @@ function transport(t: TestContext, options: { address?: string; status?: number;
       for (const chunk of options.chunks ?? [Buffer.from('<html>synthetic</html>')]) response.write(chunk);
       if (options.interrupt) response.destroy(new Error('private-path-secret'));
       else response.end();
-    });
+    }); };
     return req;
   });
   syncBuiltinESMExports();
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
-  return { calls: () => calls, seen: () => seen };
+  return { calls: () => calls, seen: () => seen, body: () => body };
 }
 
 test('H0 admits only exact frozen metadata URLs before DNS and never repeats a location', async t => {
@@ -437,5 +439,23 @@ test('Catalog candidate detail profile freezes one disjoint bounded GET', async 
   assert.equal(network.seen()!.method, 'GET'); assert.equal(headers.Accept, 'text/html');
   assert.equal(headers.Authorization, undefined); assert.equal(headers.Cookie, undefined);
   await assert.rejects(capture.get(historicalCatalogCandidateDetailUrls[0]!), code('RESOURCE_LIMIT'));
+  assert.equal(capture.summary().requests, 1); assert.equal(network.calls(), 1);
+});
+
+test('Catalog dialog POST freezes one exact candidate body and never follows the response', async t => {
+  const network = transport(t), capture = createHistoricalCatalogDialogPostCapture();
+  assert.equal(historicalCatalogDialogPostUrl, 'https://www.catalog.update.microsoft.com/DownloadDialog.aspx');
+  assert.equal(historicalCatalogDialogPostUpdateId, 'a21d8d4b-3c11-479b-922d-2f50fc9098bd');
+  assert.deepEqual(historicalCatalogDialogPostBudget, { maxRequests: 1, maxResponseBytes: 2 * 1024 * 1024,
+    maxBytes: 2 * 1024 * 1024, maxMilliseconds: 30_000, requestMilliseconds: 30_000 });
+  await assert.rejects(capture.post(historicalCatalogDialogPostUrl + '?retry=1', historicalCatalogDialogPostBody), code('INVALID_INPUT'));
+  const result = await capture.post(historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody);
+  assert.equal(result.bytes.toString(), '<html>synthetic</html>');
+  assert.equal(network.seen()?.method, 'POST');
+  const headers = network.seen()!.headers as Record<string, string>;
+  assert.equal(headers['Content-Type'], 'application/x-www-form-urlencoded');
+  assert.equal(headers.Authorization, undefined); assert.equal(headers.Cookie, undefined);
+  assert.equal(network.body()?.toString(), historicalCatalogDialogPostBody);
+  await assert.rejects(capture.post(historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody), code('RESOURCE_LIMIT'));
   assert.equal(capture.summary().requests, 1); assert.equal(network.calls(), 1);
 });

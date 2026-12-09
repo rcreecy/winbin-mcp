@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "experiment": "historical-wua-offline",
+  "sourceRevision": "257e79c89cc95600bd40f503fafa02a17bbdc589",
+  "reportSha256": "fbd42c5953dbb824abf921296f8aafec7070d0028109f8fead9567f5b663fe46",
+  "targetCount": 3,
+  "searchCount": 3,
+  "outcomes": [
+    { "updateId": "8cea1349-3ff8-4482-af64-9db80cb71ffb", "kb": "KB5043080", "outcome": "not-found" },
+    { "updateId": "4e985229-0105-412d-b51f-375761b88d42", "kb": "KB5048667", "outcome": "not-found" },
+    { "updateId": "7e7e5118-da98-4337-bd58-690d91d98c12", "kb": "KB5045520", "outcome": "not-found" }
+  ],
+  "locatorRequests": 0,
+  "packageRequests": 0,
+  "packageFileAssertions": 0,
+  "networkActivity": "not-measured",
+  "limitations": [
+    "Local WUA cache result, not proof of historical absence or provider unavailability.",
+    "No exact package revision, locator, file size, raw digest or prerequisite closure was produced."
+  ]
+}

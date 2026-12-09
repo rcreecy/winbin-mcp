@@ -16,8 +16,10 @@ test('only the observed read-only symbol shard redirect is accepted; direct blob
   const from = providerUrl('https://msdl.microsoft.com/download/symbols/example.dll/123456781000/example.dll');
   const blob = `https://vsblobprodscussu5shard26.blob.core.windows.net/b-${'a'.repeat(32)}/${'A'.repeat(66)}.blob?sp=r&sig=synthetic`;
   assert.equal(redirectUrl(blob, from).href, blob);
+  const pdbBlob = blob.replace('shard26', 'shard83');
+  assert.equal(redirectUrl(pdbBlob, from).href, pdbBlob);
   assert.throws(() => providerUrl(blob));
-  for (const value of [blob.replace('shard26', 'shard27'), blob.replace('sp=r', 'sp=rw'),
+  for (const value of [blob.replace('shard26', 'shard27'), blob.replace('shard26', 'shard84'), blob.replace('sp=r', 'sp=rw'),
     blob + '&sig=duplicate', blob + '&unknown=value', blob.replace('https:', 'http:'),
     blob.replace('/b-', '/private/b-'), blob.replace('https://', 'https://caller:secret@')]) {
     assert.throws(() => redirectUrl(value, from));

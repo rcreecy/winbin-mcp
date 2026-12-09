@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-CATALOG-SCRIPTS",
+  "sourceRevision": "707768dd1ec89e6650ad84540d15cb571b329995",
+  "captureSha256": "f73b6bae1ec458157722a98340875a1518ec20618e2c4f2179af9c87ec90ad3f",
+  "dispatchSha256": "83d73c4cbf0f0d33e49c143226e4ad3013eb65094506184364565f32151be546",
+  "urls": [
+    "https://www.catalog.update.microsoft.com/Script/DownloadDialog.js?7",
+    "https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7"
+  ],
+  "budget": { "maxRequests": 2, "maxResponseBytes": 524288, "maxBytes": 1048576, "maxMilliseconds": 120000, "requestMilliseconds": 30000 },
+  "requests": 1,
+  "receivedBytes": 0,
+  "elapsedMs": 457,
+  "failure": "UPSTREAM_UNAVAILABLE",
+  "failureObservations": [{ "url": "https://www.catalog.update.microsoft.com/Script/DownloadDialog.js?7", "code": "UPSTREAM_UNAVAILABLE", "httpStatus": 406 }],
+  "payloadDownloads": 0,
+  "mutations": 0,
+  "bodyPrivate": true,
+  "limitations": [
+    "The second URL was not attempted after the first failure.",
+    "No source bytes, constructor contract, file-list contract or package availability was established.",
+    "No retry or continuation of the unused request budget is authorized by this receipt."
+  ]
+}

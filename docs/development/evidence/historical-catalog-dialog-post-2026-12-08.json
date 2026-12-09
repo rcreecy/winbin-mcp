@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-CATALOG-DIALOG-POST",
+  "sourceRevision": "c4a6c9b51f1f2c10f742a2aeba543f6bff9ab7cc",
+  "url": "https://www.catalog.update.microsoft.com/DownloadDialog.aspx",
+  "method": "POST",
+  "updateId": "a21d8d4b-3c11-479b-922d-2f50fc9098bd",
+  "requestBodySha256": "5a4d2b08d0326fed0c1ed2e13eb7a37e4b6f6f70ee6c56d1c3e9ce71288b9758",
+  "httpStatus": 200,
+  "responseBytes": 40901,
+  "responseSha256": "1081fa873316bdca7da4559fba3b1da17693a4dd18ecc9797ac9adcebc10bdf6",
+  "elapsedMs": 546,
+  "manifest": {
+    "classification": "declared",
+    "payloadDownloaded": false,
+    "upstreamCodeEvaluated": false,
+    "files": [
+      {
+        "url": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/4d532dde-d5f5-48dd-927c-f7e8241195a9/public/windows11.0-kb5046339-x64_3391cecb84e3e56f67aa139e2e66d9cec9d35a91.cab",
+        "sha1Base64": "M5HOy4Tj5W9nqhOeLmbZzsnTWpE=",
+        "sha256Base64": "6DSIp63CK0XhMKsjDIeP1FcRji4F6ZWl+PbX446N9hM="
+      }
+    ]
+  },
+  "networkRequests": 1,
+  "payloadDownloads": 0,
+  "mutations": 0,
+  "bodiesPrivate": true,
+  "limitations": [
+    "The locator and digests are upstream declarations only; raw package size and downloaded-byte identity remain unverified.",
+    "No locator dereference, package download, staging, execution, publication or redistribution occurred.",
+    "The manifest does not establish prerequisite closure, availability, lineage or V-HIST-01 acceptance."
+  ]
+}

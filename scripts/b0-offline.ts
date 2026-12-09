@@ -88,12 +88,13 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
       // Legacy feasibility adapter is unchanged and remains the independent regression reference.
       if (!structural) baseline = JSON.parse((await parseKnownPackage(packageRoot, 'metadata')).toString('utf8')) as unknown;
       const script = fileURLToPath(new URL('b0-package.js', import.meta.url)), compiled = fileURLToPath(new URL('../', import.meta.url));
-      const childArgs = ['--permission', `--allow-fs-read=${compiled}`, `--allow-fs-read=${packagePath}`, ...(manifestPath ? [`--allow-fs-read=${manifestPath}`] : []), '--max-old-space-size=96', '--disable-proto=throw', '--disallow-code-generation-from-strings', script, packagePath];
+      const dependencies = resolve(compiled, '..', 'node_modules');
+      const childArgs = ['--permission', `--allow-fs-read=${compiled}`, `--allow-fs-read=${dependencies}`, `--allow-fs-read=${packagePath}`, ...(manifestPath ? [`--allow-fs-read=${manifestPath}`] : []), '--max-old-space-size=96', '--disable-proto=throw', '--disallow-code-generation-from-strings', script, packagePath];
       if (structural) childArgs.push(checksum ? '--structural-checksum' : similarity ? '--structural-similarity' : signedEnvelope ? '--structural-signed-envelope' : loadConfiguration ? '--structural-load-configuration' : version ? '--structural-version' : debug ? '--structural-debug' : intelligence ? '--structural-intelligence' : '--structural', ...(manifestPath ? ['--manifest', manifestPath] : []));
       const output = await promisify(execFile)(process.execPath, childArgs,
       { timeout: 15000, maxBuffer: intelligence || debug || version || loadConfiguration || signedEnvelope || similarity || checksum ? 4 * 1024 * 1024 : 65536, windowsHide: true, env: parserWorkerEnvironment() });
       const persist = performance.now();
-      if (structural) structuralResult = admitHistoricalStructuralResult(JSON.parse(output.stdout), descriptor);
+      if (structural) structuralResult = admitHistoricalStructuralResult(JSON.parse(output.stdout), descriptor, { allowNestedContainer: manifest?.schemaVersion === 2 });
       else result = admitHistoricalPackageResult(JSON.parse(output.stdout), descriptor, baseline);
       if (manifestPath) {
         const currentManifest = readHistoricalPackageManifest(manifestPath);
@@ -125,7 +126,7 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
       'no-new-field-rights-or-publication-approval', 'database-cost-is-one-small-sample', 'deferred-fields-require-future-reacquisition', 'native-job-metrics-reported-separately'];
     console.log(JSON.stringify({ experiment: 'B0-OFFLINE', schemaVersion: 1, networkRequests: 0, payloadDownloads: 0,
       packageSha256: descriptor.sha256, artifactSha256: structural ? null : artifactSha256, sourceRevision: process.env.B0_SOURCE_REVISION ?? null,
-      manifest: manifest ? { schemaVersion: manifest.schemaVersion, packageFile: manifest.packageFile, descriptor: manifest.descriptor, context: manifest.context, prerequisites: manifest.prerequisites } : null,
+      manifest: manifest ? { schemaVersion: manifest.schemaVersion, packageFile: manifest.packageFile, descriptor: manifest.descriptor, context: manifest.context, prerequisites: manifest.prerequisites, ...(manifest.schemaVersion === 2 ? { container: manifest.container } : {}) } : null,
       extractorSha256, implementation, reused, workerRuns: reused ? 0 : structural ? 1 : 2, mode: checksum ? 'structural-checksum' : similarity ? 'structural-similarity' : signedEnvelope ? 'structural-signed-envelope' : loadConfiguration ? 'structural-load-configuration' : version ? 'structural-version' : debug ? 'structural-debug' : intelligence ? 'structural-intelligence' : structural ? 'structural' : 'selected-pe', summary,
       structuralSummary, databaseBytes, databaseMs,
       packageVerificationMs: verificationMs, wallMs: performance.now() - started,

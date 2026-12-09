@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-B1-X86-DEPLOYMENT-CAB-STRUCTURAL",
+  "sourceRevision": "6b8ea5a68b964625a4317e13c40b8e29ed807a2c",
+  "scope": {
+    "packages": 2,
+    "architectures": ["x86"],
+    "profile": "cab-structural-v2",
+    "serial": true,
+    "networkRequests": 0,
+    "payloadDownloads": 0,
+    "payloadExecution": false,
+    "mountOrInstall": false
+  },
+  "packages": [
+    {
+      "kb": "KB5043080",
+      "outerSha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+      "memberName": "DesktopDeployment_x86.cab",
+      "memberBytes": 5856483,
+      "memberSha256": "83297eb988efbe31acdaa21e78f2f7a416c277bc9f35130309c3dc8e6c0e7a5e",
+      "artifacts": 11,
+      "observations": 11,
+      "structuralMembers": 13,
+      "sections": 62,
+      "imports": 2414,
+      "delayImports": 227,
+      "exports": 83,
+      "malformedMembers": 2,
+      "databaseBytes": 782336,
+      "databaseSha256": "3794a610e98a371b9f57e184825d0e7c072026f07753e520d2514abe0a7f6bbc",
+      "reportSha256": "a8c0afcdd162c14d8c0bc9a1e7bbc6161f9f78a88133aa53994f3923181b1991",
+      "wallMs": 862.3195,
+      "peakCommittedBytes": 200413184,
+      "terminatedProcesses": 0
+    },
+    {
+      "kb": "KB5048667",
+      "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+      "memberName": "DesktopDeployment_x86.cab",
+      "memberBytes": 5923339,
+      "memberSha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594",
+      "artifacts": 11,
+      "observations": 11,
+      "structuralMembers": 13,
+      "sections": 62,
+      "imports": 2444,
+      "delayImports": 227,
+      "exports": 85,
+      "malformedMembers": 2,
+      "databaseBytes": 782336,
+      "databaseSha256": "7270cf4d33fec53fe1b49750e0b0b1188fb35685af30cf47814a70ddb2fef678",
+      "reportSha256": "d5fe24dcc2ee085489821773f09204535d77d08278bfb7c2eab283c061a194ad",
+      "reuseReportSha256": "f9991e7b005378f9d4e7df1ecf0cfdde8b589645d54fd6791c53c19029c1dfad",
+      "reuseWorkerRuns": 0,
+      "reuseWallMs": 289.902,
+      "wallMs": 1149.4354,
+      "peakCommittedBytes": 203063296,
+      "terminatedProcesses": 0
+    }
+  ],
+  "coverage": {
+    "deploymentCabPair": "complete for retained x86 checkpoint members",
+    "sameNameChanged": 13,
+    "sameNameReused": 0,
+    "packageClosure": "partial",
+    "deferredEmbeddedMembers": ["PSF", "servicing WIM", "aggregated metadata CAB", "SSU CAB", "wsusscan CAB"],
+    "limitations": [
+      "The current CAB profile does not establish complete semantic extraction for every embedded MSU member.",
+      "Malformed PE members remain explicit observations, not silently discarded files.",
+      "No reconstruction, installed-state continuity, lineage, CVE applicability or publication is claimed."
+    ]
+  }
+}

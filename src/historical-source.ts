@@ -79,6 +79,11 @@ export const historicalCatalogCandidateDetailUrls = Object.freeze([
 ]);
 export const historicalCatalogCandidateDetailBudget = Object.freeze({ maxRequests: 1, maxResponseBytes: 2 * 1024 * 1024,
   maxBytes: 2 * 1024 * 1024, maxMilliseconds: 30_000, requestMilliseconds: 30_000 });
+export const historicalCatalogDialogPostUrl = 'https://www.catalog.update.microsoft.com/DownloadDialog.aspx';
+export const historicalCatalogDialogPostUpdateId = 'a21d8d4b-3c11-479b-922d-2f50fc9098bd';
+export const historicalCatalogDialogPostBody = `updateIDs=${encodeURIComponent(JSON.stringify([{ size: 0, updateID: historicalCatalogDialogPostUpdateId, uidInfo: historicalCatalogDialogPostUpdateId }]))}`;
+export const historicalCatalogDialogPostBudget = Object.freeze({ maxRequests: 1, maxResponseBytes: 2 * 1024 * 1024,
+  maxBytes: 2 * 1024 * 1024, maxMilliseconds: 30_000, requestMilliseconds: 30_000 });
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
@@ -104,6 +109,10 @@ export function createHistoricalCatalogDetailResearchCapture() {
 export function createHistoricalCatalogCandidateDetailCapture() {
   return createCapture(historicalCatalogCandidateDetailUrls, historicalCatalogCandidateDetailBudget, [], true, true);
 }
+/** One credential-free form POST for the previously evidenced candidate; response remains inert private HTML. */
+export function createHistoricalCatalogDialogPostCapture() {
+  return createCapture([historicalCatalogDialogPostUrl], historicalCatalogDialogPostBudget, [], true, true);
+}
 type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
 function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrls: readonly string[] = [], statusEvidence = false, research = false) {
   const started = performance.now();
@@ -113,7 +122,7 @@ function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl
   let stopped = false;
   let busy = false;
   const summary = () => ({ requests, receivedBytes, stopped, elapsedMs: Math.ceil(performance.now() - started) });
-  async function get(value: string): Promise<{ bytes: Buffer; contentType: string; retrievedAt: string }> {
+  async function requestCapture(value: string, method: 'GET' | 'POST', body?: string): Promise<{ bytes: Buffer; contentType: string; retrievedAt: string }> {
     if (!urls.includes(value)) throw new WinbinError('INVALID_INPUT', 'Location is outside the frozen metadata plan.');
     if (stopped || attempted.has(value) || requests >= budget.maxRequests || receivedBytes >= budget.maxBytes ||
         performance.now() - started >= budget.maxMilliseconds) {
@@ -143,9 +152,11 @@ function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl
       const result = await new Promise<{ bytes: Buffer; contentType: string; retrievedAt: string }>((resolve, reject) => {
         let observedStatus: number | undefined;
         const details = () => statusEvidence && observedStatus !== undefined ? { httpStatus: observedStatus } : undefined;
-        const req = request(url, { method: 'GET', signal, family: 4, agent: false,
+        const requestBody = body === undefined ? undefined : Buffer.from(body, 'utf8');
+        const req = request(url, { method, signal, family: 4, agent: false,
           headers: { 'User-Agent': 'winbin-mcp/0.0.0 bounded-metadata-research',
-            Accept: script ? 'application/javascript, text/javascript, text/plain' : 'text/html', 'Accept-Encoding': 'identity' },
+            Accept: script ? 'application/javascript, text/javascript, text/plain' : 'text/html', 'Accept-Encoding': 'identity',
+            ...(requestBody ? { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': requestBody.length } : {}) },
           lookup: (_hostname, _options, done) => done(null, address.address, 4),
         }, response => {
           const status = response.statusCode ?? 0;
@@ -187,7 +198,7 @@ function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl
           });
         });
         req.on('error', () => reject(new WinbinError('NETWORK_FAILURE', 'Metadata request failed safely.', details())));
-        req.end();
+         req.end(requestBody);
       });
       return result;
     } catch (error) {
@@ -195,5 +206,5 @@ function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl
       throw error instanceof WinbinError ? error : new WinbinError('NETWORK_FAILURE', 'Metadata capture failed safely.');
     } finally { busy = false; }
   }
-  return { get, summary };
+  return { get: (value: string) => requestCapture(value, 'GET'), post: (value: string, body: string) => requestCapture(value, 'POST', body), summary };
 }
