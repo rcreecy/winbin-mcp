@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "experiment": "HISTORICAL-B1-DURABLE-CLOSURE-ENTRYPOINT",
+  "sourceRevision": "b975bd1-plus-follow-up-closure-entrypoint-fix",
+  "scope": {
+    "networkRequests": 0,
+    "payloadExecution": false,
+    "mountOrInstall": false,
+    "ledgerSchema": 5,
+    "packageIdentity": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+    "outerIdentity": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+    "outerSize": 533761740,
+    "outerEvidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39"
+  },
+  "inputs": {
+    "closurePath": ".local/historical-b1-checkpoint/kb5043080-closure-admitted.json",
+    "closureSha256": "236f0feeb4003c33113161b08c6e74ddfcf9a7f15df39dfb3baf67719980a944",
+    "adapterPath": ".local/historical-b1-checkpoint/adapter-5043080-report.json",
+    "adapterSha256": "8641594c4ae4648e698b1efb2dab062d9b151dd06a094a35995036ba1b0c9720",
+    "adapterProfile": "wim-inventory-v1@1",
+    "parserResult": "inventory-only"
+  },
+  "operations": [
+    { "reuseState": "fresh", "result": "durable closure committed", "members": 7, "extracted": 5, "deferred": 2 },
+    { "reuseState": "replayed", "result": "same closure id and member set read back" },
+    { "profile": "wim-inventory-v2@2", "reacquisitionRequired": true, "result": "durable profile change committed; reacquisition query returned all 7 members" },
+    { "negative": "changed extracted member digest", "result": "INTEGRITY_FAILURE before mutation", "countsBefore": { "closures": 1, "members": 7, "profiles": 0 }, "countsAfter": { "closures": 1, "members": 7, "profiles": 0 } }
+  ],
+  "finalReadback": {
+    "closureId": "f270aea50740ac152b8e7cb02d7865c3a81aaccff714b092de279f4a74c6f85b",
+    "completeness": "incomplete",
+    "currentProfile": "wim-inventory-v2@2",
+    "reacquisitionRows": 7,
+    "ledgerSha256": "162f2eccd1cf436debd11a9556c252bd706faec25a89f57865d9d7236c5a78f1"
+  },
+  "commands": [
+    "npm run build",
+    "node dist/scripts/persist-b1-container-closure.js <ledger> <package-sha256> <closure.json> <adapter-report.json> wim-inventory-v1 1 inventory-only fresh false",
+    "node dist/scripts/persist-b1-container-closure.js <ledger> <package-sha256> <closure.json> <adapter-report.json> wim-inventory-v1 1 inventory-only replayed false",
+    "node dist/scripts/persist-b1-container-closure.js <ledger> <package-sha256> <closure.json> <adapter-report.json> wim-inventory-v2 2 inventory-only fresh true"
+  ],
+  "limitations": [
+    "The retained closure remains inventory/disposition evidence; PSF and servicing-WIM semantics are deferred.",
+    "This proves B1 production persistence, replay, profile history and drift refusal only; it does not claim M5 reconstruction or V-HIST-01 closure."
+  ]
+}
