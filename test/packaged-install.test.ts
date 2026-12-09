@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile as execFileCallback } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -22,11 +22,16 @@ async function removeTemporary(path: string): Promise<void> {
 async function runNpm(args: string[], cwd: string, env?: NodeJS.ProcessEnv) {
   const command = process.platform === 'win32' ? process.env.ComSpec ?? 'cmd.exe' : npm;
   const commandArgs = process.platform === 'win32' ? ['/d', '/s', '/c', ['npm.cmd', ...args.map(value => /[ &()]/.test(value) ? quoteWindows(value) : value)].join(' ')] : args;
-  return execFile(command, commandArgs, { cwd, env: { ...process.env, ...env }, timeout: 20000, maxBuffer: 256 * 1024 });
+  try {
+    return await execFile(command, commandArgs, { cwd, env: { ...process.env, ...env }, timeout: 20000, maxBuffer: 256 * 1024 });
+  } catch (error) {
+    const failure = error as NodeJS.ErrnoException & { stdout?: string; stderr?: string };
+    throw new Error(`${failure.message}\nstdout: ${failure.stdout ?? ''}\nstderr: ${failure.stderr ?? ''}`, { cause: error });
+  }
 }
 
 test('packed artifact installs offline and exposes CLI/MCP entry points', { timeout: 30000 }, async t => {
-  const root = await mkdtemp(join(tmpdir(), 'winbin-packed-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-packed-')));
   const packRoot = join(root, 'pack');
   const project = join(root, 'project');
   const emptyCache = join(root, 'empty-cache');
