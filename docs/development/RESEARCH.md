@@ -1,5 +1,9 @@
 # Research backlog
 
+## E-HIST-43 — bounded V-HIST-01 evidence envelope (2026-12-09)
+
+Added `verifyHistoricalBenchmarkReport`, a strict validator for the integrated historical benchmark deliverable. It binds code, configuration, schema, evidence and exact input identities; requires bounded per-group wall/CPU/commit/transient/output/query/cache/cleanup/deferred/failure metrics; requires reasons for partial, unsupported and failed groups; and records skewed/malformed fixture coverage and limitations. Synthetic tests cover an unresolved capability stratum, duplicate groups, incomplete input identity, status/failure inconsistency and digest drift. This is a mechanical acceptance boundary, not a real benchmark and not V-HIST-01 acceptance.
+
 ## E-HIST-40 — durable member-level container closure (2026-12-08)
 
 The historical construction ledger now has an additive schema-4 closure model. `container_closures` binds an exact admitted package row to the outer container digest/size/evidence and records extracted/deferred/unsupported/rejected counts, completeness, adapter/profile identity, parser result and reuse state. `container_members` stores every declared member disposition and digest/reason; `container_member_profiles` preserves the prior profile when a profile change requires reacquisition. Public queries expose incomplete closures, profile usage and reacquisition candidates. Focused ledger tests cover migration, exact persistence, replay, profile change, and digest/inventory conflict rejection; `npm run build` and the focused historical ledger/container tests passed. This closes the evidence-only closure gap. It does not claim semantic PSF/WIM/metadata/SSU/wsusscan extraction, dependency closure, upstream authenticity, reconstruction, qualified continuity, M5, V-REP-01 or V-HIST-01 acceptance.
