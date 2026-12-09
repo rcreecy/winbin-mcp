@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
 import { openCore, toolNames } from '../src/core.js';
+import type { SearchResult } from '../src/index.js';
 import { packageIdentity } from '../src/package-source.js';
 import { HistoricalLedger } from '../src/historical-ledger.js';
 import { verifyHistoricalComparisonManifest } from '../src/historical-comparison.js';
@@ -55,6 +56,30 @@ test('five supported core tools expose empty local scope and unknown denominator
   const resolve = await core.execute('resolve_artifact');
   assert.equal(resolve.ok, false);
   if (!resolve.ok) assert.equal(resolve.error.code, 'NO_MATCH');
+});
+
+test('populated no-match preserves partial scope and never implies comprehensive coverage', async t => {
+  const { core } = await prepared(t);
+  const base = { sourceId: 'synthetic', updateId: 'synthetic-update', kb: 'KB-SYNTHETIC', filename: 'present.dll', classification: 'observed' as const };
+  core.index.ingest({ ...base, recordId: 'package-a', packageSha256: 'a'.repeat(64), content: { sha256: 'b'.repeat(64), machine: 34404, timestamp: 1, sizeOfImage: 4096, format: 'PE32+' as const } });
+  core.index.ingest({ ...base, recordId: 'package-b', packageSha256: 'c'.repeat(64), content: { sha256: 'd'.repeat(64), machine: 34404, timestamp: 2, sizeOfImage: 4096, format: 'PE32+' as const } });
+
+  const search = await core.execute('search_artifacts', { filename: 'absent.dll' });
+  assert.equal(search.ok, true);
+  if (search.ok) {
+    const result = search.result as SearchResult;
+    assert.deepEqual(result.candidates, []);
+    assert.equal(result.coverage.state, 'processed partial');
+    assert.equal(result.coverage.denominator, null);
+    assert.equal(result.coverage.packages, 2);
+    assert.equal(result.coverage.observations, 2);
+    assert.ok(result.coverage.gaps.some(gap => gap.includes('denominator is unknown')));
+  }
+  const coverage = await core.execute('get_index_coverage');
+  assert.deepEqual(coverage, search.ok ? { ok: true, result: (search.result as SearchResult).coverage } : coverage);
+  const resolved = await core.execute('resolve_artifact', { filename: 'absent.dll' });
+  assert.equal(resolved.ok, false);
+  if (!resolved.ok) assert.equal(resolved.error.code, 'NO_MATCH');
 });
 
 test('historical comparison projects exact provenance with partial unresolved coverage', { timeout: 5000 }, async t => {
