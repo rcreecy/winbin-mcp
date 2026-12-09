@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectFixtureProfiles } from './fixture-benchmark-profiles.js';
+import { runSyntheticJobReceiptProof } from './fixture-job-receipt.js';
 
 // Lane-local collector: no historical report conversion, package input or arbitrary worker.
 export const FIXTURE_CAPS = Object.freeze({ inputBytes: 65_536, iterations: 256, wallMs: 10_000,
@@ -164,16 +165,22 @@ export async function collectFixtureBenchmark(options: Partial<Limits> = {}, sce
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.length !== 3 || !['--synthetic', '--synthetic-profiles'].includes(process.argv[2]!)) {
-    throw new Error('Usage: fixture-benchmark.js --synthetic | --synthetic-profiles');
+  if (process.argv.length !== 3 || !['--synthetic', '--synthetic-profiles', '--synthetic-job-receipt'].includes(process.argv[2]!)) {
+    throw new Error('Usage: fixture-benchmark.js --synthetic | --synthetic-profiles | --synthetic-job-receipt');
   }
-  if (process.argv[2] === '--synthetic-profiles') {
+  if (process.argv[2] !== '--synthetic') {
     const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], {
       cwd: fileURLToPath(new URL('../../', import.meta.url)), encoding: 'utf8', timeout: 5000, maxBuffer: 128, windowsHide: true,
     }).trim();
-    const report = await collectFixtureProfiles(collectFixtureBenchmark, sourceRevision);
-    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
-    if (report.status !== 'verified') process.exitCode = 1;
+    if (process.argv[2] === '--synthetic-job-receipt') {
+      const report = { implementationRevision: sourceRevision,
+        adapterCodeSha256: hash(readFileSync(new URL('./fixture-job-receipt.js', import.meta.url))), ...runSyntheticJobReceiptProof() };
+      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    } else {
+      const report = await collectFixtureProfiles(collectFixtureBenchmark, sourceRevision);
+      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+      if (report.status !== 'verified') process.exitCode = 1;
+    }
   } else {
     const first = await collectFixtureBenchmark();
     const replay = await collectFixtureBenchmark();
