@@ -52,6 +52,8 @@ npm run experiment:m2 -- --live
 
 For an offline software-package boundary and locked production dependency reconciliation, run `npm run release:evidence`. It builds the runtime, audits `npm pack --dry-run` against the explicit allowlist, and reports exact source hashes, installed-version/license mismatches and direct notice gaps. It does not publish, sign, upload or establish legal clearance. See [release evidence](docs/development/M6-RELEASE-EVIDENCE.md).
 
+The packaged-install proof creates and hashes one real tarball, validates that exact archive's allowlist and notice paths, installs the same archive from an empty cache, and exercises the installed CLI/MCP shims. It also rejects a substituted digest. See [exact packed-artifact proof](docs/development/M6-PACKED-ARTIFACT.md).
+
 The last command performs an actual official-SDK stdio handshake, searches/resolves, acquires the exact package file through MCP and independently checks the returned local artifact. It reads the prepared package; it does not probe symbols or fetch another package. Tools: `search_artifacts`, `resolve_artifact`, `acquire_artifact`, `get_index_status`, `get_index_coverage`. Acquisition accepts the returned stable `candidateId` and optional snapshot, never caller URLs or paths. Signatures remain not checked.
 
 For copy-paste-safe setup, status interpretation and recovery from empty, ambiguous or unavailable local data, see [Operator guide](docs/development/OPERATOR-GUIDE.md). The guide uses the same six tools and preserves the distinction between no local match, multiple exact identities and an unavailable historical corpus.
