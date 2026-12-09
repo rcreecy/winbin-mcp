@@ -56,6 +56,23 @@ test('historical deduplication preserves independent package assertions and buil
     assert.equal(ledger.hasExtraction(input.artifactSha256, '0'.repeat(64), input.configurationSha256), false);
   } finally { ledger.close(); }
 });
+test('skewed exact historical query returns a stable bounded sixteen-row window', async t => {
+  const ledger = new HistoricalLedger(await fixture(t));
+  try {
+    for (let index = 0; index < 20; index++) {
+      const packageSha256 = index.toString(16).padStart(64, '0');
+      const sourceEvidenceSha256 = (100 + index).toString(16).padStart(64, '0');
+      ledger.commit(ledger.reserve(packageSha256), { ...input, packageSha256, sourceEvidenceSha256, build: `26100.${index}`, kb: `KB${5000000 + index}` });
+    }
+    const first = ledger.find(input.filename, input.branch, input.architecture);
+    const second = ledger.find(input.filename, input.branch, input.architecture);
+    assert.equal(first.length, 16);
+    assert.deepEqual(first, second);
+    assert.equal(new Set(first.map(row => row.package_id)).size, 16);
+    assert.ok(first.every(row => row.filename === input.filename && row.branch === input.branch && row.architecture === input.architecture));
+    assert.equal(ledger.find(input.filename, 'other-branch', input.architecture).length, 0);
+  } finally { ledger.close(); }
+});
 test('bounded component comparison preserves package context and leaves continuity unresolved', async t => {
   const ledger = new HistoricalLedger(await fixture(t));
   try {
