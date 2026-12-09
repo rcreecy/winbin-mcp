@@ -2,6 +2,16 @@
   "name": "winbin-mcp",
   "version": "0.0.0",
   "private": true,
+  "files": [
+    "dist/src",
+    "dist/scripts",
+    "CITATION.cff",
+    "LICENSES",
+    "NOTICE",
+    "README.md",
+    "SECURITY.md",
+    "THIRD-PARTY.md"
+  ],
   "type": "module",
   "engines": {
     "node": ">=24.23.0 <25"
@@ -17,7 +27,8 @@
     "experiment:m4": "npm run build && node dist/scripts/m4.js",
     "experiment:m4-trust": "npm run build && node dist/scripts/m4-trust.js",
     "cli": "node dist/src/cli.js",
-    "maintain": "npm run build && node dist/scripts/maintain.js"
+    "maintain": "npm run build && node dist/scripts/maintain.js",
+    "release:evidence": "npm run build && node dist/scripts/release-evidence.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
