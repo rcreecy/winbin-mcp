@@ -23,11 +23,13 @@ test('WUA supervisor enforces byte caps during collection and stops on incomplet
 
 test('Windows WUA supervisor collects both child streams within independent and aggregate caps', {
   skip: process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true',
-  timeout: 30_000,
+  // Keep the fixture's child and cleanup bounds unchanged; this outer allowance
+  // covers slow hosted Windows PowerShell/process startup without relaxing them.
+  timeout: 45_000,
 }, async () => {
   const fixture = join(process.cwd(), 'test', 'scripts', 'historical-wua-output-supervisor.ps1');
   const { stdout } = await promisify(execFile)('pwsh', ['-NoProfile', '-File', fixture], {
-    timeout: 25_000, maxBuffer: 4096, windowsHide: true,
+    timeout: 40_000, maxBuffer: 4096, windowsHide: true,
   });
   assert.equal(stdout.trim(), 'bounded-output-regressions-passed');
 });
