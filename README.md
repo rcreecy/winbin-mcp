@@ -4,7 +4,7 @@
 
 winbin-mcp is a local-first research infrastructure project for discovering, resolving, acquiring and verifying historical Microsoft Windows artifacts through the Model Context Protocol (MCP). It is intended for Windows internals research, reverse engineering, detection engineering and automated research workflows.
 
-> Status: M0–M2 and bounded M3 hosted maintenance validated for one Windows 11 24H2 package and one selected PE. Five CLI/MCP tools are available over this local slice. Broader capabilities below remain design objectives. No published metadata catalog/shard release exists.
+> Status: M0–M2 and bounded M3 hosted maintenance validated for one Windows 11 24H2 package and one selected PE. Six CLI/MCP tools are available over this local slice, including the explicitly partial `historical_compare` tool. Broader capabilities below remain design objectives. No published metadata catalog/shard release exists.
 
 ## Design objectives
 
@@ -51,6 +51,8 @@ npm run experiment:m2 -- --live
 ```
 
 The last command performs an actual official-SDK stdio handshake, searches/resolves, acquires the exact package file through MCP and independently checks the returned local artifact. It reads the prepared package; it does not probe symbols or fetch another package. Tools: `search_artifacts`, `resolve_artifact`, `acquire_artifact`, `get_index_status`, `get_index_coverage`. Acquisition accepts the returned stable `candidateId` and optional snapshot, never caller URLs or paths. Signatures remain not checked.
+
+For copy-paste-safe setup, status interpretation and recovery from empty, ambiguous or unavailable local data, see [Operator guide](docs/development/OPERATOR-GUIDE.md). The guide uses the same six tools and preserves the distinction between no local match, multiple exact identities and an unavailable historical corpus.
 
 Start MCP with `node dist/src/mcp.js`, using the repository as working directory or configuring `WINBIN_DATA_DIR` to the prepared data directory (default `.local/m1`). Use Node directly rather than npm's logging wrapper for stdio. Results are compact objects in MCP `structuredContent`; text contains a short summary. CLI uses `{ok,result}` or `{ok:false,error}` JSON, matching MCP behavior. Search supports exact filename (case-insensitive), lowercase SHA-256, numeric PE machine, bounded page/cursor and current local snapshot; unsupported filters fail explicitly. Build/version searches, automatic synchronization, PDBs, general discovery and remote metadata are not implemented. Coverage denominator/freshness and missing evidence times remain explicitly unknown.
 
