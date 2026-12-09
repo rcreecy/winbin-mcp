@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { resolve } from 'node:path';
 import { openCore } from './core.js';
 import { WinbinError } from './errors.js';
