@@ -4,11 +4,32 @@ import type { HistoricalComparisonPair, HistoricalComparisonQuery } from './hist
 
 const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
 const sourceRevision = z.string().regex(/^[a-f0-9]{40}$/);
+const catalogHost = 'www.catalog.update.microsoft.com';
+const catalogSearchValue = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,255}$/;
+const catalogUpdateId = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const hasApprovedPublicQuery = (url: URL): boolean => {
+  if (!url.search) return true;
+  if (url.hostname !== catalogHost) return false;
+  const parameters = [...url.searchParams.entries()];
+  if (url.pathname === '/Search.aspx' && parameters.length === 1 && parameters[0]?.[0] === 'q') {
+    return catalogSearchValue.test(parameters[0][1]);
+  }
+  if (url.pathname === '/ScopedViewInline.aspx' && parameters.length === 1 && parameters[0]?.[0] === 'updateid') {
+    return catalogUpdateId.test(parameters[0][1]);
+  }
+  return (url.pathname === '/Script/CommonTypes.js' || url.pathname === '/Script/DownloadDialog.js') && url.search === '?7';
+};
+const sourceUrl = z.url().max(2048).refine(value => {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.hash && url.href === value && hasApprovedPublicQuery(url);
+  } catch { return false; }
+}, 'Comparison provenance must use an approved credential-free HTTPS source URL.');
 const querySchema = z.object({ filename: z.string().min(1).max(512), product: z.string().min(1).max(512), architecture: z.string().min(1).max(512), branch: z.string().min(1).max(512).nullable(), limit: z.number().int().min(1).max(16).optional() }).strict();
 const observationSchema = z.object({
   observationId: z.string().min(1).max(128), packageId: z.string().regex(/^[a-f0-9]{64}$/), packageSha256: sha256, packageSize: z.number().int().positive().max(64 * 1024 * 1024),
   upstreamPackageId: z.string().min(1).max(512).nullable(), updateId: z.string().uuid().nullable(), upstreamRevision: z.string().min(1).max(512).nullable(),
-  sourceUrl: z.url().max(2048), sourceEvidenceSha256: sha256, artifactSha256: sha256, artifactSize: z.number().int().positive().max(32 * 1024 * 1024),
+  sourceUrl, sourceEvidenceSha256: sha256, artifactSha256: sha256, artifactSize: z.number().int().positive().max(32 * 1024 * 1024),
   product: z.string().min(1).max(512), branch: z.string().min(1).max(512), architecture: z.string().min(1).max(512),
   build: z.string().min(1).max(512).nullable(), kb: z.string().min(1).max(512).nullable(),
 }).strict();
