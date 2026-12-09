@@ -30,6 +30,12 @@ export interface HistoricalBenchmarkRunEnvelope {
   runSha256: string;
 }
 
+/** Independently supplied fixture evidence; not serialized into the run envelope. */
+export interface HistoricalBenchmarkRunAnchors {
+  replayOutputSha256: string;
+  queryResultSha256: string | null;
+}
+
 function invalid(message: string): never { throw new WinbinError('INVALID_INPUT', message); }
 function exact(value: Record<string, unknown>, keys: readonly string[]): void {
   if (Object.keys(value).length !== keys.length || !keys.every(key => Object.hasOwn(value, key))) invalid('Historical benchmark run has unsupported fields.');
@@ -49,7 +55,9 @@ function sameInputs(left: string[], right: string[]): boolean {
 const canonical = (value: Omit<HistoricalBenchmarkRunEnvelope, 'runSha256'>): Buffer => Buffer.from(JSON.stringify(value), 'utf8');
 
 /** Bind replay and query observations to one already-validated benchmark report. */
-export function verifyHistoricalBenchmarkRun(value: unknown): HistoricalBenchmarkRunEnvelope {
+export function verifyHistoricalBenchmarkRun(value: unknown, anchors: HistoricalBenchmarkRunAnchors): HistoricalBenchmarkRunEnvelope {
+  if (!anchors || typeof anchors !== 'object' || !SHA256.test(anchors.replayOutputSha256) ||
+      (anchors.queryResultSha256 !== null && !SHA256.test(anchors.queryResultSha256))) invalid('Historical benchmark run anchors are invalid.');
   if (!value || typeof value !== 'object' || Array.isArray(value)) invalid('Historical benchmark run must be an object.');
   const root = value as Record<string, unknown>;
   exact(root, ['schemaVersion', 'runId', 'report', 'replay', 'query', 'runSha256']);
@@ -81,6 +89,7 @@ export function verifyHistoricalBenchmarkRun(value: unknown): HistoricalBenchmar
       (query.status === 'unsupported' && query.resultSha256 !== null) || (query.status === 'complete' && query.resultSha256 === null)) {
     invalid('Query evidence does not bind the benchmark report scope.');
   }
+  if (replay.outputSha256 !== anchors.replayOutputSha256 || query.resultSha256 !== anchors.queryResultSha256) invalid('Run output identities do not match independent evidence anchors.');
   const runSha256 = digest(root.runSha256, 'Run envelope digest');
   const base = { schemaVersion: 1 as const, runId: root.runId as string, report, replay, query };
   if (createHash('sha256').update(canonical(base)).digest('hex') !== runSha256) invalid('Historical benchmark run digest mismatch.');

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { verifyHistoricalBenchmarkRun } from '../src/historical-benchmark-run.js';
+import type { HistoricalBenchmarkRunAnchors } from '../src/historical-benchmark-run.js';
 
 const sha = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const report = {
@@ -11,6 +12,7 @@ const report = {
   skewFixture: true, malformedFixture: true, limitations: ['Synthetic fixture only.'],
 };
 const withDigest = (base: object) => ({ ...base, reportSha256: sha(base) });
+const anchors: HistoricalBenchmarkRunAnchors = { replayOutputSha256: '5'.repeat(64), queryResultSha256: null };
 function run() {
   const verifiedReport = withDigest(report);
   const base = { schemaVersion: 1 as const, runId: 'synthetic-run-1', report: verifiedReport, replay: { sourceRevision: report.sourceRevision, codeSha256: report.codeSha256, configurationSha256: report.configurationSha256, schemaSha256: report.schemaSha256, inputSha256s: report.inputs.map(input => input.sha256), outputSha256: '5'.repeat(64) }, query: { status: 'unsupported' as const, evidenceSha256: '4'.repeat(64), resultSha256: null } };
@@ -18,7 +20,7 @@ function run() {
 }
 
 test('run envelope binds replay, query scope and partial synthetic report', () => {
-  const result = verifyHistoricalBenchmarkRun(run());
+  const result = verifyHistoricalBenchmarkRun(run(), anchors);
   assert.equal(result.report.groups[0]!.status, 'unsupported');
   assert.equal(result.query.resultSha256, null);
   assert.deepEqual(result.replay.inputSha256s, report.inputs.map(input => input.sha256));
@@ -27,7 +29,22 @@ test('run envelope binds replay, query scope and partial synthetic report', () =
 test('run envelope rejects cross-run identity or query mixing', () => {
   const original = run();
   const replayMix = { ...original, replay: { ...original.replay, sourceRevision: '9'.repeat(40) } };
-  assert.throws(() => verifyHistoricalBenchmarkRun({ ...replayMix, runSha256: sha({ ...replayMix, runSha256: undefined }) }), { code: 'INVALID_INPUT' });
+  assert.throws(() => verifyHistoricalBenchmarkRun({ ...replayMix, runSha256: sha({ ...replayMix, runSha256: undefined }) }, anchors), { code: 'INVALID_INPUT' });
   const queryMix = { ...original, query: { ...original.query, evidenceSha256: '5'.repeat(64) } };
-  assert.throws(() => verifyHistoricalBenchmarkRun({ ...queryMix, runSha256: sha({ ...queryMix, runSha256: undefined }) }), { code: 'INVALID_INPUT' });
+  assert.throws(() => verifyHistoricalBenchmarkRun({ ...queryMix, runSha256: sha({ ...queryMix, runSha256: undefined }) }, anchors), { code: 'INVALID_INPUT' });
+  const outputMix = { ...original, replay: { ...original.replay, outputSha256: '6'.repeat(64) } };
+  assert.throws(() => verifyHistoricalBenchmarkRun({ ...outputMix, runSha256: sha({ ...outputMix, runSha256: undefined }) }, anchors), { code: 'INVALID_INPUT' });
+  const resultMix = { ...original, query: { ...original.query, resultSha256: '7'.repeat(64) } };
+  assert.throws(() => verifyHistoricalBenchmarkRun({ ...resultMix, runSha256: sha({ ...resultMix, runSha256: undefined }) }, { ...anchors, queryResultSha256: '7'.repeat(64) }), { code: 'INVALID_INPUT' });
+});
+
+test('complete query accepts only the independently anchored result', () => {
+  const completeReport = { ...report, groups: [{ ...report.groups[0]!, status: 'complete' as const, failure: null }] };
+  const verifiedReport = withDigest(completeReport);
+  const base = { schemaVersion: 1 as const, runId: 'synthetic-run-complete', report: verifiedReport, replay: { sourceRevision: report.sourceRevision, codeSha256: report.codeSha256, configurationSha256: report.configurationSha256, schemaSha256: report.schemaSha256, inputSha256s: report.inputs.map(input => input.sha256), outputSha256: '8'.repeat(64) }, query: { status: 'complete' as const, evidenceSha256: '4'.repeat(64), resultSha256: '9'.repeat(64) } };
+  const envelope = { ...base, runSha256: sha(base) };
+  const result = verifyHistoricalBenchmarkRun(envelope, { replayOutputSha256: '8'.repeat(64), queryResultSha256: '9'.repeat(64) });
+  assert.equal(result.query.resultSha256, '9'.repeat(64));
+  const substituted = { ...envelope, query: { ...envelope.query, resultSha256: 'a'.repeat(64) } };
+  assert.throws(() => verifyHistoricalBenchmarkRun({ ...substituted, runSha256: sha({ ...substituted, runSha256: undefined }) }, { replayOutputSha256: '8'.repeat(64), queryResultSha256: '9'.repeat(64) }), { code: 'INVALID_INPUT' });
 });
