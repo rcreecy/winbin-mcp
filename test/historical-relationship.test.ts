@@ -64,3 +64,18 @@ test('relationship manifest rejects incomplete v8 coverage and unbound size disa
   assert.throws(() => buildHistoricalRelationshipManifest('a'.repeat(40), { ...input, coverage: { ...input.coverage, right: { ...input.coverage.right, eligibleMembers: null } } }), /Structural coverage/);
   assert.throws(() => buildHistoricalRelationshipManifest('a'.repeat(40), { ...input, artifactSizes: { ...input.artifactSizes, left: { ...input.artifactSizes.left, observedBytes: 198064 } } }), /Conflicting artifact-size/);
 });
+
+test('relationship manifest rejects version or supersedence provenance drift from distinct builds', () => {
+  assert.throws(() => buildHistoricalRelationshipManifest('a'.repeat(40), {
+    ...input,
+    applicability: { ...input.applicability, right: { ...input.applicability.right, build: '26100.9999' } },
+  }), /applicability metadata does not bind/);
+  assert.throws(() => buildHistoricalRelationshipManifest('a'.repeat(40), {
+    ...input,
+    supersedence: { ...input.supersedence, successor: { ...input.supersedence.successor, packageSha256: leftPackage } },
+  }), /supersedence endpoints do not bind/);
+  const verified = verifyHistoricalRelationshipManifest(buildHistoricalRelationshipManifest('a'.repeat(40), input));
+  assert.equal(verified.applicability.left.build, pair.left.build);
+  assert.equal(verified.applicability.right.build, pair.right.build);
+  assert.equal(verified.continuity.status, 'unresolved');
+});
