@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "experiment": "E-HIST-B1-DEPLOYMENT-CAB-REPLAY",
+  "sourceRevision": "68f4b2bd3a47a22ed70a447c522b962b5d14c565",
+  "profile": "cab-structural-v2",
+  "input": {
+    "packageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+    "packageBytes": 7224262,
+    "outerSha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+    "memberName": "DesktopDeployment.cab",
+    "sourceEvidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39",
+    "manifestPath": ".local/historical-b1-checkpoint/kb5043080-desktopdeployment-v2-manifest.json"
+  },
+  "runs": {
+    "cold": {
+      "reportSha256": "8a56e4bf4f8e1dab1e8490ca204d07446e964ac0eb5ee4641e98df5debcab91b",
+      "reused": false,
+      "workerRuns": 1,
+      "wallMs": 667.4392,
+      "familyUserCpuMs": 671.875,
+      "familyKernelCpuMs": 343.75,
+      "familyPeakCommittedBytes": 195219456,
+      "databaseBytes": 839680,
+      "jobReadTransferBytes": 17081248,
+      "jobWriteTransferBytes": 1674618,
+      "sampledWorkspacePeakBytes": 279160,
+      "sampleCount": 7,
+      "processes": { "total": 3, "activeAtEnd": 0, "limitTerminated": 0 }
+    },
+    "reuse": {
+      "reportSha256": "11985d4227d726138723376d9a6c783c572485d80ac86ee316952e8a95ea019d",
+      "reused": true,
+      "workerRuns": 0,
+      "wallMs": 66.9646,
+      "familyUserCpuMs": 125,
+      "familyKernelCpuMs": 156.25,
+      "familyPeakCommittedBytes": 90714112,
+      "databaseBytes": 839680,
+      "jobReadTransferBytes": 9437477,
+      "jobWriteTransferBytes": 39529,
+      "sampledWorkspacePeakBytes": 839680,
+      "sampleCount": 1,
+      "processes": { "total": 1, "activeAtEnd": 0, "limitTerminated": 0 }
+    }
+  },
+  "stableOutput": {
+    "packages": 1,
+    "artifacts": 11,
+    "observations": 11,
+    "structuralMembers": 13,
+    "structuralSections": 84,
+    "imports": 2452,
+    "delayImports": 231,
+    "exports": 83,
+    "structuralExtractions": 13,
+    "databaseBytes": 839680,
+    "networkRequests": 0,
+    "payloadDownloads": 0,
+    "sourceWorkingTreeDirty": false
+  },
+  "deferredOrUnsupported": [
+    "PSF and servicing-WIM semantic extraction remain deferred in the retained container closure.",
+    "Structural debug, version, load-configuration, signing and instrumentation groups remain deferred by cab-structural-v2.",
+    "This is one admitted deployment-CAB stratum; it is not a corpus-capacity measurement, qualified continuity result, reconstruction, or V-HIST-01 acceptance."
+  ],
+  "commands": [
+    "npm run build",
+    "scripts/b0-offline.ps1 -PackageRoot .local/historical-b1-checkpoint/adapter-5043080 -Manifest .local/historical-b1-checkpoint/kb5043080-desktopdeployment-v2-manifest.json -StructuralIntelligence -Workspace .local/historical/b1-replay-current-cold -Report .local/historical/b1-replay-current-cold-first.json",
+    "scripts/b0-offline.ps1 -PackageRoot .local/historical-b1-checkpoint/adapter-5043080 -Manifest .local/historical-b1-checkpoint/kb5043080-desktopdeployment-v2-manifest.json -StructuralIntelligence -Workspace .local/historical/b1-replay-current-cold -Report .local/historical/b1-replay-current-reuse.json"
+  ]
+}

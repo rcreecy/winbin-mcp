@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "68f4b2bd3a47a22ed70a447c522b962b5d14c565",
+  "codeSha256": "5a60ad1c181274347f124e704fa710e2c9af1a11771f111b57b02246a6c4957c",
+  "configurationSha256": "9c68fb6ebb4b28dc3aa34fb14bc8ca13835a86b44da5c98be4ba6636d0e90add",
+  "schemaSha256": "a34abd35571391aad3e667d14800c882e02961f23b419130b15931024b760f6a",
+  "inputs": [
+    {
+      "role": "deployment-cab-member",
+      "kind": "KB5043080 DesktopDeployment.cab",
+      "sha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+      "bytes": 7224262,
+      "evidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39"
+    },
+    {
+      "role": "outer-package",
+      "kind": "KB5043080 MSU outer container",
+      "sha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+      "bytes": 533761740,
+      "evidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39"
+    }
+  ],
+  "groups": [
+    {
+      "group": "sections",
+      "status": "complete",
+      "metrics": {
+        "samples": 1,
+        "wallMs": 667,
+        "cpuUserMicros": 671875,
+        "cpuSystemMicros": 343750,
+        "peakCommitBytes": 195219456,
+        "transientBytes": 279160,
+        "outputBytes": 839680,
+        "queryP95Ms": null,
+        "cacheHits": 0,
+        "cacheMisses": 1,
+        "cleanupFailures": 0,
+        "deferred": 0,
+        "failed": 0
+      },
+      "failure": null
+    },
+    {
+      "group": "capability-boundary",
+      "status": "partial",
+      "metrics": {
+        "samples": 1,
+        "wallMs": 667,
+        "cpuUserMicros": 671875,
+        "cpuSystemMicros": 343750,
+        "peakCommitBytes": 195219456,
+        "transientBytes": 279160,
+        "outputBytes": 839680,
+        "queryP95Ms": null,
+        "cacheHits": 0,
+        "cacheMisses": 1,
+        "cleanupFailures": 0,
+        "deferred": 5,
+        "failed": 0
+      },
+      "failure": "Semantic metadata, SSU, wsusscan, PSF and servicing-WIM coverage is deferred or unsupported; structural debug/version/load-configuration/signing/instrumentation fields were not extracted."
+    },
+    {
+      "group": "query",
+      "status": "unsupported",
+      "metrics": {
+        "samples": 0,
+        "wallMs": 0,
+        "cpuUserMicros": 0,
+        "cpuSystemMicros": 0,
+        "peakCommitBytes": 0,
+        "transientBytes": 0,
+        "outputBytes": 0,
+        "queryP95Ms": null,
+        "cacheHits": 0,
+        "cacheMisses": 0,
+        "cleanupFailures": 0,
+        "deferred": 1,
+        "failed": 0
+      },
+      "failure": "No bounded relational query was run for this replay slice."
+    }
+  ],
+  "skewFixture": false,
+  "malformedFixture": false,
+  "limitations": [
+    "This envelope is derived from the retained real deployment-CAB cold run and exact workspace reuse report recorded in historical-b1-deployment-replay-2026-12-09.json.",
+    "The reuse run was measured separately at 66.9646 ms with zero workers; the complete group metrics retain the cold-run values and do not average or extrapolate them.",
+    "No qualified continuity, reconstruction, dependency closure, corpus-capacity claim, skew fixture, malformed fixture, query latency, or integrated V-HIST-01 acceptance is established.",
+    "The two inputs are the exact retained member and its outer container, not two package versions or a baseline/descendant pair."
+  ],
+  "reportSha256": "819ee4d53526294be4930b71e9522ec52665ae26185b4b65a132d34ba1b7e3f3"
+}
