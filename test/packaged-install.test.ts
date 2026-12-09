@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
-import { execFile as execFileCallback, spawn } from 'node:child_process';
-import { once } from 'node:events';
+import { execFile as execFileCallback } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
-import { getDefaultEnvironment } from '@modelcontextprotocol/client/stdio';
+import { Client } from '@modelcontextprotocol/client';
+import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
 const execFile = promisify(execFileCallback);
 const repository = resolve(fileURLToPath(new URL('../../', import.meta.url)));
@@ -19,20 +19,27 @@ async function removeTemporary(path: string): Promise<void> {
     catch (error) { if (attempt >= 5) throw error; await new Promise(resolve => setTimeout(resolve, 250)); }
   }
 }
-async function runNpm(args: string[], cwd: string) {
+async function runNpm(args: string[], cwd: string, env?: NodeJS.ProcessEnv) {
   const command = process.platform === 'win32' ? process.env.ComSpec ?? 'cmd.exe' : npm;
   const commandArgs = process.platform === 'win32' ? ['/d', '/s', '/c', ['npm.cmd', ...args.map(value => /[ &()]/.test(value) ? quoteWindows(value) : value)].join(' ')] : args;
-  return execFile(command, commandArgs, { cwd, timeout: 20000, maxBuffer: 256 * 1024 });
+  return execFile(command, commandArgs, { cwd, env: { ...process.env, ...env }, timeout: 20000, maxBuffer: 256 * 1024 });
 }
 
 test('packed artifact installs offline and exposes CLI/MCP entry points', { timeout: 30000 }, async t => {
   const root = await mkdtemp(join(tmpdir(), 'winbin-packed-'));
   const packRoot = join(root, 'pack');
   const project = join(root, 'project');
+  const emptyCache = join(root, 'empty-cache');
   await mkdir(packRoot);
   await mkdir(project);
+  await mkdir(emptyCache);
   await writeFile(join(project, 'package.json'), JSON.stringify({ private: true }));
-  t.after(() => removeTemporary(root));
+  const cleanup: { client?: Client; transport?: StdioClientTransport } = {};
+  t.after(async () => {
+    await cleanup.client?.close();
+    await cleanup.transport?.close();
+    await removeTemporary(root);
+  });
 
   const packed = JSON.parse((await runNpm(['pack', '--ignore-scripts', '--json', '--pack-destination', packRoot], repository)).stdout) as Array<{ filename: string; files: Array<{ path: string }> }>;
   assert.equal(packed.length, 1);
@@ -41,7 +48,7 @@ test('packed artifact installs offline and exposes CLI/MCP entry points', { time
   assert.ok(files.has('dist/src/mcp.js'));
   assert.ok(files.has('README.md'));
   const archive = join(packRoot, packed[0]!.filename);
-  await runNpm(['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-save', '--no-package-lock', archive], project);
+  await runNpm(['install', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--no-save', '--no-package-lock', archive], project, { npm_config_cache: emptyCache });
 
   const installed = join(project, 'node_modules', 'winbin-mcp');
   const cli = join(installed, 'dist', 'src', 'cli.js');
@@ -52,16 +59,15 @@ test('packed artifact installs offline and exposes CLI/MCP entry points', { time
   const cliResult = await execFile(process.execPath, [cli, 'citation'], { cwd: project, env: environment, timeout: 5000, maxBuffer: 64 * 1024 });
   assert.equal(JSON.parse(cliResult.stdout).ok, true);
 
-  const server = spawn(process.execPath, [mcp], { cwd: project, env: environment, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  const client = new Client({ name: 'winbin-packed-smoke', version: '0.0.0' });
+  const transport = new StdioClientTransport({ command: process.execPath, args: [mcp], cwd: project, env: environment, stderr: 'pipe', maxBufferSize: 65536 });
+  cleanup.client = client;
+  cleanup.transport = transport;
   let diagnostics = '';
-  server.stderr.on('data', bytes => { diagnostics += bytes.toString('utf8'); });
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, 250);
-    server.once('error', error => { clearTimeout(timer); reject(error); });
-    server.once('exit', (code, signal) => { clearTimeout(timer); reject(new Error(`Packaged MCP exited before smoke completed: ${code ?? signal}`)); });
-  });
-  assert.equal(server.exitCode, null);
+  transport.stderr?.on('data', bytes => { diagnostics += bytes.toString('utf8'); });
+  await client.connect(transport, { timeout: 5000 });
+  const status = await client.callTool({ name: 'get_index_status', arguments: {} }, { timeout: 3000 });
+  assert.equal(status.isError ?? false, false);
+  assert.equal((status.structuredContent as { ok: boolean }).ok, true);
   assert.equal(diagnostics, '');
-  server.kill();
-  await Promise.race([once(server, 'exit'), new Promise(resolve => setTimeout(resolve, 2000))]);
 });
