@@ -6,8 +6,14 @@ import { validateReleasePaths } from '../scripts/release-evidence.js';
 test('release path policy admits runtime distribution and rejects workspace cargo', () => {
   assert.deepEqual(validateReleasePaths(['dist/src/cli.js', 'dist/scripts/release-evidence.js', 'LICENSES/Apache.txt', 'NOTICE', 'package.json']),
     ['LICENSES/Apache.txt', 'NOTICE', 'dist/scripts/release-evidence.js', 'dist/src/cli.js', 'package.json']);
-  for (const path of ['.local/private.sqlite', 'AGENTS.md', '.github/workflows/ci.yml', 'docs/development/evidence/private.json', 'test/fixture.ts', 'src/private.ts', 'dist/src/cli.ts']) {
+  for (const path of ['.local/private.sqlite', 'AGENTS.md', '.github/workflows/ci.yml', 'docs/development/evidence/private.json', 'test/fixture.ts', 'src/private.ts', 'dist/src/cli.ts', 'node_modules/zod/index.js']) {
     assert.throws(() => validateReleasePaths([path]), /disallowed/);
+  }
+  assert.deepEqual(validateReleasePaths(['node_modules/@modelcontextprotocol/server/package.json', 'node_modules/@modelcontextprotocol/core/index.js', 'node_modules/zod/index.js'],
+    ['@modelcontextprotocol/core', '@modelcontextprotocol/server', 'zod']), [
+    'node_modules/@modelcontextprotocol/core/index.js', 'node_modules/@modelcontextprotocol/server/package.json', 'node_modules/zod/index.js']);
+  for (const path of ['node_modules/undeclared/index.js', 'node_modules/zod/../private.txt']) {
+    assert.throws(() => validateReleasePaths([path], ['@modelcontextprotocol/core', '@modelcontextprotocol/server', 'zod']), /disallowed/);
   }
 });
 

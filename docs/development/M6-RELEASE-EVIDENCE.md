@@ -2,7 +2,7 @@
 
 `npm run release:evidence` is a read-only preflight for a software package candidate. It does not publish, sign, upload, contact a registry, or grant legal clearance.
 
-The check builds the current source, runs `npm pack --dry-run --json`, and validates the resulting file list against the `package.json` allowlist. Runtime JavaScript is limited to `dist/src` and `dist/scripts`; the package may carry the project README, licenses, notices, citation and security policy. Source TypeScript, tests, workflows, `AGENTS.md`, research evidence, trust material, `.local` state, and private workspace paths are rejected by the validator.
+The check builds the current source, runs `npm pack --dry-run --json`, and validates the resulting file list against the `package.json` allowlist. Runtime JavaScript is limited to `dist/src` and `dist/scripts`; the package may carry the project README, licenses, notices, citation and security policy. If `bundledDependencies` is declared, only the exact lockfile-verified, non-development dependency closure may appear under those package roots; arbitrary `node_modules` content remains rejected. Source TypeScript, tests, workflows, `AGENTS.md`, research evidence, trust material, `.local` state, and private workspace paths are rejected by the validator.
 
 It also reconciles every non-development lockfile package with its installed manifest, checking exact installed version and a declared license. Direct production dependency names must be represented in `THIRD-PARTY.md`. The report includes package and lockfile SHA-256 values and returns `legalStatus: not-cleared`; this is inventory evidence, not a transitive rights, vulnerability, provenance, signing or release-approval decision.
 

@@ -5,20 +5,39 @@ import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 interface PackageManifest { name: string; version: string; license?: string; licenses?: Array<{ type?: string }> }
-interface LockPackage { version?: string; dev?: boolean; optional?: boolean; license?: string }
+interface RootPackageManifest { dependencies: Record<string, string>; devDependencies?: Record<string, string>; bundledDependencies?: string[] }
+interface LockPackage { version?: string; dev?: boolean; optional?: boolean; license?: string; dependencies?: Record<string, string> }
 interface Lockfile { packages: Record<string, LockPackage> }
 
 const root = process.cwd();
 const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
-const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { dependencies: Record<string, string>; devDependencies?: Record<string, string> };
+const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as RootPackageManifest;
 const lockfile = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')) as Lockfile;
 
-export function validateReleasePaths(paths: readonly string[]): string[] {
-  const allowed = /^(?:package\.json|package-lock\.json|CITATION\.cff|LICENSE|NOTICE|README\.md|SECURITY\.md|THIRD-PARTY\.md|LICENSES\/[^/]+|dist\/(?:src|scripts)\/[^/]+\.js)$/;
+export function validateReleasePaths(paths: readonly string[], bundledPackageNames: readonly string[] = []): string[] {
+  const escaped = bundledPackageNames.map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const bundled = escaped.length > 0 ? `|node_modules/(?:${escaped})(?:/[^/]*)*` : '';
+  const allowed = new RegExp(`^(?:package\\.json|package-lock\\.json|CITATION\\.cff|LICENSE|NOTICE|README\\.md|SECURITY\\.md|THIRD-PARTY\\.md|LICENSES\\/[^/]+|dist\\/(?:src|scripts)\\/[^/]+\\.js${bundled})$`);
   const normalized = paths.map(path => path.replaceAll(sep, '/'));
-  const disallowed = normalized.filter(path => !allowed.test(path));
+  const disallowed = normalized.filter(path => path.split('/').includes('..') || !allowed.test(path));
   if (disallowed.length > 0) throw new Error(`Release contains disallowed paths: ${disallowed.join(', ')}`);
   return normalized.sort();
+}
+
+function bundledPackageNames(): string[] {
+  const declared = packageJson.bundledDependencies ?? [];
+  if (!Array.isArray(declared) || declared.some(name => typeof name !== 'string' || name.length === 0)) throw new Error('Bundled dependency declaration is invalid.');
+  const names = new Set<string>();
+  const pending = [...declared];
+  while (pending.length > 0) {
+    const name = pending.pop()!;
+    if (names.has(name)) continue;
+    const entry = lockfile.packages[`node_modules/${name}`];
+    if (!entry || entry.dev === true || entry.optional === true || typeof entry.version !== 'string') throw new Error(`Bundled dependency is not a locked production package: ${name}`);
+    names.add(name);
+    pending.push(...Object.keys(entry.dependencies ?? {}));
+  }
+  return [...names].sort();
 }
 
 function manifestFor(packagePath: string): PackageManifest {
@@ -59,14 +78,15 @@ export function collectReleaseEvidence(): Record<string, unknown> {
   const raw = execFileSync(command, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
   const pack = JSON.parse(raw) as Array<{ filename: string; unpackedSize: number; files: Array<{ path: string; size: number }> }>;
   if (pack.length !== 1) throw new Error('npm pack returned an unexpected number of package records.');
-  const files = validateReleasePaths(pack[0]!.files.map(file => file.path));
+  const bundled = bundledPackageNames();
+  const files = validateReleasePaths(pack[0]!.files.map(file => file.path), bundled);
   const required = [...expected, 'package.json', 'NOTICE', 'THIRD-PARTY.md'];
   const missingRequired = required.filter(path => !files.includes(path));
   if (missingRequired.length > 0) throw new Error(`Release is missing required paths: ${missingRequired.join(', ')}`);
   const dependencies = dependencyEvidence();
   return { schemaVersion: 1, package: { filename: pack[0]!.filename, unpackedSize: pack[0]!.unpackedSize, fileCount: files.length, files },
     source: { packageJsonSha256: sha256(readFileSync(join(root, 'package.json'))), packageLockSha256: sha256(readFileSync(join(root, 'package-lock.json'))) },
-    dependencies, legalStatus: 'not-cleared', limitations: ['Package contents are allowlisted and dependency metadata is reconciled only; no legal clearance, provenance audit or release authorization is established.'] };
+    dependencies, bundledProductionPackages: bundled, legalStatus: 'not-cleared', limitations: ['Package contents are allowlisted and dependency metadata is reconciled only; no legal clearance, provenance audit or release authorization is established.'] };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
