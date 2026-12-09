@@ -20,6 +20,17 @@
     "adapterProfile": "wim-inventory-v1@1",
     "parserResult": "inventory-only"
   },
+  "secondInput": {
+    "kb": "KB5048667",
+    "packageSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+    "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+    "outerSize": 533699199,
+    "outerEvidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f",
+    "closureSha256": "e5269d55ab7b39a1585217e6795941c4b2fc887312bc214fdb9f6538f66d76fd",
+    "adapterSha256": "c595afda0bd85ebebc7854c61b407a18b241f2288fdfe412b6413c96ff03d4c5",
+    "adapterProfile": "wim-inventory-v1@1",
+    "freshAndReplay": "same closure id 6ce0e2730a2212f59871b3cd4a19ede87fae2e153c5b2b83954852118f666305; 5 extracted, 2 deferred"
+  },
   "operations": [
     { "reuseState": "fresh", "result": "durable closure committed", "members": 7, "extracted": 5, "deferred": 2 },
     { "reuseState": "replayed", "result": "same closure id and member set read back" },
@@ -31,7 +42,8 @@
     "completeness": "incomplete",
     "currentProfile": "wim-inventory-v2@2",
     "reacquisitionRows": 7,
-    "ledgerSha256": "162f2eccd1cf436debd11a9556c252bd706faec25a89f57865d9d7236c5a78f1"
+    "ledgerSha256": "162f2eccd1cf436debd11a9556c252bd706faec25a89f57865d9d7236c5a78f1",
+    "secondLedgerSha256": "41bbf12c7796a0a923b1bc006c77e32c738b5c068e5b0658467b0bf8bdfb2424"
   },
   "commands": [
     "npm run build",
