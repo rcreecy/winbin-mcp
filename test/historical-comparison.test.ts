@@ -36,3 +36,20 @@ test('comparison verifier rejects duplicate and reversed pairs even with recompu
     assert.throws(() => verifyHistoricalComparisonManifest(manifest), /duplicate|canonical/);
   }
 });
+
+test('portable provenance roundtrip retains evidence and rejects private or incomplete citations', () => {
+  const query = { filename: 'test.dll', product: 'Windows', architecture: 'x64', branch: null };
+  const built = buildHistoricalComparisonManifest('a'.repeat(40), 'b'.repeat(64), query, [pair('1', '2', 'different')]);
+  const roundTrip = verifyHistoricalComparisonManifest(JSON.parse(JSON.stringify(built)));
+  assert.deepEqual(roundTrip, built);
+  assert.equal(roundTrip.pairs[0]!.left.sourceUrl, 'https://example.test/1.cab');
+  assert.equal(roundTrip.pairs[0]!.left.sourceEvidenceSha256, 'e'.repeat(64));
+
+  const missingEvidence = structuredClone(built);
+  delete (missingEvidence.pairs[0]!.left as unknown as Record<string, unknown>).sourceEvidenceSha256;
+  assert.throws(() => verifyHistoricalComparisonManifest(missingEvidence), /expected string|required|digest mismatch/);
+
+  const privatePath = structuredClone(built);
+  privatePath.pairs[0]!.left.sourceUrl = 'file:///private/research/source.cab';
+  assert.throws(() => verifyHistoricalComparisonManifest(privatePath), /HTTPS|Invalid input/);
+});

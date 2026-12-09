@@ -4,11 +4,17 @@ import type { HistoricalComparisonPair, HistoricalComparisonQuery } from './hist
 
 const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
 const sourceRevision = z.string().regex(/^[a-f0-9]{40}$/);
+const sourceUrl = z.url().max(2048).refine(value => {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.hash;
+  } catch { return false; }
+}, 'Comparison provenance must use a credential-free HTTPS source URL.');
 const querySchema = z.object({ filename: z.string().min(1).max(512), product: z.string().min(1).max(512), architecture: z.string().min(1).max(512), branch: z.string().min(1).max(512).nullable(), limit: z.number().int().min(1).max(16).optional() }).strict();
 const observationSchema = z.object({
   observationId: z.string().min(1).max(128), packageId: z.string().regex(/^[a-f0-9]{64}$/), packageSha256: sha256, packageSize: z.number().int().positive().max(64 * 1024 * 1024),
   upstreamPackageId: z.string().min(1).max(512).nullable(), updateId: z.string().uuid().nullable(), upstreamRevision: z.string().min(1).max(512).nullable(),
-  sourceUrl: z.url().max(2048), sourceEvidenceSha256: sha256, artifactSha256: sha256, artifactSize: z.number().int().positive().max(32 * 1024 * 1024),
+  sourceUrl, sourceEvidenceSha256: sha256, artifactSha256: sha256, artifactSize: z.number().int().positive().max(32 * 1024 * 1024),
   product: z.string().min(1).max(512), branch: z.string().min(1).max(512), architecture: z.string().min(1).max(512),
   build: z.string().min(1).max(512).nullable(), kb: z.string().min(1).max(512).nullable(),
 }).strict();
