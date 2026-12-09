@@ -36,3 +36,41 @@ test('comparison verifier rejects duplicate and reversed pairs even with recompu
     assert.throws(() => verifyHistoricalComparisonManifest(manifest), /duplicate|canonical/);
   }
 });
+
+test('portable provenance roundtrip retains evidence and rejects private or incomplete citations', () => {
+  const query = { filename: 'test.dll', product: 'Windows', architecture: 'x64', branch: null };
+  const built = buildHistoricalComparisonManifest('a'.repeat(40), 'b'.repeat(64), query, [pair('1', '2', 'different')]);
+  const roundTrip = verifyHistoricalComparisonManifest(JSON.parse(JSON.stringify(built)));
+  assert.deepEqual(roundTrip, built);
+  assert.equal(roundTrip.pairs[0]!.left.sourceUrl, 'https://example.test/1.cab');
+  assert.equal(roundTrip.pairs[0]!.left.sourceEvidenceSha256, 'e'.repeat(64));
+
+  const missingEvidence = structuredClone(built);
+  delete (missingEvidence.pairs[0]!.left as unknown as Record<string, unknown>).sourceEvidenceSha256;
+  assert.throws(() => verifyHistoricalComparisonManifest(missingEvidence), /expected string|required|digest mismatch/);
+
+  const privatePath = structuredClone(built);
+  privatePath.pairs[0]!.left.sourceUrl = 'file:///private/research/source.cab';
+  assert.throws(() => verifyHistoricalComparisonManifest(privatePath), /HTTPS|Invalid input/);
+});
+
+test('portable provenance permits only bounded public Catalog query citations', () => {
+  const query = { filename: 'test.dll', product: 'Windows', architecture: 'x64', branch: null };
+  const withSourceUrl = (sourceUrl: string) => {
+    const candidate = structuredClone(pair('1', '2', 'different'));
+    candidate.left.sourceUrl = sourceUrl;
+    return candidate;
+  };
+  const accepted = 'https://www.catalog.update.microsoft.com/Search.aspx?q=2026-11%20Windows%2011%20Version%2025H2%20x64';
+  const built = buildHistoricalComparisonManifest('a'.repeat(40), 'b'.repeat(64), query, [withSourceUrl(accepted)]);
+  assert.equal(verifyHistoricalComparisonManifest(built).pairs[0]!.left.sourceUrl, accepted);
+
+  for (const sourceUrl of [
+    'https://example.test/1.cab?token=secret',
+    'https://www.catalog.update.microsoft.com/Search.aspx?q=token%3Asecret',
+    'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=12345678-1234-4234-8234-123456789abc&token=secret',
+    'https://example.test/1.cab#token=secret',
+  ]) {
+    assert.throws(() => buildHistoricalComparisonManifest('a'.repeat(40), 'b'.repeat(64), query, [withSourceUrl(sourceUrl)]), /approved|HTTPS|Invalid input/);
+  }
+});

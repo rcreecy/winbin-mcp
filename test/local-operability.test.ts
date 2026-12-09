@@ -44,7 +44,8 @@ test('offline operator path keeps empty, resolved, ambiguous and reopened CLI/MC
     { name: 'get_index_status', args: {} }, { name: 'get_index_coverage', args: {} },
     { name: 'search_artifacts', args: { filename: 'sample.dll' } }, { name: 'resolve_artifact', args: { filename: 'sample.dll' } },
   ];
-  const emptyCli = await Promise.all(emptyCalls.map(async call => ({ ...call, cli: await cli(root, [call.name, JSON.stringify(call.args)]) })));
+  const emptyCli = [];
+  for (const call of emptyCalls) emptyCli.push({ ...call, cli: await cli(root, [call.name, JSON.stringify(call.args)]) });
   assert.equal(emptyCli[0]!.cli.code, 0); assert.equal(emptyCli[1]!.cli.code, 0); assert.equal(emptyCli[2]!.cli.code, 0); assert.equal(emptyCli[3]!.cli.code, 1);
   assert.equal((emptyCli[3]!.cli.value as { error: { code: string } }).error.code, 'NO_MATCH');
   const emptyMcp = await mcp(root, emptyCalls);
