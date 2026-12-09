@@ -23,14 +23,16 @@ async function runNpm(args: string[], cwd: string, env?: NodeJS.ProcessEnv) {
   const command = process.platform === 'win32' ? process.env.ComSpec ?? 'cmd.exe' : npm;
   const commandArgs = process.platform === 'win32' ? ['/d', '/s', '/c', ['npm.cmd', ...args.map(value => /[ &()]/.test(value) ? quoteWindows(value) : value)].join(' ')] : args;
   try {
-    return await execFile(command, commandArgs, { cwd, env: { ...process.env, ...env }, timeout: 60000, maxBuffer: 256 * 1024 });
+    // Windows hosted runners can spend over a minute unpacking the bundled
+    // production closure while the install remains fully offline.
+    return await execFile(command, commandArgs, { cwd, env: { ...process.env, ...env }, timeout: 120000, maxBuffer: 256 * 1024 });
   } catch (error) {
     const failure = error as NodeJS.ErrnoException & { stdout?: string; stderr?: string };
     throw new Error(`${failure.message}\nstdout: ${failure.stdout ?? ''}\nstderr: ${failure.stderr ?? ''}`, { cause: error });
   }
 }
 
-test('packed artifact installs offline and exposes CLI/MCP entry points', { timeout: 90000 }, async t => {
+test('packed artifact installs offline and exposes CLI/MCP entry points', { timeout: 150000 }, async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-packed-')));
   const packRoot = join(root, 'pack');
   const project = join(root, 'project');
