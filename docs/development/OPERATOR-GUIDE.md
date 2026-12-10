@@ -4,7 +4,7 @@ This guide covers the supported local CLI/MCP slice. It does not download data b
 
 ## Build and start
 
-Use Node 24.23.0 (the repository engine range is `>=24.23.0 <25`) and the locked install:
+Use Node 24.24.0 (the repository engine range is `>=24.24.0 <25`) and the locked install:
 
 ```powershell
 npm ci --ignore-scripts
