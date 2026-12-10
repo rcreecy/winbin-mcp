@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-024 — WIM adapter promotion could replace retained evidence
+
+Requirements: IDX-002, ACQ-003, SEC-001 and VER-001. The reported create-new WIM receipt behavior was checked with fresh destinations only. The adapter used a forced member move and a report existence check followed by a replacing write. A pre-existing member or a late report collision could therefore replace evidence. This was confirmed by source inspection. No lost retained evidence was observed.
+
+The adapter now rejects existing destinations before native extraction, publishes named members without replacement, and stages its complete report before a no-replace rename. The Windows inert test verifies pre-existing bytes and untouched output directories. A late conflict can leave this invocation's already-promoted members without a success report. Operators must preserve the partial output and use a fresh directory for a separately authorized repeat. No WIM extraction was run for this repair.
+
 ## ESC-023 — closure reuse transition omitted member checks
 
 Requirements: IDX-002–004, IDN-003, ADR-021, V-HIST-01. In the merged closure reducer, changing reuse state under the same adapter and profile validated aggregate counts and member names before the update. An equal-length changed member digest escaped that check. A small fixture on `ce9ea0c` failed to observe the expected `INTEGRITY_FAILURE`. The earlier adapter-only digest-drift proof exercised a different check.

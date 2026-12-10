@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { download, observeSymbolRedirect } from '../src/download.js';
 import { inspectPe } from '../src/pe.js';
-import { comparePdbBytes, MAX_PDB_BYTES } from '../src/symbols.js';
+import { inspectPdbByteIdentity, MAX_PDB_BYTES } from '../src/symbols.js';
 import { pdbSymbolUrl } from '../src/acquisition.js';
 
 const args = process.argv.slice(2);
@@ -33,10 +33,11 @@ if (args[0] === '--live-pdb' || args[0] === '--live-updateagent-pdb' || args[0] 
       process.exit();
     }
     const bytes = await download(url, MAX_PDB_BYTES, 30_000);
-    const result = { schemaVersion: 1, observedAt: new Date().toISOString(), url, artifactSha256, bytes: bytes.length,
-      sha256: createHash('sha256').update(bytes).digest('hex'), identityOutcome: comparePdbBytes(expected, bytes),
+    const { outcome: identityOutcome, ...identityFields } = inspectPdbByteIdentity(expected, bytes);
+    const result = { schemaVersion: 2, observedAt: new Date().toISOString(), url, artifactSha256, bytes: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'), identityOutcome, identityFields,
       elapsedMs: Date.now() - started,
-      limitations: ['Fixed read-only request; no retry, cache write, staging, execution or PDB symbol parsing.', 'Identity is GUID/age equality against the observed RSDS record.'] };
+      limitations: ['Fixed read-only request; no retry, cache write, staging, execution or PDB symbol parsing.', 'Identity requires Info Stream GUID/age equality against the observed RSDS record. DBI age is diagnostic only.'] };
     console.log(JSON.stringify(result));
     if (result.identityOutcome !== 'matched') process.exitCode = 1;
   } catch (error) {
