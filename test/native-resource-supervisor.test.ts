@@ -154,3 +154,12 @@ test('GitHub Windows CI runs bounded inert stdout/stderr supervisor fixtures', {
     assert.equal(result[field], true, `${field} must be proven by the inert supervisor fixtures`);
   }
 });
+
+test('inert assignment and timeout tests exit before package, workspace and build preflight', async () => {
+  const source = await readFile('scripts/b0-offline.ps1', 'utf8');
+  const branch = source.indexOf('if ($SelfTestAssignmentFailure -or $SelfTestTimeoutRecovery) {');
+  const build = source.indexOf("$worker = Join-Path $repo 'dist/scripts/b0-offline.js'");
+  assert.ok(branch >= 0 && build > branch);
+  assert.match(source.slice(branch, build), /exit 0\s*\}\s*$/);
+  assert.doesNotMatch(source.slice(branch, build), /GetFullPath\(\$(?:Workspace|PackageRoot|Report)\)/);
+});

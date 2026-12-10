@@ -427,17 +427,8 @@ if ($SelfTestResourceExecution) {
     } | ConvertTo-Json -Depth 12
     exit 0
 }
-$worker = Join-Path $repo 'dist/scripts/b0-offline.js'
-if (-not (Test-Path -LiteralPath $worker -PathType Leaf)) { throw 'Build B0 before running.' }
-if (Test-Path -LiteralPath $Report) { throw 'B0 report already exists; preserve prior evidence.' }
-$workspacePath = [IO.Path]::GetFullPath($Workspace)
-$packagePath = [IO.Path]::GetFullPath($PackageRoot)
-$reportPath = [IO.Path]::GetFullPath($Report)
-$manifestPath = if ($Manifest) { [IO.Path]::GetFullPath($Manifest) } else { $null }
-if ($manifestPath -and -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'B1 package manifest must be an existing regular file.' }
-if ($manifestPath -and -not ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'A B1 package manifest requires a structural profile.' }
 if ($SelfTestAssignmentFailure -or $SelfTestTimeoutRecovery) {
-    if ($manifestPath -or ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'The native assignment-failure self-test cannot be combined with a package manifest or processing profile.' }
+    if ($Manifest -or ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'The native assignment-failure self-test cannot be combined with a package manifest or processing profile.' }
     $testStart = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
     $testStart.WorkingDirectory = $repo; $testStart.UseShellExecute = $false; $testStart.CreateNoWindow = $true
     Set-B0ChildEnvironment $testStart '' ''
@@ -509,6 +500,15 @@ if ($SelfTestAssignmentFailure -or $SelfTestTimeoutRecovery) {
     }
     exit 0
 }
+$worker = Join-Path $repo 'dist/scripts/b0-offline.js'
+if (-not (Test-Path -LiteralPath $worker -PathType Leaf)) { throw 'Build B0 before running.' }
+if (Test-Path -LiteralPath $Report) { throw 'B0 report already exists; preserve prior evidence.' }
+$workspacePath = [IO.Path]::GetFullPath($Workspace)
+$packagePath = [IO.Path]::GetFullPath($PackageRoot)
+$reportPath = [IO.Path]::GetFullPath($Report)
+$manifestPath = if ($Manifest) { [IO.Path]::GetFullPath($Manifest) } else { $null }
+if ($manifestPath -and -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'B1 package manifest must be an existing regular file.' }
+if ($manifestPath -and -not ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'A B1 package manifest requires a structural profile.' }
 # Admission is refreshed for each actual run; prior snapshots do not supply capacity credits.
 $memory = Get-CimInstance Win32_OperatingSystem
 $pressure = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'"
