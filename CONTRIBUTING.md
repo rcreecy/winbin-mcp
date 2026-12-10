@@ -20,4 +20,4 @@ AI-assisted contributions have the same rights, provenance and validation requir
 
 ## Validation
 
-Use Node 24.15.0 and npm 11.12.1. Run `npm ci --ignore-scripts`, then `npm run check`. Live experiments require their separate bounds/authorization. Record actual commands and limitations; never execute acquired binaries. Update relevant specs and STATE for implemented changes, preserving acquisition, provenance and publication gates. Requested scholarly citation follows [RESEARCH-ATTRIBUTION](docs/RESEARCH-ATTRIBUTION.md) and adds no contribution license condition.
+Use Node 24.24.0 and bundled npm 11.21.3. Run `npm ci --ignore-scripts`, then `npm run check`. Live experiments require their separate bounds/authorization. Record actual commands and limitations; never execute acquired binaries. Update relevant specs and STATE for implemented changes, preserving acquisition, provenance and publication gates. Requested scholarly citation follows [RESEARCH-ATTRIBUTION](docs/RESEARCH-ATTRIBUTION.md) and adds no contribution license condition.
