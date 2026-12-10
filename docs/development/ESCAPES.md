@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-022 — dependency status could omit the exact target
+
+Requirements: IDX-003–004, IDN-003, ADR-021, V-HIST-01. The typed ledger in merged `b975bd1` checked target admission only when the caller supplied digests. A `declared` or `corroborated` edge with both identity fields null skipped that check and persisted. The retained KB5048667 replay on `ef84908` failed because the expected `INVALID_INPUT` was absent. The replay used a fresh private ledger. No prior retained ledger was edited.
+
+Fix `b8c0395` requires both exact target identity and admitted target rows for those statuses. Existing blocked/unresolved semantics remain available. The focused fixture covers both statuses. The retained checkpoint retry bound the exact admitted KB5043080 member and rejected evidence drift. [Replay evidence](evidence/historical-b1-prerequisite-replay-2026-12-10.json)
+
 ## ESC-021 — WIM adapter chunked reads produced incorrect reconstructed bytes
 
 Requirements: IDX-004, SEC-001–002, ADR-021, V-HIST-01. The initial bounded WIM adapter at `45f2aa8` read each member in repeated 1 MiB calls while recreating an empty `OVERLAPPED` value. That produced stable but incorrect CAB hashes for large members; the first smoke receipt was committed as evidence before an independent `expand.exe` extraction check. The defect was detected when the same member read in one bounded call produced a different hash and successfully expanded through the Windows CAB tool. No ledger admission, publication, execution or external mutation used the incorrect bytes.
