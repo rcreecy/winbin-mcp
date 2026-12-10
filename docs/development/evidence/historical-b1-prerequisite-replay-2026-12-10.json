@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "retained upstream structural-result replay",
+  "replaySource": "b8c0395caa4b147ba456527c9a2d8fcbf0363e9a",
+  "runtime": "v24.24.0",
+  "sqlite": "3.54.1",
+  "ledgerSchema": 5,
+  "inputs": [
+    {
+      "profile": "cab-structural-v1",
+      "reportSha256": "7ca24448617e7e371bdeb3f8ba8857d22ce2af2a452af82fc12b30c7b5ecdea2",
+      "manifestSha256": "5b2ae9704bd5dfe8e34c894afa3c6ac358cf4a2d803878ebf6e4a1d3575ddf1c",
+      "sourceRevision": "d56d3e99992f398e8a1b0c0969dfb20ada28b26e",
+      "extractorSha256": "33c4c3118fb0636c5136db196bc1791905aa9348773ae1241d22e846bae4273e",
+      "configurationSha256": "92fe7550d04ee68a29b9b23d7d6703459d9066c48d49eb6a889c1c44fe793703",
+      "kb": "KB5043080",
+      "build": "26100.1742",
+      "memberSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+      "outerSha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+      "sourceEvidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39"
+    },
+    {
+      "profile": "cab-structural-v1",
+      "reportSha256": "cb8f2eb497e515499f0b8fcedeb0efa12f2f15c3cfe5c9437d119e6b0d67ef23",
+      "manifestSha256": "3b3a9d7aed2186b7965d45971a496c1ced13d988c62ee32532809c5ba9efa2b0",
+      "sourceRevision": "822c55a16d1edabbfae21091119afb9784c6754d",
+      "extractorSha256": "33c4c3118fb0636c5136db196bc1791905aa9348773ae1241d22e846bae4273e",
+      "configurationSha256": "92fe7550d04ee68a29b9b23d7d6703459d9066c48d49eb6a889c1c44fe793703",
+      "kb": "KB5048667",
+      "build": "26100.2605",
+      "memberSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+      "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+      "sourceEvidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f"
+    }
+  ],
+  "database": {
+    "bytes": 307200,
+    "prePostReadOnlySha256": "db367354b0a05c7469837261bbd3f00dec909365060c514845b5a9104ff778f8"
+  },
+  "outcomes": {
+    "missingTarget": "SNAPSHOT_UNAVAILABLE",
+    "absentTargetIdentity": "INVALID_INPUT",
+    "mismatchedTargetEvidence": "SNAPSHOT_UNAVAILABLE",
+    "idempotentAfterReopen": true,
+    "readOnlyDatabaseUnchanged": true,
+    "cliMcpComparisonParity": true,
+    "cliMcpCitationParity": true
+  },
+  "readiness": {
+    "schemaVersion": 1,
+    "packageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+    "scope": "supplied-dependency-rows",
+    "dependencyCoverage": "unproven",
+    "continuity": "unqualified",
+    "gaps": [
+      "continuity-unqualified",
+      "dependency-coverage-unproven"
+    ],
+    "dependencies": [
+      {
+        "evidence": {
+          "id": "4c80da65c82687ccd4cb6f2e3db488d887d7b92ace35b471b749263c901fe523",
+          "fromPackageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+          "toPackageId": "269510f3937f883aa8da6dd1ee3a8270cee87240057008af608dcb0c294ffe2a",
+          "type": "installation",
+          "status": "declared",
+          "targetPackageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+          "targetSourceEvidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39",
+          "architecture": "x64",
+          "build": "26100.1742",
+          "language": null,
+          "branch": "24H2",
+          "reason": "KB5048667 declares KB5043080 as preceding checkpoint. Endpoint is the retained deployment member with outer provenance.",
+          "evidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f"
+        },
+        "gaps": [
+          "declaration-only"
+        ]
+      },
+      {
+        "evidence": {
+          "id": "ed6484f53c586927acc2f4932c2b3e7c02aa555da6721bc2a49a79141165f25e",
+          "fromPackageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+          "toPackageId": null,
+          "type": "installation",
+          "status": "unresolved",
+          "targetPackageSha256": null,
+          "targetSourceEvidenceSha256": null,
+          "architecture": "x64",
+          "build": null,
+          "language": null,
+          "branch": "24H2",
+          "reason": "KB5049685 is declared as a combined servicing stack update. Its exact prerequisite package identity is unverified.",
+          "evidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f"
+        },
+        "gaps": [
+          "dependency-unresolved",
+          "target-identity-missing",
+          "target-not-admitted"
+        ]
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kb": "KB5043080",
+      "closureSha256": "236f0feeb4003c33113161b08c6e74ddfcf9a7f15df39dfb3baf67719980a944",
+      "members": [
+        {
+          "boundary": {
+            "memberName": "onepackage.AggregatedMetadata.cab",
+            "kind": "aggregated-metadata-cab",
+            "inputSha256": "f61d2eee9aeac282abe4f6679752d18e560db9b854c173e5368892955a3e4226",
+            "inputBytes": 21410,
+            "profileId": "cab-semantic-metadata-v0",
+            "profileVersion": 0,
+            "observedFailure": "Only uncompressed and MSZIP CAB folders are supported.",
+            "disposition": "unsupported",
+            "semanticExtraction": false,
+            "extractedFields": [],
+            "reacquisitionRequired": true,
+            "execution": "none"
+          },
+          "parserOutcome": {
+            "status": "UNSUPPORTED"
+          },
+          "unresolvedTrailerBytes": 9800
+        },
+        {
+          "boundary": {
+            "memberName": "SSU-26100.1738-x64.cab",
+            "kind": "ssu-cab",
+            "inputSha256": "ff9288dc9881c873d3f6503be0fcb52fa3725e5bda5262a602d5ab52ca7407c3",
+            "inputBytes": 20094087,
+            "profileId": "cab-semantic-ssu-v0",
+            "profileVersion": 0,
+            "observedFailure": "CAB exceeds 64 folders or 512 files.",
+            "disposition": "deferred",
+            "semanticExtraction": false,
+            "extractedFields": [],
+            "reacquisitionRequired": true,
+            "execution": "none"
+          },
+          "parserOutcome": {
+            "status": "RESOURCE_LIMIT"
+          },
+          "unresolvedTrailerBytes": 9704
+        },
+        {
+          "boundary": {
+            "memberName": "wsusscan.cab",
+            "kind": "wsusscan-cab",
+            "inputSha256": "41b630d4947765bcab2c95ca4d7272012c9b2af379aa90dc12bda5fc41279b5b",
+            "inputBytes": 344062,
+            "profileId": "cab-semantic-wsusscan-v0",
+            "profileVersion": 0,
+            "observedFailure": "Bounded inventory only. Semantic metadata is unavailable under the current profile.",
+            "disposition": "deferred",
+            "semanticExtraction": false,
+            "extractedFields": [],
+            "reacquisitionRequired": true,
+            "execution": "none"
+          },
+          "parserOutcome": {
+            "status": "inventory-only",
+            "files": 1,
+            "folders": 1,
+            "expandedBytes": 441051
+          },
+          "unresolvedTrailerBytes": 9800
+        }
+      ],
+      "deferred": [
+        {
+          "name": "Windows11.0-KB5043080-x64.psf",
+          "bytes": 386541934,
+          "disposition": "deferred",
+          "sha256": null,
+          "reason": "WIM member inventory is proven; semantic extraction is not implemented for this member type."
+        },
+        {
+          "name": "Windows11.0-KB5043080-x64.wim",
+          "bytes": 113666182,
+          "disposition": "deferred",
+          "sha256": null,
+          "reason": "WIM member inventory is proven; semantic extraction is not implemented for this member type."
+        }
+      ]
+    },
+    {
+      "kb": "KB5048667",
+      "closureSha256": "e5269d55ab7b39a1585217e6795941c4b2fc887312bc214fdb9f6538f66d76fd",
+      "members": [
+        {
+          "boundary": {
+            "memberName": "onepackage.AggregatedMetadata.cab",
+            "kind": "aggregated-metadata-cab",
+            "inputSha256": "81342642e83fa86356ec9f92d634a2fae88dfe6376b03480de7b1f7a72f2018c",
+            "inputBytes": 21454,
+            "profileId": "cab-semantic-metadata-v0",
+            "profileVersion": 0,
+            "observedFailure": "Only uncompressed and MSZIP CAB folders are supported.",
+            "disposition": "unsupported",
+            "semanticExtraction": false,
+            "extractedFields": [],
+            "reacquisitionRequired": true,
+            "execution": "none"
+          },
+          "parserOutcome": {
+            "status": "UNSUPPORTED"
+          },
+          "unresolvedTrailerBytes": 9840
+        },
+        {
+          "boundary": {
+            "memberName": "SSU-26100.2592-x64.cab",
+            "kind": "ssu-cab",
+            "inputSha256": "10e9f80d035daa48927aded636d82972614d05c83593f1d262d881d264de86e3",
+            "inputBytes": 19375445,
+            "profileId": "cab-semantic-ssu-v0",
+            "profileVersion": 0,
+            "observedFailure": "Only uncompressed and MSZIP CAB folders are supported.",
+            "disposition": "deferred",
+            "semanticExtraction": false,
+            "extractedFields": [],
+            "reacquisitionRequired": true,
+            "execution": "none"
+          },
+          "parserOutcome": {
+            "status": "UNSUPPORTED"
+          },
+          "unresolvedTrailerBytes": 9824
+        },
+        {
+          "boundary": {
+            "memberName": "wsusscan.cab",
+            "kind": "wsusscan-cab",
+            "inputSha256": "e67b848fe992be78dfd8f3a90f2b7c31522511251fe8be1bd87cffc1cab898a3",
+            "inputBytes": 287511,
+            "profileId": "cab-semantic-wsusscan-v0",
+            "profileVersion": 0,
+            "observedFailure": "Bounded inventory only. Semantic metadata is unavailable under the current profile.",
+            "disposition": "deferred",
+            "semanticExtraction": false,
+            "extractedFields": [],
+            "reacquisitionRequired": true,
+            "execution": "none"
+          },
+          "parserOutcome": {
+            "status": "inventory-only",
+            "files": 1,
+            "folders": 1,
+            "expandedBytes": 385168
+          },
+          "unresolvedTrailerBytes": 9800
+        }
+      ],
+      "deferred": [
+        {
+          "name": "Windows11.0-KB5048667-x64.psf",
+          "bytes": 394292083,
+          "disposition": "deferred",
+          "sha256": null,
+          "reason": "WIM member inventory is proven; semantic extraction is not implemented for this member type."
+        },
+        {
+          "name": "Windows11.0-KB5048667-x64.wim",
+          "bytes": 106471798,
+          "disposition": "deferred",
+          "sha256": null,
+          "reason": "WIM member inventory is proven; semantic extraction is not implemented for this member type."
+        }
+      ]
+    }
+  ],
+  "comparison": {
+    "filename": "UpdateAgent.dll",
+    "snapshotId": "historical:8154ebff9a519ba16af79d84103359a9099d600ec8a0a28f9c50043a193d29f4",
+    "manifestSha256": "1d15307ff91cfa45e8048c1896ac943a0c1bee7803ee51daf7f2198f819c1771",
+    "pairs": [
+      {
+        "left": {
+          "observationId": "c86acea2829ecc5a9382f839e840a1ff2dd75565576fe45f6ff61186f8c12634",
+          "packageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+          "packageSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+          "packageSize": 7314114,
+          "upstreamPackageId": null,
+          "updateId": "4e985229-0105-412d-b51f-375761b88d42",
+          "upstreamRevision": null,
+          "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/09ba511a-e6ca-4e90-8e3a-ec4e558f6c98/public/windows11.0-kb5048667-x64_d4ad0ca69de9a02bc356757581e0e0d6960c9f93.msu",
+          "sourceEvidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f",
+          "artifactSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+          "artifactSize": 4093344,
+          "product": "Windows 11",
+          "branch": "24H2",
+          "architecture": "x64",
+          "build": "26100.2605",
+          "kb": "KB5048667"
+        },
+        "right": {
+          "observationId": "8e631d37e4baca2fe0cc7e06b5a68b3d6d1e3d2a0b6593d685dfde193011e89b",
+          "packageId": "269510f3937f883aa8da6dd1ee3a8270cee87240057008af608dcb0c294ffe2a",
+          "packageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+          "packageSize": 7224262,
+          "upstreamPackageId": null,
+          "updateId": "8cea1349-3ff8-4482-af64-9db80cb71ffb",
+          "upstreamRevision": null,
+          "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/d8b7f92b-bd35-4b4c-96e5-46ce984b31e0/public/windows11.0-kb5043080-x64_953449672073f8fb99badb4cc6d5d7849b9c83e8.msu",
+          "sourceEvidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39",
+          "artifactSha256": "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8",
+          "artifactSize": 4019616,
+          "product": "Windows 11",
+          "branch": "24H2",
+          "architecture": "x64",
+          "build": "26100.1742",
+          "kb": "KB5043080"
+        },
+        "content": "different",
+        "relationship": "unresolved"
+      }
+    ],
+    "coverage": {
+      "state": "processed_partial",
+      "packageCount": 2,
+      "artifactCount": 2,
+      "observationCount": 26,
+      "returnedPairCount": 1,
+      "limitApplied": 2,
+      "denominator": null,
+      "limitations": [
+        "Historical package completeness is partial.",
+        "Continuity and servicing-state relationships remain unresolved.",
+        "Retrieval time is unavailable from the local ledger."
+      ]
+    }
+  },
+  "limitations": [
+    "Retained member CABs were read as data only for bounded inventory. No payload execution, native supervisor or network request occurred.",
+    "Declared installation ordering is scoped to retained deployment-member observations with exact outer provenance.",
+    "Embedded SSU bytes have exact digests. Independently verified association to the declared SSU package IDs, semantic extraction, expected reconstruction digest and qualified continuity remain open."
+  ]
+}
