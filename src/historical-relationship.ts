@@ -89,6 +89,20 @@ function validateBase(value: Omit<HistoricalRelationshipManifest, 'manifestSha25
   }
   for (const side of ['left', 'right'] as const) {
     const observation = parsed.pair[side];
+    const applicability = parsed.applicability[side];
+    if (applicability.product !== observation.product || applicability.branch !== observation.branch ||
+        applicability.architecture !== observation.architecture || applicability.build !== observation.build ||
+        applicability.kb !== observation.kb) {
+      throw new Error('Historical applicability metadata does not bind to its comparison observation.');
+    }
+  }
+  if (parsed.supersedence.status === 'declared' &&
+      (parsed.supersedence.predecessor?.packageSha256 !== left.packageSha256 ||
+       parsed.supersedence.successor?.packageSha256 !== right.packageSha256)) {
+    throw new Error('Declared supersedence endpoints do not bind to the comparison pair.');
+  }
+  for (const side of ['left', 'right'] as const) {
+    const observation = parsed.pair[side];
     const coverage = parsed.coverage[side];
     if (coverage.packageSha256 !== observation.packageSha256 || coverage.observedArtifacts < 1 || coverage.extractionReuse > coverage.observedArtifacts) {
       throw new Error('Historical relationship coverage does not bind to its comparison pair.');

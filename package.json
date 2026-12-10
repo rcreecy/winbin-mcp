@@ -3,11 +3,31 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "bin": {
+    "winbin-mcp": "dist/src/cli.js",
+    "winbin-mcp-mcp": "dist/src/mcp.js"
+  },
+  "files": [
+    "dist/src",
+    "dist/scripts",
+    "README.md",
+    "LICENSE",
+    "LICENSES",
+    "NOTICE",
+    "THIRD-PARTY.md",
+    "CITATION.cff",
+    "SECURITY.md"
+  ],
+  "bundledDependencies": [
+    "@modelcontextprotocol/server",
+    "zod"
+  ],
   "engines": {
     "node": ">=24.23.0 <25"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test dist/test/*.test.js",
     "lint": "eslint src scripts test",
@@ -17,7 +37,8 @@
     "experiment:m4": "npm run build && node dist/scripts/m4.js",
     "experiment:m4-trust": "npm run build && node dist/scripts/m4-trust.js",
     "cli": "node dist/src/cli.js",
-    "maintain": "npm run build && node dist/scripts/maintain.js"
+    "maintain": "npm run build && node dist/scripts/maintain.js",
+    "release:evidence": "npm run build && node dist/scripts/release-evidence.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
