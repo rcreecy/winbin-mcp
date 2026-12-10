@@ -114,6 +114,17 @@ test('historical comparison projects exact provenance with partial unresolved co
     assert.equal(value.coverage.state, 'processed_partial');
     assert.equal(value.retrievalTime, null);
     const manifest = verifyHistoricalComparisonManifest(value.manifest);
+    if (manifest.schemaVersion !== 3) assert.fail('Expected a portable comparison receipt.');
+    assert.equal(manifest.sourceRevision, null);
+    assert.equal(manifest.implementation, 'historical-compare-v1');
+    assert.equal(manifest.citation.contextResource, 'winbin://research-context');
+    assert.deepEqual(manifest.citation.project, core.citation().project);
+    const { name, version, license } = core.citation().software;
+    assert.deepEqual(manifest.citation.software, { name, version, license });
+    assert.throws(() => verifyHistoricalComparisonManifest({ ...manifest, sourceRevision: 'a'.repeat(40) }));
+    const changedCitation = { ...manifest.citation, software: { ...manifest.citation.software, version: 'different' } };
+    assert.throws(() => verifyHistoricalComparisonManifest({ ...manifest, citation: changedCitation }), /digest mismatch/);
+    assert.deepEqual(verifyHistoricalComparisonManifest(JSON.parse(JSON.stringify(manifest))), manifest);
     assert.equal(manifest.snapshotSha256, value.snapshotId.slice('historical:'.length));
     assert.deepEqual(manifest.pairs, value.pairs);
     assert.equal(value.pairs[0]!.relationship, 'unresolved');

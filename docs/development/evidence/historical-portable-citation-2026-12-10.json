@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "retained upstream replay database",
+  "sourceRevision": "f1395fc36395df58f0e823649da06788f66a5122",
+  "runtime": "v24.24.0",
+  "sqlite": "3.54.1",
+  "databaseSha256": "db367354b0a05c7469837261bbd3f00dec909365060c514845b5a9104ff778f8",
+  "databaseUnchanged": true,
+  "comparisonParity": true,
+  "citationParity": true,
+  "tamperChecks": [
+    "snapshot",
+    "software citation"
+  ],
+  "legacyManifestSha256": "1d15307ff91cfa45e8048c1896ac943a0c1bee7803ee51daf7f2198f819c1771",
+  "receipt": {
+    "schemaVersion": 3,
+    "sourceRevision": null,
+    "implementation": "historical-compare-v1",
+    "snapshotSha256": "8154ebff9a519ba16af79d84103359a9099d600ec8a0a28f9c50043a193d29f4",
+    "query": {
+      "filename": "UpdateAgent.dll",
+      "product": "Windows 11",
+      "architecture": "x64",
+      "branch": "24H2",
+      "limit": 2
+    },
+    "pairCount": 1,
+    "pairs": [
+      {
+        "left": {
+          "observationId": "c86acea2829ecc5a9382f839e840a1ff2dd75565576fe45f6ff61186f8c12634",
+          "packageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+          "packageSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+          "packageSize": 7314114,
+          "upstreamPackageId": null,
+          "updateId": "4e985229-0105-412d-b51f-375761b88d42",
+          "upstreamRevision": null,
+          "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/09ba511a-e6ca-4e90-8e3a-ec4e558f6c98/public/windows11.0-kb5048667-x64_d4ad0ca69de9a02bc356757581e0e0d6960c9f93.msu",
+          "sourceEvidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f",
+          "artifactSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+          "artifactSize": 4093344,
+          "product": "Windows 11",
+          "branch": "24H2",
+          "architecture": "x64",
+          "build": "26100.2605",
+          "kb": "KB5048667"
+        },
+        "right": {
+          "observationId": "8e631d37e4baca2fe0cc7e06b5a68b3d6d1e3d2a0b6593d685dfde193011e89b",
+          "packageId": "269510f3937f883aa8da6dd1ee3a8270cee87240057008af608dcb0c294ffe2a",
+          "packageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+          "packageSize": 7224262,
+          "upstreamPackageId": null,
+          "updateId": "8cea1349-3ff8-4482-af64-9db80cb71ffb",
+          "upstreamRevision": null,
+          "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/d8b7f92b-bd35-4b4c-96e5-46ce984b31e0/public/windows11.0-kb5043080-x64_953449672073f8fb99badb4cc6d5d7849b9c83e8.msu",
+          "sourceEvidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39",
+          "artifactSha256": "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8",
+          "artifactSize": 4019616,
+          "product": "Windows 11",
+          "branch": "24H2",
+          "architecture": "x64",
+          "build": "26100.1742",
+          "kb": "KB5043080"
+        },
+        "content": "different",
+        "relationship": "unresolved"
+      }
+    ],
+    "citation": {
+      "project": {
+        "title": "Winbin-MCP: Windows Binary Research Infrastructure",
+        "authors": [
+          {
+            "family-names": "Creecy",
+            "given-names": "Ryan"
+          }
+        ],
+        "repository": "https://github.com/rcreecy/winbin-mcp"
+      },
+      "software": {
+        "name": "winbin-mcp",
+        "version": "0.0.0",
+        "license": "Apache-2.0"
+      },
+      "contextResource": "winbin://research-context",
+      "attributionPolicy": "https://github.com/rcreecy/winbin-mcp/blob/main/docs/RESEARCH-ATTRIBUTION.md"
+    },
+    "manifestSha256": "b170175f3fa09bd98d781e016c8849f26e0cfd7bd17415ee19242dcc7e4cd2eb"
+  },
+  "limitations": [
+    "The exact comparison remains an unresolved relationship.",
+    "No reconstruction, payload execution or upstream request occurred."
+  ]
+}

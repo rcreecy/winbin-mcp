@@ -20,6 +20,8 @@ Status returns current/pinned generation, last attempt and success, coverage, in
 ## Portable manifests (REP-001)
 Include versioned schema, snapshot and shard digests, artifact SHA-256 where known, candidate identity, debug identities, observations, evidence references, acquisition origin and verification results. No machine-specific paths by default. Reacquisition may fail when sources disappear. Deterministic ordering; distinguish manifest creation timestamp from content identity.
 
+The read-only `historical_compare` result includes a schema-3 comparison receipt. It binds the historical snapshot, exact bounded query and pairs, projection implementation ID, project attribution, software identity and attribution references in one canonical digest. The installed entry point leaves `sourceRevision` null because it has no verified checkout revision. Existing schema-2 receipts remain verifiable using their original bytes. Citation context describes software and attribution. Relationship, build completeness, licensing rights and publication provenance retain their separate evidence requirements.
+
 ## Errors
 Stable machine-readable codes: INVALID_INPUT, UNSUPPORTED, NO_MATCH, AMBIGUOUS, INCOMPLETE_IDENTITY, UPSTREAM_UNAVAILABLE, RATE_LIMITED, NETWORK_FAILURE, INTEGRITY_FAILURE, RESOURCE_LIMIT, INCOMPATIBLE_SCHEMA, SNAPSHOT_UNAVAILABLE, OFFLINE, INTERNAL. Include safe message, retryability and bounded details; never expose secrets or unbounded upstream content. Do not conflate missing data with failure.
 
