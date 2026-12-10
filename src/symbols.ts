@@ -6,6 +6,7 @@ const PDB_SIGNATURE = Buffer.from('Microsoft C/C++ MSF 7.00\r\n\x1ADS\0\0\0', 'b
 const MIN_PDB_BLOCK_SIZE = 512;
 const MAX_PDB_BLOCK_SIZE = 1024 * 1024;
 const MAX_PDB_STREAMS = 4096;
+export const MAX_PDB_BYTES = 8 * 1024 * 1024;
 
 const GUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -35,7 +36,7 @@ function canonicalGuid(bytes: Buffer): string {
   return `${first}-${second}-${third}-${tail.slice(0, 4)}-${tail.slice(4)}`;
 }
 
-function boundedPdbStream(bytes: Buffer): Buffer | null {
+function boundedPdbIdentityHeader(bytes: Buffer): Buffer | null {
   if (bytes.length < 56 || !bytes.subarray(0, PDB_SIGNATURE.length).equals(PDB_SIGNATURE)) return null;
   const blockSize = bytes.readUInt32LE(32), blockCount = bytes.readUInt32LE(40), directoryBytes = bytes.readUInt32LE(44);
   const directoryMapBlock = bytes.readUInt32LE(52);
@@ -74,24 +75,25 @@ function boundedPdbStream(bytes: Buffer): Buffer | null {
     streamBlocks.push(blocks);
   }
   const pdbSize = sizes[1], blocks = streamBlocks[1];
-  if (pdbSize === undefined || blocks === undefined || pdbSize < 28 || blocks.length === 0) return null;
-  const stream = Buffer.alloc(pdbSize);
-  let streamOffset = 0;
+  if (pdbSize === undefined || blocks === undefined || pdbSize < 28 || pdbSize > bytes.length || blocks.length === 0) return null;
+  // The GUID and age fit in the first block. Validate the stream extent
+  // without allocating from its declared size.
+  let remaining = pdbSize;
   for (const block of blocks) {
-    const offset = blockOffset(block, blockSize);
-    if (offset === null) return null;
-    const size = Math.min(blockSize, pdbSize - streamOffset);
-    bytes.copy(stream, streamOffset, offset, offset + size);
-    streamOffset += size;
+    const size = Math.min(blockSize, remaining);
+    if (size === 0 || blockOffset(block, size) === null) return null;
+    remaining -= size;
   }
-  return streamOffset === pdbSize ? stream : null;
+  const header = blockOffset(blocks[0]!, 28);
+  return remaining === 0 && header !== null ? bytes.subarray(header, header + 28) : null;
 }
 
 /** Compare a bounded MSF/PDB7 byte fixture with the PE's RSDS GUID and age. */
 export function comparePdbBytes(expected: PeCodeViewIdentity, bytes: Uint8Array | null | undefined): PdbIdentityOutcome {
   if (!validIdentity(expected)) throw new TypeError('Invalid expected RSDS identity.');
   if (bytes === null || bytes === undefined) return 'missing';
-  const stream = boundedPdbStream(Buffer.from(bytes));
+  if (bytes.byteLength > MAX_PDB_BYTES) return 'unsupported';
+  const stream = boundedPdbIdentityHeader(Buffer.from(bytes));
   if (stream === null) return 'unsupported';
   const actualGuid = canonicalGuid(stream.subarray(12, 28));
   return actualGuid.toLowerCase() === expected.guid.toLowerCase() && stream.readUInt32LE(8) === expected.age ? 'matched' : 'mismatch';
