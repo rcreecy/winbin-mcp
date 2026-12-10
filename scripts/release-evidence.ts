@@ -74,7 +74,7 @@ export function collectReleaseEvidence(): Record<string, unknown> {
   const expected = ['dist/src/cli.js', 'dist/src/mcp.js'];
   for (const path of expected) { try { readFileSync(join(root, path)); } catch { throw new Error(`Build output is missing: ${path}`); } }
   const command = process.platform === 'win32' ? (process.env.ComSpec ?? 'cmd.exe') : 'npm';
-  const args = process.platform === 'win32' ? ['/d', '/s', '/c', 'npm.cmd pack --dry-run --json'] : ['pack', '--dry-run', '--json'];
+  const args = process.platform === 'win32' ? ['/d', '/s', '/c', 'npm.cmd pack --dry-run --ignore-scripts --json'] : ['pack', '--dry-run', '--ignore-scripts', '--json'];
   const raw = execFileSync(command, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
   const pack = JSON.parse(raw) as Array<{ filename: string; unpackedSize: number; files: Array<{ path: string; size: number }> }>;
   if (pack.length !== 1) throw new Error('npm pack returned an unexpected number of package records.');
