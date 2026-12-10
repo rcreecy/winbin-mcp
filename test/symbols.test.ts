@@ -32,6 +32,7 @@ function pdbFixture(guid: string, age: number): Buffer {
 test('validates bounded PDB7 bytes against RSDS GUID and age', () => {
   const matching = pdbFixture(expected.guid, expected.age);
   assert.equal(comparePdbBytes(expected, matching), 'matched');
+  assert.equal(comparePdbBytes(expected, matching.subarray(0, 4 * 512 + 27)), 'unsupported');
   assert.equal(comparePdbBytes(expected, pdbFixture('22345678-9abc-4def-8123-456789abcdef', expected.age)), 'mismatch');
   assert.equal(comparePdbBytes(expected, pdbFixture(expected.guid, expected.age + 1)), 'mismatch');
   assert.equal(comparePdbBytes(expected, Buffer.from('not-a-pdb')), 'unsupported');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { providerUrl, publicIPv4, redirectUrl } from '../src/download.js';
+import { projectSymbolRedirect, providerUrl, publicIPv4, redirectUrl } from '../src/download.js';
 
 test('provider locations reject arbitrary origins, credentials, paths and encoded traversal', () => {
   const valid = 'https://msdl.microsoft.com/download/symbols/ntdll.dll/123ABC1000/ntdll.dll';
@@ -18,6 +18,10 @@ test('only the observed read-only symbol shard redirect is accepted; direct blob
   assert.equal(redirectUrl(blob, from).href, blob);
   const pdbBlob = blob.replace('shard26', 'shard83');
   assert.equal(redirectUrl(pdbBlob, from).href, pdbBlob);
+  const updateAgentBlob = blob.replace('shard26', 'shard38');
+  assert.equal(redirectUrl(updateAgentBlob, from).href, updateAgentBlob);
+  assert.throws(() => providerUrl(updateAgentBlob));
+  assert.throws(() => redirectUrl(updateAgentBlob.replace('sp=r', 'sp=rw'), from));
   assert.throws(() => providerUrl(blob));
   for (const value of [blob.replace('shard26', 'shard27'), blob.replace('shard26', 'shard84'), blob.replace('sp=r', 'sp=rw'),
     blob + '&sig=duplicate', blob + '&unknown=value', blob.replace('https:', 'http:'),
@@ -33,4 +37,15 @@ test('nonpublic destinations fail closed including IPv6 and mapped addresses', (
     assert.equal(publicIPv4(address), false, address);
   }
   assert.equal(publicIPv4('13.107.4.50'), true);
+});
+
+test('symbol redirect diagnostics preserve numeric status and omit URL and query values', () => {
+  const initial = providerUrl('https://msdl.microsoft.com/download/symbols/test.pdb/123A/test.pdb');
+  assert.deepEqual(projectSymbolRedirect(200, undefined, initial), { statusCode: 200, redirect: null });
+  assert.equal(projectSymbolRedirect(302, undefined, initial).redirect?.reason, 'MISSING_LOCATION');
+  const location = 'https://vsblobprodexample.blob.core.windows.net/b-' + 'a'.repeat(32) + '/' + 'A'.repeat(66) + '.blob?sig=private-value&sp=r';
+  const projected = projectSymbolRedirect(302, location, initial);
+  assert.deepEqual(projected, { statusCode: 302, redirect: { policy: 'refused', expectedBlobHost: 'vsblobprodexample.blob.core.windows.net',
+    knownBlobPath: true, knownBlobHost: false, reason: 'LOCATION_PROJECTED' } });
+  assert.doesNotMatch(JSON.stringify(projected), /private-value|sig=|\.blob\?/);
 });
