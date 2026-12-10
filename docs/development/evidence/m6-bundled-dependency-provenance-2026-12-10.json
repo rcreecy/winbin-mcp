@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "a424f3298fbd18e3f241b08061fcb1757f1a0731",
+  "npmVersion": "11.21.3",
+  "runtime": "v24.24.0",
+  "registry": "https://registry.npmjs.org/",
+  "lockSha256": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d",
+  "production": {
+    "audited": 3,
+    "signatures": 3,
+    "attestations": 3
+  },
+  "completeInstall": {
+    "audited": 107,
+    "signatures": 107,
+    "attestations": 40
+  },
+  "bundled": [
+    {
+      "name": "@modelcontextprotocol/core",
+      "version": "2.4.0",
+      "subjectSha512": "cfc4012aa75f5cb3f390b42e1b8c69f21ad510c9b53d9d4883130ddac31b26216200a3965e7033a205e7d96e1aa880653f579ae94e728aa56abaf50d3350a3e9",
+      "source": {
+        "repository": "https://github.com/modelcontextprotocol/typescript-sdk",
+        "commit": "951fe5603a7ec0b2dcb6a0b95d92cd86f93ad9e5"
+      },
+      "predicateTypes": [
+        "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+        "https://slsa.dev/provenance/v1"
+      ],
+      "upstreamLicensePath": "LICENSE",
+      "upstreamInstalledAndArchivedLicenseSha256": "0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a"
+    },
+    {
+      "name": "@modelcontextprotocol/server",
+      "version": "2.4.0",
+      "subjectSha512": "ae047dcb149a009f9b72c8bf5eba13fd2d807cf8885a5a17027add7d84829acf62bd58eed22b21bbfc16d09db51e8ebe64e475afb4727916e3891b85f3b8b1e5",
+      "source": {
+        "repository": "https://github.com/modelcontextprotocol/typescript-sdk",
+        "commit": "951fe5603a7ec0b2dcb6a0b95d92cd86f93ad9e5"
+      },
+      "predicateTypes": [
+        "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+        "https://slsa.dev/provenance/v1"
+      ],
+      "upstreamLicensePath": "LICENSE",
+      "upstreamInstalledAndArchivedLicenseSha256": "0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a"
+    },
+    {
+      "name": "zod",
+      "version": "4.6.7",
+      "subjectSha512": "83c5b60f6914e9af2e9ed734e777d7d6e5412b333bcaa0315bfdf3c24f37fba472176f9228eb95f9cd30043854c335753da19aa66647fab99c5333dffb7086c2",
+      "source": {
+        "repository": "https://github.com/colinhacks/zod",
+        "commit": "b500a2ee95134f81d74da7911d7378dd2853d042"
+      },
+      "predicateTypes": [
+        "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+        "https://slsa.dev/provenance/v1"
+      ],
+      "upstreamLicensePath": "LICENSE",
+      "upstreamInstalledAndArchivedLicenseSha256": "3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8"
+    }
+  ],
+  "limits": [
+    "Verification is for registry dependencies in the exact lockfile and installed tree.",
+    "Upstream attestations are not a release attestation for winbin-mcp and do not establish legal clearance or absence of vulnerable behavior."
+  ],
+  "archiveSha256": "4244716f5379453dfd11936d343a50bb5d0d7ff2e592b69f3adf2870f73ade7a",
+  "exactCleanInstallRun": 48670875598
+}
