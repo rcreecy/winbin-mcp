@@ -1,22 +1,33 @@
 import { createHash } from 'node:crypto';
 import { download } from '../src/download.js';
 import { inspectPe } from '../src/pe.js';
-import { comparePdbBytes } from '../src/symbols.js';
+import { comparePdbBytes, MAX_PDB_BYTES } from '../src/symbols.js';
+import { pdbSymbolUrl } from '../src/acquisition.js';
 
 const args = process.argv.slice(2);
-if (args.length !== 1 || !['--live', '--live-pdb'].includes(args[0]!)) {
-  console.error('Opt-in required: node dist/scripts/symbol-validation.js --live|--live-pdb (one fixed read-only symbol request).');
+if (args.length !== 1 || !['--live', '--live-pdb', '--live-updateagent-pdb'].includes(args[0]!)) {
+  console.error('Opt-in required: node dist/scripts/symbol-validation.js --live|--live-pdb|--live-updateagent-pdb (one fixed read-only symbol request).');
   process.exit(2);
 }
 
-if (args[0] === '--live-pdb') {
-  const url = 'https://msdl.microsoft.com/download/symbols/compatctrl.pdb/15B27A54916708E48AAE4C327008EC0E1/compatctrl.pdb';
-  const expected = { format: 'RSDS' as const, guid: '15b27a54-9167-08e4-8aae-4c327008ec0e', age: 1,
-    pathSha256: 'd5ee2387c35af5db5fbfcd926d6c3df8fd8bed4ad58bf584d28e452ca10b7eb9', pathBytes: 14 };
+if (args[0] === '--live-pdb' || args[0] === '--live-updateagent-pdb') {
+  const subject = args[0] === '--live-pdb' ? {
+    basename: 'compatctrl.pdb',
+    artifactSha256: '53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160',
+    expected: { format: 'RSDS' as const, guid: '15b27a54-9167-08e4-8aae-4c327008ec0e', age: 1,
+      pathSha256: 'd5ee2387c35af5db5fbfcd926d6c3df8fd8bed4ad58bf584d28e452ca10b7eb9', pathBytes: 14 },
+  } : {
+    basename: 'UpdateAgent.pdb',
+    artifactSha256: '8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212',
+    expected: { format: 'RSDS' as const, guid: '795050fc-4c60-403b-ebce-d79f76d1092b', age: 1,
+      pathSha256: '71f54adabe211d09473b2d40bad41d48386c74f6584abcf43be4aa453b01102a', pathBytes: 15 },
+  };
+  const { expected, artifactSha256 } = subject;
+  const url = pdbSymbolUrl(subject.basename, expected);
   const started = Date.now();
   try {
-    const bytes = await download(url, 8 * 1024 * 1024, 30_000);
-    const result = { schemaVersion: 1, observedAt: new Date().toISOString(), url, bytes: bytes.length,
+    const bytes = await download(url, MAX_PDB_BYTES, 30_000);
+    const result = { schemaVersion: 1, observedAt: new Date().toISOString(), url, artifactSha256, bytes: bytes.length,
       sha256: createHash('sha256').update(bytes).digest('hex'), identityOutcome: comparePdbBytes(expected, bytes),
       elapsedMs: Date.now() - started,
       limitations: ['Fixed read-only request; no retry, cache write, staging, execution or PDB symbol parsing.', 'Identity is GUID/age equality against the observed RSDS record.'] };
