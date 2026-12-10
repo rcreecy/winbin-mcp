@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-023 — closure reuse transition omitted member checks
+
+Requirements: IDX-002–004, IDN-003, ADR-021, V-HIST-01. In the merged closure reducer, changing reuse state under the same adapter and profile validated aggregate counts and member names before the update. An equal-length changed member digest escaped that check. A small fixture on `ce9ea0c` failed to observe the expected `INTEGRITY_FAILURE`. The earlier adapter-only digest-drift proof exercised a different check.
+
+Fix `acbd79b` compares exact member metadata before updating reuse state and sets no new flags when reuse state already matches. A separate current-schema-open regression identified a database-header rewrite caused by running old migrations on every writable open. The repair retained old-schema migration and skipped migration for current schema 5. Approved retained reports confirmed exact replay of both closures and byte-stable repeat. [Closure replay proof](evidence/historical-b1-closure-replay-2026-12-10.json)
+
 ## ESC-022 — dependency status could omit the exact target
 
 Requirements: IDX-003–004, IDN-003, ADR-021, V-HIST-01. The typed ledger in merged `b975bd1` checked target admission only when the caller supplied digests. A `declared` or `corroborated` edge with both identity fields null skipped that check and persisted. The retained KB5048667 replay on `ef84908` failed because the expected `INVALID_INPUT` was absent. The replay used a fresh private ledger. No prior retained ledger was edited.

@@ -20,6 +20,8 @@ Replay on `b8c0395caa4b147ba456527c9a2d8fcbf0363e9a` admitted two retained struc
 
 BLK-003 gained six real typed capability outcomes for the retained metadata CAB, SSU CAB and wsusscan CAB pairs. The two PSFs and two servicing WIMs retain their inventory dispositions without observed digests. BLK-006 gained a real `UpdateAgent.dll` x64 comparison across 26100.1742 and 26100.2605, with exact artifact digests, portable snapshot roundtrip and CLI/MCP parity for comparison and citation context. The separate citation resource describes the local catalog. Component continuity remains unresolved. [Retained-input proof](evidence/historical-b1-prerequisite-replay-2026-12-10.json)
 
+BLK-002 was rechecked through the supported closure entry point on `acbd79b`. Both retained packages preserved seven members each across fresh admission, replay and exact replay. The extra repeat preserved the bytes of the isolated schema-5 ledger. The reducer now checks the stored member evidence before updating reuse state, and the writable open skips migrations on the current schema. [Closure replay proof](evidence/historical-b1-closure-replay-2026-12-10.json)
+
 BLK-005 remains open. The next acceptance input is one exact retained differential/PSF member and a trusted mapping to a verified baseline, applicable transform and independently expected descendant digest. BLK-007 still needs authorized measured cold/reuse/cleanup/reacquisition across representative real strata. The retained replay only exercised metadata I/O and bounded read-only CAB inventory.
 
 ## Explicit non-claims
