@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "gate": "V-REP-01",
+  "evidenceKind": "retained verified upstream packages",
+  "sourceRevision": "c96dcdd30e6083eafaea6b50648336cf8e69edb5",
+  "driverSha256": "95e2c93003cda7289e13f9388b70981b49480df79fcf63f669cdb4061eba496b",
+  "runtime": "v24.24.0",
+  "inputSqliteSha256": "a0ec73ce1de4dbecd57dbd2f36070b33a2a83b093e2fa6992c283e09d5a301cb",
+  "recoveredDatabaseSha256": "09b6c90f58e2f326197f1c41c718ce61613f829223cf5d898868f0daca5af5ab",
+  "inputProof": [
+    {
+      "kb": "KB5045520",
+      "reportSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47",
+      "originalSourceRevision": "a4f81bfef31dddd01bee2ccce9f80f54db3769e4",
+      "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c",
+      "extractorSha256": "d6e88cd314b3f38ae4f18ed8d3f92f7020d5203948033698ebe9c582a706164f",
+      "originalNativeWallMs": 1479.8577,
+      "originalNativePeakCommittedBytes": 227102720,
+      "replayWallMs": 145.58010000000002,
+      "replayCpuMicros": {
+        "user": 125000,
+        "system": 78000
+      }
+    },
+    {
+      "kb": "KB5046339",
+      "reportSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff",
+      "originalSourceRevision": "f6e400b7b151addfcd1d65df414a3e2c7ad2c1f1",
+      "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c",
+      "extractorSha256": "d6e88cd314b3f38ae4f18ed8d3f92f7020d5203948033698ebe9c582a706164f",
+      "originalNativeWallMs": 1283.833,
+      "originalNativePeakCommittedBytes": 203345920,
+      "replayWallMs": 99.10590000000002,
+      "replayCpuMicros": {
+        "user": 94000,
+        "system": 0
+      }
+    }
+  ],
+  "structuralSummary": {
+    "structural_members": 22,
+    "structural_sections": 178,
+    "structural_imports": 6530,
+    "structural_delay_imports": 712,
+    "structural_exports": 162,
+    "structural_debug": 88,
+    "structural_versions": 22,
+    "structural_load_configuration": 22,
+    "structural_certificates": 22,
+    "structural_similarity": 22,
+    "structural_checksums": 22,
+    "structural_extractions": 22
+  },
+  "manifestSchema": 4,
+  "manifestImplementation": "historical-compare-v2",
+  "snapshotId": "historical:03ab2505114395d5e79b056fd1c83eae28eaf290e9eea0e9909a11f2619af068",
+  "manifestSha256": "a121a62d4ec394bdc81304377d836953c0cd6ce3aafd7a9070f743b7d7a7580c",
+  "artifactEvidence": [
+    {
+      "kb": "KB5045520",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+      "observationId": "6c82c93e61a7c10b88aaac076067122e7e559009f002767248a518c46d66bfb3",
+      "guid": "15b27a54-9167-08e4-8aae-4c327008ec0e",
+      "age": 1,
+      "evidenceSha256": "4995227ebac2024ee3a901578e9c2924af497b24cf0c31177a00fd46c6b542ee"
+    },
+    {
+      "kb": "KB5046339",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "artifactSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+      "observationId": "ebf7cdbe0dd51c8ddd45c339972e46f2c92df25b747a54ec869b9e1e68ca5e86",
+      "guid": "e8525b2e-44d1-bdf2-2ee0-e68ad7920e5e",
+      "age": 1,
+      "evidenceSha256": "dffb55f31621f93c244715b4f1aba718ebb2876947e9ac2e92f946b44edf31c9"
+    }
+  ],
+  "assertions": {
+    "cliMcpParity": true,
+    "citationParity": true,
+    "portableRoundTrip": true,
+    "debugAgeTamperRefused": true,
+    "retainedDatabaseUnchanged": true,
+    "copyUnchanged": true
+  },
+  "limits": [
+    "two retained Setup Dynamic Update observations",
+    "observed RSDS identifiers; no PDB availability or authenticity",
+    "component relationship remains unresolved",
+    "no hosted shard or published snapshot",
+    "no network or acquired execution"
+  ]
+}
