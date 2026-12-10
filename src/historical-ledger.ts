@@ -147,7 +147,7 @@ export class HistoricalLedger {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
         if (![1, 2, 3, 4, 5].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
-        if (!readOnly) { this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema(); }
+        if (!readOnly && version !== 5) { this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema(); }
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
           CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL,
@@ -531,29 +531,31 @@ export class HistoricalLedger {
       const closureId = hash([packageRow.id, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256]);
       const existing = this.db.prepare('SELECT * FROM container_closures WHERE id=?').get(closureId) as Record<string, unknown> | undefined;
       const closureRecord = [closureId, packageRow.id, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256, closure.members.length, extractedMembers, deferredMembers, unsupportedMembers, rejectedMembers, extractedBytes, declaredBytes, completeness, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState] as const;
-      if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(closureRecord)) {
-        const existingNames = this.db.prepare('SELECT name,bytes,disposition,sha256,reason,adapter_id,profile_version,parser_result,reuse_state,reacquisition_required FROM container_members WHERE closure_id=? ORDER BY name').all(closureId) as Array<Record<string, unknown>>;
-        const sameProfile = existing.adapter_id === profile.adapterId && existing.profile_version === profile.profileVersion;
-        const incomingNames = closure.members.map(member => member.name.toLowerCase()).sort();
-        const storedNames = existingNames.map(row => String(row.name).toLowerCase()).sort();
-        if (JSON.stringify(incomingNames) !== JSON.stringify(storedNames)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting container member inventory requires explicit reconciliation.');
-        if (sameProfile) {
-          if (JSON.stringify(Object.values(existing).slice(0, -1)) !== JSON.stringify(closureRecord.slice(0, -1))) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting container closure evidence requires explicit reconciliation.');
-          for (const member of closure.members) this.db.prepare('UPDATE container_members SET reuse_state=? WHERE closure_id=? AND name=?').run(profile.reuseState, closureId, member.name);
-          this.db.prepare('UPDATE container_closures SET reuse_state=? WHERE id=?').run(profile.reuseState, closureId);
-          return this.projectContainerClosure(this.db.prepare('SELECT * FROM container_closures WHERE id=?').get(closureId) as Record<string, unknown>);
+      if (existing) {
+        const currentMembers = this.db.prepare('SELECT name,bytes,disposition,sha256,reason,adapter_id,profile_version,parser_result,reuse_state,reacquisition_required FROM container_members WHERE closure_id=? ORDER BY name').all(closureId) as Array<Record<string, unknown>>;
+        const incomingMembers = [...closure.members].sort((left, right) => left.name < right.name ? -1 : 1);
+        if (JSON.stringify(incomingMembers.map(member => member.name)) !== JSON.stringify(currentMembers.map(row => row.name))) {
+          throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting container member inventory requires explicit reconciliation.');
+        }
+        if (existing.adapter_id === profile.adapterId && existing.profile_version === profile.profileVersion) {
+          const stored = currentMembers.map(row => [row.name, row.bytes, row.disposition, row.sha256, row.reason, row.adapter_id, row.profile_version, row.parser_result, row.reacquisition_required]);
+          const expected = incomingMembers.map(member => [member.name, member.bytes, member.disposition, member.sha256, member.reason, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reacquisitionRequired ? 1 : 0]);
+          if (JSON.stringify(Object.values(existing).slice(0, -1)) !== JSON.stringify(closureRecord.slice(0, -1)) ||
+              JSON.stringify(stored) !== JSON.stringify(expected)) {
+            throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting container closure or member evidence requires explicit reconciliation.');
+          }
+          if (existing.reuse_state !== profile.reuseState) {
+            this.db.prepare('UPDATE container_members SET reuse_state=? WHERE closure_id=?').run(profile.reuseState, closureId);
+            this.db.prepare('UPDATE container_closures SET reuse_state=? WHERE id=?').run(profile.reuseState, closureId);
+          }
+          return this.projectContainerClosure({ ...existing, reuse_state: profile.reuseState });
         }
         const oldKey = `${String(existing.adapter_id)}@${String(existing.profile_version)}`;
-        for (const row of existingNames) this.db.prepare('INSERT OR IGNORE INTO container_member_profiles VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(closureId, String(row.name), oldKey, Number(row.bytes), String(row.disposition), row.sha256 as string | null, row.reason as string | null, String(row.adapter_id), String(row.profile_version), String(row.parser_result), String(row.reuse_state), 1);
+        for (const row of currentMembers) this.db.prepare('INSERT OR IGNORE INTO container_member_profiles VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(closureId, String(row.name), oldKey, Number(row.bytes), String(row.disposition), row.sha256 as string | null, row.reason as string | null, String(row.adapter_id), String(row.profile_version), String(row.parser_result), String(row.reuse_state), 1);
         this.db.prepare('UPDATE container_closures SET member_count=?,extracted_members=?,deferred_members=?,unsupported_members=?,rejected_members=?,extracted_bytes=?,declared_bytes=?,completeness=?,adapter_id=?,profile_version=?,parser_result=?,reuse_state=? WHERE id=?').run(closure.members.length, extractedMembers, deferredMembers, unsupportedMembers, rejectedMembers, extractedBytes, declaredBytes, completeness, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState, closureId);
         for (const member of closure.members) this.db.prepare('UPDATE container_members SET bytes=?,disposition=?,sha256=?,reason=?,adapter_id=?,profile_version=?,parser_result=?,reuse_state=?,reacquisition_required=? WHERE closure_id=? AND name=?').run(member.bytes, member.disposition, member.sha256, member.reason, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState, profile.reacquisitionRequired ? 1 : 0, closureId, member.name);
-      } else if (!existing) {
-        this.db.prepare('INSERT INTO container_closures VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...closureRecord);
       } else {
-        const current = this.db.prepare('SELECT name,bytes,disposition,sha256,reason,adapter_id,profile_version,parser_result,reuse_state,reacquisition_required FROM container_members WHERE closure_id=? ORDER BY name').all(closureId) as Array<Record<string, unknown>>;
-        const expected = closure.members.map(member => [member.name, member.bytes, member.disposition, member.sha256, member.reason, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState, profile.reacquisitionRequired ? 1 : 0]);
-        if (JSON.stringify(current.map(row => [row.name, row.bytes, row.disposition, row.sha256, row.reason, row.adapter_id, row.profile_version, row.parser_result, row.reuse_state, row.reacquisition_required])) !== JSON.stringify(expected)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting container member evidence requires explicit reconciliation.');
-        return this.projectContainerClosure(existing);
+        this.db.prepare('INSERT INTO container_closures VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...closureRecord);
       }
       if (!existing) for (const member of closure.members) this.db.prepare('INSERT INTO container_members VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(closureId, member.name, member.bytes, member.disposition, member.sha256, member.reason, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState, profile.reacquisitionRequired ? 1 : 0);
       return this.projectContainerClosure(this.db.prepare('SELECT * FROM container_closures WHERE id=?').get(closureId) as Record<string, unknown>);
