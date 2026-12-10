@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "gate": "V-SYM-01",
+  "evidenceKind": "authorized live identity lookup",
+  "sourceRevision": "1d7238fdde81b3dd9b2d694175d2e041da314e2a",
+  "validatorSha256": "a9d1de7dfa8f5039f20763ab40713e5fe97d7886f76030c4f8e48eea76059169",
+  "runtime": "v24.24.0",
+  "subject": {
+    "kb": "KB5048667",
+    "build": "26100.2605",
+    "architecture": "x64",
+    "artifactSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+    "pdbBasename": "UpdateAgent.pdb",
+    "rsdsGuid": "795050fc-4c60-403b-ebce-d79f76d1092b",
+    "rsdsAge": 1
+  },
+  "execution": {
+    "approvedLogicalLookups": 1,
+    "executedLogicalLookups": 1,
+    "observedAt": "2026-12-10T20:24:31.453Z",
+    "elapsedMs": 244,
+    "bodyLimitBytes": 8388608,
+    "deadlineMs": 30000,
+    "exitCode": 1,
+    "outcome": "UNKNOWN",
+    "code": "INVALID_INPUT",
+    "pdbBytesAccepted": 0,
+    "retryCount": 0,
+    "dispatchSha256": "c9ac793b9248a66805c86299f7f33cd3ed9f3402df4e192d366fd9a0988c394c",
+    "diagnosticSha256": "3fad3a2e11a138a97a4000f34f5573af8def1adf87f3948e2c5ff5201a62b2e4"
+  },
+  "limits": [
+    "The exact initial locator passed the same parser offline. The reviewed transport refused a redirect. The exact HTTP status, redirect count and rejection subtype were not recorded.",
+    "No PDB identity comparison, cache write, payload retention or execution occurred.",
+    "The authorization is consumed. A separate bounded diagnostic scope or independently supplied redirect evidence is needed before another lookup."
+  ]
+}
