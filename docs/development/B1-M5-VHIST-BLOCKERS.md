@@ -29,6 +29,15 @@ BLK-008 has a second distinct live mismatch. The reviewed shard-38 transport acc
 
 The bounded diagnostic now records Info Stream GUID equality and the Info Stream and modern DBI ages when available. Microsoft’s [PDB validator](https://github.com/microsoft/microsoft-pdb/blob/master/PDB/dbi/pdb.cpp#L3397-L3500) distinguishes the two ages. The project retains its existing Info Stream equality rule. The new fields can identify which check failed in a future separately authorized scope. The previous mismatch cannot be attributed to either field from its receipt.
 
+
+### Retained servicing-stack prerequisite
+
+Microsoft identifies KB5049685 as servicing-stack build 26100.2592. The admitted KB5048667 outer inventory names the matching x64 CAB. The bounded prerequisite entry point verified its actual 19,375,445 retained bytes and exact digest against the existing closure, then committed a corroborated metadata edge in one transaction. The prior unresolved record remains historical evidence. The isolated migrated ledger gained one admitted package and kept 13 artifact observations. The original database and CAB remained byte-identical, and the exact repeat kept the isolated database byte-identical. The unsupported compression boundary still defers semantic SSU extraction. [Microsoft release notes](https://support.microsoft.com/en-us/servicing/os/windows-11/2024/12/december-10-2024-kb5048667-os-build-26100-2605) · [Retained prerequisite receipt](evidence/historical-b1-ssu-prerequisite-2026-12-10.json)
+
+After build, run the offline developer command with the existing admitted source manifest, a reviewed nested SSU manifest, the retained member root and a managed copy of the ledger. The worker entry point still refuses unresolved prerequisite manifests.
+
+    node dist/scripts/persist-b1-ssu-prerequisite.js <ledger.sqlite> <source-manifest.json> <ssu-manifest.json> <retained-member-root>
+
 ## Explicit non-claims
 
 The schema-4 closure is not semantic PSF/WIM extraction, not a reconstruction result, not upstream authenticity, not Authenticode trust, not installed-state evidence, and not V-HIST-01 acceptance. The existing five extracted CAB members remain raw/member-level evidence until their parser result and field coverage are recorded.
