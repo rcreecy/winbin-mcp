@@ -712,7 +712,9 @@ export class HistoricalLedger {
   }
   dependenciesForPackage(fromPackageSha256: string, fromSourceEvidenceSha256: string, limit = 16): Array<HistoricalDependencyRow> {
     sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256); if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical dependency query limit.');
-    const from = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=?').get(fromPackageSha256, fromSourceEvidenceSha256) as { id: string } | undefined;
+    const fromRows = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=? LIMIT 2').all(fromPackageSha256, fromSourceEvidenceSha256);
+    if (fromRows.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Dependency query source identity is ambiguous; exact package provenance is required.');
+    const from = fromRows[0] as { id: string } | undefined;
     if (!from) return [];
     return (this.db.prepare('SELECT * FROM historical_dependencies WHERE from_package_id=? ORDER BY id LIMIT ?').all(from.id, limit) as Array<Record<string, unknown>>).map(row => this.projectDependency(row));
   }

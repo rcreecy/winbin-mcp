@@ -267,6 +267,7 @@ test('admits an exact retained servicing-stack member as metadata without artifa
       type: 'metadata', status: 'blocked', targetPackageSha256: null, targetSourceEvidenceSha256: null,
       architecture: null, build: null, language: null, branch: null, reason: 'Ambiguity regression.', evidenceSha256: '6'.repeat(64),
     }), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => admit(), { code: 'SNAPSHOT_UNAVAILABLE' });
     ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: false });
     assert.throws(() => admit(manifest, Buffer.alloc(bytes.length)), { code: 'INTEGRITY_FAILURE' });
@@ -287,7 +288,7 @@ test('admits an exact retained servicing-stack member as metadata without artifa
     const firstDigest = createHash('sha256').update(await readFile(path)).digest('hex');
     assert.deepEqual(admit(), edge);
     assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'), firstDigest);
-    assert.deepEqual(ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256), [edge]);
+    assert.throws(() => ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256), { code: 'INTEGRITY_FAILURE' });
     assert.deepEqual(ledger.summary(), { packages: 4, artifacts: 0, observations: 0, extractions: 0, attempts: 0 });
   } finally { ledger.close(); }
 });
