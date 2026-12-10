@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { HistoricalComparisonPair, HistoricalComparisonQuery } from './historical-ledger.js';
+import { researchContext, researchContextUri } from './research.js';
 
 const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
 const sourceRevision = z.string().regex(/^[a-f0-9]{40}$/);
@@ -34,12 +35,33 @@ const observationSchema = z.object({
   build: z.string().min(1).max(512).nullable(), kb: z.string().min(1).max(512).nullable(),
 }).strict();
 const pairSchema = z.object({ left: observationSchema, right: observationSchema, content: z.enum(['same', 'different']), relationship: z.literal('unresolved') }).strict();
-const manifestBaseSchema = z.object({ schemaVersion: z.literal(2), sourceRevision, snapshotSha256: sha256, query: querySchema, pairCount: z.number().int().min(0).max(16), pairs: z.array(pairSchema).max(16) }).strict();
-export interface HistoricalComparisonManifest {
-  schemaVersion: 2; sourceRevision: string; snapshotSha256: string; query: Omit<HistoricalComparisonQuery, 'limit'> & { limit: number }; pairCount: number;
-  pairs: Array<HistoricalComparisonPair>; manifestSha256: string;
+const manifestFields = { snapshotSha256: sha256, query: querySchema, pairCount: z.number().int().min(0).max(16), pairs: z.array(pairSchema).max(16) };
+const legacyManifest = z.object({ schemaVersion: z.literal(2), sourceRevision, ...manifestFields }).strict();
+export const historicalComparisonImplementation = 'historical-compare-v1';
+const citationText = z.string().min(1).max(256);
+const projectRepository = 'https://github.com/rcreecy/winbin-mcp';
+const portableCitation = z.object({
+  project: z.object({ title: citationText, authors: z.array(z.object({ 'family-names': citationText, 'given-names': citationText }).strict()).min(1).max(8),
+    repository: z.literal(projectRepository) }).strict(),
+  software: z.object({ name: citationText, version: citationText, license: citationText }).strict(),
+  contextResource: z.literal(researchContextUri),
+  attributionPolicy: z.literal(projectRepository + '/blob/main/docs/RESEARCH-ATTRIBUTION.md'),
+}).strict();
+const portableManifest = z.object({ schemaVersion: z.literal(3), sourceRevision: z.null(),
+  implementation: z.literal(historicalComparisonImplementation), ...manifestFields, citation: portableCitation }).strict();
+const manifestEnvelope = z.discriminatedUnion('schemaVersion', [
+  legacyManifest.extend({ manifestSha256: sha256 }),
+  portableManifest.extend({ manifestSha256: sha256 }),
+]);
+
+type LegacyManifest = z.infer<typeof legacyManifest> & { query: HistoricalComparisonManifestQuery };
+type PortableManifest = z.infer<typeof portableManifest> & { query: HistoricalComparisonManifestQuery };
+type HistoricalComparisonManifestQuery = Omit<HistoricalComparisonQuery, 'limit'> & { limit: number };
+export type HistoricalComparisonManifest = (LegacyManifest | PortableManifest) & { manifestSha256: string };
+
+function withDigest<T extends LegacyManifest | PortableManifest>(base: T): T & { manifestSha256: string } {
+  return { ...base, manifestSha256: createHash('sha256').update(JSON.stringify(base), 'utf8').digest('hex') };
 }
-const canonicalBytes = (value: Omit<HistoricalComparisonManifest, 'manifestSha256'>): Buffer => Buffer.from(JSON.stringify(value), 'utf8');
 const canonicalizePairs = (pairs: readonly HistoricalComparisonPair[]): Array<HistoricalComparisonPair> => {
   const normalized = pairs.map(pair => pairSchema.parse(pair) as HistoricalComparisonPair).sort((left, right) =>
     `${left.left.observationId}\u0000${left.right.observationId}`.localeCompare(`${right.left.observationId}\u0000${right.right.observationId}`));
@@ -48,24 +70,37 @@ const canonicalizePairs = (pairs: readonly HistoricalComparisonPair[]): Array<Hi
   return normalized;
 };
 
-/** Build a deterministic, portable comparison receipt without asserting continuity. */
-export function buildHistoricalComparisonManifest(source: string, snapshot: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[]): HistoricalComparisonManifest {
-  sourceRevision.parse(source); const snapshotSha256 = sha256.parse(snapshot); const parsedQuery = querySchema.parse(query); const normalizedQuery = { ...parsedQuery, limit: parsedQuery.limit ?? 16 }; if (pairs.length > 16) throw new Error('Comparison manifest pair limit exceeded.');
+function comparisonFields(snapshot: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[]) {
+  const snapshotSha256 = sha256.parse(snapshot);
+  const parsedQuery = querySchema.parse(query);
+  if (pairs.length > 16) throw new Error('Comparison manifest pair limit exceeded.');
   const normalizedPairs = canonicalizePairs(pairs);
-  const base = { schemaVersion: 2 as const, sourceRevision: source, snapshotSha256, query: normalizedQuery, pairCount: normalizedPairs.length, pairs: normalizedPairs };
-  return { ...base, manifestSha256: createHash('sha256').update(canonicalBytes(base)).digest('hex') };
+  return { snapshotSha256, query: { ...parsedQuery, limit: parsedQuery.limit ?? 16 }, pairCount: normalizedPairs.length, pairs: normalizedPairs };
 }
 
-/** Validate the hash-bound manifest and return a defensive canonical copy. */
+/** Build the existing schema 2 receipt when an operator supplies a source revision. */
+export function buildHistoricalComparisonManifest(source: string, snapshot: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[]) {
+  return withDigest({ schemaVersion: 2, sourceRevision: sourceRevision.parse(source), ...comparisonFields(snapshot, query, pairs) });
+}
+
+/** Installed clients can identify the projection and citation without claiming a source revision. */
+export function buildPortableHistoricalComparisonManifest(snapshot: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[]) {
+  const fields = comparisonFields(snapshot, query, pairs);
+  const context = researchContext('historical:' + fields.snapshotSha256);
+  const { name, version, license } = context.software;
+  const citation = portableCitation.parse({ project: context.project, software: { name, version, license },
+    contextResource: researchContextUri, attributionPolicy: context.references.policy });
+  return withDigest({ schemaVersion: 3, sourceRevision: null, implementation: historicalComparisonImplementation, ...fields, citation });
+}
+
+/** Verify either schema without substituting citation or snapshot values from the reading client. */
 export function verifyHistoricalComparisonManifest(value: unknown): HistoricalComparisonManifest {
-  if (!value || typeof value !== 'object' || !('manifestSha256' in value)) throw new Error('Comparison manifest digest is missing.');
-  const candidate = value as Record<string, unknown>; const digest = sha256.parse(candidate.manifestSha256);
-  const parsed = manifestBaseSchema.parse({ schemaVersion: candidate.schemaVersion, sourceRevision: candidate.sourceRevision, snapshotSha256: candidate.snapshotSha256, query: candidate.query, pairCount: candidate.pairCount, pairs: candidate.pairs });
+  const { manifestSha256, ...parsed } = manifestEnvelope.parse(value);
   const base = { ...parsed, query: { ...parsed.query, limit: parsed.query.limit ?? 16 } };
   if (base.pairCount !== base.pairs.length) throw new Error('Comparison manifest pair count is inconsistent.');
   const canonicalPairs = canonicalizePairs(base.pairs);
   if (JSON.stringify(canonicalPairs) !== JSON.stringify(base.pairs)) throw new Error('Comparison manifest pairs are not canonical.');
-  const actual = createHash('sha256').update(canonicalBytes(base as Omit<HistoricalComparisonManifest, 'manifestSha256'>)).digest('hex');
-  if (actual !== digest) throw new Error('Comparison manifest digest mismatch.');
-  return { ...base, pairs: structuredClone(base.pairs) as Array<HistoricalComparisonPair>, manifestSha256: digest };
+  const verified = withDigest(base);
+  if (verified.manifestSha256 !== manifestSha256) throw new Error('Comparison manifest digest mismatch.');
+  return verified;
 }
