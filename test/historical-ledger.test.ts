@@ -323,7 +323,13 @@ test('signed-envelope profile persists certificate rows, reuses them, and rolls 
     (checksumPe as unknown as { profile: 'pe-structure-v8'; checksum: unknown; fieldGroups: Record<string, string> }).profile = 'pe-structure-v8';
     (checksumPe as unknown as { checksum: unknown }).checksum = { algorithm: 'pe-checksum-v1', checksumOffset: 80, declared: 0, computed: 29479, status: 'not-provided' };
     (checksumPe as unknown as { fieldGroups: Record<string, string> }).fieldGroups.checksum = 'observed';
-    ledger.commitStructural(ledger.reserve(input.packageSha256), context, checksum);
-    assert.equal(ledger.structuralSummary().structural_checksums, 1);
+    assert.equal(ledger.commitStructural(ledger.reserve(input.packageSha256), context, checksum), 1);
+    const v8Summary = ledger.structuralSummary();
+    assert.equal(v8Summary.structural_debug, 3);
+    assert.equal(v8Summary.structural_versions, 3);
+    assert.equal(v8Summary.structural_load_configuration, 3);
+    assert.equal(v8Summary.structural_checksums, 1);
+    assert.equal(ledger.commitStructural(ledger.reserve(input.packageSha256), context, checksum), 1);
+    assert.deepEqual(ledger.structuralSummary(), v8Summary);
   } finally { ledger.close(); }
 });

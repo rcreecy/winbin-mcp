@@ -8,7 +8,7 @@ import type { SearchQuery } from './index.js';
 import { knownCandidate, knownSource, packageIdentity } from './package-source.js';
 import { researchContext } from './research.js';
 import { HistoricalLedger } from './historical-ledger.js';
-import { buildPortableHistoricalComparisonManifest, historicalComparisonImplementation } from './historical-comparison.js';
+import { buildPortableHistoricalComparisonManifest, debugComparisonImplementation, historicalComparisonImplementation } from './historical-comparison.js';
 
 export const toolNames = ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare'] as const;
 export type ToolName = typeof toolNames[number];
@@ -50,19 +50,17 @@ export class Core {
             throw new WinbinError('INVALID_INPUT', 'Expected a bounded historical comparison query');
           }
           if (!this.historical) throw new WinbinError('UNSUPPORTED', 'No local historical corpus is available.');
-          const pairs = this.historical.compareComponent({ filename: args.filename, product: args.product, architecture: args.architecture,
-            branch: (args.branch as string | null | undefined) ?? null, ...(args.limit === undefined ? {} : { limit: args.limit as number }) });
-          const summary = this.historical.summary();
           const limitApplied = (args.limit as number | undefined) ?? 16;
           const query = { filename: args.filename, product: args.product, architecture: args.architecture, branch: (args.branch as string | null | undefined) ?? null, limit: limitApplied };
-          const implementation = historicalComparisonImplementation;
+          const { pairs, summary, debugIdentities } = this.historical.readPortableComparison(query);
+          const implementation = debugIdentities.length > 0 ? debugComparisonImplementation : historicalComparisonImplementation;
           const source = 'historical-ledger-read-v1';
           const artifactCount = new Set(pairs.flatMap(pair => [pair.left.artifactSha256, pair.right.artifactSha256])).size;
           const limitations = ['Historical package completeness is partial.', 'Continuity and servicing-state relationships remain unresolved.', 'Retrieval time is unavailable from the local ledger.'];
           const coverage = { state: 'processed_partial', packageCount: summary.packages, artifactCount, observationCount: summary.observations,
             returnedPairCount: pairs.length, limitApplied, denominator: null, limitations };
-          const snapshotId = `historical:${createHash('sha256').update(JSON.stringify({ implementation, source, summary, query, coverage, pairs })).digest('hex')}`;
-          const manifest = buildPortableHistoricalComparisonManifest(snapshotId.slice('historical:'.length), query, pairs);
+          const snapshotId = `historical:${createHash('sha256').update(JSON.stringify({ implementation, source, summary, query, coverage, pairs, ...(debugIdentities.length > 0 ? { debugIdentities } : {}) })).digest('hex')}`;
+          const manifest = buildPortableHistoricalComparisonManifest(snapshotId.slice('historical:'.length), query, pairs, debugIdentities);
           result = { snapshotId, query, pairs, manifest, retrievalTime: null, coverage };
           break;
         }

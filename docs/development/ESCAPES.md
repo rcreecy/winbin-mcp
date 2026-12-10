@@ -155,3 +155,9 @@ Correction: preserve every supplied ancestor's no-link check, then compare suppl
 Requirements: SEC-001, V-SEC-01 and SEC-004/#63. On merged `a2e0a37` with locally verified Node 24.24.0, the approved timeout wrapper invocation exited 1 before starting a child. Its detached checkout lacked the B0 build output. After building offline, source inspection and an inert parameter-set replay confirmed a second deterministic blocker. The timeout and assignment parameter sets leave production package/workspace/report paths empty, and production path resolution was positioned before the self-test branches. The focused ordering regression failed before the repair. No fresh native invocation was made on that revision.
 
 The inert branches now exit before any production path or compiled-worker checks. Their child commands, timeout, cleanup and Job Object limits are preserved. PowerShell syntax and focused ordering checks pass. A native pass still requires separately authorized execution on an exact reviewed revision. The earlier build-preflight stop and later offline path reproduction are not containment evidence.
+
+## ESC-027 — v8 checksum replay omitted earlier intelligence groups
+
+- A retained v8 setup-update comparison database had zero stored debug rows even though the native source reports contained observed RSDS identities. The reducer's debug, version and load-configuration conditions stopped at v7 while v8 inherited all three groups.
+- Persist the groups when present in the validated structural result. Replaying the same v8 report preserves row counts and rejects conflicting stored evidence. Older incomplete ledgers remain readable and need exact retained report replay to recover omitted records.
+- The regression reproduced the omission through the existing ledger reducer before the repair. Source identity changes invalidate completed reuse under the previous reducer.
