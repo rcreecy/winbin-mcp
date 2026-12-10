@@ -10,7 +10,7 @@ test('operator guide stays aligned with the supported CLI/MCP contract', () => {
   }
   for (const code of ['NO_MATCH', 'AMBIGUOUS', 'UNSUPPORTED', 'INCOMPLETE_IDENTITY']) assert.ok(guide.includes(code), `guide is missing ${code}`);
   assert.ok(guide.includes('denominator: null'));
-  assert.ok(guide.includes('>=24.23.0 <25'));
+  assert.ok(guide.includes('>=24.24.0 <25'));
   assert.match(readme, /Six CLI\/MCP tools are available/);
   assert.doesNotMatch(readme, /Five CLI\/MCP tools are available/);
 });

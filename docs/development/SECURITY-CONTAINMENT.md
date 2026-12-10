@@ -36,7 +36,7 @@ Windows Sandbox's memory ceiling is a guest-wide cap, not a replacement for the 
 
 ## Inert validation handoff
 
-The following evidence is required before operational acceptance. Each run must be authorized separately against an exact source revision and a verified Node 24.23.0 executable hash. No test below has been run in Windows Sandbox.
+The following evidence is required before operational acceptance. Each run must be authorized separately against an exact source revision and a verified Node 24.24.0 executable hash. No test below has been run in Windows Sandbox.
 
 1. **Preflight:** record Windows edition/build, virtualization and Sandbox feature/policy state, exact `.wsb` SHA-256, source SHA, Node executable SHA-256, and reviewed input/output absolute paths. If the feature or policy state cannot be read, stop; do not infer it is enabled.
 2. **Environment and normal parsing path:** run `node --test dist/test/package-source.test.js` in the guest with only a nonsecret sentinel and the fixed Node runtime. The current fixtures use synthetic sparse invalid CAB bytes and an injected executor; they do not process an acquired package. Require the sentinel absent, required platform variables present, and fixture cleanup complete.
