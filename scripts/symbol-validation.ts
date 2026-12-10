@@ -1,16 +1,16 @@
 import { createHash } from 'node:crypto';
-import { download } from '../src/download.js';
+import { download, observeSymbolRedirect } from '../src/download.js';
 import { inspectPe } from '../src/pe.js';
 import { comparePdbBytes, MAX_PDB_BYTES } from '../src/symbols.js';
 import { pdbSymbolUrl } from '../src/acquisition.js';
 
 const args = process.argv.slice(2);
-if (args.length !== 1 || !['--live', '--live-pdb', '--live-updateagent-pdb'].includes(args[0]!)) {
-  console.error('Opt-in required: node dist/scripts/symbol-validation.js --live|--live-pdb|--live-updateagent-pdb (one fixed read-only symbol request).');
+if (args.length !== 1 || !['--live', '--live-pdb', '--live-updateagent-pdb', '--inspect-updateagent-redirect'].includes(args[0]!)) {
+  console.error('Opt-in required: node dist/scripts/symbol-validation.js --live|--live-pdb|--live-updateagent-pdb|--inspect-updateagent-redirect (one fixed read-only symbol request).');
   process.exit(2);
 }
 
-if (args[0] === '--live-pdb' || args[0] === '--live-updateagent-pdb') {
+if (args[0] === '--live-pdb' || args[0] === '--live-updateagent-pdb' || args[0] === '--inspect-updateagent-redirect') {
   const subject = args[0] === '--live-pdb' ? {
     basename: 'compatctrl.pdb',
     artifactSha256: '53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160',
@@ -26,6 +26,12 @@ if (args[0] === '--live-pdb' || args[0] === '--live-updateagent-pdb') {
   const url = pdbSymbolUrl(subject.basename, expected);
   const started = Date.now();
   try {
+    if (args[0] === '--inspect-updateagent-redirect') {
+      const response = await observeSymbolRedirect(url);
+      console.log(JSON.stringify({ schemaVersion: 1, observedAt: new Date().toISOString(), artifactSha256,
+        response, networkRequests: 1, redirectsFollowed: 0, responseBodyBytesConsumed: 0, elapsedMs: Date.now() - started }));
+      process.exit();
+    }
     const bytes = await download(url, MAX_PDB_BYTES, 30_000);
     const result = { schemaVersion: 1, observedAt: new Date().toISOString(), url, artifactSha256, bytes: bytes.length,
       sha256: createHash('sha256').update(bytes).digest('hex'), identityOutcome: comparePdbBytes(expected, bytes),
