@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "gate": "V-SYM-01",
+  "evidenceKind": "authorized initial response diagnostic",
+  "sourceRevision": "caa1a3a09f85f2ce9fcc144b55f704276c960b7b",
+  "validatorSha256": "7a6b19d76d5ad144ae9ce906ebf2e314b3db959e41613ad707ea781ca9fb8468",
+  "transportSha256": "3d38b7578ab000d8ec96a7e28ec4c635d1aab60d0f304091674c1cd7d3ac9d81",
+  "diagnosticSha256": "c33d93dc1a6fef52f48e7e8e53dfa02c36c8340d768a17472a0201cf35baa7fe",
+  "subject": {
+    "kb": "KB5048667",
+    "artifactSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+    "pdbBasename": "UpdateAgent.pdb",
+    "rsdsGuid": "795050fc-4c60-403b-ebce-d79f76d1092b",
+    "rsdsAge": 1
+  },
+  "execution": {
+    "observedAt": "2026-12-10T20:45:15.078Z",
+    "elapsedMs": 258,
+    "deadlineMs": 30000,
+    "requestCount": 1,
+    "httpStatus": 302,
+    "redirectPolicy": "refused",
+    "observedAzureBlobHost": "vsblobprodscussu5shard38.blob.core.windows.net",
+    "recognizedBlobPathShape": true,
+    "hostWasAllowlisted": false,
+    "redirectsFollowed": 0,
+    "responseBodyBytesConsumed": 0
+  },
+  "limits": [
+    "Only the initial response is observed. No raw Location, path, SAS or query value was retained.",
+    "The first lookup and this header diagnostic have separately consumed authorizations. A fresh identity lookup requires a new grant and independent review.",
+    "The diagnostic did not retrieve or compare a PDB and cannot pass V-SYM-01."
+  ]
+}
