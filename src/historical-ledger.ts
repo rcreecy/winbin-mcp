@@ -55,6 +55,10 @@ export interface HistoricalComparisonPair {
   left: HistoricalComparisonObservation; right: HistoricalComparisonObservation;
   content: 'same' | 'different'; relationship: 'unresolved';
 }
+export interface HistoricalComparisonDebugIdentity {
+  observationId: string; guid: string; age: number; evidenceSha256: string;
+}
+export const maxComparisonDebugIdentities = 64;
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const uuid = z.string().uuid();
 const comparisonQuery = z.object({ filename: text, product: text, architecture: text, branch: text.nullable(), limit: z.number().int().min(1).max(16).optional() }).strict();
@@ -488,6 +492,41 @@ export class HistoricalLedger {
       const left = project(row, 'left'), right = project(row, 'right');
       return { left, right, content: left.artifactSha256 === right.artifactSha256 ? 'same' : 'different', relationship: 'unresolved' };
     });
+  }
+  /** Read pairs, coverage, and their debug identities from the same SQLite snapshot. */
+  readPortableComparison(query: HistoricalComparisonQuery) {
+    this.db.exec('BEGIN');
+    try {
+      const pairs = this.compareComponent(query);
+      const summary = this.summary();
+      const debugIdentities = this.comparisonDebugIdentities(query.filename, pairs);
+      this.db.exec('COMMIT');
+      return { pairs, summary, debugIdentities };
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  private comparisonDebugIdentities(filename: string, pairs: readonly HistoricalComparisonPair[]): HistoricalComparisonDebugIdentity[] {
+    if (pairs.length === 0 || !this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='structural_debug'").get()) return [];
+    const select = this.db.prepare(`
+      SELECT DISTINCT d.codeview_guid AS guid, d.codeview_age AS age, d.data_sha256 AS evidenceSha256
+        FROM structural_members m JOIN structural_debug d ON d.member_id=m.id
+        WHERE m.filename=? AND m.raw_sha256=? AND m.package_id=? AND m.artifact_sha256=m.raw_sha256
+          AND m.status='observed-pe' AND d.type=2 AND d.codeview_guid IS NOT NULL
+        ORDER BY guid, age, evidenceSha256 LIMIT ?`);
+    const observations = new Map(pairs.flatMap(({ left, right }) => [[left.observationId, left], [right.observationId, right]]));
+    const result: HistoricalComparisonDebugIdentity[] = [];
+    for (const observationId of [...observations.keys()].sort()) {
+      const observation = observations.get(observationId)!;
+      const remaining = maxComparisonDebugIdentities - result.length;
+      const rows = select.all(filename, observation.artifactSha256, observation.packageId, remaining + 1) as
+        Array<Omit<HistoricalComparisonDebugIdentity, 'observationId'>>;
+      if (rows.length > remaining) throw new WinbinError('RESOURCE_LIMIT', 'Comparison debug identity limit exceeded');
+      result.push(...rows.map(row => ({ observationId, guid: row.guid, age: row.age, evidenceSha256: row.evidenceSha256 })));
+    }
+    return result;
   }
   hasExtraction(artifactSha256: string, extractorSha256: string, configurationSha256: string): boolean {
     [artifactSha256, extractorSha256, configurationSha256].forEach(value => sha.parse(value));
