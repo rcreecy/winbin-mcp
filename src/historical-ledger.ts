@@ -586,13 +586,15 @@ export class HistoricalLedger {
     if (edge.targetPackageSha256 !== null) sha.parse(edge.targetPackageSha256);
     if (edge.targetSourceEvidenceSha256 !== null) sha.parse(edge.targetSourceEvidenceSha256);
     if ((edge.targetPackageSha256 === null) !== (edge.targetSourceEvidenceSha256 === null)) throw new WinbinError('INVALID_INPUT', 'Historical dependency target identity is incomplete.');
+    const requiresAdmittedTarget = edge.status === 'declared' || edge.status === 'corroborated';
+    if (requiresAdmittedTarget && edge.targetPackageSha256 === null) throw new WinbinError('INVALID_INPUT', 'Declared/corroborated dependency requires an exact target identity.');
     return this.transaction(() => {
       const from = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=?').get(fromPackageSha256, fromSourceEvidenceSha256) as { id: string } | undefined;
       if (!from) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Dependency edge has no exact admitted source package.');
       let toPackageId: string | null = null;
       if (edge.targetPackageSha256 !== null && edge.targetSourceEvidenceSha256 !== null) {
         const target = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=?').get(edge.targetPackageSha256, edge.targetSourceEvidenceSha256) as { id: string } | undefined;
-        if (!target && (edge.status === 'declared' || edge.status === 'corroborated')) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Declared/corroborated dependency target is not admitted with exact identity.');
+        if (!target && requiresAdmittedTarget) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Declared/corroborated dependency target is not admitted with exact identity.');
         toPackageId = target?.id ?? null;
       }
       if ((edge.status === 'blocked' || edge.status === 'unresolved') && edge.targetPackageSha256 === null && !edge.reason) throw new WinbinError('INVALID_INPUT', 'Blocked dependency must retain a reason.');

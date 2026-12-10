@@ -190,6 +190,10 @@ test('dependency graph preserves edge semantics and unresolved target identity',
   try {
     const declared = ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { type: 'metadata', status: 'declared', targetPackageSha256: 'f'.repeat(64), targetSourceEvidenceSha256: '1'.repeat(64), architecture: 'x64', build: '26100', language: 'en-us', branch: '24H2', reason: 'Source-declared prerequisite.', evidenceSha256: '2'.repeat(64) });
     assert.equal(declared.toPackageId, 'q'.repeat(64));
+    const incomplete = { ...declared, targetPackageSha256: null, targetSourceEvidenceSha256: null };
+    for (const status of ['declared', 'corroborated'] as const) {
+      assert.throws(() => ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { ...incomplete, status }), { code: 'INVALID_INPUT' });
+    }
     const blocked = ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { type: 'reconstruction', status: 'blocked', targetPackageSha256: 'e'.repeat(64), targetSourceEvidenceSha256: '3'.repeat(64), architecture: 'x64', build: '26100', language: null, branch: '24H2', reason: 'Exact baseline bytes are not admitted.', evidenceSha256: '4'.repeat(64) });
     assert.equal(blocked.toPackageId, null);
     assert.deepEqual(ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).map(edge => [edge.type, edge.status, edge.toPackageId]), [['metadata', 'declared', 'q'.repeat(64)], ['reconstruction', 'blocked', null]]);
