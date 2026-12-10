@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { mkdtemp, readdir, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { HistoricalLedger } from '../src/historical-ledger.js';
@@ -180,6 +180,14 @@ test('historical ledger migrates and persists nested container columns without c
   } finally { db.close(); }
 });
 
+test('a current historical ledger can reopen for writing without rewriting database bytes', async t => {
+  const path = await fixture(t);
+  new HistoricalLedger(path).close();
+  const before = createHash('sha256').update(await readFile(path)).digest('hex');
+  new HistoricalLedger(path).close();
+  assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'), before);
+});
+
 test('dependency graph preserves edge semantics and unresolved target identity', async t => {
   const path = await fixture(t), seed = new HistoricalLedger(path); seed.close();
   const db = new DatabaseSync(path);
@@ -190,6 +198,10 @@ test('dependency graph preserves edge semantics and unresolved target identity',
   try {
     const declared = ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { type: 'metadata', status: 'declared', targetPackageSha256: 'f'.repeat(64), targetSourceEvidenceSha256: '1'.repeat(64), architecture: 'x64', build: '26100', language: 'en-us', branch: '24H2', reason: 'Source-declared prerequisite.', evidenceSha256: '2'.repeat(64) });
     assert.equal(declared.toPackageId, 'q'.repeat(64));
+    const incomplete = { ...declared, targetPackageSha256: null, targetSourceEvidenceSha256: null };
+    for (const status of ['declared', 'corroborated'] as const) {
+      assert.throws(() => ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { ...incomplete, status }), { code: 'INVALID_INPUT' });
+    }
     const blocked = ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { type: 'reconstruction', status: 'blocked', targetPackageSha256: 'e'.repeat(64), targetSourceEvidenceSha256: '3'.repeat(64), architecture: 'x64', build: '26100', language: null, branch: '24H2', reason: 'Exact baseline bytes are not admitted.', evidenceSha256: '4'.repeat(64) });
     assert.equal(blocked.toPackageId, null);
     assert.deepEqual(ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).map(edge => [edge.type, edge.status, edge.toPackageId]), [['metadata', 'declared', 'q'.repeat(64)], ['reconstruction', 'blocked', null]]);
@@ -215,11 +227,14 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     assert.equal(ledger.containerMembersNeedingReacquisition().length, 0);
     const replay = ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: false });
     assert.equal(replay.closureId, first.closureId);
+    assert.equal(ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: false }).closureId, first.closureId);
     const changedProfile = ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true });
     assert.equal(changedProfile.profileVersion, '2');
     assert.equal(ledger.containerMembersNeedingReacquisition().length, 2);
     const conflicting = { ...closure, members: [{ name: 'test.cab', bytes: 1000, disposition: 'extracted' as const, sha256: 'f'.repeat(64), reason: null }, { name: 'payload.psf', bytes: 1000, disposition: 'deferred' as const, sha256: null, reason: 'PSF semantics are not implemented.' }] };
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true }), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: true }), { code: 'INTEGRITY_FAILURE' });
+    assert.equal(ledger.incompleteContainerClosures()[0]?.reuseState, 'fresh');
   } finally { ledger.close(); }
 });
 
