@@ -24,6 +24,11 @@ BLK-002 was rechecked through the supported closure entry point on `acbd79b`. Bo
 
 BLK-005 remains open. The next acceptance input is one exact retained differential/PSF member and a trusted mapping to a verified baseline, applicable transform and independently expected descendant digest. BLK-007 still needs authorized measured cold/reuse/cleanup/reacquisition across representative real strata. The retained replay only exercised metadata I/O and bounded read-only CAB inventory.
 
+
+BLK-008 has a second distinct live mismatch. The reviewed shard-38 transport accepted 4,558,848 bytes for the exact KB5048667 UpdateAgent artifact identity. The Info Stream GUID/age comparison failed and the bytes were discarded. [Live mismatch receipt](evidence/historical-updateagent-pdb-mismatch-2026-12-10.json)
+
+The bounded diagnostic now records Info Stream GUID equality and the Info Stream and modern DBI ages when available. Microsoft’s [PDB validator](https://github.com/microsoft/microsoft-pdb/blob/master/PDB/dbi/pdb.cpp#L3397-L3500) distinguishes the two ages. The project retains its existing Info Stream equality rule. The new fields can identify which check failed in a future separately authorized scope. The previous mismatch cannot be attributed to either field from its receipt.
+
 ## Explicit non-claims
 
 The schema-4 closure is not semantic PSF/WIM extraction, not a reconstruction result, not upstream authenticity, not Authenticode trust, not installed-state evidence, and not V-HIST-01 acceptance. The existing five extracted CAB members remain raw/member-level evidence until their parser result and field coverage are recorded.

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "gate": "V-SYM-01",
+  "evidenceKind": "authorized live identity lookup",
+  "sourceRevision": "3e35ca7ba88467c6700b4b1c3a0f07224dd4db5c",
+  "validatorSha256": "7a6b19d76d5ad144ae9ce906ebf2e314b3db959e41613ad707ea781ca9fb8468",
+  "transportSha256": "bf571a93fba1b7f8d2427e29483586370d12eebb85d98df05e3b251139f9af2d",
+  "runtime": "v24.24.0",
+  "subject": {
+    "kb": "KB5048667",
+    "build": "26100.2605",
+    "architecture": "x64",
+    "artifactSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+    "pdbBasename": "UpdateAgent.pdb",
+    "rsdsGuid": "795050fc-4c60-403b-ebce-d79f76d1092b",
+    "rsdsAge": 1
+  },
+  "execution": {
+    "authorizedLogicalLookups": 1,
+    "executedLogicalLookups": 1,
+    "observedAt": "2026-12-10T21:22:40.951Z",
+    "elapsedMs": 594,
+    "bodyLimitBytes": 8388608,
+    "deadlineMs": 30000,
+    "exitCode": 1,
+    "identityOutcome": "mismatch",
+    "bodyBytes": 4558848,
+    "bodySha256": "8df42b72fc562bb6bcce182106c6c10d76ad8a60975decb9e1a09fb6f0337802",
+    "retryCount": 0,
+    "dispatchSha256": "bb6693259fdf915edff81e6a6a751a7c01617d2d6fd6112f339c51be557451f0",
+    "stdoutSha256": "c5b4fd00d6ea7a012183813990f169f34b3787d79f8466e0720b7cbb50d361bd"
+  },
+  "limits": [
+    "The reviewed comparator reported an Info Stream GUID or age mismatch without identifying the differing field.",
+    "Response bytes and redirect credentials were discarded. No cache write, staging, execution or symbol decoding occurred.",
+    "This scope is consumed. Matching live evidence remains outstanding."
+  ]
+}
