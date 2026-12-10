@@ -2,14 +2,14 @@ import { join } from 'node:path';
 import { safeRoot } from '../src/acquisition.js';
 import { readHistoricalPackage } from '../src/historical-input.js';
 import { HistoricalLedger } from '../src/historical-ledger.js';
-import { readHistoricalPackageManifest } from '../src/historical-manifest.js';
+import { readHistoricalPackageManifest, readHistoricalPackageManifestDocument } from '../src/historical-manifest.js';
 
 const [ledgerPath, sourcePath, targetPath, packageRoot, ...extra] = process.argv.slice(2);
 if (!ledgerPath || !sourcePath || !targetPath || !packageRoot || extra.length) {
   throw new Error('Usage: persist-b1-ssu-prerequisite <ledger.sqlite> <admitted-source-manifest.json> <target-manifest.json> <retained-member-root>');
 }
 const source = readHistoricalPackageManifest(sourcePath);
-const target = readHistoricalPackageManifest(targetPath);
+const target = readHistoricalPackageManifestDocument(targetPath);
 if (source.schemaVersion !== 2 || target.schemaVersion !== 2 ||
     source.prerequisites.status !== 'declared' || target.context.kb === null ||
     !source.prerequisites.ids.includes(target.context.kb) ||

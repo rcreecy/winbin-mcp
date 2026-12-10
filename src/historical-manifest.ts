@@ -247,6 +247,15 @@ export function historicalManifestContext(manifest: HistoricalPackageManifest, e
 
 /** Read one create-new, bounded manifest file without following a redirected leaf. */
 export function readHistoricalPackageManifest(path: string): HistoricalPackageManifest {
+  return requireProcessableHistoricalPackageManifest(readHistoricalManifestData(path));
+}
+
+/** Read bounded metadata without granting worker admission for unresolved prerequisites. */
+export function readHistoricalPackageManifestDocument(path: string): HistoricalPackageManifest {
+  return validateHistoricalPackageManifest(readHistoricalManifestData(path));
+}
+
+function readHistoricalManifestData(path: string): unknown {
   const before = lstatSync(path);
   if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > MAX_MANIFEST_BYTES) {
     throw new WinbinError('INTEGRITY_FAILURE', 'Historical package manifest is not a safe bounded regular file.');
@@ -266,9 +275,8 @@ export function readHistoricalPackageManifest(path: string): HistoricalPackageMa
         current.ino !== before.ino || current.dev !== before.dev || current.isSymbolicLink()) {
       throw new WinbinError('INTEGRITY_FAILURE', 'Historical package manifest changed or exceeds its bound.');
     }
-    try { return requireProcessableHistoricalPackageManifest(JSON.parse(buffer.subarray(0, length).toString('utf8'))); }
-    catch (error) {
-      if (error instanceof WinbinError) throw error;
+    try { return JSON.parse(buffer.subarray(0, length).toString('utf8')); }
+    catch {
       throw new WinbinError('INVALID_INPUT', 'Historical package manifest is not valid JSON.');
     }
   } finally { closeSync(fd); }
