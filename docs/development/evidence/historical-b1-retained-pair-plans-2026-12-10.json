@@ -1,0 +1,174 @@
+{
+  "sourceRevision": "a424f3298fbd18e3f241b08061fcb1757f1a0731",
+  "runtime": "v24.24.0",
+  "sqliteVersion": "3.54.1",
+  "schema": 2,
+  "databaseBytes": 1814528,
+  "databaseSha256": "a0ec73ce1de4dbecd57dbd2f36070b33a2a83b093e2fa6992c283e09d5a301cb",
+  "unchanged": true,
+  "originalReceiptSha256": "f21004c218e442b7a688bfcaa5f7a6a2a4c22e0922e66b43c1cf95a0cb43226b",
+  "ledgerSourceSha256": "e039a800339f13a0289b59ba6b7a707855e97cba1dbd5c87ee9e45be9291664b",
+  "compiledLedgerSha256": "2c9919f3a93d0c401d8a2bb6e1210f80b3d5abcca394fbdc752ff9768d1dd0a6",
+  "driverSha256": "f94810c55c8b7dfa9b8d7d994a949d07dab1bb324492bab5c5ee3114910d1a52",
+  "fixture": false,
+  "packages": 2,
+  "observations": 22,
+  "groups": [
+    {
+      "id": "scoped",
+      "query": {
+        "filename": "compatctrl.dll",
+        "product": "Windows 11",
+        "architecture": "x64",
+        "branch": "24H2",
+        "limit": 16
+      },
+      "plan": [
+        "SEARCH o1 USING INDEX observation_lookup (filename=? AND branch=? AND architecture=?)",
+        "SEARCH p1 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "SEARCH a1 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH o2 USING INDEX observation_lookup (filename=? AND branch=? AND architecture=?)",
+        "SEARCH a2 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH p2 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+      ],
+      "count": 256,
+      "expected": 1,
+      "evidence": [
+        {
+          "artifactDigests": [
+            "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+            "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583"
+          ],
+          "packageDigests": [
+            "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+            "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613"
+          ],
+          "content": "different",
+          "relationship": "unresolved"
+        }
+      ],
+      "firstMs": 2.534400000000005,
+      "p50Ms": 0.35190000000000055,
+      "p95Ms": 0.49970000000001846,
+      "maxMs": 2.534400000000005,
+      "cpuMicros": {
+        "user": 110000,
+        "system": 0
+      }
+    },
+    {
+      "id": "optionalBranch",
+      "query": {
+        "filename": "compatctrl.dll",
+        "product": "Windows 11",
+        "architecture": "x64",
+        "branch": null,
+        "limit": 16
+      },
+      "plan": [
+        "SEARCH o2 USING INDEX observation_lookup (filename=?)",
+        "SEARCH p2 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "SEARCH a2 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH o1 USING INDEX observation_lookup (filename=?)",
+        "SEARCH p1 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "SEARCH a1 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "count": 256,
+      "expected": 1,
+      "evidence": [
+        {
+          "artifactDigests": [
+            "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+            "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583"
+          ],
+          "packageDigests": [
+            "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+            "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613"
+          ],
+          "content": "different",
+          "relationship": "unresolved"
+        }
+      ],
+      "firstMs": 0.3795000000000073,
+      "p50Ms": 0.33730000000002747,
+      "p95Ms": 0.551400000000001,
+      "maxMs": 0.6402999999999679,
+      "cpuMicros": {
+        "user": 78000,
+        "system": 15000
+      }
+    },
+    {
+      "id": "wrongArchitecture",
+      "query": {
+        "filename": "compatctrl.dll",
+        "product": "Windows 11",
+        "architecture": "x86",
+        "branch": "24H2",
+        "limit": 16
+      },
+      "plan": [
+        "SEARCH o1 USING INDEX observation_lookup (filename=? AND branch=? AND architecture=?)",
+        "SEARCH p1 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "SEARCH a1 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH o2 USING INDEX observation_lookup (filename=? AND branch=? AND architecture=?)",
+        "SEARCH a2 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH p2 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+      ],
+      "count": 32,
+      "expected": 0,
+      "evidence": [],
+      "firstMs": 0.4134999999999991,
+      "p50Ms": 0.3018999999999892,
+      "p95Ms": 0.3683000000000334,
+      "maxMs": 0.4134999999999991,
+      "cpuMicros": {
+        "user": 15000,
+        "system": 0
+      }
+    }
+  ],
+  "peakProcessRssKiB": 75300,
+  "networkRequests": 0,
+  "historicalConstructionRuns": 0,
+  "limits": [
+    "Fresh read-only connections after file digest read. OS cache state uncontrolled.",
+    "SQLite plans show access strategy, not rows examined or physical I/O.",
+    "Both known inputs are Setup Dynamic Update packages. Continuity, integrated scale and reconstruction remain open."
+  ],
+  "separateAuthoredFixtureScreening": {
+    "fixture": true,
+    "runtime": "v24.24.0",
+    "noPairStages": [
+      {
+        "observations": 16,
+        "elapsedMs": 2.175799999999981,
+        "resultCount": 0,
+        "databaseBytes": 233472
+      },
+      {
+        "observations": 64,
+        "elapsedMs": 2.431600000000117,
+        "resultCount": 0,
+        "databaseBytes": 319488
+      },
+      {
+        "observations": 126,
+        "elapsedMs": 7.810500000000047,
+        "resultCount": 0,
+        "databaseBytes": 397312
+      }
+    ],
+    "exactLimit": 1,
+    "distinctPackageRecovery": true,
+    "attemptCapRefused": 128,
+    "cleanup": true,
+    "maxProcessRssKiB": 71632,
+    "driverSha256": "238580b6ef8172dc3685574a494f446106a52a3aa5615815185686a0ace9add1",
+    "childTimeoutMs": 25000,
+    "largerAdmission": "The regular construction entry point refused a 129th attempt with RESOURCE_LIMIT. This ceiling was retained."
+  }
+}
