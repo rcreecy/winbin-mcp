@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { Client } from '@modelcontextprotocol/client';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { assertPackedArtifactDigest, inspectPackedArtifact, type PackedArtifactRecord } from '../scripts/packed-artifact.js';
 
 const execFile = promisify(execFileCallback);
 const repository = resolve(fileURLToPath(new URL('../../', import.meta.url)));
@@ -54,7 +55,12 @@ test('packed artifact installs offline and exposes CLI/MCP entry points', { time
   assert.ok(files.has('dist/src/cli.js'));
   assert.ok(files.has('dist/src/mcp.js'));
   assert.ok(files.has('README.md'));
-  const archive = join(packRoot, packed[0]!.filename);
+  const record = packed[0]! as PackedArtifactRecord;
+  const archive = join(packRoot, record.filename);
+  const evidence = await inspectPackedArtifact(packRoot, archive, record);
+  assertPackedArtifactDigest(evidence.archiveSha256, evidence.archiveSha256);
+  assert.throws(() => assertPackedArtifactDigest(evidence.archiveSha256, '0'.repeat(64)), /digest mismatch/);
+  t.diagnostic(JSON.stringify({ ...evidence, paths: undefined, requiredPaths: ['dist/src/cli.js', 'dist/src/mcp.js', 'package.json', 'NOTICE', 'THIRD-PARTY.md'] }));
   await runNpm(['install', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--no-save', '--no-package-lock', archive], project, { npm_config_cache: emptyCache });
 
   const installed = join(project, 'node_modules', 'winbin-mcp');

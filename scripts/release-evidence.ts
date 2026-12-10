@@ -24,7 +24,7 @@ export function validateReleasePaths(paths: readonly string[], bundledPackageNam
   return normalized.sort();
 }
 
-function bundledPackageNames(): string[] {
+export function bundledPackageNames(): string[] {
   const declared = packageJson.bundledDependencies ?? [];
   if (!Array.isArray(declared) || declared.some(name => typeof name !== 'string' || name.length === 0)) throw new Error('Bundled dependency declaration is invalid.');
   const names = new Set<string>();
