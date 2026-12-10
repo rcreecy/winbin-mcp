@@ -1,0 +1,254 @@
+{
+  "sourceRevision": "90c63a149bbe534b5d30fa876f41ade535a7ae78",
+  "runtime": "v24.24.0",
+  "sqlite": "3.54.1",
+  "fixture": true,
+  "observations": 1000000,
+  "packages": 64,
+  "artifacts": 8192,
+  "domainRows": 4096,
+  "mixedCohort": 512,
+  "singlePackageCohort": 2048,
+  "schemaSha256": "4566813be92dc7e8b65e36efe1279453fc7982da3e6ef224e1bc5e4725a7aec2",
+  "ledgerSourceSha256": "e039a800339f13a0289b59ba6b7a707855e97cba1dbd5c87ee9e45be9291664b",
+  "implementationSha256": "4e4cc90f7cf508bc7cc6d87c933f53869eaa33f7a7731b6b3e6aae97ac9afe46",
+  "physicalBytes": 298381312,
+  "build": {
+    "wallMs": 3886.1632,
+    "cpuMicros": {
+      "user": 2485000,
+      "system": 984000
+    }
+  },
+  "stages": [
+    {
+      "id": "indexedSha256",
+      "calls": 64,
+      "rows": 1,
+      "plan": [
+        "SEARCH artifacts USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)"
+      ],
+      "p50Ms": 0.0543999999999869,
+      "p95Ms": 0.08159999999998035,
+      "maxMs": 0.11529999999993379,
+      "cpuMicros": {
+        "user": 0,
+        "system": 15000
+      },
+      "outputSha256": "4c73f114b5fe0f519220ba2ce172110005d1990c81bf4e423799f020554254ea"
+    },
+    {
+      "id": "scopedHistoryFirst",
+      "calls": 64,
+      "rows": 16,
+      "plan": [
+        "SEARCH observations USING INDEX observation_lookup (filename=? AND branch=? AND architecture=? AND id>?)"
+      ],
+      "p50Ms": 0.08389999999963038,
+      "p95Ms": 0.09370000000035361,
+      "maxMs": 0.17160000000012587,
+      "cpuMicros": {
+        "user": 0,
+        "system": 0
+      },
+      "outputSha256": "fb7c3825766e80e5b02af830ebad4565686d0143cc6038061774872c5ee5efd2"
+    },
+    {
+      "id": "scopedHistorySecond",
+      "calls": 64,
+      "rows": 16,
+      "plan": [
+        "SEARCH observations USING INDEX observation_lookup (filename=? AND branch=? AND architecture=? AND id>?)"
+      ],
+      "p50Ms": 0.08440000000018699,
+      "p95Ms": 0.09680000000025757,
+      "maxMs": 0.9804999999996653,
+      "cpuMicros": {
+        "user": 0,
+        "system": 16000
+      },
+      "outputSha256": "1ba69b508ac5d491070c0f8ffd7ce06c6b743205aeaf81f3762a6d9fbf92714b"
+    },
+    {
+      "id": "domainJoin",
+      "calls": 64,
+      "rows": 1,
+      "plan": [
+        "SEARCH a USING COVERING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH d USING INDEX sqlite_autoindex_domain_1 (artifact_sha256=?)"
+      ],
+      "p50Ms": 0.06610000000000582,
+      "p95Ms": 0.10350000000016735,
+      "maxMs": 0.11680000000023938,
+      "cpuMicros": {
+        "user": 0,
+        "system": 0
+      },
+      "outputSha256": "b69aa7d84c8b7ca9feae2b3f7d8a241e8e9943c279b210788f44312987c0526b"
+    },
+    {
+      "id": "scopedMixedPair",
+      "calls": 16,
+      "rows": 16,
+      "plan": [
+        "SEARCH o1 USING INDEX observation_lookup (filename=? AND branch=? AND architecture=?)",
+        "SEARCH p1 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "SEARCH a1 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH o2 USING INDEX observation_lookup (filename=? AND branch=? AND architecture=?)",
+        "SEARCH a2 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH p2 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+      ],
+      "p50Ms": 0.8526000000001659,
+      "p95Ms": 1.221599999999853,
+      "maxMs": 1.221599999999853,
+      "cpuMicros": {
+        "user": 0,
+        "system": 16000
+      },
+      "outputSha256": "9184cf4f4a9b5a7a2a7f669cb09b5cd4bcc4079cb9ac54c41e7c12aaad46b3e0"
+    },
+    {
+      "id": "unscopedMixedPair",
+      "calls": 16,
+      "rows": 16,
+      "plan": [
+        "SEARCH o2 USING INDEX observation_lookup (filename=?)",
+        "SEARCH p2 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "SEARCH a2 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH o1 USING INDEX observation_lookup (filename=?)",
+        "SEARCH p1 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "SEARCH a1 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "p50Ms": 103.84919999999966,
+      "p95Ms": 127.73580000000038,
+      "maxMs": 127.73580000000038,
+      "cpuMicros": {
+        "user": 1672000,
+        "system": 62000
+      },
+      "outputSha256": "9184cf4f4a9b5a7a2a7f669cb09b5cd4bcc4079cb9ac54c41e7c12aaad46b3e0"
+    },
+    {
+      "id": "unscopedSinglePackageNoPair",
+      "calls": 1,
+      "rows": 0,
+      "plan": [
+        "SEARCH o2 USING INDEX observation_lookup (filename=?)",
+        "SEARCH p2 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "SEARCH a2 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH o1 USING INDEX observation_lookup (filename=?)",
+        "SEARCH p1 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "SEARCH a1 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "p50Ms": 609.4132,
+      "p95Ms": 609.4132,
+      "maxMs": 609.4132,
+      "cpuMicros": {
+        "user": 593000,
+        "system": 16000
+      },
+      "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "id": "candidateMixedPair",
+      "calls": 16,
+      "rows": 16,
+      "plan": [
+        "SEARCH o1 USING INDEX observation_unscoped_pair_scope (filename=? AND product=? AND architecture=?)",
+        "SEARCH p1 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "SEARCH a1 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH o2 USING INDEX observation_unscoped_pair_scope (filename=? AND product=? AND architecture=?)",
+        "SEARCH a2 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH p2 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+      ],
+      "p50Ms": 0.9293999999999869,
+      "p95Ms": 1.3382000000001426,
+      "maxMs": 1.3382000000001426,
+      "cpuMicros": {
+        "user": 0,
+        "system": 16000
+      },
+      "outputSha256": "9184cf4f4a9b5a7a2a7f669cb09b5cd4bcc4079cb9ac54c41e7c12aaad46b3e0"
+    },
+    {
+      "id": "candidateSinglePackageNoPair",
+      "calls": 1,
+      "rows": 0,
+      "plan": [
+        "SEARCH o1 USING INDEX observation_unscoped_pair_scope (filename=? AND product=? AND architecture=?)",
+        "SEARCH p1 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "SEARCH a1 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH o2 USING INDEX observation_unscoped_pair_scope (filename=? AND product=? AND architecture=?)",
+        "SEARCH a2 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+        "SEARCH p2 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+        "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+      ],
+      "p50Ms": 0.7602999999999156,
+      "p95Ms": 0.7602999999999156,
+      "maxMs": 0.7602999999999156,
+      "cpuMicros": {
+        "user": 0,
+        "system": 0
+      },
+      "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "candidateIndex": {
+    "wallMs": 992.9826999999996,
+    "cpuMicros": {
+      "user": 532000,
+      "system": 359000
+    },
+    "physicalBytes": 362397696
+  },
+  "preflightPlan": [
+    "SEARCH observations USING INDEX observation_unscoped_pair_scope (filename=? AND product=? AND architecture=?)",
+    "SCALAR SUBQUERY 1",
+    "SEARCH observations USING INDEX observation_unscoped_pair_scope (filename=? AND product=? AND architecture=?)"
+  ],
+  "productReadAdmission": "INTEGRITY_FAILURE",
+  "processPeakRssKiB": 161032,
+  "limits": [
+    "Separate project-authored benchmark schema; no product cap was changed. Pair query text is extracted from the source, while history and domain joins are harness-only.",
+    "One no-pair sample under the child deadline; no physical I/O, rows examined, family commit or controlled cold-cache measurement."
+  ],
+  "cleanup": true,
+  "retainedDisposableCopyControl": {
+    "fixture": false,
+    "onlyDisposableCopyChanged": true,
+    "originalSha256": "a0ec73ce1de4dbecd57dbd2f36070b33a2a83b093e2fa6992c283e09d5a301cb",
+    "implementationSha256": "7c5c32915dee81cd9be34ef01b45cf33dc62e910c2375eb10223f8f6949140a8",
+    "results": [
+      {
+        "name": "compatctrl.dll",
+        "arch": "x64",
+        "count": 1,
+        "outputSha256": "7f3eec4af9c25663d131b4b3b15ceb798dd150583a1ff5fefe24d9afdc5e60db"
+      },
+      {
+        "name": "compatctrl.dll",
+        "arch": "x86",
+        "count": 0,
+        "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "__missing__",
+        "arch": "x64",
+        "count": 0,
+        "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    ],
+    "cleanup": true
+  },
+  "bounds": {
+    "childTimeoutMs": 90000,
+    "nodeHeapMiB": 128,
+    "sqliteNativeHeapBytes": 268435456,
+    "databaseBytes": 536870912,
+    "outputBytes": 65536
+  }
+}
