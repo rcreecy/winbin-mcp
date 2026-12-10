@@ -8,6 +8,12 @@ Requirements: IDX-002–004, IDN-003, ADR-021, V-HIST-01. In the merged closure 
 
 Fix `acbd79b` compares exact member metadata before updating reuse state and sets no new flags when reuse state already matches. A separate current-schema-open regression identified a database-header rewrite caused by running old migrations on every writable open. The repair retained old-schema migration and skipped migration for current schema 5. Approved retained reports confirmed exact replay of both closures and byte-stable repeat. [Closure replay proof](evidence/historical-b1-closure-replay-2026-12-10.json)
 
+## ESC-026 — MCP parity fixture shared an undersized aggregate deadline
+
+Requirements: V-API-01 and VER-001. The inherited stdio/CLI parity fixture hit its 10-second aggregate deadline in Intel macOS jobs [48644301860](https://github.com/rcreecy/winbin-mcp/actions/runs/48644301860) and [48644648711](https://github.com/rcreecy/winbin-mcp/actions/runs/48644648711), on two unrelated feature revisions. The affected jobs reported cancellations at 10,307.52 ms and 10,045.79 ms. Separate exact-head runs passed. The fixture starts ten CLI subprocesses in sequence, each with an existing 4-second cap, in addition to the MCP exchange.
+
+The test-only aggregate deadline is 30 seconds. Per-operation deadlines, output bounds, existing assertions and runtime behavior remain unchanged. A successful rerun does not erase the observed cancellations.
+
 ## ESC-022 — dependency status could omit the exact target
 
 Requirements: IDX-003–004, IDN-003, ADR-021, V-HIST-01. The typed ledger in merged `b975bd1` checked target admission only when the caller supplied digests. A `declared` or `corroborated` edge with both identity fields null skipped that check and persisted. The retained KB5048667 replay on `ef84908` failed because the expected `INVALID_INPUT` was absent. The replay used a fresh private ledger. No prior retained ledger was edited.

@@ -24,7 +24,9 @@ async function cli(root: string, args: string[]) {
   });
 }
 
-test('official stdio MCP handshake and five tools preserve CLI parity and stdout isolation', { timeout: 10000 }, async t => {
+// This fixture starts ten CLI subprocesses in sequence on shared CI hosts.
+// Keep the individual subprocess and MCP request deadlines when budgeting the full fixture.
+test('official stdio MCP handshake and five tools preserve CLI parity and stdout isolation', { timeout: 30_000 }, async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-mcp-')));
   const client = new Client({ name: 'winbin-local-test', version: '0.0.0' });
   const transport = new StdioClientTransport({ command: process.execPath, args: [serverPath],
