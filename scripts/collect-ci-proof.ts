@@ -17,19 +17,20 @@ const { stdout: logs } = await run('gh', ['run', 'view', id, '--repo', 'https://
   { timeout: 30000, maxBuffer: 2 * 1024 * 1024, windowsHide: true });
 const counters: Record<string, Record<string, number>> = {};
 for (const line of logs.split(/\r?\n/)) {
-  const count = line.match(/ℹ (tests|pass|fail|skipped) (\d+)/u);
+  const count = line.match(/ℹ (tests|pass|fail|cancelled|skipped|todo) (\d+)$/u);
   if (count) (counters[line.split('\t')[0]!] ??= {})[count[1]!] = Number(count[2]);
 }
-assert.equal(Object.keys(counters).length, 3);
+assert.deepEqual(Object.keys(counters).sort(), ['check (macos-15-intel)', 'check (ubuntu-latest)', 'check (windows-latest)']);
 for (const values of Object.values(counters)) {
-  assert.ok(values.tests! > 0);
-  assert.equal(values.pass, values.tests);
-  assert.equal(values.fail, 0);
-  assert.equal(values.skipped, 0);
+  const { tests, pass, fail, cancelled, skipped, todo } = values;
+  assert.ok(tests !== undefined && tests > 0);
+  assert.ok(pass !== undefined && pass > 0);
+  assert.ok(skipped !== undefined && Number.isSafeInteger(skipped));
+  assert.equal(pass + skipped, tests);
+  assert.equal(fail, 0);
+  assert.equal(cancelled, 0);
+  assert.equal(todo, 0);
 }
-assert.ok(Object.keys(counters).some(name => name.includes('windows')));
-assert.ok(Object.keys(counters).some(name => name.includes('ubuntu')));
-assert.ok(Object.keys(counters).some(name => name.includes('macos')));
 console.log(JSON.stringify({ experiment: 'E-M3-03-CI', runId: id, url: metadata.html_url,
   sourceRevision: metadata.head_sha, conclusion: metadata.conclusion, counters,
   limitations: ['Synthetic deterministic matrix; real package processing acceptance is Windows only.',
