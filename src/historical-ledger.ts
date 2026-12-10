@@ -4,6 +4,7 @@ import { lstatSync } from 'node:fs';
 import { WinbinError } from './errors.js';
 import { z } from 'zod';
 import { admitHistoricalStructuralResult } from './historical-structural.js';
+import { validateHistoricalPackageManifest } from './historical-manifest.js';
 import type { HistoricalContainerProvenance } from './historical-manifest.js';
 import type { HistoricalContainerClosure, HistoricalContainerClosureMember, HistoricalContainerMemberDisposition } from './historical-container.js';
 import type { HistoricalPackageDescriptor, HistoricalStructuralResult } from './historical-package.js';
@@ -314,7 +315,6 @@ export class HistoricalLedger {
     const value = admitHistoricalStructuralResult(result, result.input.descriptor as HistoricalPackageDescriptor, { allowNestedContainer: Boolean(container) });
     if (container && (container.memberSha256 !== context.packageSha256 || container.memberBytes !== context.packageSize)) throw new WinbinError('INTEGRITY_FAILURE', 'Nested container provenance does not bind the structural package.');
     [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256, ...(container ? [container.outerSha256, container.outerEvidenceSha256] : [])].forEach(value => sha.parse(value));
-    const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256, container]);
     const descriptor = value.input.descriptor;
     if (descriptor.sha256 !== context.packageSha256 || descriptor.size !== context.packageSize ||
         descriptor.packageId !== context.upstreamPackageId || descriptor.updateId !== context.updateId ||
@@ -325,14 +325,10 @@ export class HistoricalLedger {
     if (value.profile.configurationSha256 !== context.configurationSha256) {
       throw new WinbinError('INTEGRITY_FAILURE', 'Historical structural configuration differs from its trusted context.');
     }
-    const packageRecord = [packageId, context.packageSha256, context.packageSize, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256,
-      container?.outerSha256 ?? null, container?.outerSize ?? null, container?.outerSourceUrl ?? null, container?.outerEvidenceSha256 ?? null, container?.memberName ?? null] as const;
     return this.transaction(() => {
       const attempt = this.db.prepare("SELECT input_sha256 FROM attempts WHERE id=? AND status='running'").get(id);
       if (attempt?.input_sha256 !== context.packageSha256) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical attempt input changed.');
-      const present = this.db.prepare('SELECT * FROM packages WHERE id=?').get(packageId);
-      if (present && JSON.stringify(Object.values(present)) !== JSON.stringify(packageRecord)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting historical package evidence requires explicit reconciliation.');
-      if (!present) this.db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...packageRecord);
+      const packageId = this.storeStructuralPackage(context, container);
       let observed = 0;
       for (const member of value.members) {
         const memberId = hash([packageId, value.profile.id, value.profile.configurationSha256, member.inventoryName, member.rawSha256]);
@@ -619,8 +615,69 @@ export class HistoricalLedger {
   private projectContainerMember(row: Record<string, unknown>): HistoricalContainerMemberRow {
     return { packageId: String(row.package_id), closureId: String(row.closure_id), name: String(row.name), bytes: Number(row.bytes), disposition: row.disposition as HistoricalContainerMemberDisposition, sha256: row.sha256 as string | null, reason: row.reason as string | null, adapterId: String(row.adapter_id), profileVersion: String(row.profile_version), parserResult: String(row.parser_result), reuseState: row.reuse_state as 'fresh' | 'reused' | 'replayed', reacquisitionRequired: Number(row.reacquisition_required) === 1 };
   }
+  private storeStructuralPackage(context: Pick<HistoricalStructuralContext, 'packageSha256' | 'packageSize' |
+    'upstreamPackageId' | 'updateId' | 'upstreamRevision' | 'sourceUrl' | 'sourceEvidenceSha256'>,
+  container: HistoricalContainerProvenance | null): string {
+    const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256, container]);
+    const packageRecord = [packageId, context.packageSha256, context.packageSize, context.upstreamPackageId, context.updateId,
+      context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256, container?.outerSha256 ?? null,
+      container?.outerSize ?? null, container?.outerSourceUrl ?? null, container?.outerEvidenceSha256 ?? null, container?.memberName ?? null] as const;
+    const present = this.db.prepare('SELECT * FROM packages WHERE id=?').get(packageId);
+    if (present && JSON.stringify(Object.values(present)) !== JSON.stringify(packageRecord)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting historical package evidence requires explicit reconciliation.');
+    if (!present) this.db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...packageRecord);
+    return packageId;
+  }
+
+  /** Admit a retained SSU CAB and its metadata edge without parsing it for artifacts. */
+  admitRetainedServicingStack(fromPackageSha256: string, fromSourceEvidenceSha256: string,
+    input: unknown, bytes: Buffer): HistoricalDependencyRow {
+    sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256);
+    const manifest = validateHistoricalPackageManifest(input);
+    const { descriptor, context } = manifest;
+    if (manifest.schemaVersion !== 2 || descriptor.sourceUrl !== manifest.container.outerSourceUrl ||
+        descriptor.packageId !== null || descriptor.updateId !== null || descriptor.revision !== null ||
+        context.kb === null || context.build === null || !/^\d{5}\.\d{1,6}$/.test(context.build) ||
+        !['x64', 'arm64'].includes(context.architecture) ||
+        manifest.packageFile.toLowerCase() !== `ssu-${context.build}-${context.architecture}.cab`) {
+      throw new WinbinError('INVALID_INPUT', 'Servicing-stack admission needs exact nested CAB and version identities.');
+    }
+    if (!Buffer.isBuffer(bytes) || bytes.length !== descriptor.size ||
+        bytes.subarray(0, 4).toString('ascii') !== 'MSCF' || createHash('sha256').update(bytes).digest('hex') !== descriptor.sha256) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Retained servicing-stack bytes do not match the verified manifest.');
+    }
+    const container = manifest.container;
+    return this.transaction(() => {
+      const closures = this.db.prepare(`
+        SELECT p.id AS package_id, c.id AS closure_id FROM packages p JOIN container_closures c ON c.package_id=p.id
+          JOIN container_members m ON m.closure_id=c.id
+        WHERE p.sha256=? AND p.evidence_sha256=? AND p.container_source_url=?
+          AND c.outer_sha256=? AND c.outer_size=? AND c.outer_evidence_sha256=?
+          AND m.name=? AND m.bytes=? AND m.sha256=? AND m.disposition='extracted'
+        LIMIT 2`).all(fromPackageSha256, fromSourceEvidenceSha256, container.outerSourceUrl,
+        container.outerSha256, container.outerSize, container.outerEvidenceSha256,
+        container.memberName, descriptor.size, descriptor.sha256);
+      if (closures.length !== 1) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Servicing-stack member has no unique exact retained closure.');
+      const closure = closures[0] as { package_id: string; closure_id: string };
+      const targetPackageId = this.storeStructuralPackage({
+        packageSha256: descriptor.sha256, packageSize: descriptor.size, upstreamPackageId: null, updateId: null,
+        upstreamRevision: null, sourceUrl: descriptor.sourceUrl, sourceEvidenceSha256: context.sourceEvidenceSha256,
+      }, container);
+      return this.storeDependencyEdge(fromPackageSha256, fromSourceEvidenceSha256, {
+        type: 'metadata', status: 'corroborated', targetPackageSha256: descriptor.sha256,
+        targetSourceEvidenceSha256: context.sourceEvidenceSha256, architecture: context.architecture, build: context.build,
+        language: null, branch: context.branch,
+        reason: `Source declaration for ${context.kb} corroborated by the exact retained servicing-stack container member.`,
+        evidenceSha256: context.sourceEvidenceSha256,
+      }, { fromPackageId: closure.package_id, targetPackageId });
+    });
+  }
+
   /** Record one typed package edge; absent targets remain explicit blocked/unresolved nodes. */
   recordDependencyEdge(fromPackageSha256: string, fromSourceEvidenceSha256: string, edge: HistoricalDependencyEdge): HistoricalDependencyRow {
+    return this.transaction(() => this.storeDependencyEdge(fromPackageSha256, fromSourceEvidenceSha256, edge));
+  }
+  private storeDependencyEdge(fromPackageSha256: string, fromSourceEvidenceSha256: string, edge: HistoricalDependencyEdge,
+    exactIds?: { fromPackageId: string; targetPackageId?: string | null }): HistoricalDependencyRow {
     sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256); sha.parse(edge.evidenceSha256);
     if (!['metadata', 'reconstruction', 'installation'].includes(edge.type) || !['declared', 'corroborated', 'blocked', 'unresolved'].includes(edge.status)) throw new WinbinError('INVALID_INPUT', 'Invalid historical dependency edge type or status.');
     for (const value of [edge.reason, edge.architecture, edge.build, edge.language, edge.branch]) if (value !== null) text.parse(value);
@@ -629,23 +686,29 @@ export class HistoricalLedger {
     if ((edge.targetPackageSha256 === null) !== (edge.targetSourceEvidenceSha256 === null)) throw new WinbinError('INVALID_INPUT', 'Historical dependency target identity is incomplete.');
     const requiresAdmittedTarget = edge.status === 'declared' || edge.status === 'corroborated';
     if (requiresAdmittedTarget && edge.targetPackageSha256 === null) throw new WinbinError('INVALID_INPUT', 'Declared/corroborated dependency requires an exact target identity.');
-    return this.transaction(() => {
-      const from = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=?').get(fromPackageSha256, fromSourceEvidenceSha256) as { id: string } | undefined;
-      if (!from) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Dependency edge has no exact admitted source package.');
-      let toPackageId: string | null = null;
-      if (edge.targetPackageSha256 !== null && edge.targetSourceEvidenceSha256 !== null) {
-        const target = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=?').get(edge.targetPackageSha256, edge.targetSourceEvidenceSha256) as { id: string } | undefined;
-        if (!target && requiresAdmittedTarget) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Declared/corroborated dependency target is not admitted with exact identity.');
-        toPackageId = target?.id ?? null;
-      }
-      if ((edge.status === 'blocked' || edge.status === 'unresolved') && edge.targetPackageSha256 === null && !edge.reason) throw new WinbinError('INVALID_INPUT', 'Blocked dependency must retain a reason.');
-      const id = hash([from.id, edge]);
-      const row = [id, from.id, toPackageId, edge.type, edge.status, edge.targetPackageSha256, edge.targetSourceEvidenceSha256, edge.architecture, edge.build, edge.language, edge.branch, edge.reason, edge.evidenceSha256] as const;
-      const existing = this.db.prepare('SELECT * FROM historical_dependencies WHERE id=?').get(id);
-      if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(row)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting dependency evidence requires explicit reconciliation.');
-      if (!existing) this.db.prepare('INSERT INTO historical_dependencies VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...row);
-      return this.projectDependency(this.db.prepare('SELECT * FROM historical_dependencies WHERE id=?').get(id) as Record<string, unknown>);
-    });
+    const fromRows = exactIds
+      ? this.db.prepare('SELECT id FROM packages WHERE id=? AND sha256=? AND evidence_sha256=?').all(exactIds.fromPackageId, fromPackageSha256, fromSourceEvidenceSha256)
+      : this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=?').all(fromPackageSha256, fromSourceEvidenceSha256);
+    if (fromRows.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Dependency edge source identity is ambiguous; exact package provenance is required.');
+    const from = fromRows[0] as { id: string } | undefined;
+    if (!from) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Dependency edge has no exact admitted source package.');
+    let toPackageId: string | null = null;
+    if (edge.targetPackageSha256 !== null && edge.targetSourceEvidenceSha256 !== null) {
+      const targetRows = exactIds && exactIds.targetPackageId !== undefined
+        ? this.db.prepare('SELECT id FROM packages WHERE id=? AND sha256=? AND evidence_sha256=?').all(exactIds.targetPackageId, edge.targetPackageSha256, edge.targetSourceEvidenceSha256)
+        : this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=?').all(edge.targetPackageSha256, edge.targetSourceEvidenceSha256);
+      if (targetRows.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Dependency edge target identity is ambiguous; exact package provenance is required.');
+      const target = targetRows[0] as { id: string } | undefined;
+      if (!target && requiresAdmittedTarget) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Declared/corroborated dependency target is not admitted with exact identity.');
+      toPackageId = target?.id ?? null;
+    }
+    if ((edge.status === 'blocked' || edge.status === 'unresolved') && edge.targetPackageSha256 === null && !edge.reason) throw new WinbinError('INVALID_INPUT', 'Blocked dependency must retain a reason.');
+    const id = hash([from.id, edge]);
+    const row = [id, from.id, toPackageId, edge.type, edge.status, edge.targetPackageSha256, edge.targetSourceEvidenceSha256, edge.architecture, edge.build, edge.language, edge.branch, edge.reason, edge.evidenceSha256] as const;
+    const existing = this.db.prepare('SELECT * FROM historical_dependencies WHERE id=?').get(id);
+    if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(row)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting dependency evidence requires explicit reconciliation.');
+    if (!existing) this.db.prepare('INSERT INTO historical_dependencies VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...row);
+    return this.projectDependency(this.db.prepare('SELECT * FROM historical_dependencies WHERE id=?').get(id) as Record<string, unknown>);
   }
   dependenciesForPackage(fromPackageSha256: string, fromSourceEvidenceSha256: string, limit = 16): Array<HistoricalDependencyRow> {
     sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256); if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical dependency query limit.');

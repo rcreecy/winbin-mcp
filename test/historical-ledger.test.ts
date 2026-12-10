@@ -238,6 +238,60 @@ test('container closure is durable, queryable, replay-safe and records profile-c
   } finally { ledger.close(); }
 });
 
+test('admits an exact retained servicing-stack member as metadata without artifact observations', async t => {
+  const path = await fixture(t), seed = new HistoricalLedger(path);
+  seed.close();
+  const url = 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/12345678-1234-4234-8234-123456789abc/public/test.msu';
+  const outerSha256 = '1'.repeat(64), outerEvidenceSha256 = '2'.repeat(64), targetEvidence = '3'.repeat(64);
+  const memberName = 'SSU-26100.2592-x64.cab', bytes = Buffer.concat([Buffer.from('MSCF'), Buffer.alloc(36)]);
+  const memberSha256 = createHash('sha256').update(bytes).digest('hex');
+  const db = new DatabaseSync(path);
+  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('p'.repeat(64), input.packageSha256, input.packageSize, null, null, null, url, input.sourceEvidenceSha256, outerSha256, 2000, url, outerEvidenceSha256, 'test.cab');
+  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('s'.repeat(64), input.packageSha256, input.packageSize, null, null, null, 'https://other.example/source.msu', input.sourceEvidenceSha256, '4'.repeat(64), 2000, 'https://other.example/source.msu', '5'.repeat(64), 'other.cab');
+  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('t'.repeat(64), memberSha256, bytes.length, null, null, null, 'https://other.example/target.cab', targetEvidence, null, null, null, null, null);
+  db.close();
+  const ledger = new HistoricalLedger(path);
+  const closure = { schemaVersion: 1 as const, outerSha256, outerSize: 2000, outerEvidenceSha256, members: [
+    { name: memberName, bytes: bytes.length, disposition: 'extracted' as const, sha256: memberSha256, reason: null },
+  ] };
+  const manifest = { schemaVersion: 2, packageFile: memberName,
+    descriptor: { schemaVersion: 1, packageId: null, updateId: null, revision: null, sourceUrl: url, sha256: memberSha256, size: bytes.length },
+    context: { sourceEvidenceSha256: targetEvidence, observedAt: '2026-12-10T20:00:00.000Z', product: 'Windows 11', branch: '24H2', architecture: 'x64', build: '26100.2592', kb: 'KB5049685' },
+    prerequisites: { status: 'unresolved', evidenceSha256: null, ids: [] },
+    container: { outerSha256, outerSize: 2000, outerSourceUrl: url, outerEvidenceSha256, memberName, memberBytes: bytes.length, memberSha256 },
+  };
+  const admit = (candidate: unknown = manifest, body = bytes) =>
+    ledger.admitRetainedServicingStack(input.packageSha256, input.sourceEvidenceSha256, candidate, body);
+  try {
+    assert.throws(() => ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, {
+      type: 'metadata', status: 'blocked', targetPackageSha256: null, targetSourceEvidenceSha256: null,
+      architecture: null, build: null, language: null, branch: null, reason: 'Ambiguity regression.', evidenceSha256: '6'.repeat(64),
+    }), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => admit(), { code: 'SNAPSHOT_UNAVAILABLE' });
+    ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: false });
+    assert.throws(() => admit(manifest, Buffer.alloc(bytes.length)), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => admit({ ...manifest, context: { ...manifest.context, build: '26100.2593' } }), { code: 'INVALID_INPUT' });
+    assert.throws(() => admit({ ...manifest, container: { ...manifest.container, outerEvidenceSha256: '4'.repeat(64) } }), { code: 'SNAPSHOT_UNAVAILABLE' });
+    assert.deepEqual(ledger.summary(), { packages: 3, artifacts: 0, observations: 0, extractions: 0, attempts: 0 });
+    const edge = admit();
+    assert.equal(edge.type, 'metadata');
+    assert.equal(edge.status, 'corroborated');
+    assert.equal(edge.targetPackageSha256, memberSha256);
+    assert.ok(edge.toPackageId);
+    assert.equal(edge.fromPackageId, 'p'.repeat(64));
+    assert.notEqual(edge.toPackageId, 't'.repeat(64));
+    const checkDb = new DatabaseSync(path);
+    const targetRow = checkDb.prepare('SELECT source_url FROM packages WHERE id=?').get(edge.toPackageId) as { source_url: string };
+    assert.equal(targetRow.source_url, url);
+    checkDb.close();
+    const firstDigest = createHash('sha256').update(await readFile(path)).digest('hex');
+    assert.deepEqual(admit(), edge);
+    assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'), firstDigest);
+    assert.deepEqual(ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256), [edge]);
+    assert.deepEqual(ledger.summary(), { packages: 4, artifacts: 0, observations: 0, extractions: 0, attempts: 0 });
+  } finally { ledger.close(); }
+});
+
 test('debug profile persists nonempty evidence, reuses it, and rolls back conflicts', async t => {
   const path = await fixture(t), ledger = new HistoricalLedger(path);
   const context: HistoricalStructuralContext = { packageSha256: input.packageSha256, packageSize: input.packageSize, upstreamPackageId: input.upstreamPackageId,
