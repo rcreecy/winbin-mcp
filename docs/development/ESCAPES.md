@@ -14,6 +14,12 @@ Requirements: IDX-002–004, IDN-003, ADR-021, V-HIST-01. In the merged closure 
 
 Fix `acbd79b` compares exact member metadata before updating reuse state and sets no new flags when reuse state already matches. A separate current-schema-open regression identified a database-header rewrite caused by running old migrations on every writable open. The repair retained old-schema migration and skipped migration for current schema 5. Approved retained reports confirmed exact replay of both closures and byte-stable repeat. [Closure replay proof](evidence/historical-b1-closure-replay-2026-12-10.json)
 
+## ESC-026 — MCP parity fixture shared an undersized aggregate deadline
+
+Requirements: V-API-01 and VER-001. The inherited stdio/CLI parity fixture hit its 10-second aggregate deadline in Intel macOS jobs [48644301860](https://github.com/rcreecy/winbin-mcp/actions/runs/48644301860) and [48644648711](https://github.com/rcreecy/winbin-mcp/actions/runs/48644648711), on two unrelated feature revisions. The affected jobs reported cancellations at 10,307.52 ms and 10,045.79 ms. Separate exact-head runs passed. The fixture starts ten CLI subprocesses in sequence, each with an existing 4-second cap, in addition to the MCP exchange.
+
+The test-only aggregate deadline is 30 seconds. Per-operation deadlines, output bounds, existing assertions and runtime behavior remain unchanged. A successful rerun does not erase the observed cancellations.
+
 ## ESC-022 — dependency status could omit the exact target
 
 Requirements: IDX-003–004, IDN-003, ADR-021, V-HIST-01. The typed ledger in merged `b975bd1` checked target admission only when the caller supplied digests. A `declared` or `corroborated` edge with both identity fields null skipped that check and persisted. The retained KB5048667 replay on `ef84908` failed because the expected `INVALID_INPUT` was absent. The replay used a fresh private ledger. No prior retained ledger was edited.
@@ -143,3 +149,9 @@ Template: ESC-NNN | requirement ID | defect and impact | escaped gate/revision |
 Requirements: ACQ-003, API-001, SEC-001, VER-001. Escaped local M1/M2 gates at 35adfba/b2b528c; broader platform acceptance was not previously claimed. Remote Windows runs 46952399543 and 46952948975 failed at `safeRoot` with `Cache path redirected`; Ubuntu passed and macOS was matrix-cancelled. The guard compared realpath spelling with the supplied absolute string, conflating aliases with a changed filesystem object. A bounded local `C:\PROGRA~1` experiment reproduced rejection despite matching BigInt device/inode and no symbolic link. The literal runner TEMP spelling was not captured, so its exact alias remains unobserved.
 
 Correction: preserve every supplied ancestor's no-link check, then compare supplied/canonical directory device/inode identities (including nonzero inode), returning canonical spelling. Test-owned temporary directories are canonicalized after creation, avoiding OS aliases such as macOS's /var without admitting symlink cache roots. Matrix fail-fast is disabled so platform evidence is retained. Regressions accept only same-identity alias spelling and reject different-object canonicalization, while junction/link tests remain mandatory. Independent focused acquisition tests passed 20/20. Status: closed at d17bb8f after local 90/90 and remote run 46959980148 passed lint/typecheck/build and 90/90 tests with zero skips on Windows, Ubuntu and macOS.
+
+## ESC-025 — production preflight ran before inert timeout and assignment modes
+
+Requirements: SEC-001, V-SEC-01 and SEC-004/#63. On merged `a2e0a37` with locally verified Node 24.24.0, the approved timeout wrapper invocation exited 1 before starting a child. Its detached checkout lacked the B0 build output. After building offline, source inspection and an inert parameter-set replay confirmed a second deterministic blocker. The timeout and assignment parameter sets leave production package/workspace/report paths empty, and production path resolution was positioned before the self-test branches. The focused ordering regression failed before the repair. No fresh native invocation was made on that revision.
+
+The inert branches now exit before any production path or compiled-worker checks. Their child commands, timeout, cleanup and Job Object limits are preserved. PowerShell syntax and focused ordering checks pass. A native pass still requires separately authorized execution on an exact reviewed revision. The earlier build-preflight stop and later offline path reproduction are not containment evidence.
