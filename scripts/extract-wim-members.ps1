@@ -11,7 +11,7 @@ if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'WIM extract
 
 function Full-RegularPath([string]$Path, [string]$Label) {
     $item = Get-Item -LiteralPath $Path -ErrorAction Stop
-    if (-not $item.PSIsContainer -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "$Label must not be a reparse point." }
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "$Label must not be a reparse point." }
     if ($item.PSIsContainer) { return [IO.Path]::GetFullPath($item.FullName) }
     if (-not $item.PSIsContainer -and $item.LinkType) { throw "$Label must not be a link." }
     return [IO.Path]::GetFullPath($item.FullName)
@@ -20,6 +20,9 @@ function Full-RegularPath([string]$Path, [string]$Label) {
 $wim = Full-RegularPath $WimPath 'WIM input'
 $out = Full-RegularPath $OutputRoot 'output root'
 $reportPath = [IO.Path]::GetFullPath($Report)
+$reportParent = Full-RegularPath ([IO.Path]::GetDirectoryName($reportPath)) 'report parent'
+if (-not [IO.Directory]::Exists($out) -or -not [IO.Directory]::Exists($reportParent)) { throw 'WIM output and report parent must be directories.' }
+if (Test-Path -LiteralPath $reportPath) { throw 'WIM extraction report already exists.' }
 $manifestPath = Full-RegularPath $Manifest 'manifest'
 $wimItem = Get-Item -LiteralPath $wim
 if ($wimItem.PSIsContainer -or $wimItem.Length -le 0 -or $wimItem.Length -gt 2GB) { throw 'WIM input is outside the 2 GiB bound.' }
@@ -36,6 +39,9 @@ foreach ($member in $members) {
     if ($member.Keys.Count -ne 2 -or -not $member.ContainsKey('name') -or -not $member.ContainsKey('bytes')) { throw 'Manifest member schema is unsupported.' }
     $name = [string]$member.name
     if ($name -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\.cab$' -or -not $seen.Add($name)) { throw 'Manifest member name is unsafe or duplicated.' }
+    $memberDestination = Join-Path $out $name
+    if ([StringComparer]::OrdinalIgnoreCase.Equals($memberDestination, $reportPath)) { throw 'WIM report path cannot be a member destination.' }
+    if (Test-Path -LiteralPath $memberDestination) { throw 'WIM member destination already exists.' }
     $bytes = [int64]$member.bytes
     if ($bytes -le 0 -or $bytes -gt 512MB) { throw 'Manifest member size is outside the bound.' }
     $totalExpected += $bytes
@@ -92,15 +98,27 @@ try {
     if ($wimHandle -ne [IntPtr]::Zero) { [WinbinWimNative]::WIMCloseHandle($wimHandle) | Out-Null }
 }
 
+$pendingReport = $null
 try {
     $packageSha = (Get-FileHash -LiteralPath $wim -Algorithm SHA256).Hash.ToLowerInvariant()
     $receipt = [ordered]@{ schemaVersion = 1; adapter = 'scripts/extract-wim-members.ps1'; wimPath = $wim; packageBytes = $wimItem.Length; packageSha256 = $packageSha; memberCount = $results.Count; aggregateMemberBytes = $totalExpected; members = $results; networkRequests = 0; payloadExecution = $false; mounted = $false }
-    if (Test-Path -LiteralPath $reportPath) { throw 'Report already exists.' }
-    Get-ChildItem -LiteralPath $staging -File -Filter '*.cab' | Move-Item -Destination $out -Force
+    foreach ($member in $results) {
+        [IO.File]::Move((Join-Path $staging $member.name), (Join-Path $out $member.name), $false)
+    }
     Remove-Item -LiteralPath $staging -Recurse -Force
-    [IO.File]::WriteAllText($reportPath, ($receipt | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
+    $temporaryReport = Join-Path $reportParent ('.wim-report-' + [Guid]::NewGuid().ToString('N') + '.part')
+    $reportStream = [IO.File]::Open($temporaryReport, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    $pendingReport = $temporaryReport
+    try {
+        $reportBytes = [Text.UTF8Encoding]::new($false).GetBytes(($receipt | ConvertTo-Json -Depth 8))
+        $reportStream.Write($reportBytes, 0, $reportBytes.Length)
+    } finally { $reportStream.Dispose() }
+    [IO.File]::Move($temporaryReport, $reportPath, $false)
+    $pendingReport = $null
     $receipt | ConvertTo-Json -Depth 8
 } catch {
     if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
     throw
+} finally {
+    if ($pendingReport -and (Test-Path -LiteralPath $pendingReport)) { Remove-Item -LiteralPath $pendingReport -Force }
 }
