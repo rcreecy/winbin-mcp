@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "Retained upstream observations queried from two digest-bound read-only SQLite ledgers",
+  "sourceEvidence": "historical-b1-x86-structural-2026-12-08.json",
+  "totalQueries": 640,
+  "groups": [
+    {
+      "kb": "KB5043080",
+      "schema": 3,
+      "sourceRevision": "8e14388eb054965df21a3f92b8519048ccd91440",
+      "constructionSourceRevision": "6b8ea5a68b964625a4317e13c40b8e29ed807a2c",
+      "runtime": "v24.24.0",
+      "entryPoint": "HistoricalLedger.find",
+      "driverSha256": "cc90b44c3d5a2965d7bdea00e388670135217b1199685f803bf07c386c13c900",
+      "ledgerCodeSha256": "e039a800339f13a0289b59ba6b7a707855e97cba1dbd5c87ee9e45be9291664b",
+      "compiledLedgerSha256": "2c9919f3a93d0c401d8a2bb6e1210f80b3d5abcca394fbdc752ff9768d1dd0a6",
+      "priorReceiptSha256": "204f048716e4e0b620257b6d76ab3cf938ed3bd1579cfdd6c613f5e4d763eb0f",
+      "databaseBytes": 782336,
+      "packageMemberSha256": "83297eb988efbe31acdaa21e78f2f7a416c277bc9f35130309c3dc8e6c0e7a5e",
+      "before": "3794a610e98a371b9f57e184825d0e7c072026f07753e520d2514abe0a7f6bbc",
+      "after": "3794a610e98a371b9f57e184825d0e7c072026f07753e520d2514abe0a7f6bbc",
+      "digestDriftRefused": true,
+      "openWallMs": 2.0013000000000147,
+      "cpuMicros": {
+        "user": 32000,
+        "system": 15000
+      },
+      "peakProcessRssKiB": 61144,
+      "results": [
+        {
+          "filename": "UpdateAgent.dll",
+          "architecture": "x86",
+          "calls": 256,
+          "rows": 1,
+          "firstMs": 0.59699999999998,
+          "p95Ms": 0.17859999999998877,
+          "maxMs": 2.381200000000007,
+          "cpuMicros": {
+            "user": 32000,
+            "system": 15000
+          },
+          "result": [
+            {
+              "filename": "UpdateAgent.dll",
+              "artifactSha256": "f263512607f5a348ba30c268ade0aa027375bb14077b40ecc483af1ef059a462",
+              "branch": "24H2",
+              "architecture": "x86",
+              "build": "26100.1742"
+            }
+          ]
+        },
+        {
+          "filename": "UpdateAgent.dll",
+          "architecture": "x64",
+          "calls": 32,
+          "rows": 0,
+          "firstMs": 0.1547999999999945,
+          "p95Ms": 0.17150000000000887,
+          "maxMs": 0.1752999999999929,
+          "cpuMicros": {
+            "user": 0,
+            "system": 0
+          },
+          "result": []
+        },
+        {
+          "filename": "__missing__",
+          "architecture": "x86",
+          "calls": 32,
+          "rows": 0,
+          "firstMs": 0.13920000000001664,
+          "p95Ms": 0.14510000000001355,
+          "maxMs": 0.16319999999998913,
+          "cpuMicros": {
+            "user": 0,
+            "system": 0
+          },
+          "result": []
+        }
+      ],
+      "cache": "New read-only ledger connection. Prior digest reads warmed the file; OS cache not reset.",
+      "metricsLimit": "CPU is the Windows process counter difference, subject to scheduler resolution. Peak RSS is for the whole process; no peak SQLite-specific or physical disk I/O attribution.",
+      "sidecarsBeforeAndAfter": 0,
+      "constructionRuns": 0,
+      "networkRequests": 0,
+      "payloadExecution": false
+    },
+    {
+      "kb": "KB5048667",
+      "schema": 3,
+      "sourceRevision": "8e14388eb054965df21a3f92b8519048ccd91440",
+      "constructionSourceRevision": "6b8ea5a68b964625a4317e13c40b8e29ed807a2c",
+      "runtime": "v24.24.0",
+      "entryPoint": "HistoricalLedger.find",
+      "driverSha256": "cc90b44c3d5a2965d7bdea00e388670135217b1199685f803bf07c386c13c900",
+      "ledgerCodeSha256": "e039a800339f13a0289b59ba6b7a707855e97cba1dbd5c87ee9e45be9291664b",
+      "compiledLedgerSha256": "2c9919f3a93d0c401d8a2bb6e1210f80b3d5abcca394fbdc752ff9768d1dd0a6",
+      "priorReceiptSha256": "204f048716e4e0b620257b6d76ab3cf938ed3bd1579cfdd6c613f5e4d763eb0f",
+      "databaseBytes": 782336,
+      "packageMemberSha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594",
+      "before": "7270cf4d33fec53fe1b49750e0b0b1188fb35685af30cf47814a70ddb2fef678",
+      "after": "7270cf4d33fec53fe1b49750e0b0b1188fb35685af30cf47814a70ddb2fef678",
+      "digestDriftRefused": true,
+      "openWallMs": 2.0545999999999935,
+      "cpuMicros": {
+        "user": 31000,
+        "system": 31000
+      },
+      "peakProcessRssKiB": 60652,
+      "results": [
+        {
+          "filename": "UpdateAgent.dll",
+          "architecture": "x86",
+          "calls": 256,
+          "rows": 1,
+          "firstMs": 0.541499999999985,
+          "p95Ms": 0.23299999999997567,
+          "maxMs": 0.541499999999985,
+          "cpuMicros": {
+            "user": 31000,
+            "system": 16000
+          },
+          "result": [
+            {
+              "filename": "UpdateAgent.dll",
+              "artifactSha256": "8e1476be5da4c714b8874995b7fd150deaa4fa817ce50bb6d40daa08dd4a1912",
+              "branch": "24H2",
+              "architecture": "x86",
+              "build": "26100.2605"
+            }
+          ]
+        },
+        {
+          "filename": "UpdateAgent.dll",
+          "architecture": "x64",
+          "calls": 32,
+          "rows": 0,
+          "firstMs": 0.14869999999999095,
+          "p95Ms": 0.1495000000000175,
+          "maxMs": 0.18489999999999895,
+          "cpuMicros": {
+            "user": 0,
+            "system": 0
+          },
+          "result": []
+        },
+        {
+          "filename": "__missing__",
+          "architecture": "x86",
+          "calls": 32,
+          "rows": 0,
+          "firstMs": 0.13569999999998572,
+          "p95Ms": 0.15110000000001378,
+          "maxMs": 0.20699999999999363,
+          "cpuMicros": {
+            "user": 0,
+            "system": 0
+          },
+          "result": []
+        }
+      ],
+      "cache": "New read-only ledger connection. Prior digest reads warmed the file; OS cache not reset.",
+      "metricsLimit": "CPU is the Windows process counter difference, subject to scheduler resolution. Peak RSS is for the whole process; no peak SQLite-specific or physical disk I/O attribution.",
+      "sidecarsBeforeAndAfter": 0,
+      "constructionRuns": 0,
+      "networkRequests": 0,
+      "payloadExecution": false
+    }
+  ],
+  "remaining": [
+    "Installation and component continuity are unresolved.",
+    "No historical construction or reconstruction was run in this query slice.",
+    "Representative-strata acceptance needs integrated lifecycle and provenance evidence."
+  ]
+}

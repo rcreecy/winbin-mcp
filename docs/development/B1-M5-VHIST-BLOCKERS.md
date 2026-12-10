@@ -51,3 +51,9 @@ A separate bounded read of each inner WIM's raw lookup table found one compresse
 1. Identify one exact component manifest and the matching delta entry in the retained servicing data. Record the transform kind, direction, offset and length. Keep `UpdateAgent.dll` continuity unresolved until the component identity binds both observations.
 2. Confirm the exact baseline bytes, independently expected hydrated SHA-256 and bounded worker capability before attempting reconstruction.
 3. Record failed and deferred strata alongside completed strata in the integrated V-HIST-01 resource, replay, query and cleanup matrix.
+
+## Retained x86 relational measurements
+
+The exact schema-3 KB5043080 and KB5048667 deployment-CAB ledgers each provided one stable x86 `UpdateAgent.dll` observation through `HistoricalLedger.find`. Builds 26100.1742 and 26100.2605 have distinct artifact SHA-256 digests. This establishes two precise stored observations; component continuity still requires separate source evidence. Both original ledgers kept their prior digests and 782,336-byte storage size. A substituted digest was refused before opening the ledger. [Prior x86 construction receipts](evidence/historical-b1-x86-structural-2026-12-08.json) · [Read-only measurements](evidence/historical-b1-x86-query-measurements-2026-12-10.json)
+
+Each ledger handled 256 matching lookups, 32 wrong-architecture lookups and 32 unknown-filename lookups. Positive p95 was 0.179 ms and 0.233 ms, with 47 ms process CPU for each positive batch and peak process RSS of 61,144 KiB and 60,652 KiB respectively. Negative queries remained empty and their short batches returned zero at the Windows CPU counter resolution. Prior digest reads warmed the files, so these measurements cover new read-only connections with uncontrolled OS cache. No SQLite sidecars appeared, and no package processing took place. The earlier two malformed PE members in each x86 stratum remain documented.
