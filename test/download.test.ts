@@ -18,6 +18,10 @@ test('only the observed read-only symbol shard redirect is accepted; direct blob
   assert.equal(redirectUrl(blob, from).href, blob);
   const pdbBlob = blob.replace('shard26', 'shard83');
   assert.equal(redirectUrl(pdbBlob, from).href, pdbBlob);
+  const updateAgentBlob = blob.replace('shard26', 'shard38');
+  assert.equal(redirectUrl(updateAgentBlob, from).href, updateAgentBlob);
+  assert.throws(() => providerUrl(updateAgentBlob));
+  assert.throws(() => redirectUrl(updateAgentBlob.replace('sp=r', 'sp=rw'), from));
   assert.throws(() => providerUrl(blob));
   for (const value of [blob.replace('shard26', 'shard27'), blob.replace('shard26', 'shard84'), blob.replace('sp=r', 'sp=rw'),
     blob + '&sig=duplicate', blob + '&unknown=value', blob.replace('https:', 'http:'),

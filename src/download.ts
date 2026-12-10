@@ -9,6 +9,7 @@ const rules: Readonly<Record<string, RegExp>> = {
 };
 const observedSymbolRedirectHosts = new Set([
   'vsblobprodscussu5shard26.blob.core.windows.net',
+  'vsblobprodscussu5shard38.blob.core.windows.net',
   'vsblobprodscussu5shard83.blob.core.windows.net',
 ]);
 
