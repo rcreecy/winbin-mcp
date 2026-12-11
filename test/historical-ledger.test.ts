@@ -7,7 +7,7 @@ import { mkdtemp, readdir, readFile, rmdir, unlink, writeFile } from 'node:fs/pr
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { HistoricalLedger } from '../src/historical-ledger.js';
-import type { HistoricalObservation, HistoricalStructuralContext } from '../src/historical-ledger.js';
+import type { HistoricalDependencyEdge, HistoricalObservation, HistoricalStructuralContext } from '../src/historical-ledger.js';
 import type { HistoricalStructuralResult } from '../src/historical-package.js';
 
 const input: HistoricalObservation = { packageSha256: 'a'.repeat(64), packageSize: 1000, upstreamPackageId: null,
@@ -251,6 +251,57 @@ test('dependency graph preserves edge semantics and unresolved target identity',
     assert.deepEqual(ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).map(edge => [edge.type, edge.status, edge.toPackageId]), [['metadata', 'declared', 'q'.repeat(64)], ['reconstruction', 'blocked', null]]);
     assert.throws(() => ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { type: 'installation', status: 'corroborated', targetPackageSha256: 'e'.repeat(64), targetSourceEvidenceSha256: '3'.repeat(64), architecture: null, build: null, language: null, branch: null, reason: 'Not admitted.', evidenceSha256: '5'.repeat(64) }), { code: 'SNAPSHOT_UNAVAILABLE' });
   } finally { ledger.close(); }
+});
+
+test('dependency replay ignores field order and preserves an existing legacy ID', async t => {
+  const path = await fixture(t);
+  const ledger = new HistoricalLedger(path);
+  const legacy: HistoricalDependencyEdge = {
+    evidenceSha256: '4'.repeat(64), reason: 'Transform index is unbound.', branch: 'test', language: null,
+    build: null, architecture: 'x64', targetSourceEvidenceSha256: null, targetPackageSha256: null,
+    status: 'blocked', type: 'reconstruction',
+  };
+  const reordered: HistoricalDependencyEdge = {
+    type: legacy.type, status: legacy.status, targetPackageSha256: null, targetSourceEvidenceSha256: null,
+    architecture: 'x64', build: null, language: null, branch: 'test', reason: legacy.reason, evidenceSha256: legacy.evidenceSha256,
+  };
+  const record = (store: HistoricalLedger, edge: HistoricalDependencyEdge) =>
+    store.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, edge);
+  let packageId: string;
+  try {
+    ledger.commit(ledger.reserve(input.packageSha256), input);
+    const fresh = record(ledger, { ...legacy, reason: 'Separate evidence.' });
+    assert.deepEqual(record(ledger, { ...reordered, reason: 'Separate evidence.' }), fresh);
+    packageId = fresh.fromPackageId;
+  } finally { ledger.close(); }
+
+  // Older writers hashed the caller's serialization, so an existing row may have either ID.
+  const legacyId = createHash('sha256').update(JSON.stringify([packageId, legacy])).digest('hex');
+  const canonicalId = createHash('sha256').update(JSON.stringify([packageId, reordered])).digest('hex');
+  assert.notEqual(legacyId, canonicalId);
+  const seedLegacyEdge = (id: string) => {
+    const db = new DatabaseSync(path);
+    try {
+      db.prepare('INSERT INTO historical_dependencies VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+        id, packageId, null, legacy.type, legacy.status, null, null, legacy.architecture, legacy.build,
+        legacy.language, legacy.branch, legacy.reason, legacy.evidenceSha256);
+    } finally { db.close(); }
+  };
+  seedLegacyEdge(legacyId);
+  const before = await readFile(path);
+  const reopened = new HistoricalLedger(path);
+  try {
+    assert.equal(record(reopened, reordered).id, legacyId);
+    assert.equal(reopened.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).length, 2);
+  } finally { reopened.close(); }
+  assert.deepEqual(await readFile(path), before);
+
+  seedLegacyEdge(canonicalId);
+  const ambiguous = new HistoricalLedger(path);
+  try {
+    assert.throws(() => record(ambiguous, legacy), { code: 'INTEGRITY_FAILURE' });
+    assert.equal(ambiguous.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).length, 3);
+  } finally { ambiguous.close(); }
 });
 
 test('container closure is durable, queryable, replay-safe and records profile-change reacquisition', async t => {

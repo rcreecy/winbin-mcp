@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-032 — Equivalent dependency replay could add a second edge
+
+Requirements: IDX-003–004, ADR-021, V-HIST-01. On `eba8964`, a disposable copy of the retained x64 checkpoint ledger accepted a blocked reconstruction edge and then stored a second row for the same fields in a different object-key order. The ID was derived from the caller's object serialization.
+
+The writer now matches stored identity fields before assigning a new ID and serializes new IDs in a fixed field order. Replay preserves a single legacy row's original ID. When multiple equivalent rows already exist, the writer returns `INTEGRITY_FAILURE` and preserves every row for explicit reconciliation. Focused tests exercised both cases. A real retained edge replayed byte-identically with reordered fields on a fresh copy and on two copies seeded through the previous writer. Prior edges and the unresolved artifact comparison remained unchanged. [Dependency replay proof](evidence/historical-dependency-order-replay-2026-12-10.json)
+
 ## ESC-031 — Declared supersedence accepted a mismatched update identity
 
 Requirements: IDN-003, REP-001, ADR-021, V-REP-01. On `24c626e`, the portable relationship builder and verifier accepted independently substituted KB identifiers and Catalog update IDs on either end of a declared Setup Dynamic Update supersedence claim. The checks compared only the package digests. All four substitutions were accepted and given canonical digests when applied individually to the retained relationship input.
