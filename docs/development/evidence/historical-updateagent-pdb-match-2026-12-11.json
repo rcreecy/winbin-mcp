@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "gate": "V-SYM-01",
+  "evidenceClass": "live upstream identity",
+  "subject": "KB5048667 x64 UpdateAgent.dll deployment-CAB artifact",
+  "verifierRevision": "9db2cb5a5536760370f98f6d15290a348c0f0394",
+  "integratedVerifierRevision": "6723f83e752e5aa11d1cbeaf57de4aca87ce5cb0",
+  "pullRequestCi": 48792413306,
+  "integrationCi": 48793468698,
+  "dispatchSha256": "b6b801f451a9553ff70235862a4366eed4039e04c4cbc919aec161a473c6b605",
+  "receiptSha256": "5b311dc99ee5909d385c5d42e3e2f7ba3415ab1a4946e0a00cc8b51b4f6dd141",
+  "previousStrictMismatchReceipt": "historical-updateagent-pdb-mismatch-2026-12-10.json",
+  "priorResponseSha256Matches": true,
+  "limits": {
+    "logicalLookups": 1,
+    "bytes": 8388608,
+    "deadlineMs": 30000,
+    "maxApprovedRedirects": 3,
+    "retries": 0,
+    "retainedResponseBytes": 0
+  },
+  "receipt": {
+    "schemaVersion": 3,
+    "verifier": {
+      "profile": "pdb7-rsds-dbi-v1",
+      "implementationSha256": "9dfe4608ac056cca6a99ee6d65d7e03bdaaeed1e826973e1aba31e33485bdce4"
+    },
+    "provider": "microsoft-symbol-server",
+    "artifactSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+    "expectedRsds": {
+      "format": "RSDS",
+      "guid": "795050fc-4c60-403b-ebce-d79f76d1092b",
+      "age": 1
+    },
+    "bytes": 4558848,
+    "sha256": "8df42b72fc562bb6bcce182106c6c10d76ad8a60975decb9e1a09fb6f0337802",
+    "identityOutcome": "matched",
+    "identityFields": {
+      "structureValid": true,
+      "infoGuidMatches": true,
+      "infoAge": 3,
+      "dbiAge": 1,
+      "infoAgeAtLeastRsds": true,
+      "dbiAgeMatchesRsds": true
+    },
+    "observedAt": "2026-12-11T13:35:30.836Z",
+    "url": "https://msdl.microsoft.com/download/symbols/UpdateAgent.pdb/795050FC4C60403BEBCED79F76D1092B1/UpdateAgent.pdb",
+    "elapsedMs": 671,
+    "limitations": [
+      "Fixed read-only request with bounded redirects and no retry, cache write, staging, execution or PDB symbol parsing.",
+      "Identity verification does not establish authenticity or symbol-content quality."
+    ]
+  }
+}
