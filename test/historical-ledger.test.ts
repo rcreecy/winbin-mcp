@@ -136,7 +136,7 @@ test('historical pair candidates require distinct packages in the exact query sc
   } finally { ledger.close(); }
 });
 
-test('historical comparison preserves the first ordered pair when the greatest package has early aliases', async t => {
+test('historical comparison orders joinable pairs despite early greatest-package and dangling aliases', async t => {
   const path = await fixture(t);
   const ledger = new HistoricalLedger(path);
   try {
@@ -144,12 +144,16 @@ test('historical comparison preserves the first ordered pair when the greatest p
     ledger.commit(ledger.reserve(input.packageSha256), input);
     ledger.commit(ledger.reserve(second.packageSha256), second);
   } finally { ledger.close(); }
-  const sqlite = new DatabaseSync(path);
+  const sqlite = new DatabaseSync(path, { enableForeignKeyConstraints: false });
+  const danglingId = '0'.repeat(64);
   const firstId = '0'.repeat(63) + '1';
   try {
     sqlite.prepare(`INSERT INTO observations
       SELECT ?,package_id,artifact_sha256,filename,product,branch,architecture,build,kb,association
       FROM observations WHERE package_id=(SELECT max(package_id) FROM observations)`).run(firstId);
+    sqlite.prepare(`INSERT INTO observations
+      SELECT ?,package_id,?,filename,product,branch,architecture,build,kb,association
+      FROM observations WHERE package_id=(SELECT min(package_id) FROM observations)`).run(danglingId, '9'.repeat(64));
   } finally { sqlite.close(); }
   const reader = new HistoricalLedger(path, { readOnly: true });
   try {
@@ -268,7 +272,7 @@ test('historical ledger migrates and persists nested container columns without c
   ledger.close();
   const db = new DatabaseSync(path);
   try {
-    assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 7);
+    assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 8);
     const columns = (db.prepare('PRAGMA table_info(packages)').all() as Array<{ name: string }>).map(row => row.name);
     assert.deepEqual(columns.slice(-5), ['container_sha256', 'container_size', 'container_source_url', 'container_evidence_sha256', 'container_member']);
     assert.deepEqual((db.prepare('PRAGMA table_info(container_closures)').all() as Array<{ name: string }>).map(row => row.name).slice(0, 5), ['id', 'package_id', 'outer_sha256', 'outer_size', 'outer_evidence_sha256']);
@@ -359,7 +363,7 @@ test('reconstructed component continuity is atomic, separate, and byte-stable on
   const path = await fixture(t);
   new HistoricalLedger(path).close();
   const db = new DatabaseSync(path);
-  db.exec('DROP TABLE historical_assembly_manifest_members; DROP TABLE historical_assembly_manifest_work; DROP TABLE historical_reconstruction_pairs; PRAGMA user_version=5;');
+  db.exec('DROP TABLE historical_catalog_associations; DROP TABLE historical_assembly_manifest_members; DROP TABLE historical_assembly_manifest_work; DROP TABLE historical_reconstruction_pairs; PRAGMA user_version=5;');
   const endpoints = ['1', '2'].map((digit, index) => {
     const sha256 = digit.repeat(64);
     const outerEvidenceSha256 = String(index + 3).repeat(64);
@@ -412,6 +416,45 @@ test('reconstructed component continuity is atomic, separate, and byte-stable on
     assert.throws(() => reopened.commitReconstructionPair({ ...pair, implementationSha256: 'f'.repeat(64) }), { code: 'INTEGRITY_FAILURE' });
   } finally { reopened.close(); }
   assert.deepEqual(await readFile(path), committed);
+
+  const version7 = new DatabaseSync(path);
+  version7.exec('DROP TABLE historical_catalog_associations; PRAGMA user_version=7;');
+  version7.close();
+  const legacy = new HistoricalLedger(path, { readOnly: true });
+  try {
+    assert.deepEqual(legacy.reconstructionPair(id), pair);
+    assert.equal(legacy.readCatalogAssociation(id, '0'.repeat(64)), null);
+  } finally { legacy.close(); }
+  const migrated = new HistoricalLedger(path);
+  const association = {
+    schemaVersion: 1, pairId: id, product: 'Windows Server', branch: '24H2', architecture: 'x64',
+    sourceRevision: '1'.repeat(40),
+    baseline: { updateId: '11111111-1111-4111-8111-111111111111', outerSha256: pair.baseline.outerSha256,
+      captureSha256: '3'.repeat(64), manifestSha256: '4'.repeat(64) },
+    descendant: { updateId: '22222222-2222-4222-8222-222222222222', outerSha256: pair.descendant.outerSha256,
+      captureSha256: '5'.repeat(64), manifestSha256: '6'.repeat(64) },
+    detailSha256: '7'.repeat(64), evidenceSha256: '8'.repeat(64),
+  };
+  let associationId: string;
+  try {
+    assert.deepEqual(migrated.reconstructionPair(id), pair);
+    const unchanged = await readFile(path);
+    assert.throws(() => migrated.commitCatalogAssociation({ ...association, pairId: '9'.repeat(64) }), { code: 'SNAPSHOT_UNAVAILABLE' });
+    assert.throws(() => migrated.commitCatalogAssociation({ ...association, baseline: association.descendant, descendant: association.baseline }),
+      { code: 'SNAPSHOT_UNAVAILABLE' });
+    assert.deepEqual(await readFile(path), unchanged);
+    associationId = migrated.commitCatalogAssociation(association);
+  } finally { migrated.close(); }
+  const associated = await readFile(path);
+  const again = new HistoricalLedger(path);
+  try {
+    assert.equal(again.commitCatalogAssociation(association), associationId);
+    assert.throws(() => again.commitCatalogAssociation({ ...association, evidenceSha256: '9'.repeat(64) }), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(again.readCatalogAssociation(id, associationId), association);
+    assert.equal(again.readCatalogAssociation('9'.repeat(64), associationId), null);
+    assert.deepEqual(again.reconstructionPair(id), pair);
+  } finally { again.close(); }
+  assert.deepEqual(await readFile(path), associated);
 });
 
 test('container closure is durable, queryable, replay-safe and records profile-change reacquisition', async t => {

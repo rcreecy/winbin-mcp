@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
+import { historicalCatalogAssociation, historicalCatalogAssociationId } from './historical-catalog-association.js';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { WinbinError } from './errors.js';
 import { z } from 'zod';
@@ -213,14 +214,15 @@ export class HistoricalLedger {
         : ' PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;'));
       if (file) {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
-        if (![1, 2, 3, 4, 5, 6, 7].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
+        if (![1, 2, 3, 4, 5, 6, 7, 8].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
-        if (!readOnly && !recoverJournalOnly && version !== 7) {
+        if (!readOnly && !recoverJournalOnly && version !== 8) {
           if (Number(version) < 5) {
             this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema();
           }
           if (Number(version) < 6) this.migrateReconstructionSchema();
-          this.migrateAssemblyManifestSchema();
+          if (Number(version) < 7) this.migrateAssemblyManifestSchema();
+          this.migrateCatalogAssociationSchema();
         }
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
@@ -233,6 +235,7 @@ export class HistoricalLedger {
           CREATE TABLE attempts(id TEXT PRIMARY KEY, input_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('running','interrupted','complete')), memory_reserved INTEGER NOT NULL, transient_reserved INTEGER NOT NULL, observation_id TEXT REFERENCES observations) STRICT;
           PRAGMA application_id=1463961649; PRAGMA user_version=1; COMMIT;`);
         this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema(); this.migrateReconstructionSchema(); this.migrateAssemblyManifestSchema();
+        this.migrateCatalogAssociationSchema();
       }
     } catch (error) { this.db.close(); throw error; }
   }
@@ -361,6 +364,15 @@ export class HistoricalLedger {
       ) STRICT;
       PRAGMA user_version=7; COMMIT;`);
   }
+
+  private migrateCatalogAssociationSchema(): void {
+    this.db.exec(`BEGIN IMMEDIATE;
+      CREATE TABLE historical_catalog_associations (
+        id TEXT PRIMARY KEY, pair_id TEXT NOT NULL REFERENCES historical_reconstruction_pairs,
+        evidence_json TEXT NOT NULL CHECK(length(evidence_json) <= 4096)
+      ) STRICT;
+      PRAGMA user_version=8; COMMIT;`);
+  }
   close(): void { this.db.close(); }
 
   /** Check the exact committed projection and package membership without opening a writer. */
@@ -433,6 +445,39 @@ export class HistoricalLedger {
       if (!existing) this.db.prepare(`INSERT INTO historical_reconstruction_pairs VALUES(${record.map(() => '?').join(',')})`).run(...record);
       return id;
     });
+  }
+
+  /** Bind independently reviewed Catalog declarations to the existing closure identities. */
+  commitCatalogAssociation(input: unknown): string {
+    const parsed = historicalCatalogAssociation.safeParse(input);
+    if (!parsed.success) throw new WinbinError('INVALID_INPUT', 'Invalid historical Catalog association.');
+    const value = parsed.data;
+    const id = historicalCatalogAssociationId(value), evidence = JSON.stringify(value);
+    return this.transaction(() => {
+      const pair = this.reconstructionPair(value.pairId);
+      if (!pair || pair.baseline.outerSha256 !== value.baseline.outerSha256 ||
+          pair.descendant.outerSha256 !== value.descendant.outerSha256) {
+        throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Catalog declarations do not match the admitted container pair.');
+      }
+      const previous = this.db.prepare('SELECT evidence_json FROM historical_catalog_associations WHERE id=?').get(id);
+      if (previous && previous.evidence_json !== evidence) {
+        throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting Catalog association requires explicit reconciliation.');
+      }
+      if (!previous) this.db.prepare('INSERT INTO historical_catalog_associations VALUES(?,?,?)').run(id, value.pairId, evidence);
+      return id;
+    });
+  }
+
+  readCatalogAssociation(pairId: string, id: string) {
+    sha.parse(pairId); sha.parse(id);
+    if (!this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='historical_catalog_associations'").get()) return null;
+    const row = this.db.prepare('SELECT evidence_json FROM historical_catalog_associations WHERE id=? AND pair_id=?').get(id, pairId);
+    if (!row) return null;
+    const value = historicalCatalogAssociation.parse(JSON.parse(String(row.evidence_json)));
+    if (value.pairId !== pairId || historicalCatalogAssociationId(value) !== id) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Stored Catalog association identity mismatch.');
+    }
+    return value;
   }
 
   reconstructionPair(id: string): HistoricalReconstructionPair | null {
@@ -679,11 +724,30 @@ export class HistoricalLedger {
       .get(...scopeParameters, ...scopeParameters);
     if (!distinctPackage) return [];
     const branchClause = value.branch === null ? '' : ' AND o1.branch=? AND o2.branch=?';
+    const limit = value.limit ?? 16;
+    // Every eligible left row has at least one joinable right row. Since pairs
+    // sort by left ID first, later left rows cannot enter the requested prefix.
+    const leftWindow = value.branch === null ? `WITH left_window AS MATERIALIZED (
+      SELECT l.id FROM observations l
+      JOIN packages lp ON lp.id=l.package_id JOIN artifacts la ON la.sha256=l.artifact_sha256
+      WHERE l.filename=? AND l.product=? AND l.architecture=? AND l.package_id < (
+        SELECT max(r.package_id) FROM observations r
+        JOIN packages rp ON rp.id=r.package_id JOIN artifacts ra ON ra.sha256=r.artifact_sha256
+        WHERE r.filename=? AND r.product=? AND r.architecture=?
+      )
+      ORDER BY l.id LIMIT ?
+    ) ` : '';
+    // CROSS JOIN forces SQLite to use the bounded left window before joining observations.
+    const leftSource = value.branch === null
+      ? 'left_window w CROSS JOIN observations o1 ON o1.id=w.id'
+      : 'observations o1';
+    const packageBound = value.branch === null ? ''
+      : ` AND o1.package_id < (SELECT max(package_id) FROM observations WHERE ${scope})`;
     const parameters: Array<string | number> = [value.filename, value.product, value.architecture, value.filename, value.product, value.architecture];
-    if (value.branch !== null) parameters.push(value.branch, value.branch);
-    // The greatest package cannot occur on the left. Compute the bound in the join's snapshot.
-    parameters.push(...scopeParameters, value.limit ?? 16);
-    const rows = this.db.prepare(`SELECT
+    if (value.branch === null) parameters.unshift(...scopeParameters, ...scopeParameters, limit);
+    else parameters.push(value.branch, value.branch, ...scopeParameters);
+    parameters.push(limit);
+    const rows = this.db.prepare(`${leftWindow}SELECT
       o1.id AS left_observation_id, o1.package_id AS left_package_id, p1.sha256 AS left_package_sha256, p1.size AS left_package_size,
       p1.upstream_id AS left_upstream_package_id, p1.update_id AS left_update_id, p1.revision AS left_upstream_revision,
       p1.source_url AS left_source_url, p1.evidence_sha256 AS left_source_evidence_sha256, o1.artifact_sha256 AS left_artifact_sha256,
@@ -692,13 +756,12 @@ export class HistoricalLedger {
       p2.upstream_id AS right_upstream_package_id, p2.update_id AS right_update_id, p2.revision AS right_upstream_revision,
       p2.source_url AS right_source_url, p2.evidence_sha256 AS right_source_evidence_sha256, o2.artifact_sha256 AS right_artifact_sha256,
       a2.size AS right_artifact_size, o2.product AS right_product, o2.branch AS right_branch, o2.architecture AS right_architecture, o2.build AS right_build, o2.kb AS right_kb
-      FROM observations o1 JOIN packages p1 ON p1.id=o1.package_id JOIN artifacts a1 ON a1.sha256=o1.artifact_sha256
+      FROM ${leftSource} JOIN packages p1 ON p1.id=o1.package_id JOIN artifacts a1 ON a1.sha256=o1.artifact_sha256
       JOIN observations o2 ON o2.filename=o1.filename AND o2.product=o1.product AND o2.architecture=o1.architecture
         AND o2.package_id>o1.package_id
       JOIN packages p2 ON p2.id=o2.package_id JOIN artifacts a2 ON a2.sha256=o2.artifact_sha256
       WHERE o1.filename=? AND o1.product=? AND o1.architecture=?
-        AND o2.filename=? AND o2.product=? AND o2.architecture=?${branchClause}
-        AND o1.package_id < (SELECT max(package_id) FROM observations WHERE ${scope})
+        AND o2.filename=? AND o2.product=? AND o2.architecture=?${branchClause}${packageBound}
       ORDER BY o1.id, o2.id LIMIT ?`).all(...parameters) as Array<Record<string, unknown>>;
     const project = (row: Record<string, unknown>, side: 'left' | 'right'): HistoricalComparisonObservation => ({
       observationId: String(row[`${side}_observation_id`]), packageId: String(row[`${side}_package_id`]),

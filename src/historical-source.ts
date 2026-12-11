@@ -105,6 +105,7 @@ function catalogPostProfile(updateId: string) {
 // Each profile declares files for one exact retained Server Catalog identity.
 export const historicalCatalogServerCheckpointPost = catalogPostProfile(historicalServerLcuUpdateIds.checkpoint);
 export const historicalCatalogServerSuccessorPost = catalogPostProfile(historicalServerLcuUpdateIds.successor);
+export const historicalCatalogArm64SetupDuPost = catalogPostProfile('dd8a6bc2-a4b4-477e-8b8f-4a7f0c547fd1');
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }

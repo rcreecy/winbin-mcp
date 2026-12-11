@@ -8,7 +8,7 @@ import type { SearchQuery } from './index.js';
 import { knownCandidate, knownSource, packageIdentity } from './package-source.js';
 import { researchContext } from './research.js';
 import { HistoricalLedger } from './historical-ledger.js';
-import { buildHistoricalReconstructionManifest, buildPortableHistoricalComparisonManifest, debugComparisonImplementation, historicalComparisonImplementation } from './historical-comparison.js';
+import { buildCatalogReconstructionManifest, buildHistoricalReconstructionManifest, buildPortableHistoricalComparisonManifest, debugComparisonImplementation, historicalComparisonImplementation } from './historical-comparison.js';
 
 export const toolNames = ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare', 'historical_reconstruction'] as const;
 export type ToolName = typeof toolNames[number];
@@ -43,13 +43,22 @@ export class Core {
           result = tool === 'get_index_status' ? this.index.status() : this.index.coverage();
           break;
         case 'historical_reconstruction': {
-          if (Object.keys(args).length !== 1 || typeof args.pairId !== 'string' || !/^[a-f0-9]{64}$/.test(args.pairId)) {
-            throw new WinbinError('INVALID_INPUT', 'Expected one exact reconstruction pair ID.');
+          const associationId = args.catalogAssociationId;
+          if (Object.keys(args).some(key => key !== 'pairId' && key !== 'catalogAssociationId') ||
+              typeof args.pairId !== 'string' || !/^[a-f0-9]{64}$/.test(args.pairId) ||
+              (associationId !== undefined && (typeof associationId !== 'string' || !/^[a-f0-9]{64}$/.test(associationId)))) {
+            throw new WinbinError('INVALID_INPUT', 'Expected an exact reconstruction pair ID and optional exact Catalog association ID.');
           }
           if (!this.historical) throw new WinbinError('UNSUPPORTED', 'No local historical corpus is available.');
           const pair = this.historical.reconstructionPair(args.pairId);
           if (!pair) throw new WinbinError('NO_MATCH', 'No admitted reconstruction has that pair ID.');
-          const manifest = buildHistoricalReconstructionManifest(args.pairId, pair);
+          const reconstruction = buildHistoricalReconstructionManifest(args.pairId, pair);
+          let manifest: ReturnType<typeof buildHistoricalReconstructionManifest> | ReturnType<typeof buildCatalogReconstructionManifest> = reconstruction;
+          if (associationId !== undefined) {
+            const association = this.historical.readCatalogAssociation(args.pairId, associationId);
+            if (!association) throw new WinbinError('NO_MATCH', 'No admitted Catalog association has that pair and association ID.');
+            manifest = buildCatalogReconstructionManifest(associationId, association, reconstruction);
+          }
           result = { snapshotId: manifest.snapshotId, manifest };
           break;
         }
