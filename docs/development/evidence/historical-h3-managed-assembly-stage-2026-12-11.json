@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "b5d6d2178a6fddcdc66015c8539fc1d213a0b3d5",
+  "node": "v24.24.0",
+  "sqlite": "3.54.1",
+  "evidenceClass": "retained upstream CAB and reviewed receipt, owned disposable staging",
+  "codes": {
+    "dist/scripts/persist-b1-assembly-manifest.js": "c22277a1969c54a2f351c43fbac9ee7e3dfe57f3644fd806288a8c468a486e00",
+    "dist/scripts/verify-b1-assembly-cab.js": "e2684e8383295c5a7b2f938eef0d34c04cb16d492a7a57dc7227ef6f8ba673bd",
+    "dist/src/historical-assembly-stage.js": "2b453080519abcf343542a4ad1509c641da07afd23b743aeff37bc7d49702a77",
+    "dist/src/historical-ledger.js": "4ecbf9807fbc083fffcccc3b27f53e40aa6557e9c0a9687a43d8021f6ecf618b",
+    "dist/src/historical-workspace-lock.js": "640073fc5dc72f756d475b1bf816e8c874afb276c5fa55518598927bb5bf0b3a",
+    "package-lock.json": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d"
+  },
+  "inputs": {
+    "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+    "packageBytes": 9333093,
+    "reviewedResultSha256": "9f76c3b67dd7db6c543035df9d4df583ae308352d384a92e3c1b23a814bac8ab",
+    "sourceDbSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236"
+  },
+  "priorEntryRefusedStage": true,
+  "uncommittedCleanupRefused": true,
+  "directManagedRefused": true,
+  "liveLeaseCleanupRefused": true,
+  "alternateSourceRefused": true,
+  "repeatCleanupIdempotent": true,
+  "cleanedStageRefused": true,
+  "first": {
+    "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+    "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+    "reusedProjection": false
+  },
+  "reused": {
+    "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+    "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+    "reusedProjection": true
+  },
+  "counts": {
+    "packages": 8,
+    "artifacts": 70,
+    "observations": 70,
+    "extractions": 0,
+    "attempts": 6
+  },
+  "committedDbSha256": "60baf62d838e8d1da8aa234ef28542c023220c15c79427cbdd216c5514e9cc76",
+  "exactLocalRestage": true,
+  "observationAndDatabaseReplayUnchanged": true,
+  "stagedPayloadBytesRemoved": 18666186,
+  "sourceUnchanged": true,
+  "sourceLedgerUnchanged": true,
+  "ledgerSidecars": 0,
+  "runtimeLimits": {
+    "subprocessMilliseconds": 15000,
+    "maxOutputBytes": 4096,
+    "concurrentStagePayloads": 1
+  },
+  "times": [
+    {
+      "label": "stage",
+      "milliseconds": 252.7677
+    },
+    {
+      "label": "uncommitted-cleanup",
+      "milliseconds": 235.80280000000005
+    },
+    {
+      "label": "direct-managed-refusal",
+      "milliseconds": 181.33399999999995
+    },
+    {
+      "label": "active-lease-refusal",
+      "milliseconds": 179.77999999999997
+    },
+    {
+      "label": "managed-reduction",
+      "milliseconds": 473.9512
+    },
+    {
+      "label": "unrecoverable-cleanup",
+      "milliseconds": 198.18309999999974
+    },
+    {
+      "label": "cleanup",
+      "milliseconds": 273.5255000000002
+    },
+    {
+      "label": "cleanup-repeat",
+      "milliseconds": 273.1214
+    },
+    {
+      "label": "cleaned-stage-refusal",
+      "milliseconds": 202.26290000000017
+    },
+    {
+      "label": "exact-restage",
+      "milliseconds": 222.98000000000002
+    },
+    {
+      "label": "restaged-reuse",
+      "milliseconds": 434.4037000000003
+    },
+    {
+      "label": "restaged-cleanup",
+      "milliseconds": 243.0385000000001
+    }
+  ],
+  "privateDriverSha256": "88a34207e9af74770d1d1bca528080bbcd40dff073f5b791d54943b0bb422503",
+  "privateReceiptSha256": "a8654156f8fa4ad1717aac6a03245890347d9836a58d75410487302e29e90dee",
+  "limits": [
+    "Single retained KB5045520 assembly projection",
+    "Exact local restoration rather than remote reacquisition",
+    "No acquired-code execution, native B0 or machine loss claim",
+    "Cooperating callers using the managed reducer and cleanup on trusted storage"
+  ]
+}
