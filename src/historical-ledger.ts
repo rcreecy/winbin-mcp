@@ -66,6 +66,14 @@ const comparisonQuery = z.object({ filename: text, product: text, architecture: 
 const MAX_BYTES = 16 * 1024 * 1024;
 const packageKey = (value: HistoricalObservation) => hash([value.packageSha256, value.upstreamPackageId, value.updateId, value.upstreamRevision, value.sourceUrl, value.sourceEvidenceSha256]);
 const observationKey = (value: HistoricalObservation) => hash([packageKey(value), value.artifactSha256, value.filename, value.product, value.branch, value.architecture, value.build, value.kb]);
+type StructuralPackageIdentity = Pick<HistoricalStructuralContext, 'packageSha256' | 'upstreamPackageId' | 'updateId' |
+  'upstreamRevision' | 'sourceUrl' | 'sourceEvidenceSha256'>;
+export function historicalStructuralPackageId(value: StructuralPackageIdentity, container: HistoricalContainerProvenance | null): string {
+  return hash([value.packageSha256, value.upstreamPackageId, value.updateId, value.upstreamRevision, value.sourceUrl, value.sourceEvidenceSha256, container]);
+}
+export function retainedServicingStackReason(kb: string): string {
+  return `Source declaration for ${kb} corroborated by the exact retained servicing-stack container member.`;
+}
 
 /** Private local construction database, never a consumer shard. One transactional writer, bounded B0 profile.
  * Caller holds an exclusive managed-root lock and validates all ancestor paths before opening. */
@@ -615,10 +623,9 @@ export class HistoricalLedger {
   private projectContainerMember(row: Record<string, unknown>): HistoricalContainerMemberRow {
     return { packageId: String(row.package_id), closureId: String(row.closure_id), name: String(row.name), bytes: Number(row.bytes), disposition: row.disposition as HistoricalContainerMemberDisposition, sha256: row.sha256 as string | null, reason: row.reason as string | null, adapterId: String(row.adapter_id), profileVersion: String(row.profile_version), parserResult: String(row.parser_result), reuseState: row.reuse_state as 'fresh' | 'reused' | 'replayed', reacquisitionRequired: Number(row.reacquisition_required) === 1 };
   }
-  private storeStructuralPackage(context: Pick<HistoricalStructuralContext, 'packageSha256' | 'packageSize' |
-    'upstreamPackageId' | 'updateId' | 'upstreamRevision' | 'sourceUrl' | 'sourceEvidenceSha256'>,
+  private storeStructuralPackage(context: StructuralPackageIdentity & Pick<HistoricalStructuralContext, 'packageSize'>,
   container: HistoricalContainerProvenance | null): string {
-    const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256, container]);
+    const packageId = historicalStructuralPackageId(context, container);
     const packageRecord = [packageId, context.packageSha256, context.packageSize, context.upstreamPackageId, context.updateId,
       context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256, container?.outerSha256 ?? null,
       container?.outerSize ?? null, container?.outerSourceUrl ?? null, container?.outerEvidenceSha256 ?? null, container?.memberName ?? null] as const;
@@ -646,6 +653,7 @@ export class HistoricalLedger {
       throw new WinbinError('INTEGRITY_FAILURE', 'Retained servicing-stack bytes do not match the verified manifest.');
     }
     const container = manifest.container;
+    const reason = retainedServicingStackReason(context.kb);
     return this.transaction(() => {
       const closures = this.db.prepare(`
         SELECT p.id AS package_id, c.id AS closure_id FROM packages p JOIN container_closures c ON c.package_id=p.id
@@ -666,7 +674,7 @@ export class HistoricalLedger {
         type: 'metadata', status: 'corroborated', targetPackageSha256: descriptor.sha256,
         targetSourceEvidenceSha256: context.sourceEvidenceSha256, architecture: context.architecture, build: context.build,
         language: null, branch: context.branch,
-        reason: `Source declaration for ${context.kb} corroborated by the exact retained servicing-stack container member.`,
+        reason,
         evidenceSha256: context.sourceEvidenceSha256,
       }, { fromPackageId: closure.package_id, targetPackageId });
     });
@@ -724,7 +732,7 @@ export class HistoricalLedger {
   hasStructuralExtraction(context: HistoricalStructuralContext): boolean {
     validateContainer(context.container ?? null);
     [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256].forEach(value => sha.parse(value));
-    const packageId = hash([context.packageSha256, context.upstreamPackageId, context.updateId, context.upstreamRevision, context.sourceUrl, context.sourceEvidenceSha256, context.container ?? null]);
+    const packageId = historicalStructuralPackageId(context, context.container ?? null);
     const row = this.db.prepare(`SELECT COUNT(*) AS total,
       SUM(CASE WHEN EXISTS (
         SELECT 1 FROM observations o

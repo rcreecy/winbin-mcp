@@ -27,7 +27,7 @@ function checksum(buffer: Buffer, seed = 0): number {
 }
 
 /** Inventory a bounded, standalone CAB without decompressing or executing content. */
-function parseCab(buffer: Buffer): ParsedCab {
+function parseCab(buffer: Buffer, allowOpaqueLzx = false): ParsedCab {
   const fail = (message: string): never => {
     throw new WinbinError('INTEGRITY_FAILURE', message);
   };
@@ -72,7 +72,8 @@ function parseCab(buffer: Buffer): ParsedCab {
     const start = buffer.readUInt32LE(entry);
     const blocks = buffer.readUInt16LE(entry + 4);
     const compression = buffer.readUInt16LE(entry + 6);
-    if (compression !== 0 && compression !== 1) {
+    if (compression !== 0 && compression !== 1 &&
+        !(allowOpaqueLzx && (compression & 0xff) === 3 && (compression >>> 8) >= 15 && (compression >>> 8) <= 21)) {
       throw new WinbinError('UNSUPPORTED', 'Only uncompressed and MSZIP CAB folders are supported.');
     }
     totalDataBlocks += blocks;
@@ -155,6 +156,12 @@ function parseCab(buffer: Buffer): ParsedCab {
 export function inspectCab(buffer: Buffer): CabInventory {
   const { files, expandedBytes, folders } = parseCab(buffer);
   return { files, expandedBytes, folders };
+}
+
+/** Validate CAB layout and compressed block bounds without decoding any opaque LZX folder. */
+export function inspectCabLayout(buffer: Buffer): CabInventory & { folderCompressionCodes: number[] } {
+  const { files, expandedBytes, folders, folderData } = parseCab(buffer, true);
+  return { files, expandedBytes, folders, folderCompressionCodes: folderData.map(folder => folder.compression) };
 }
 
 function inflateFolder(buffer: Buffer, folder: CabFolder): Buffer {

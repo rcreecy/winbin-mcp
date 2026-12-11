@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "sourceBase": "6e4658167695c9c6e9e93f6ab57c42442f76fc8c",
+  "runtime": "v24.24.0",
+  "scope": "retained upstream read-only layout",
+  "implementationSha256": {
+    "cab": "78695c1b2ad4d3261b333ff82c753ceab0575faf6d873b744ae3216502434a90",
+    "ledger": "abfed57303c1f1fd4ef653d03993acd715c492f8c769c89e48296f87e5d0bf57",
+    "entryPoint": "645108a29f6ed35e16a66c671bc99b55d639344b0e56547734c397bcec13477a"
+  },
+  "databaseBeforeSha256": "0cd9e99be5cd136171769d45391317beb1233dfffffc6eb083cf57b81d9324c3",
+  "databaseAfterSha256": "0cd9e99be5cd136171769d45391317beb1233dfffffc6eb083cf57b81d9324c3",
+  "cabBeforeSha256": "10e9f80d035daa48927aded636d82972614d05c83593f1d262d881d264de86e3",
+  "cabAfterSha256": "10e9f80d035daa48927aded636d82972614d05c83593f1d262d881d264de86e3",
+  "repeatIdentical": true,
+  "resultSha256": "2aedf159b8d88a1b2a1c81adc6f0bf64acfe1d597f1311997a88abe05fbbf877",
+  "result": {
+    "schemaVersion": 1,
+    "profile": "retained-ssu-cab-layout-v1",
+    "edgeId": "7a56c197e3d76201c48b157546d56af6cde85288cbfff5a98019905f5b64d355",
+    "inputSha256": "10e9f80d035daa48927aded636d82972614d05c83593f1d262d881d264de86e3",
+    "inputBytes": 19375445,
+    "bodyBytes": 19365621,
+    "unresolvedTrailerBytes": 9824,
+    "fileCount": 267,
+    "folderCompressionCodes": [
+      5379
+    ],
+    "declaredExpandedBytes": 20088780,
+    "declaredManifest": {
+      "name": "_manifest_.cix.xml",
+      "size": 149507,
+      "folder": 0
+    },
+    "semanticExtraction": false
+  },
+  "negatives": {
+    "wrongBuild": {
+      "code": "SNAPSHOT_UNAVAILABLE",
+      "exit": 1,
+      "receiptBytes": 0
+    },
+    "wrongContainer": {
+      "code": "SNAPSHOT_UNAVAILABLE",
+      "exit": 1,
+      "receiptBytes": 0
+    },
+    "wrongKb": {
+      "code": "SNAPSHOT_UNAVAILABLE",
+      "exit": 1,
+      "receiptBytes": 0
+    }
+  },
+  "limits": [
+    "CFFILE metadata and compressed-block layout only. No LZX decode, signature trust, manifest contents, LCU continuity, reconstruction or installed state.",
+    "No network, package materialization, native operation, or writes to the retained inputs."
+  ]
+}
