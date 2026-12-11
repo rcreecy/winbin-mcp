@@ -207,3 +207,7 @@ The inert branches now exit before any production path or compiled-worker checks
 - A retained v8 setup-update comparison database had zero stored debug rows even though the native source reports contained observed RSDS identities. The reducer's debug, version and load-configuration conditions stopped at v7 while v8 inherited all three groups.
 - Persist the groups when present in the validated structural result. Replaying the same v8 report preserves row counts and rejects conflicting stored evidence. Older incomplete ledgers remain readable and need exact retained report replay to recover omitted records.
 - The regression reproduced the omission through the existing ledger reducer before the repair. Source identity changes invalidate completed reuse under the previous reducer.
+
+## ESC-036 — B0 replay identity omitted runtime dependencies
+
+IDX-004, SEC-001 and V-HIST-01. At `fa7257d` the B0 extractor key omitted the local runtime modules for PE similarity, inventory parsing, assembly-manifest validation and the worker environment. A change isolated to one of those modules could leave the replay key unchanged. The compiled dependency regression reported all four omissions before the fix. The repaired inventory covers the local runtime imports of all three entry points, and the receipt exposes the runtime and lockfile digests used to reproduce the key. The focused regression passes. No stale result or operational B0 rerun was observed.

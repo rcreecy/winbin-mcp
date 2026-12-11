@@ -62,9 +62,18 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
     const packagePath = join(packageRoot, manifest?.packageFile ?? 'package.cab');
     const verificationStart = performance.now(); readHistoricalPackage(packagePath, descriptor.size, descriptor.sha256);
     const verificationMs = performance.now() - verificationStart;
-    const modules = ['b0-offline.js', 'b0-package.js', '../src/historical-input.js', '../src/historical-package.js', '../src/historical-manifest.js', '../src/historical-result.js', '../src/historical-structural.js', '../src/historical-ledger.js', '../src/cab.js', '../src/pe.js', '../src/pe-checksum.js', '../src/package-source.js', '../src/download.js', '../src/acquisition.js', '../src/errors.js', 'parse-package.js'];
+    const modules = [
+      'b0-offline.js', 'b0-package.js', 'parse-package.js',
+      '../src/historical-input.js', '../src/historical-package.js', '../src/historical-manifest.js',
+      '../src/historical-result.js', '../src/historical-structural.js', '../src/historical-ledger.js',
+      '../src/historical-assembly-manifest.js', '../src/historical-inventory.js',
+      '../src/cab.js', '../src/pe.js', '../src/pe-checksum.js', '../src/pe-similarity.js',
+      '../src/package-source.js', '../src/download.js', '../src/acquisition.js',
+      '../src/errors.js', '../src/worker-environment.js',
+    ];
     const implementation = await Promise.all(modules.map(async module => ({ module, sha256: hash(await readFile(new URL(module, import.meta.url))) })));
-    const extractorSha256 = hash(JSON.stringify({ modules: implementation, node: process.version, lockSha256: hash(await readFile('package-lock.json')) }));
+    const implementationRuntime = { node: process.version, lockSha256: hash(await readFile(new URL('../../package-lock.json', import.meta.url))) };
+    const extractorSha256 = hash(JSON.stringify({ modules: implementation, ...implementationRuntime }));
     const configurationSha256 = hash(JSON.stringify({ profile: 'cab-selected-pe-v1', selectedFilename: 'compatctrl.dll' }));
     const structuralProfile = checksum ? 'cab-structural-v8' : similarity ? 'cab-structural-v7' : signedEnvelope ? 'cab-structural-v6' : loadConfiguration ? 'cab-structural-v5' : version ? 'cab-structural-v4' : debug ? 'cab-structural-v3' : intelligence ? 'cab-structural-v2' : 'cab-structural-v1';
     const structuralConfigurationSha256 = hash(JSON.stringify({ profile: structuralProfile, eligibleExtensions: ['.cpl', '.dll', '.exe', '.ocx', '.scr', '.sys'], maxBytes: 32 * 1024 * 1024 }));
@@ -135,7 +144,7 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
     console.log(JSON.stringify({ experiment: 'B0-OFFLINE', schemaVersion: 1, networkRequests: 0, payloadDownloads: 0,
       packageSha256: descriptor.sha256, artifactSha256: structural ? null : artifactSha256, sourceRevision: process.env.B0_SOURCE_REVISION ?? null,
       manifest: manifest ? { schemaVersion: manifest.schemaVersion, packageFile: manifest.packageFile, descriptor: manifest.descriptor, context: manifest.context, prerequisites: manifest.prerequisites, ...(manifest.schemaVersion === 2 ? { container: manifest.container } : {}) } : null,
-      extractorSha256, implementation, reused, workerRuns: reused ? 0 : structural ? 1 : 2, mode: checksum ? 'structural-checksum' : similarity ? 'structural-similarity' : signedEnvelope ? 'structural-signed-envelope' : loadConfiguration ? 'structural-load-configuration' : version ? 'structural-version' : debug ? 'structural-debug' : intelligence ? 'structural-intelligence' : structural ? 'structural' : 'selected-pe', summary,
+      extractorSha256, implementation, implementationRuntime, reused, workerRuns: reused ? 0 : structural ? 1 : 2, mode: checksum ? 'structural-checksum' : similarity ? 'structural-similarity' : signedEnvelope ? 'structural-signed-envelope' : loadConfiguration ? 'structural-load-configuration' : version ? 'structural-version' : debug ? 'structural-debug' : intelligence ? 'structural-intelligence' : structural ? 'structural' : 'selected-pe', summary,
       structuralSummary, structuralOutcomes, databaseBytes, databaseMs,
       packageVerificationMs: verificationMs, wallMs: performance.now() - started,
       coordinatorCpuMicros: usage.user + usage.system, result: structural ? structuralResult : result, baseline,
