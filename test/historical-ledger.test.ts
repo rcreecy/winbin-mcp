@@ -217,7 +217,7 @@ test('historical ledger migrates and persists nested container columns without c
   ledger.close();
   const db = new DatabaseSync(path);
   try {
-    assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 5);
+    assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 6);
     const columns = (db.prepare('PRAGMA table_info(packages)').all() as Array<{ name: string }>).map(row => row.name);
     assert.deepEqual(columns.slice(-5), ['container_sha256', 'container_size', 'container_source_url', 'container_evidence_sha256', 'container_member']);
     assert.deepEqual((db.prepare('PRAGMA table_info(container_closures)').all() as Array<{ name: string }>).map(row => row.name).slice(0, 5), ['id', 'package_id', 'outer_sha256', 'outer_size', 'outer_evidence_sha256']);
@@ -302,6 +302,65 @@ test('dependency replay ignores field order and preserves an existing legacy ID'
     assert.throws(() => record(ambiguous, legacy), { code: 'INTEGRITY_FAILURE' });
     assert.equal(ambiguous.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).length, 3);
   } finally { ambiguous.close(); }
+});
+
+test('reconstructed component continuity is atomic, separate, and byte-stable on replay', async t => {
+  const path = await fixture(t);
+  new HistoricalLedger(path).close();
+  const db = new DatabaseSync(path);
+  db.exec('DROP TABLE IF EXISTS historical_reconstruction_pairs; PRAGMA user_version=5;');
+  const endpoints = ['1', '2'].map((digit, index) => {
+    const sha256 = digit.repeat(64);
+    const outerEvidenceSha256 = String(index + 3).repeat(64);
+    const cabinetSha256 = String(index + 5).repeat(64);
+    const outerSize = 533_000_000 + index;
+    db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(cabinetSha256, cabinetSha256, 1000,
+      null, null, null, input.sourceUrl, input.sourceEvidenceSha256, sha256, outerSize, input.sourceUrl,
+      outerEvidenceSha256, 'test.cab');
+    return { sha256, outerEvidenceSha256, outerSize, cabinetSha256 };
+  });
+  db.close();
+  const old = new HistoricalLedger(path, { readOnly: true });
+  assert.equal(old.summary().packages, 2);
+  old.close();
+  const ledger = new HistoricalLedger(path);
+  const closures = endpoints.map(endpoint => ledger.commitContainerClosure(endpoint.cabinetSha256, {
+    schemaVersion: 1, outerSha256: endpoint.sha256, outerSize: endpoint.outerSize,
+    outerEvidenceSha256: endpoint.outerEvidenceSha256, members: [
+      { name: 'test.cab', bytes: 1000, disposition: 'extracted', sha256: endpoint.cabinetSha256, reason: null },
+    ],
+  }, { adapterId: 'inert', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: false }));
+  const pair = {
+    profile: 'pa31-reverse-forward-v1',
+    component: 'Microsoft-Windows-Test',
+    filename: 'inert.dll',
+    architecture: 'amd64',
+    language: 'neutral',
+    publicKeyToken: '31bf3856ad364e35',
+    baseline: { closureId: closures[0]!.closureId, outerSha256: endpoints[0]!.sha256, version: '10.0.26100.1', bytes: 1000,
+      digest: '7'.repeat(64), expectedDigest: '7'.repeat(64), manifestReceiptSha256: 'a'.repeat(64) },
+    descendant: { closureId: closures[1]!.closureId, outerSha256: endpoints[1]!.sha256, version: '10.0.26100.2', bytes: 1100,
+      digest: '8'.repeat(64), expectedDigest: '8'.repeat(64), manifestReceiptSha256: 'b'.repeat(64) },
+    reconstructionReceiptSha256: 'c'.repeat(64),
+    configurationSha256: 'd'.repeat(64),
+    implementationSha256: 'e'.repeat(64),
+  };
+  const before = await readFile(path);
+  assert.throws(() => ledger.commitReconstructionPair({ ...pair, descendant: { ...pair.descendant, expectedDigest: '9'.repeat(64) } }), { code: 'INTEGRITY_FAILURE' });
+  assert.throws(() => ledger.commitReconstructionPair({ ...pair, descendant: { ...pair.descendant, closureId: '9'.repeat(64) } }), { code: 'SNAPSHOT_UNAVAILABLE' });
+  assert.deepEqual(await readFile(path), before);
+  const id = ledger.commitReconstructionPair(pair);
+  assert.deepEqual(ledger.summary(), { packages: 2, artifacts: 0, observations: 0, extractions: 0, attempts: 0 });
+  ledger.close();
+
+  const committed = await readFile(path);
+  const reopened = new HistoricalLedger(path);
+  try {
+    assert.deepEqual(reopened.reconstructionPair(id), pair);
+    assert.equal(reopened.commitReconstructionPair(pair), id);
+    assert.throws(() => reopened.commitReconstructionPair({ ...pair, implementationSha256: 'f'.repeat(64) }), { code: 'INTEGRITY_FAILURE' });
+  } finally { reopened.close(); }
+  assert.deepEqual(await readFile(path), committed);
 });
 
 test('container closure is durable, queryable, replay-safe and records profile-change reacquisition', async t => {

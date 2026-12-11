@@ -138,6 +138,30 @@ export interface HistoricalSearchRow {
   filename: string; product: string; branch: string; architecture: string; build: string | null; kb: string | null;
   machine: number; timestamp: number; sizeOfImage: number; format: 'PE32' | 'PE32+';
 }
+const reconstructionEndpoint = z.object({
+  closureId: sha,
+  outerSha256: sha,
+  version: z.string().regex(/^(?:\d{1,6}\.){3}\d{1,6}$/),
+  bytes: z.number().int().positive().max(8 * 1024 * 1024),
+  digest: sha,
+  expectedDigest: sha,
+  manifestReceiptSha256: sha,
+}).strict();
+const reconstructionPair = z.object({
+  profile: z.literal('pa31-reverse-forward-v1'),
+  component: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/),
+  filename: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\.dll$/i),
+  architecture: z.literal('amd64'),
+  language: z.string().regex(/^[A-Za-z0-9-]{1,35}$/),
+  publicKeyToken: z.string().regex(/^[a-f0-9]{16}$/),
+  baseline: reconstructionEndpoint,
+  descendant: reconstructionEndpoint,
+  reconstructionReceiptSha256: sha,
+  configurationSha256: sha,
+  implementationSha256: sha,
+}).strict();
+export type HistoricalReconstructionPair = z.infer<typeof reconstructionPair>;
+
 export class HistoricalLedger {
   private readonly db: DatabaseSync;
   constructor(path: string, options: HistoricalLedgerOptions = {}) {
@@ -158,9 +182,14 @@ export class HistoricalLedger {
         : 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
       if (exists) {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
-        if (![1, 2, 3, 4, 5].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
+        if (![1, 2, 3, 4, 5, 6].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
-        if (!readOnly && version !== 5) { this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema(); }
+        if (!readOnly && version !== 6) {
+          if (Number(version) < 5) {
+            this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema();
+          }
+          this.migrateReconstructionSchema();
+        }
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
           CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL,
@@ -171,7 +200,7 @@ export class HistoricalLedger {
           CREATE TABLE extractions(id TEXT PRIMARY KEY, artifact_sha256 TEXT NOT NULL REFERENCES artifacts, extractor_sha256 TEXT NOT NULL, configuration_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status='observed'), deferred TEXT NOT NULL) STRICT;
           CREATE TABLE attempts(id TEXT PRIMARY KEY, input_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('running','interrupted','complete')), memory_reserved INTEGER NOT NULL, transient_reserved INTEGER NOT NULL, observation_id TEXT REFERENCES observations) STRICT;
           PRAGMA application_id=1463961649; PRAGMA user_version=1; COMMIT;`);
-        this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema();
+        this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema(); this.migrateReconstructionSchema();
       }
     } catch (error) { this.db.close(); throw error; }
   }
@@ -271,7 +300,77 @@ export class HistoricalLedger {
       CREATE INDEX IF NOT EXISTS historical_dependency_target ON historical_dependencies(target_package_sha256, target_source_evidence_sha256, id);
       PRAGMA user_version=5; COMMIT;`);
   }
+  private migrateReconstructionSchema(): void {
+    this.db.exec(`BEGIN IMMEDIATE;
+      CREATE TABLE historical_reconstruction_pairs(
+        id TEXT PRIMARY KEY, profile TEXT NOT NULL,
+        component TEXT NOT NULL, filename TEXT NOT NULL, architecture TEXT NOT NULL, language TEXT NOT NULL, public_key_token TEXT NOT NULL,
+        baseline_closure_id TEXT NOT NULL REFERENCES container_closures, baseline_version TEXT NOT NULL,
+        baseline_bytes INTEGER NOT NULL, baseline_sha256 TEXT NOT NULL, baseline_manifest_sha256 TEXT NOT NULL,
+        descendant_closure_id TEXT NOT NULL REFERENCES container_closures, descendant_version TEXT NOT NULL,
+        descendant_bytes INTEGER NOT NULL, descendant_sha256 TEXT NOT NULL, descendant_manifest_sha256 TEXT NOT NULL,
+        reconstruction_receipt_sha256 TEXT NOT NULL, configuration_sha256 TEXT NOT NULL, implementation_sha256 TEXT NOT NULL,
+        CHECK (baseline_closure_id <> descendant_closure_id)
+      ) STRICT;
+      PRAGMA user_version=6; COMMIT;`);
+  }
   close(): void { this.db.close(); }
+
+  /** Admit reconstructed identities from a reviewed offline result and separate manifest evidence. */
+  commitReconstructionPair(input: unknown): string {
+    const value = reconstructionPair.parse(input);
+    const { baseline, descendant } = value;
+    if (baseline.digest !== baseline.expectedDigest || descendant.digest !== descendant.expectedDigest ||
+        baseline.closureId === descendant.closureId || baseline.outerSha256 === descendant.outerSha256 ||
+        baseline.version === descendant.version || baseline.manifestReceiptSha256 === descendant.manifestReceiptSha256 ||
+        [baseline.manifestReceiptSha256, descendant.manifestReceiptSha256].includes(value.reconstructionReceiptSha256)) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Reconstruction does not bind two distinct component versions with matching independent digests.');
+    }
+    const identity = [value.profile, value.component, value.filename, value.architecture, value.language, value.publicKeyToken] as const;
+    const id = hash([...identity, baseline.closureId, baseline.version, descendant.closureId, descendant.version]);
+    const record = [id, ...identity, baseline.closureId, baseline.version, baseline.bytes, baseline.digest, baseline.manifestReceiptSha256,
+      descendant.closureId, descendant.version, descendant.bytes, descendant.digest, descendant.manifestReceiptSha256,
+      value.reconstructionReceiptSha256, value.configurationSha256, value.implementationSha256] as const;
+    return this.transaction(() => {
+      const closure = this.db.prepare('SELECT id FROM container_closures WHERE id=? AND outer_sha256=?');
+      for (const endpoint of [baseline, descendant]) {
+        if (!closure.get(endpoint.closureId, endpoint.outerSha256)) {
+          throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Reconstruction has no matching admitted retained container closure.');
+        }
+      }
+      const existing = this.db.prepare('SELECT * FROM historical_reconstruction_pairs WHERE id=?').get(id);
+      if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(record)) {
+        throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting reconstruction evidence requires explicit reconciliation.');
+      }
+      if (!existing) this.db.prepare(`INSERT INTO historical_reconstruction_pairs VALUES(${record.map(() => '?').join(',')})`).run(...record);
+      return id;
+    });
+  }
+
+  reconstructionPair(id: string): HistoricalReconstructionPair | null {
+    sha.parse(id);
+    if (!this.db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='historical_reconstruction_pairs'").get()) return null;
+    const row = this.db.prepare(`
+      SELECT r.*, b.outer_sha256 AS baseline_outer_sha256, d.outer_sha256 AS descendant_outer_sha256
+      FROM historical_reconstruction_pairs r
+      JOIN container_closures b ON b.id=r.baseline_closure_id
+      JOIN container_closures d ON d.id=r.descendant_closure_id
+      WHERE r.id=?`).get(id);
+    if (!row) return null;
+    const endpoint = (side: 'baseline' | 'descendant') => ({
+      closureId: row[`${side}_closure_id`], outerSha256: row[`${side}_outer_sha256`],
+      version: row[`${side}_version`], bytes: row[`${side}_bytes`],
+      digest: row[`${side}_sha256`], expectedDigest: row[`${side}_sha256`],
+      manifestReceiptSha256: row[`${side}_manifest_sha256`],
+    });
+    return reconstructionPair.parse({
+      profile: row.profile, component: row.component, filename: row.filename,
+      architecture: row.architecture, language: row.language, publicKeyToken: row.public_key_token,
+      baseline: endpoint('baseline'), descendant: endpoint('descendant'),
+      reconstructionReceiptSha256: row.reconstruction_receipt_sha256,
+      configurationSha256: row.configuration_sha256, implementationSha256: row.implementation_sha256,
+    });
+  }
   private transaction<T>(work: () => T): T {
     this.db.exec('BEGIN IMMEDIATE');
     try { const result = work(); this.db.exec('COMMIT'); return result; }
