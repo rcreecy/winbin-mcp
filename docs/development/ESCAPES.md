@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-034 — Reacquisition query returned a false requirement flag
+
+Requirements: IDX-003, IDX-004, ADR-021, V-HIST-01. On `8f79402`, the aggregate query correctly selected members with an outstanding requirement from a prior profile, then projected the current profile's false flag. The earlier closure proof counted eligible rows without checking the history-only case.
+
+Every row in the aggregate reacquisition query now reports the outstanding requirement. The profile-specific view still reports the flag recorded for that profile. In a disposable copy using two exact retained checkpoint closure receipts, all seven history-only rows reported false before the fix and true afterward. The second closure, bounded row limit, unresolved artifact comparison and stored bytes were preserved. [Retained closure query proof](evidence/historical-closure-reacquisition-queue-2026-12-10.json)
+
 ## ESC-033 — Missing staged historical input returned a raw filesystem error
 
 Requirements: IDX-003, SEC-001, API-001. On `6f38625`, the historical input reader let the initial missing-leaf error escape as `ENOENT` with the local path. The existing bounded input checks exercised present and unsafe files. The added cleanup regression failed on the missing input.

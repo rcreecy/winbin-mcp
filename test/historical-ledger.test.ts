@@ -330,6 +330,12 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true }), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: true }), { code: 'INTEGRITY_FAILURE' });
     assert.equal(ledger.incompleteContainerClosures()[0]?.reuseState, 'fresh');
+    ledger.commitContainerClosure(input.packageSha256, closure, {
+      adapterId: 'wim-inventory-v3', profileVersion: '3', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: false,
+    });
+    assert.deepEqual(ledger.containerMembersByProfile('wim-inventory-v3', '3').map(row => row.reacquisitionRequired), [false, false]);
+    assert.deepEqual(ledger.containerMembersNeedingReacquisition().map(row => row.reacquisitionRequired), [true, true]);
+    assert.equal(ledger.containerMembersNeedingReacquisition(1).length, 1);
   } finally { ledger.close(); }
 });
 
