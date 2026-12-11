@@ -1,0 +1,600 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "f61e806e8d112335ddfa579bf5139e06c71a3824",
+  "runtime": "v24.24.0",
+  "sqlite": "3.54.1",
+  "evidenceKind": "Read-only retained Core portable comparison resource measurements",
+  "driverSha256": "45a355075e2478e50189f978d34162a8595127e5e08356af8d7311b13beebd2d",
+  "code": {
+    "core": "e487e6f89e58379bc070a9341d7f9a891eb171d0aa9d5e6471e5e6bff7c8cddc",
+    "historical-ledger": "7dcc0a516a6464f205a2f1ed0888781200bf806d6ff7f9a5330168d74f50e23f",
+    "historical-comparison": "a84fcac64b68ccfee87a8aa3984ade9ccf96b18723d24d911b9c09c205be2e0e",
+    "index": "70962dc2a1ab731a43b41d93591d8861617237cbf74a8be6e433fc6da4b6fcb1"
+  },
+  "retainedInput": {
+    "anchor": "historical-retained-three-strata-2026-12-10.json",
+    "anchorSha256": "a1d9efc51bde76b578d3258187ae2c8fe8c01ab9c258915a5dc021b0010b3c4f",
+    "sha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+    "bytes": 3239936,
+    "ledgerSchema": 5
+  },
+  "bounds": {
+    "serialChildDeadlineMs": 15000,
+    "v8OldSpaceMiB": 256,
+    "repetitionsPerChild": 128,
+    "measurementProcesses": 9,
+    "digestRefusalProcesses": 1
+  },
+  "checks": {
+    "modifiedDigestRefusedBeforeOpen": true,
+    "sourceAndSidecarsUnchanged": true,
+    "portableResultsVerifiedAgainstPriorReceipt": true
+  },
+  "strata": [
+    {
+      "query": {
+        "filename": "compatctrl.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "artifacts": [
+        "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+        "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583"
+      ],
+      "trials": [
+        {
+          "index": 0,
+          "trial": 1,
+          "openReadOnlyLedger": {
+            "wallMs": 8.411300000000011,
+            "cpuMicros": {
+              "user": 16000,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 62943232,
+              "processPeakRssKiB": 61480
+            },
+            "after": {
+              "currentRssBytes": 65380352,
+              "processPeakRssKiB": 63848
+            }
+          },
+          "firstComparison": {
+            "wallMs": 19.082899999999995,
+            "cpuMicros": {
+              "user": 15000,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 65380352,
+              "processPeakRssKiB": 63848
+            },
+            "after": {
+              "currentRssBytes": 67129344,
+              "processPeakRssKiB": 65556
+            }
+          },
+          "repeated": {
+            "calls": 128,
+            "p50Ms": 1.0129999999999768,
+            "p95Ms": 1.5261999999999887,
+            "maxMs": 4.015800000000013,
+            "wallMs": 146.1239,
+            "cpuMicros": {
+              "user": 188000,
+              "system": 32000
+            },
+            "before": {
+              "currentRssBytes": 67129344,
+              "processPeakRssKiB": 65556
+            },
+            "after": {
+              "currentRssBytes": 72179712,
+              "processPeakRssKiB": 75780
+            }
+          },
+          "portableSnapshotId": "historical:22752204df608957b5528d1871f22f34d6255c1b0eab9d01028e1416a12d5c25",
+          "portableManifestSha256": "ce195ad1af848c2708ecbecb51774fb617631bf2fc35fc01a6ca740d024d12fd",
+          "wrongArchitectureEmpty": true,
+          "overLimitRefused": true
+        },
+        {
+          "index": 0,
+          "trial": 2,
+          "openReadOnlyLedger": {
+            "wallMs": 8.693700000000007,
+            "cpuMicros": {
+              "user": 0,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 63287296,
+              "processPeakRssKiB": 61816
+            },
+            "after": {
+              "currentRssBytes": 65814528,
+              "processPeakRssKiB": 64272
+            }
+          },
+          "firstComparison": {
+            "wallMs": 20.170000000000016,
+            "cpuMicros": {
+              "user": 16000,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 65814528,
+              "processPeakRssKiB": 64272
+            },
+            "after": {
+              "currentRssBytes": 67465216,
+              "processPeakRssKiB": 65884
+            }
+          },
+          "repeated": {
+            "calls": 128,
+            "p50Ms": 0.9849000000000387,
+            "p95Ms": 1.4204000000000008,
+            "maxMs": 4.273500000000013,
+            "wallMs": 134.5627,
+            "cpuMicros": {
+              "user": 94000,
+              "system": 63000
+            },
+            "before": {
+              "currentRssBytes": 67465216,
+              "processPeakRssKiB": 65884
+            },
+            "after": {
+              "currentRssBytes": 72286208,
+              "processPeakRssKiB": 75996
+            }
+          },
+          "portableSnapshotId": "historical:22752204df608957b5528d1871f22f34d6255c1b0eab9d01028e1416a12d5c25",
+          "portableManifestSha256": "ce195ad1af848c2708ecbecb51774fb617631bf2fc35fc01a6ca740d024d12fd",
+          "wrongArchitectureEmpty": true,
+          "overLimitRefused": true
+        },
+        {
+          "index": 0,
+          "trial": 3,
+          "openReadOnlyLedger": {
+            "wallMs": 8.53740000000002,
+            "cpuMicros": {
+              "user": 0,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 63143936,
+              "processPeakRssKiB": 61676
+            },
+            "after": {
+              "currentRssBytes": 65507328,
+              "processPeakRssKiB": 63972
+            }
+          },
+          "firstComparison": {
+            "wallMs": 19.48169999999999,
+            "cpuMicros": {
+              "user": 31000,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 65507328,
+              "processPeakRssKiB": 63972
+            },
+            "after": {
+              "currentRssBytes": 67366912,
+              "processPeakRssKiB": 65788
+            }
+          },
+          "repeated": {
+            "calls": 128,
+            "p50Ms": 0.9770000000000323,
+            "p95Ms": 2.0097999999999843,
+            "maxMs": 5.571399999999983,
+            "wallMs": 156.04610000000002,
+            "cpuMicros": {
+              "user": 125000,
+              "system": 32000
+            },
+            "before": {
+              "currentRssBytes": 67366912,
+              "processPeakRssKiB": 65788
+            },
+            "after": {
+              "currentRssBytes": 72384512,
+              "processPeakRssKiB": 76036
+            }
+          },
+          "portableSnapshotId": "historical:22752204df608957b5528d1871f22f34d6255c1b0eab9d01028e1416a12d5c25",
+          "portableManifestSha256": "ce195ad1af848c2708ecbecb51774fb617631bf2fc35fc01a6ca740d024d12fd",
+          "wrongArchitectureEmpty": true,
+          "overLimitRefused": true
+        }
+      ]
+    },
+    {
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "artifacts": [
+        "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+        "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8"
+      ],
+      "trials": [
+        {
+          "index": 1,
+          "trial": 1,
+          "openReadOnlyLedger": {
+            "wallMs": 13.335499999999968,
+            "cpuMicros": {
+              "user": 15000,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 62734336,
+              "processPeakRssKiB": 61276
+            },
+            "after": {
+              "currentRssBytes": 65359872,
+              "processPeakRssKiB": 63828
+            }
+          },
+          "firstComparison": {
+            "wallMs": 11.99090000000001,
+            "cpuMicros": {
+              "user": 16000,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 65359872,
+              "processPeakRssKiB": 63828
+            },
+            "after": {
+              "currentRssBytes": 65925120,
+              "processPeakRssKiB": 64380
+            }
+          },
+          "repeated": {
+            "calls": 128,
+            "p50Ms": 1.5548000000000002,
+            "p95Ms": 2.013300000000015,
+            "maxMs": 2.4704000000000406,
+            "wallMs": 192.55339999999995,
+            "cpuMicros": {
+              "user": 140000,
+              "system": 63000
+            },
+            "before": {
+              "currentRssBytes": 65925120,
+              "processPeakRssKiB": 64380
+            },
+            "after": {
+              "currentRssBytes": 78225408,
+              "processPeakRssKiB": 76392
+            }
+          },
+          "portableSnapshotId": "historical:3e2cb568a0b566134d77c27323ba5cac4d5d503b5259032a437388965b1463f8",
+          "portableManifestSha256": "fb13243fd2fa670cdce975af0dc9091544cc3d3958fc07d2db57e5b7a4a86cb0",
+          "wrongArchitectureEmpty": true,
+          "overLimitRefused": true
+        },
+        {
+          "index": 1,
+          "trial": 2,
+          "openReadOnlyLedger": {
+            "wallMs": 11.886700000000019,
+            "cpuMicros": {
+              "user": 15000,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 63348736,
+              "processPeakRssKiB": 61876
+            },
+            "after": {
+              "currentRssBytes": 65835008,
+              "processPeakRssKiB": 64292
+            }
+          },
+          "firstComparison": {
+            "wallMs": 13.988500000000045,
+            "cpuMicros": {
+              "user": 16000,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 65835008,
+              "processPeakRssKiB": 64292
+            },
+            "after": {
+              "currentRssBytes": 66465792,
+              "processPeakRssKiB": 64908
+            }
+          },
+          "repeated": {
+            "calls": 128,
+            "p50Ms": 1.411299999999983,
+            "p95Ms": 1.7668000000000461,
+            "maxMs": 2.1037000000000035,
+            "wallMs": 170.87709999999998,
+            "cpuMicros": {
+              "user": 172000,
+              "system": 31000
+            },
+            "before": {
+              "currentRssBytes": 66465792,
+              "processPeakRssKiB": 64908
+            },
+            "after": {
+              "currentRssBytes": 78553088,
+              "processPeakRssKiB": 76712
+            }
+          },
+          "portableSnapshotId": "historical:3e2cb568a0b566134d77c27323ba5cac4d5d503b5259032a437388965b1463f8",
+          "portableManifestSha256": "fb13243fd2fa670cdce975af0dc9091544cc3d3958fc07d2db57e5b7a4a86cb0",
+          "wrongArchitectureEmpty": true,
+          "overLimitRefused": true
+        },
+        {
+          "index": 1,
+          "trial": 3,
+          "openReadOnlyLedger": {
+            "wallMs": 12.192499999999995,
+            "cpuMicros": {
+              "user": 15000,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 63475712,
+              "processPeakRssKiB": 62000
+            },
+            "after": {
+              "currentRssBytes": 65859584,
+              "processPeakRssKiB": 64316
+            }
+          },
+          "firstComparison": {
+            "wallMs": 10.818399999999997,
+            "cpuMicros": {
+              "user": 0,
+              "system": 16000
+            },
+            "before": {
+              "currentRssBytes": 65859584,
+              "processPeakRssKiB": 64316
+            },
+            "after": {
+              "currentRssBytes": 66527232,
+              "processPeakRssKiB": 64968
+            }
+          },
+          "repeated": {
+            "calls": 128,
+            "p50Ms": 1.163499999999999,
+            "p95Ms": 1.7133000000000038,
+            "maxMs": 1.9015999999999735,
+            "wallMs": 161.97879999999998,
+            "cpuMicros": {
+              "user": 125000,
+              "system": 31000
+            },
+            "before": {
+              "currentRssBytes": 66527232,
+              "processPeakRssKiB": 64968
+            },
+            "after": {
+              "currentRssBytes": 78782464,
+              "processPeakRssKiB": 76936
+            }
+          },
+          "portableSnapshotId": "historical:3e2cb568a0b566134d77c27323ba5cac4d5d503b5259032a437388965b1463f8",
+          "portableManifestSha256": "fb13243fd2fa670cdce975af0dc9091544cc3d3958fc07d2db57e5b7a4a86cb0",
+          "wrongArchitectureEmpty": true,
+          "overLimitRefused": true
+        }
+      ]
+    },
+    {
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x86",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "artifacts": [
+        "8e1476be5da4c714b8874995b7fd150deaa4fa817ce50bb6d40daa08dd4a1912",
+        "f263512607f5a348ba30c268ade0aa027375bb14077b40ecc483af1ef059a462"
+      ],
+      "trials": [
+        {
+          "index": 2,
+          "trial": 1,
+          "openReadOnlyLedger": {
+            "wallMs": 13.206199999999995,
+            "cpuMicros": {
+              "user": 0,
+              "system": 16000
+            },
+            "before": {
+              "currentRssBytes": 62894080,
+              "processPeakRssKiB": 61432
+            },
+            "after": {
+              "currentRssBytes": 65474560,
+              "processPeakRssKiB": 63940
+            }
+          },
+          "firstComparison": {
+            "wallMs": 8.307799999999986,
+            "cpuMicros": {
+              "user": 0,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 65474560,
+              "processPeakRssKiB": 63940
+            },
+            "after": {
+              "currentRssBytes": 66048000,
+              "processPeakRssKiB": 64500
+            }
+          },
+          "repeated": {
+            "calls": 128,
+            "p50Ms": 1.1062000000000012,
+            "p95Ms": 1.578899999999976,
+            "maxMs": 1.7982999999999834,
+            "wallMs": 148.27550000000002,
+            "cpuMicros": {
+              "user": 140000,
+              "system": 15000
+            },
+            "before": {
+              "currentRssBytes": 66048000,
+              "processPeakRssKiB": 64500
+            },
+            "after": {
+              "currentRssBytes": 78176256,
+              "processPeakRssKiB": 76344
+            }
+          },
+          "portableSnapshotId": "historical:62331a491a8188abce4a87aafc46e93f133ba944f71f0398387b8eccfe02eee3",
+          "portableManifestSha256": "20c06257a545fe5e43818c490524d3cdc33c3932bb87628b117ddfa909050902",
+          "wrongArchitectureEmpty": true,
+          "overLimitRefused": true
+        },
+        {
+          "index": 2,
+          "trial": 2,
+          "openReadOnlyLedger": {
+            "wallMs": 8.185699999999997,
+            "cpuMicros": {
+              "user": 15000,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 63475712,
+              "processPeakRssKiB": 62000
+            },
+            "after": {
+              "currentRssBytes": 65806336,
+              "processPeakRssKiB": 64264
+            }
+          },
+          "firstComparison": {
+            "wallMs": 9.162799999999976,
+            "cpuMicros": {
+              "user": 0,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 65806336,
+              "processPeakRssKiB": 64264
+            },
+            "after": {
+              "currentRssBytes": 66478080,
+              "processPeakRssKiB": 64920
+            }
+          },
+          "repeated": {
+            "calls": 128,
+            "p50Ms": 0.8119000000000369,
+            "p95Ms": 1.3035999999999888,
+            "maxMs": 1.6795999999999935,
+            "wallMs": 115.69049999999999,
+            "cpuMicros": {
+              "user": 63000,
+              "system": 62000
+            },
+            "before": {
+              "currentRssBytes": 66478080,
+              "processPeakRssKiB": 64920
+            },
+            "after": {
+              "currentRssBytes": 78458880,
+              "processPeakRssKiB": 76624
+            }
+          },
+          "portableSnapshotId": "historical:62331a491a8188abce4a87aafc46e93f133ba944f71f0398387b8eccfe02eee3",
+          "portableManifestSha256": "20c06257a545fe5e43818c490524d3cdc33c3932bb87628b117ddfa909050902",
+          "wrongArchitectureEmpty": true,
+          "overLimitRefused": true
+        },
+        {
+          "index": 2,
+          "trial": 3,
+          "openReadOnlyLedger": {
+            "wallMs": 9.195300000000003,
+            "cpuMicros": {
+              "user": 15000,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 62681088,
+              "processPeakRssKiB": 61224
+            },
+            "after": {
+              "currentRssBytes": 65138688,
+              "processPeakRssKiB": 63612
+            }
+          },
+          "firstComparison": {
+            "wallMs": 8.703900000000004,
+            "cpuMicros": {
+              "user": 0,
+              "system": 0
+            },
+            "before": {
+              "currentRssBytes": 65142784,
+              "processPeakRssKiB": 63616
+            },
+            "after": {
+              "currentRssBytes": 65802240,
+              "processPeakRssKiB": 64260
+            }
+          },
+          "repeated": {
+            "calls": 128,
+            "p50Ms": 0.9457000000000164,
+            "p95Ms": 1.262900000000002,
+            "maxMs": 1.4066000000000258,
+            "wallMs": 126.17609999999999,
+            "cpuMicros": {
+              "user": 94000,
+              "system": 31000
+            },
+            "before": {
+              "currentRssBytes": 65802240,
+              "processPeakRssKiB": 64260
+            },
+            "after": {
+              "currentRssBytes": 78192640,
+              "processPeakRssKiB": 76360
+            }
+          },
+          "portableSnapshotId": "historical:62331a491a8188abce4a87aafc46e93f133ba944f71f0398387b8eccfe02eee3",
+          "portableManifestSha256": "20c06257a545fe5e43818c490524d3cdc33c3932bb87628b117ddfa909050902",
+          "wrongArchitectureEmpty": true,
+          "overLimitRefused": true
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "A fresh Node process and SQLite connection do not clear the operating-system file cache.",
+    "RSS fields are process checkpoints and process-lifetime high-water, including module load and the in-memory LocalIndex. They cannot isolate SQLite allocations or family committed memory.",
+    "Batch CPU and elapsed time include the per-call snapshot assertion and timing loop. Per-call timings cover the existing Core entry point without CLI/MCP transport.",
+    "Database bytes are the retained input size. Statement rows examined, physical I/O, transient allocation, lineage and integrated V-HIST-01 acceptance remain unmeasured.",
+    "No package payload, native worker, network request or publication."
+  ]
+}
