@@ -1,0 +1,130 @@
+{
+  "evidenceClass": "retained upstream package and reviewed report, instrumented process termination on disposable local ledgers",
+  "rawReceiptSha256": [
+    "4ec4e01bf7366694a2c95e4a8db3f4e8736386fa6cceb1618e257b6efa81dcf6",
+    "1738e1a0883989af201e8c76cd6ba6a2a039d6e3279b6246f01948773a0fe6ab"
+  ],
+  "hotJournalSha256": [
+    "d9fdb117e7dcdbc178cf622d7aa38f31edd4de3a9a1885fd5f422835401d31b6",
+    "3ead6078c9d9ae28143c1cb3679c6db1cdba636d181f7d3e35be1a54b0c4e7b3"
+  ],
+  "schemaVersion": 1,
+  "sourceRevision": "038c9aee5ada0272b951d60dc36939756a65b17e",
+  "node": "v24.24.0",
+  "sqlite": "3.54.1",
+  "configuration": {
+    "limits": {
+      "deadlineMs": 20000,
+      "fallbackMs": 25000,
+      "maxOutputBytes": 4096,
+      "maxDatabaseBytes": 4194304,
+      "maxJournalBytes": 1048576,
+      "maxPackageBytes": 10000000,
+      "serialChildren": 1
+    },
+    "testOnlyBeforeCommit": {
+      "cachePages": 1,
+      "spillThresholdPages": 1
+    },
+    "productionJournalMode": "DELETE",
+    "cases": [
+      "control",
+      "before-commit-dirty-pages",
+      "after-commit-before-ack"
+    ]
+  },
+  "configurationSha256": "2f7562aa9f1030a087ebd6ef6aef4d6b7ee389766d055ef5aed3e09041bb99bf",
+  "code": [
+    [
+      "dist/scripts/persist-b1-assembly-manifest.js",
+      "3844860971fb30f71d222b2ab4962910c4cca587fddc0537e5d9ca627cff50d0"
+    ],
+    [
+      "dist/scripts/verify-b1-assembly-cab.js",
+      "e2684e8383295c5a7b2f938eef0d34c04cb16d492a7a57dc7227ef6f8ba673bd"
+    ],
+    [
+      "dist/src/historical-ledger.js",
+      "cd98b3474f01098b0e46cef20c55b0364f679d509bf9cc2202fed5a4b03fb717"
+    ],
+    [
+      "dist/src/cab.js",
+      "5a00bec4ff5d032e383301924a2851eb6302353207393e50dfd43bb0a6025ad0"
+    ],
+    [
+      "dist/src/retained-evidence-file.js",
+      "44e16a9d7952a5e48a93f56dea1503649999eba76b571bc7b75c84d7081ba167"
+    ],
+    [
+      "pause.mjs",
+      "48d36efd281f8cd3ae431a097253cd11d8c90f0760575f7bb785e453ea9e92ab"
+    ],
+    [
+      "measure.mjs",
+      "7354b6d327fc8abbb3471d89f2b4b9457ea06cd80e4625df6b54bf99f214445b"
+    ],
+    [
+      "package-lock.json",
+      "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d"
+    ]
+  ],
+  "sourceSha": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "reportSha": "9f76c3b67dd7db6c543035df9d4df583ae308352d384a92e3c1b23a814bac8ab",
+  "packageSha": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+  "migratedSha256": "671a272aab645aa1854588d32685a230d52137982a2bd73af6268361705c2113",
+  "committedSha256": "60baf62d838e8d1da8aa234ef28542c023220c15c79427cbdd216c5514e9cc76",
+  "counts": {
+    "before": [
+      0,
+      0,
+      70
+    ],
+    "after": [
+      1,
+      1,
+      70
+    ],
+    "tuple": [
+      "work",
+      "memberships",
+      "artifactObservations"
+    ]
+  },
+  "firstAdmission": {
+    "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+    "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+    "reusedProjection": false
+  },
+  "readonlyRefusal": {
+    "code": "ERR_SQLITE_ERROR",
+    "errcode": 776
+  },
+  "rollbackRestoredOriginalBytes": true,
+  "exactRetryMatchedControl": true,
+  "after": {
+    "phase": "after-commit-before-ack",
+    "signal": "SIGKILL",
+    "successfulReceiptBytes": 0,
+    "dbSha256": "60baf62d838e8d1da8aa234ef28542c023220c15c79427cbdd216c5514e9cc76",
+    "dbBytes": 3268608,
+    "journalBytes": 0,
+    "journalSha256": null,
+    "journalHeader": null
+  },
+  "replay": {
+    "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+    "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+    "reusedProjection": true
+  },
+  "duplicateReplayByteIdentical": true,
+  "remainingSidecars": 0,
+  "before": {
+    "phase": "before-commit-dirty-pages",
+    "signal": "SIGKILL",
+    "successfulReceiptBytes": 0,
+    "dbSha256": "50b46176348853f2f8c3abd981e11ec7892ee1e440d743db1316149eb83a4be2",
+    "dbBytes": 3268608,
+    "journalBytes": 17936,
+    "journalHeader": "d9d505f920a163d7"
+  }
+}
