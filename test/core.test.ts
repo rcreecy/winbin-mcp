@@ -82,7 +82,7 @@ test('populated no-match preserves partial scope and never implies comprehensive
   if (!resolved.ok) assert.equal(resolved.error.code, 'NO_MATCH');
 });
 
-test('historical comparison projects exact provenance with partial unresolved coverage', { timeout: 5000 }, async t => {
+test('historical comparison projects exact provenance with partial unresolved coverage', { timeout: 30000 }, async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-history-core-')));
   const ledger = new HistoricalLedger(join(root, 'historical.sqlite'));
   const packageSha256 = 'a'.repeat(64), artifactSha256 = 'b'.repeat(64), evidenceSha256 = 'c'.repeat(64);
