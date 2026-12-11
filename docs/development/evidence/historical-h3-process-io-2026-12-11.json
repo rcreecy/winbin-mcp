@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "revision": "00f8f57e137d1afd0e2398c4d946326da54991ca",
+  "primaryEvidence": "historical-h3-four-scope-query-2026-12-11.json",
+  "runtime": "24.24.0",
+  "hostCounterSource": "Win32_Process",
+  "workerSha256": "43570353798decf649d8f637307f4e4a1ce57fff9bcccc3fc833d2c119db52d7",
+  "workerModuleSha256": "2409dab9548b5a0fa4519b3506f6927c25ea076b7b17c66053068b8aafffb361",
+  "historicalLedgerSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "comparisonCounterRuns": [
+    {
+      "mode": -1,
+      "comparisons": 0,
+      "open": {
+        "reads": 1147,
+        "readBytes": 4649294,
+        "writes": 1,
+        "writtenBytes": 7,
+        "pageFaults": 824
+      },
+      "queryBatch": {
+        "reads": 2,
+        "readBytes": 5,
+        "writes": 1,
+        "writtenBytes": 5,
+        "pageFaults": 0
+      },
+      "peakWorkingSetBytes": 64348160
+    },
+    {
+      "mode": 0,
+      "comparisons": 128,
+      "open": {
+        "reads": 1147,
+        "readBytes": 4649294,
+        "writes": 1,
+        "writtenBytes": 7,
+        "pageFaults": 902
+      },
+      "queryBatch": {
+        "reads": 137,
+        "readBytes": 30725,
+        "writes": 1,
+        "writtenBytes": 5,
+        "pageFaults": 3780
+      },
+      "peakWorkingSetBytes": 76546048
+    },
+    {
+      "mode": 1,
+      "comparisons": 128,
+      "open": {
+        "reads": 1147,
+        "readBytes": 4649294,
+        "writes": 1,
+        "writtenBytes": 7,
+        "pageFaults": 868
+      },
+      "queryBatch": {
+        "reads": 136,
+        "readBytes": 26629,
+        "writes": 1,
+        "writtenBytes": 5,
+        "pageFaults": 3383
+      },
+      "peakWorkingSetBytes": 77438976
+    },
+    {
+      "mode": 2,
+      "comparisons": 128,
+      "open": {
+        "reads": 1147,
+        "readBytes": 4649294,
+        "writes": 1,
+        "writtenBytes": 7,
+        "pageFaults": 890
+      },
+      "queryBatch": {
+        "reads": 137,
+        "readBytes": 30725,
+        "writes": 1,
+        "writtenBytes": 5,
+        "pageFaults": 3307
+      },
+      "peakWorkingSetBytes": 77291520
+    },
+    {
+      "mode": 3,
+      "comparisons": 128,
+      "open": {
+        "reads": 1147,
+        "readBytes": 4649294,
+        "writes": 1,
+        "writtenBytes": 7,
+        "pageFaults": 875
+      },
+      "queryBatch": {
+        "reads": 260,
+        "readBytes": 12293,
+        "writes": 1,
+        "writtenBytes": 5,
+        "pageFaults": 1829
+      },
+      "peakWorkingSetBytes": 70914048
+    }
+  ],
+  "limitations": [
+    "OS counters measure process-level transfer accounting across all handled I/O, including protocol and module reads at phase boundaries. Mode -1 is a no-query control.",
+    "Open phase includes SQLite quick_check and opening the local index. Batch samples use the same database handle.",
+    "The counters do not attribute physical disk traffic, hard page faults, or SQL rows visited."
+  ],
+  "driverSha256": "2ec50bbeceac9d523ee6467a1f9e5abbce8a319e71c9be8a2bb3ba0019450ca7",
+  "databaseUnchanged": true,
+  "sidecarsCreated": false
+}
