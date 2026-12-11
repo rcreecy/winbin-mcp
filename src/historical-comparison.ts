@@ -200,7 +200,7 @@ const catalogReconstructionManifest = z.object({
   manifestSha256: sha256,
 }).strict();
 
-export function buildCatalogReconstructionManifest(associationId: string, associationInput: unknown, reconstructionInput: unknown) {
+function catalogReconstructionProjection(associationId: string, associationInput: unknown, reconstructionInput: unknown) {
   const association = historicalCatalogAssociation.parse(associationInput);
   const reconstruction = verifyHistoricalReconstructionManifest(reconstructionInput);
   if (historicalCatalogAssociationId(association) !== associationId || association.pairId !== reconstruction.pairId ||
@@ -208,19 +208,28 @@ export function buildCatalogReconstructionManifest(associationId: string, associ
       association.descendant.outerSha256 !== reconstruction.pair.descendant.outerSha256) {
     throw new Error('Catalog association and reconstruction identities do not match.');
   }
-  const projection = { kind: 'historical-catalog-reconstruction' as const, schemaVersion: 1 as const,
+  return { kind: 'historical-catalog-reconstruction' as const, schemaVersion: 1 as const,
     associationId, association, reconstruction };
+}
+
+function catalogReconstructionEnvelope(
+  projection: ReturnType<typeof catalogReconstructionProjection>, citation?: z.infer<typeof portableCitation>,
+) {
   const snapshotId = 'historical-catalog-reconstruction:' + portableDigest(projection);
-  const envelope = { ...projection, snapshotId, citation: buildPortableCitation(snapshotId) };
+  const envelope = { ...projection, snapshotId, citation: citation ?? buildPortableCitation(snapshotId) };
   return { ...envelope, manifestSha256: portableDigest(envelope) };
+}
+
+export function buildCatalogReconstructionManifest(associationId: string, associationInput: unknown, reconstructionInput: unknown) {
+  return catalogReconstructionEnvelope(catalogReconstructionProjection(associationId, associationInput, reconstructionInput));
 }
 
 export function verifyCatalogReconstructionManifest(value: unknown) {
   const parsed = catalogReconstructionManifest.parse(value);
-  const expected = buildCatalogReconstructionManifest(parsed.associationId, parsed.association, parsed.reconstruction);
-  if (expected.snapshotId !== parsed.snapshotId || expected.manifestSha256 !== parsed.manifestSha256 ||
-      portableDigest(parsed.citation) !== portableDigest(expected.citation)) {
+  const projection = catalogReconstructionProjection(parsed.associationId, parsed.association, parsed.reconstruction);
+  const verified = catalogReconstructionEnvelope(projection, parsed.citation);
+  if (verified.snapshotId !== parsed.snapshotId || verified.manifestSha256 !== parsed.manifestSha256) {
     throw new Error('Catalog reconstruction snapshot or manifest digest mismatch.');
   }
-  return expected;
+  return verified;
 }

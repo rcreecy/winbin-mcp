@@ -115,6 +115,18 @@ test('portable reconstruction binds exact versions, qualified continuity and cit
   assert.deepEqual(verifyCatalogReconstructionManifest(JSON.parse(JSON.stringify(scoped))), scoped);
   assert.deepEqual(scoped.reconstruction, manifest);
   assert.deepEqual(scoped.citation, manifest.citation);
+  const { manifestSha256: _outerDigest, snapshotId: _outerSnapshot, ...original } = scoped;
+  const { manifestSha256: _innerDigest, ...originalReconstruction } = original.reconstruction;
+  const previousCitation = { ...scoped.citation, software: { ...scoped.citation.software, version: '0.0.0-prior' } };
+  const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value), 'utf8').digest('hex');
+  const previousReconstruction = { ...originalReconstruction, citation: previousCitation };
+  const { citation: _outerCitation, ...base } = original;
+  const projection = { ...base, reconstruction: { ...previousReconstruction, manifestSha256: digest(previousReconstruction) } };
+  const previousEnvelope = { ...projection, snapshotId: 'historical-catalog-reconstruction:' + digest(projection), citation: previousCitation };
+  const previous = { ...previousEnvelope, manifestSha256: digest(previousEnvelope) };
+  assert.deepEqual(verifyCatalogReconstructionManifest(JSON.parse(JSON.stringify(previous))), previous);
+  assert.throws(() => verifyCatalogReconstructionManifest({ ...previous, citation: scoped.citation }), /manifest digest mismatch/);
+  assert.throws(() => verifyCatalogReconstructionManifest({ ...previous, reconstruction: manifest }), /manifest digest mismatch/);
   assert.throws(() => verifyCatalogReconstructionManifest({
     ...scoped, association: { ...association, evidenceSha256: '0'.repeat(64) },
   }), /manifest digest mismatch/);
