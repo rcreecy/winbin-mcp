@@ -20,6 +20,14 @@ Existing ledgers must carry SQLite's rollback-journal read and write format vers
 
 A disposable copy of the retained schema-6 construction database (`942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236`) admitted all four comparison and reconstruction scopes through Core. After migration to schema 7, both sets of 16 queries preserved their original snapshot and manifest digests and left their respective database bytes unchanged. Neither set created an SQLite sidecar. The original database was preserved and the disposable copies were removed. [Expected query scopes](evidence/historical-h3-four-scope-query-2026-12-11.json)
 
+### Interrupted reservation recovery
+
+After build, `node dist/scripts/b0-recover.js --inspect <construction-workspace> [attempt-id]` reads the ledger without changing it. Without an attempt ID it reports the active reservation, if any. The lock flag reports a filesystem marker only. Before recovery, independently establish that the original supervisor and its worker family have stopped. Preserve any stale lock and inspect its ownership. An existing lock blocks the command until the operator has separately archived that exact marker under the workspace's recovery authority.
+
+`node dist/scripts/b0-recover.js --interrupt-stopped <construction-workspace> <attempt-id> <input-sha256>` is the operator's explicit confirmation. It takes the same exclusive lock as B0, checks the exact attempt and digest before opening a writer, and releases that reservation only while it is still running under the same input identity. It preserves the interrupted attempt and any durable observations. Inspect the exact ID again if completion was uncertain. The command neither processes packages nor retries B0. A separately authorized run can reserve new work through the ordinary supervisor.
+
+An authored reservation on a disposable copy of the retained three-stratum ledger exercised both refusal cases and exact recovery. The existing 70 observations survived, and all four Core snapshots and manifest digests matched across the interrupt transition. The recovery persisted the authored attempt alongside the six existing attempts. The source files remained unchanged and the disposable copy was removed. This test exercised the operator entry point with a known fixture marker. Actual supervisor exit and native process cleanup require separate operational evidence.
+
 ## Native execution and measurement
 
 After build, run from the checkout with existing local inputs only:

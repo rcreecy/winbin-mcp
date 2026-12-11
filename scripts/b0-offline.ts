@@ -1,7 +1,7 @@
 // B0 only: existing fixed package, no downloader, one read-only parser process and one durable writer.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstat, open, readFile, statfs, unlink } from 'node:fs/promises';
+import { lstat, readFile, statfs } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
@@ -18,6 +18,7 @@ import { assertB0StructuralResultBounds, historicalManifestContext, readHistoric
 import { packageIdentity, parseKnownPackage } from '../src/package-source.js';
 import { parserWorkerEnvironment } from '../src/worker-environment.js';
 import { WinbinError } from '../src/errors.js';
+import { acquireHistoricalWorkspaceLock } from '../src/historical-workspace-lock.js';
 
 const hash = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex');
 const artifactSha256 = '53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160';
@@ -54,9 +55,7 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
   const checksum = profile === '--structural-checksum';
   const capacity = await statfs(root);
   if (capacity.bavail * capacity.bsize < 26 * 1024 ** 3) throw new WinbinError('RESOURCE_LIMIT', 'B0 needs its 2 GiB reservation plus 24 GiB free-space floor.');
-  const lockPath = join(root, '.b0.lock');
-  const lock = await open(lockPath, 'wx', 0o600).catch(() => { throw new WinbinError('RESOURCE_LIMIT', 'B0 is locked; inspect stopped processes and retained state before recovery.'); });
-  const lockIdentity = await lock.stat();
+  const release = await acquireHistoricalWorkspaceLock(root);
   let ledger: HistoricalLedger | undefined;
   try {
     const packagePath = join(packageRoot, manifest?.packageFile ?? 'package.cab');
@@ -69,7 +68,7 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
       '../src/historical-assembly-manifest.js', '../src/historical-inventory.js',
       '../src/cab.js', '../src/pe.js', '../src/pe-checksum.js', '../src/pe-similarity.js',
       '../src/package-source.js', '../src/download.js', '../src/acquisition.js',
-      '../src/errors.js', '../src/worker-environment.js',
+      '../src/errors.js', '../src/worker-environment.js', '../src/historical-workspace-lock.js',
     ];
     const implementation = await Promise.all(modules.map(async module => ({ module, sha256: hash(await readFile(new URL(module, import.meta.url))) })));
     const implementationRuntime = { node: process.version, lockSha256: hash(await readFile(new URL('../../package-lock.json', import.meta.url))) };
@@ -150,13 +149,8 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
       coordinatorCpuMicros: usage.user + usage.system, result: structural ? structuralResult : result, baseline,
       limitations }));
   } finally {
-    ledger?.close();
-    await lock.close();
-    const present = await lstat(lockPath);
-    await (async () => {
-      if (present.isSymbolicLink() || !present.isFile() || present.ino !== lockIdentity.ino || present.dev !== lockIdentity.dev) throw new WinbinError('INTEGRITY_FAILURE', 'B0 lock changed; retained for inspection.');
-      await unlink(lockPath);
-    })();
+    try { ledger?.close(); }
+    finally { await release(); }
   }
 } else {
   console.error('Usage: native B0 supervisor required; --offline <existing-package-root> <construction-root>'); process.exitCode = 2;
