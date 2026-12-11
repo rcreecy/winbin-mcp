@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { WinbinError } from './errors.js';
 import type { HistoricalEvidence, HistoricalInventory, HistoricalRelease, HistoricalUpdate } from './historical-inventory.js';
 import { parseHistoricalInventory } from './historical-inventory.js';
-import { h0Urls, h0FollowupUrls, h0HeldOutUrls, historicalCatalogDetailResearchUrls, historicalCatalogCandidateDetailUrls } from './historical-source.js';
+import { h0Urls, h0FollowupUrls, h0HeldOutUrls, historicalWindows10SearchUrls, historicalCatalogDetailResearchUrls, historicalCatalogCandidateDetailUrls } from './historical-source.js';
 
 const guid = '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const selectedKbs = ['KB5043080', 'KB5048667', 'KB5045520'];
@@ -123,7 +123,7 @@ function heldOutWindows10Release(html: string, evidenceId: string): HistoricalRe
 
 export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sha256: string; retrievedAt: string }, parserRevision: string) {
   if (!Buffer.isBuffer(bytes) || bytes.length > 2 * 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'H0 HTML byte limit exceeded.');
-  if (![...h0Urls, ...h0FollowupUrls, ...h0HeldOutUrls, ...historicalCatalogDetailResearchUrls, ...historicalCatalogCandidateDetailUrls].includes(source.url) || createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
+  if (![...h0Urls, ...h0FollowupUrls, ...h0HeldOutUrls, ...historicalWindows10SearchUrls, ...historicalCatalogDetailResearchUrls, ...historicalCatalogCandidateDetailUrls].includes(source.url) || createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
     throw new WinbinError('INTEGRITY_FAILURE', 'H0 HTML source binding mismatch.');
   }
   let html: string;

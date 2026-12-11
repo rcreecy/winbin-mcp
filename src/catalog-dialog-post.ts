@@ -10,6 +10,8 @@ export const historicalServerLcuUpdateIds = Object.freeze({
   successor: '9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef',
 });
 
+export const historicalClient23h2LcuUpdateId = '303d0d14-506a-4edb-8462-71ef4eb747ca';
+
 export interface CatalogDialogPostManifest {
   schemaVersion: 1;
   sourceSha256: string;
@@ -54,7 +56,7 @@ export function projectCatalogDialogPost(bytes: Buffer, expectedSha256: string, 
   try { html = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { fail('INTEGRITY_FAILURE', 'Dialog POST response is not valid UTF-8.'); }
   const updateId = literal(html, 'downloadInformation\\[0\\]\\.updateID');
   if (updateId.toLowerCase() !== expectedUpdateId.toLowerCase()) fail('INTEGRITY_FAILURE', 'Dialog POST update identity mismatch.');
-  const allowsMsu = Object.values(historicalServerLcuUpdateIds).some(id => id === expectedUpdateId.toLowerCase());
+  const allowsMsu = [historicalClient23h2LcuUpdateId, ...Object.values(historicalServerLcuUpdateIds)].includes(updateId.toLowerCase());
   const files: CatalogDialogPostManifest['files'] = [];
   const indices = new Set<string>();
   for (const match of html.matchAll(/downloadInformation\[0\]\.files\[(0|[1-9][0-9]{0,2})\]\.url\s*=\s*'([^']*)'/g)) {
