@@ -64,6 +64,20 @@ A read-only scan screened each PSF member for the exact contiguous x64 `UpdateAg
 
 A separate bounded read of each inner WIM's raw lookup table found one compressed directory resource and solid entries. The declared expanded directory sizes are 29,996,672 and 26,424,608 bytes, respectively. The existing CAB-only member reader cannot perform this step. A reviewed read-only native profile would need to verify the exact inner WIM, cap temporary storage and resource use, and read only the component or index metadata needed to locate the candidate transform. Microsoft documents selective single-file access without a whole-image apply. [WIMExtractImagePath](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/wim/dd851957%28v%3Dmsdn.10%29?view=windows-11) · [Microsoft servicing differentials](https://learn.microsoft.com/en-us/windows/deployment/update/psfxwhitepaper)
 
+### Retained PE capture costs
+
+At `0ea308ebe550e374926fc383ccf972538438809c`, Node 24.24.0 ran all eight existing cumulative CAB structural profiles twice on each of six exact retained CABs. The three strata were x64 Setup Dynamic Update, x64 checkpoint deployment and x86 checkpoint deployment, with two exact versions in each. The production package reader verified the raw size and SHA-256 before each trial. The production structural parser returned the previously recorded `compatctrl.dll` or `UpdateAgent.dll` identity for each package and profile. A substituted package digest was refused before parsing. An initial same-name, same-size KB5048667 copy also failed the digest check. Trials used the independently bound adapter copy after that refusal.
+
+Each trial used a fresh serial Node process with a 12-second deadline, a 256 MiB V8 old-space setting, and read permission for the exact CAB, required manifest, the locked parser dependencies and the driver inputs. There was no Windows extraction worker or acquired binary execution. The driver discarded the full in-memory projection after recording its digest and serialized byte count. Across 96 successful trials, each profile had a different extraction key and both repetitions had the same output digest after removing attempt metrics. OS filesystem cache state was uncontrolled. Zero malformed members in sections-only v1 became two per checkpoint CAB in v2 and later. Both Setup DU CABs retained zero. All six target identities and ordered raw member digests were stable. A separate untimed readback admitted all six v8 results through the production structural-result validator and reproduced the measured parser projections. [Retained profile receipt](evidence/historical-retained-pe-profile-costs-2026-12-10.json)
+
+| Stratum | v1 structural wall, ms | v8 structural wall, ms | v1 → v8 projection, bytes | v8 process peak RSS, KiB |
+|---|---:|---:|---:|---:|
+| Setup Dynamic Update x64 | 91–106 | 327–343 | 28,201–28,202 → 388,281–388,286 | 137,020–142,664 |
+| Checkpoint deployment x64 | 94–119 | 250–296 | 32,102–32,104 → 335,668–340,121 | 130,192–146,484 |
+| Checkpoint deployment x86 | 68–78 | 195–201 | 26,407 → 327,116–331,620 | 115,056–116,812 |
+
+Wall intervals round outwards over both packages and both trials. The receipt preserves per-profile CPU, phase wall time, peak RSS, failure counts, and result bytes for both runs. Sections-only v1 is the measurement reference. Separate identity-only PE, static ETW, job private commit, disk transfer, transient allocation high-water and durable extraction reuse remain unmeasured by this slice. RSS covers the process including its input and runtime. Serialized bytes exclude SQLite overhead. The measured cohorts support a later capture-profile decision once the remaining resource, reuse and continuity gates have evidence.
+
 ## Next bounded work
 
 1. Identify one exact component manifest and the matching delta entry in the retained servicing data. Record the transform kind, direction, offset and length. Keep `UpdateAgent.dll` continuity unresolved until the component identity binds both observations.
