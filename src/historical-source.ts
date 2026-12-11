@@ -1,6 +1,7 @@
 // Developer-only H0 metadata capture. Deliberately separate from product providers.
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
+import { historicalServerLcuUpdateIds } from './catalog-dialog-post.js';
 import { publicIPv4 } from './download.js';
 import { WinbinError } from './errors.js';
 
@@ -89,6 +90,16 @@ export const historicalCatalogDialogPostBody = catalogDialogBody(historicalCatal
 export const historicalCatalogServerBaselinePostBody = catalogDialogBody(historicalCatalogServerBaselineUpdateId);
 export const historicalCatalogDialogPostBudget = Object.freeze({ maxRequests: 1, maxResponseBytes: 2 * 1024 * 1024,
   maxBytes: 2 * 1024 * 1024, maxMilliseconds: 30_000, requestMilliseconds: 30_000 });
+
+function catalogPostProfile(updateId: string) {
+  const body = catalogDialogBody(updateId);
+  return Object.freeze({ updateId, body,
+    create: () => createCapture([historicalCatalogDialogPostUrl], historicalCatalogDialogPostBudget, [], true, true, body) });
+}
+
+// Each profile declares files for one exact retained Server Catalog identity.
+export const historicalCatalogServerCheckpointPost = catalogPostProfile(historicalServerLcuUpdateIds.checkpoint);
+export const historicalCatalogServerSuccessorPost = catalogPostProfile(historicalServerLcuUpdateIds.successor);
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
