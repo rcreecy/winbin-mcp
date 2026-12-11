@@ -147,7 +147,7 @@ const reconstructionEndpoint = z.object({
   expectedDigest: sha,
   manifestReceiptSha256: sha,
 }).strict();
-const reconstructionPair = z.object({
+export const historicalReconstructionPairSchema = z.object({
   profile: z.literal('pa31-reverse-forward-v1'),
   component: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/),
   filename: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\.dll$/i),
@@ -159,8 +159,21 @@ const reconstructionPair = z.object({
   reconstructionReceiptSha256: sha,
   configurationSha256: sha,
   implementationSha256: sha,
-}).strict();
-export type HistoricalReconstructionPair = z.infer<typeof reconstructionPair>;
+}).strict().superRefine(({ baseline, descendant, reconstructionReceiptSha256 }, context) => {
+  if (baseline.digest !== baseline.expectedDigest || descendant.digest !== descendant.expectedDigest ||
+      baseline.closureId === descendant.closureId || baseline.outerSha256 === descendant.outerSha256 ||
+      baseline.version === descendant.version || baseline.manifestReceiptSha256 === descendant.manifestReceiptSha256 ||
+      [baseline.manifestReceiptSha256, descendant.manifestReceiptSha256].includes(reconstructionReceiptSha256)) {
+    context.addIssue({ code: 'custom', message: 'Reconstruction requires distinct component versions and matching independent digests.' });
+  }
+});
+export type HistoricalReconstructionPair = z.infer<typeof historicalReconstructionPairSchema>;
+
+export function historicalReconstructionPairId({ profile, component, filename, architecture, language, publicKeyToken,
+  baseline, descendant }: HistoricalReconstructionPair): string {
+  return hash([profile, component, filename, architecture, language, publicKeyToken,
+    baseline.closureId, baseline.version, descendant.closureId, descendant.version]);
+}
 
 export class HistoricalLedger {
   private readonly db: DatabaseSync;
@@ -318,16 +331,12 @@ export class HistoricalLedger {
 
   /** Admit reconstructed identities from a reviewed offline result and separate manifest evidence. */
   commitReconstructionPair(input: unknown): string {
-    const value = reconstructionPair.parse(input);
+    const parsed = historicalReconstructionPairSchema.safeParse(input);
+    if (!parsed.success) throw new WinbinError('INTEGRITY_FAILURE', 'Reconstruction requires distinct component versions and matching independent digests.');
+    const value = parsed.data;
     const { baseline, descendant } = value;
-    if (baseline.digest !== baseline.expectedDigest || descendant.digest !== descendant.expectedDigest ||
-        baseline.closureId === descendant.closureId || baseline.outerSha256 === descendant.outerSha256 ||
-        baseline.version === descendant.version || baseline.manifestReceiptSha256 === descendant.manifestReceiptSha256 ||
-        [baseline.manifestReceiptSha256, descendant.manifestReceiptSha256].includes(value.reconstructionReceiptSha256)) {
-      throw new WinbinError('INTEGRITY_FAILURE', 'Reconstruction does not bind two distinct component versions with matching independent digests.');
-    }
     const identity = [value.profile, value.component, value.filename, value.architecture, value.language, value.publicKeyToken] as const;
-    const id = hash([...identity, baseline.closureId, baseline.version, descendant.closureId, descendant.version]);
+    const id = historicalReconstructionPairId(value);
     const record = [id, ...identity, baseline.closureId, baseline.version, baseline.bytes, baseline.digest, baseline.manifestReceiptSha256,
       descendant.closureId, descendant.version, descendant.bytes, descendant.digest, descendant.manifestReceiptSha256,
       value.reconstructionReceiptSha256, value.configurationSha256, value.implementationSha256] as const;
@@ -363,7 +372,7 @@ export class HistoricalLedger {
       digest: row[`${side}_sha256`], expectedDigest: row[`${side}_sha256`],
       manifestReceiptSha256: row[`${side}_manifest_sha256`],
     });
-    return reconstructionPair.parse({
+    return historicalReconstructionPairSchema.parse({
       profile: row.profile, component: row.component, filename: row.filename,
       architecture: row.architecture, language: row.language, publicKeyToken: row.public_key_token,
       baseline: endpoint('baseline'), descendant: endpoint('descendant'),

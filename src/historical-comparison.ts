@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { maxComparisonDebugIdentities } from './historical-ledger.js';
-import type { HistoricalComparisonDebugIdentity, HistoricalComparisonPair, HistoricalComparisonQuery } from './historical-ledger.js';
+import { historicalReconstructionPairId, historicalReconstructionPairSchema, maxComparisonDebugIdentities } from './historical-ledger.js';
+import type { HistoricalComparisonDebugIdentity, HistoricalComparisonPair, HistoricalComparisonQuery, HistoricalReconstructionPair } from './historical-ledger.js';
 import { researchContext, researchContextUri } from './research.js';
 
 const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
@@ -107,13 +107,17 @@ export function buildHistoricalComparisonManifest(source: string, snapshot: stri
   return withDigest({ schemaVersion: 2, sourceRevision: sourceRevision.parse(source), ...comparisonFields(snapshot, query, pairs) });
 }
 
+function buildPortableCitation(snapshot: string) {
+  const context = researchContext(snapshot);
+  const { name, version, license } = context.software;
+  return portableCitation.parse({ project: context.project, software: { name, version, license },
+    contextResource: researchContextUri, attributionPolicy: context.references.policy });
+}
+
 /** Installed clients can identify the projection and citation without claiming a source revision. */
 export function buildPortableHistoricalComparisonManifest(snapshot: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[], debugIdentities: readonly HistoricalComparisonDebugIdentity[] = []) {
   const fields = comparisonFields(snapshot, query, pairs);
-  const context = researchContext('historical:' + fields.snapshotSha256);
-  const { name, version, license } = context.software;
-  const citation = portableCitation.parse({ project: context.project, software: { name, version, license },
-    contextResource: researchContextUri, attributionPolicy: context.references.policy });
+  const citation = buildPortableCitation('historical:' + fields.snapshotSha256);
   if (debugIdentities.length > 0) {
     return withDigest({ schemaVersion: 4, sourceRevision: null, implementation: debugComparisonImplementation,
       ...fields, citation, debugIdentities: canonicalizeDebugIdentities(debugIdentities, fields.pairs) });
@@ -135,4 +139,51 @@ export function verifyHistoricalComparisonManifest(value: unknown): HistoricalCo
   const verified = withDigest(base);
   if (verified.manifestSha256 !== manifestSha256) throw new Error('Comparison manifest digest mismatch.');
   return verified;
+}
+
+const reconstructedPairProjection = z.object({
+  kind: z.literal('historical-reconstruction'),
+  schemaVersion: z.literal(1),
+  implementation: z.literal('historical-reconstruction-v1'),
+  sourceRevision: z.null(),
+  pairId: sha256,
+  relationship: z.literal('reconstructed-from'),
+  content: z.enum(['same', 'different']),
+  pair: historicalReconstructionPairSchema,
+}).strict();
+const reconstructedPairManifest = reconstructedPairProjection.extend({
+  snapshotId: z.string().regex(/^historical-reconstruction:[a-f0-9]{64}$/),
+  citation: portableCitation,
+  manifestSha256: sha256,
+}).strict();
+
+const portableDigest = (value: unknown) => createHash('sha256').update(JSON.stringify(value), 'utf8').digest('hex');
+
+function reconstructionSnapshot(projection: z.infer<typeof reconstructedPairProjection>) {
+  const { pair, pairId, content } = projection;
+  if (historicalReconstructionPairId(pair) !== pairId ||
+      content !== (pair.baseline.digest === pair.descendant.digest ? 'same' : 'different')) {
+    throw new Error('Reconstruction pair identity or content mismatch.');
+  }
+  return 'historical-reconstruction:' + portableDigest(projection);
+}
+
+export function buildHistoricalReconstructionManifest(pairId: string, value: HistoricalReconstructionPair) {
+  const base = reconstructedPairProjection.parse({
+    kind: 'historical-reconstruction', schemaVersion: 1, implementation: 'historical-reconstruction-v1',
+    sourceRevision: null, pairId, relationship: 'reconstructed-from',
+    content: value.baseline.digest === value.descendant.digest ? 'same' : 'different',
+    pair: value,
+  });
+  const snapshotId = reconstructionSnapshot(base);
+  const envelope = { ...base, snapshotId, citation: buildPortableCitation(snapshotId) };
+  return { ...envelope, manifestSha256: portableDigest(envelope) };
+}
+
+export function verifyHistoricalReconstructionManifest(value: unknown) {
+  const { snapshotId, citation, manifestSha256, ...projection } = reconstructedPairManifest.parse(value);
+  if (reconstructionSnapshot(projection) !== snapshotId || portableDigest({ ...projection, snapshotId, citation }) !== manifestSha256) {
+    throw new Error('Reconstruction snapshot or manifest digest mismatch.');
+  }
+  return { ...projection, snapshotId, citation, manifestSha256 };
 }

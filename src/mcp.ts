@@ -35,10 +35,14 @@ try {
   for (const name of toolNames) {
     const inputSchema = name === 'search_artifacts' || name === 'resolve_artifact' ? query :
       name === 'historical_compare' ? historicalCompareQuery :
+      name === 'historical_reconstruction' ? z.object({
+        pairId: z.unknown().optional().describe('Exact admitted reconstruction pair ID, 64 lowercase hex digits.'),
+      }).passthrough() :
       name === 'acquire_artifact' ? z.object({ candidateId: z.unknown().optional().describe('Required sha256:<64 lowercase hex> identity.'),
         snapshot: z.unknown().optional().describe('Optional exact local snapshot ID.') }).passthrough() : z.object({}).passthrough();
     server.registerTool(name, {
       description: name === 'acquire_artifact' ? 'Verify and cache selected artifact from the single prepared Microsoft package; no execution. Returns a local reference.' :
+        name === 'historical_reconstruction' ? 'Read one admitted component reconstruction and its portable evidence by exact pair ID.' :
         `${name}: bounded local package observations; unknown Windows-wide coverage; no remote synchronization.`,
       inputSchema,
     }, async (args: Record<string, unknown>) => {

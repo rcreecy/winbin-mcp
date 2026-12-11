@@ -4,7 +4,7 @@
 
 winbin-mcp is a local-first research infrastructure project for discovering, resolving, acquiring and verifying historical Microsoft Windows artifacts through the Model Context Protocol (MCP). It is intended for Windows internals research, reverse engineering, detection engineering and automated research workflows.
 
-> Status: M0–M2 and bounded M3 hosted maintenance validated for one Windows 11 24H2 package and one selected PE. Six CLI/MCP tools are available over this local slice, including the explicitly partial `historical_compare` tool. Broader capabilities below remain design objectives. No published metadata catalog/shard release exists.
+> Status: M0–M2 and bounded M3 hosted maintenance validated for one Windows 11 24H2 package and one selected PE. The CLI and MCP expose explicitly partial historical comparisons. The `historical_reconstruction` tool reads an exact reconstructed component pair when its receipt has been admitted to the local ledger. Broader capabilities below remain design objectives. No published metadata catalog/shard release exists.
 
 ## Design objectives
 
