@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { PeCodeViewIdentity } from './pe.js';
 
 export type PdbIdentityOutcome = 'matched' | 'missing' | 'unsupported' | 'mismatch';
@@ -5,6 +6,18 @@ export type PdbIdentityOutcome = 'matched' | 'missing' | 'unsupported' | 'mismat
 type PdbByteIdentity =
   | { outcome: 'missing' | 'unsupported'; infoGuidMatches: null; infoAge: null; dbiAge: null }
   | { outcome: 'matched' | 'mismatch'; infoGuidMatches: boolean; infoAge: number; dbiAge: number | null };
+
+export const PDB7_RSDS_DBI_PROFILE = 'pdb7-rsds-dbi-v1' as const;
+const PDB_VC70 = 20000404;
+const DBI_HEADER_BYTES = 64;
+// The seven signed length fields exclude the intervening MFC type-server index.
+const DBI_SUBSTREAM_LENGTH_OFFSETS = [24, 28, 32, 36, 40, 48, 52] as const;
+
+type ModernPdbVerification =
+  | { profile: typeof PDB7_RSDS_DBI_PROFILE; outcome: 'missing' | 'unsupported'; structureValid: false;
+      infoGuidMatches: null; infoAge: null; dbiAge: null; infoAgeAtLeastRsds: null; dbiAgeMatchesRsds: null }
+  | { profile: typeof PDB7_RSDS_DBI_PROFILE; outcome: 'matched' | 'mismatch'; structureValid: true;
+      infoGuidMatches: boolean; infoAge: number; dbiAge: number; infoAgeAtLeastRsds: boolean; dbiAgeMatchesRsds: boolean };
 
 const PDB_SIGNATURE = Buffer.from('Microsoft C/C++ MSF 7.00\r\n\x1ADS\0\0\0', 'binary');
 const MIN_PDB_BLOCK_SIZE = 512;
@@ -14,6 +27,7 @@ export const MAX_PDB_BYTES = 8 * 1024 * 1024;
 
 const GUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const SHA256 = /^[a-f0-9]{64}$/;
+const LEGACY_SIGNATURE_GUID = /^[a-f0-9]{8}-0000-0000-0000-000000000000$/i;
 
 function validIdentity(value: unknown): value is PeCodeViewIdentity {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -40,7 +54,7 @@ function canonicalGuid(bytes: Buffer): string {
   return `${first}-${second}-${third}-${tail.slice(0, 4)}-${tail.slice(4)}`;
 }
 
-function boundedPdbIdentityHeaders(bytes: Buffer): { info: Buffer; dbi: Buffer | null } | null {
+function boundedPdbIdentityHeaders(bytes: Buffer, validateModern = false): { info: Buffer; dbi: Buffer | null; dbiSize: number } | null {
   if (bytes.length < 56 || !bytes.subarray(0, PDB_SIGNATURE.length).equals(PDB_SIGNATURE)) return null;
   const blockSize = bytes.readUInt32LE(32), blockCount = bytes.readUInt32LE(40), directoryBytes = bytes.readUInt32LE(44);
   const directoryMapBlock = bytes.readUInt32LE(52);
@@ -51,6 +65,14 @@ function boundedPdbIdentityHeaders(bytes: Buffer): { info: Buffer; dbi: Buffer |
     return block * blockSize;
   };
   const directoryBlockCount = Math.ceil(directoryBytes / blockSize);
+  const isReserved = (block: number): boolean => block === 0 || block % blockSize === 1 || block % blockSize === 2;
+  const directoryBlocks = new Set<number>();
+  if (validateModern) {
+    const freePageMapBlock = bytes.readUInt32LE(36);
+    if (blockCount * blockSize !== bytes.length || directoryBlockCount * 4 > blockSize ||
+        (freePageMapBlock !== 1 && freePageMapBlock !== 2) || isReserved(directoryMapBlock)) return null;
+    directoryBlocks.add(directoryMapBlock);
+  }
   const mapOffset = blockOffset(directoryMapBlock, directoryBlockCount * 4);
   if (mapOffset === null) return null;
   const directory = Buffer.alloc(directoryBytes);
@@ -58,6 +80,10 @@ function boundedPdbIdentityHeaders(bytes: Buffer): { info: Buffer; dbi: Buffer |
   for (let index = 0; index < directoryBlockCount; index++) {
     const block = bytes.readUInt32LE(mapOffset + index * 4), offset = blockOffset(block, blockSize);
     if (offset === null) return null;
+    if (validateModern) {
+      if (isReserved(block) || directoryBlocks.has(block)) return null;
+      directoryBlocks.add(block);
+    }
     const size = Math.min(blockSize, directoryBytes - directoryOffset);
     bytes.copy(directory, directoryOffset, offset, offset + size);
     directoryOffset += size;
@@ -94,7 +120,34 @@ function boundedPdbIdentityHeaders(bytes: Buffer): { info: Buffer; dbi: Buffer |
   }
 
   const info = streamHeader(1, 28);
-  return info === null ? null : { info, dbi: streamHeader(3, 64) };
+  if (info === null) return null;
+  const dbi = streamHeader(3, DBI_HEADER_BYTES);
+  if (validateModern && (cursor !== directory.length || dbi === null ||
+      !distinctIdentityBlocks(streamBlocks, directoryBlocks, isReserved))) return null;
+  return { info, dbi, dbiSize: sizes[3] ?? 0 };
+}
+
+function distinctIdentityBlocks(streamBlocks: number[][], directoryBlocks: ReadonlySet<number>,
+  isReserved: (block: number) => boolean): boolean {
+  const selected = [...streamBlocks[1]!, ...streamBlocks[3]!];
+  const blocks = new Set(selected);
+  if (blocks.size !== selected.length || selected.some(block => isReserved(block) || directoryBlocks.has(block))) return false;
+  return streamBlocks.every((stream, index) => index === 1 || index === 3 || stream.every(block => !blocks.has(block)));
+}
+
+function modernDbiAge(dbi: Buffer | null): number | null {
+  if (dbi === null || dbi.readInt32LE(0) !== -1 || ![19990903, 20091201].includes(dbi.readUInt32LE(4))) return null;
+  return dbi.readUInt32LE(8);
+}
+
+function boundedDbiSubstreams(dbi: Buffer, dbiSize: number): boolean {
+  let remaining = dbiSize - DBI_HEADER_BYTES;
+  for (const offset of DBI_SUBSTREAM_LENGTH_OFFSETS) {
+    const bytes = dbi.readInt32LE(offset);
+    if (bytes < 0 || bytes > remaining) return false;
+    remaining -= bytes;
+  }
+  return remaining === 0;
 }
 
 /** Project only bounded identity diagnostics, without returning PDB bytes or symbol data. */
@@ -111,14 +164,58 @@ export function inspectPdbByteIdentity(expected: PeCodeViewIdentity, bytes: Uint
   const { info, dbi } = headers;
   const infoGuidMatches = canonicalGuid(info.subarray(12, 28)) === expected.guid.toLowerCase();
   const infoAge = info.readUInt32LE(8);
-  // The modern DBI header uses the -1 signature and a known version. Its age is diagnostic only.
-  const dbiAge = dbi !== null && dbi.readInt32LE(0) === -1 && [19990903, 20091201].includes(dbi.readUInt32LE(4))
-    ? dbi.readUInt32LE(8)
-    : null;
+  const dbiAge = modernDbiAge(dbi);
   return { outcome: infoGuidMatches && infoAge === expected.age ? 'matched' : 'mismatch', infoGuidMatches, infoAge, dbiAge };
 }
 
 /** Compare bounded MSF/PDB7 bytes with the PE's RSDS GUID and age. */
 export function comparePdbBytes(expected: PeCodeViewIdentity, bytes: Uint8Array | null | undefined): PdbIdentityOutcome {
   return inspectPdbByteIdentity(expected, bytes).outcome;
+}
+
+/** Conservative modern PDB identity verification. Does not parse or authenticate symbols. */
+export function verifyPdb7RsdsDbi(expected: PeCodeViewIdentity, bytes: Uint8Array | null | undefined): ModernPdbVerification {
+  if (!validIdentity(expected)) throw new TypeError('Invalid expected RSDS identity.');
+  const unavailable = (outcome: 'missing' | 'unsupported'): ModernPdbVerification => ({
+    profile: PDB7_RSDS_DBI_PROFILE, outcome, structureValid: false, infoGuidMatches: null,
+    infoAge: null, dbiAge: null, infoAgeAtLeastRsds: null, dbiAgeMatchesRsds: null,
+  });
+  if (bytes === null || bytes === undefined) return unavailable('missing');
+
+  const headers = bytes.byteLength > MAX_PDB_BYTES ? null : boundedPdbIdentityHeaders(Buffer.from(bytes), true);
+  if (headers === null || headers.dbi === null || headers.info.readUInt32LE(0) !== PDB_VC70) {
+    return unavailable('unsupported');
+  }
+  const { info, dbi, dbiSize } = headers;
+  const dbiAge = modernDbiAge(dbi);
+  if (dbiAge === null || dbiAge === 0 || !boundedDbiSubstreams(dbi, dbiSize)) return unavailable('unsupported');
+
+  const infoGuid = canonicalGuid(info.subarray(12, 28));
+  if (LEGACY_SIGNATURE_GUID.test(expected.guid) || LEGACY_SIGNATURE_GUID.test(infoGuid)) return unavailable('unsupported');
+  const infoGuidMatches = infoGuid === expected.guid.toLowerCase();
+  const infoAge = info.readUInt32LE(8);
+  const infoAgeAtLeastRsds = infoAge >= expected.age;
+  const dbiAgeMatchesRsds = dbiAge === expected.age;
+  return {
+    profile: PDB7_RSDS_DBI_PROFILE, outcome: infoGuidMatches && infoAgeAtLeastRsds && dbiAgeMatchesRsds ? 'matched' : 'mismatch',
+    structureValid: true, infoGuidMatches, infoAge, dbiAge, infoAgeAtLeastRsds, dbiAgeMatchesRsds,
+  };
+}
+
+/** Bind a modern verification result to the exact implementation, subject and provider response. */
+export function createPdb7VerificationReceipt(expected: PeCodeViewIdentity, bytes: Uint8Array,
+  subject: { artifactSha256: string; verifierSha256: string }) {
+  if (!SHA256.test(subject.artifactSha256) || !SHA256.test(subject.verifierSha256) || bytes.byteLength > MAX_PDB_BYTES) {
+    throw new TypeError('Invalid PDB verification receipt subject.');
+  }
+  const { profile, outcome: identityOutcome, ...identityFields } = verifyPdb7RsdsDbi(expected, bytes);
+  return {
+    schemaVersion: 3 as const,
+    verifier: { profile, implementationSha256: subject.verifierSha256 },
+    provider: 'microsoft-symbol-server' as const,
+    artifactSha256: subject.artifactSha256,
+    expectedRsds: { format: expected.format, guid: expected.guid.toLowerCase(), age: expected.age },
+    bytes: bytes.byteLength, sha256: createHash('sha256').update(bytes).digest('hex'),
+    identityOutcome, identityFields,
+  };
 }
