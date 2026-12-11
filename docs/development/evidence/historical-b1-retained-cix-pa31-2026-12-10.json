@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "kind": "retained-descendant-cix-and-pa31-header",
+  "date": "2026-12-10",
+  "sourceRevision": "e446f6a8b7ac3050b19b25043b022ee6b319d8cb",
+  "runtime": {
+    "node": "24.24.0",
+    "jobWrapperSha256": "67d64df418fd92744cfca7e4acd7a70d51311cd41a128cb8536ed1cbbc8182cd",
+    "deltaHeaderApiSha256": "f3c2f543ba7416ac49cb196002fff2752bc50887efbf89f43ff0a4b80743acf6"
+  },
+  "inputs": {
+    "outer": {
+      "kb": "KB5048667",
+      "architecture": "x64",
+      "bytes": 533699199,
+      "sha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb"
+    },
+    "inner": {
+      "offset": 426905189,
+      "bytes": 106471798,
+      "sha256": "5eddc7db8d7e7eec1f5bd596749a4b6e8dfeaf4e1144fed3b7bbb6086005ccc9",
+      "lookupTableSha256": "eff0ba079527120e28cdd382ed360477f7438c3ed8f63cafda3a2a1c43b83ef9"
+    },
+    "psf": {
+      "offset": 32613106,
+      "bytes": 394292083,
+      "sha256": "fc54961545559c5e89a5957579691a8842e8e8338b728cf1523c0a229e7f4502"
+    }
+  },
+  "limits": {
+    "jobCommittedBytes": 2147483648,
+    "activeProcesses": 2,
+    "nativeDeadlineMs": 60000,
+    "cleanupMs": 5000,
+    "stdoutBytes": 65536,
+    "stderrBytes": 65536,
+    "aggregateOutputBytes": 131072,
+    "indexMaximumBytes": 33554432,
+    "psfHashBufferBytes": 1048576,
+    "psfHashDeadlineMs": 15000,
+    "materializedPackageBytes": 0
+  },
+  "initialDirectoryAttempt": {
+    "dispatchSha256": "812dca7819bdb8f6e3eb98b882e5f60a029d0ae1698feaf75d7d3c616a9d3981",
+    "decoderSha256": "455afc974f186d51e79f3471d73fd7b6fca0ecca1b043e671599b239dde6e86f",
+    "outcome": "resource-limit",
+    "reason": "root list exceeded 16,384 entries after verified directory expansion",
+    "materializedPackageBytes": 0
+  },
+  "directory": {
+    "dispatchSha256": "4f7e31ef2fa381863d0ab786db0fd49272cd976a50d1fa5669d636f09ac24105",
+    "receiptSha256": "7f587837806d96ee5d39b23854857dc66b19838c7f81928464fc5fe4424caaf7",
+    "decoderSha256": "e95088265744542bcbca95b05906bfa551b734cbbd244ab5d9b58e69d4d64d6b",
+    "expandedBytes": 26424608,
+    "sha1": "d2fd4ea1fa90daacf70f99b8702c0473b43a7bbe",
+    "sha256": "debcaa6f0070ed885f01b4f412c8c9c5b862251af35a44fd556ecee5e49361ea",
+    "rootEntries": 87253,
+    "otherCixNames": 0,
+    "processes": 1,
+    "wallMs": 2542.7404,
+    "userCpu100ns": 22968750,
+    "systemCpu100ns": 3437500,
+    "logicalReadBytes": 670359628,
+    "logicalWriteBytes": 226719,
+    "peakJobCommitBytes": 105103360
+  },
+  "index": {
+    "dispatchSha256": "82212b1df078caf8d0ed0fb0c3ee471f8208bad06f6da280c7ff04c78d4ff905",
+    "receiptSha256": "0b2e6e2d051ee06e5adacc6fca44bf591b1afcd764293706b03e6767d74cf18c",
+    "decoderSha256": "a8b90e55e4e2693c10984234fb147458219a2d93de563daea1831f50012345eb",
+    "name": "express.psf.cix.xml",
+    "sha1": "83e03e471720864565c824aeaefd427467543a5f",
+    "sha256": "96739fb1dfd2f828a8df93b8530bdfc2022b9576124ccbed0d1e7de1bf2eff31",
+    "bytes": 13369873,
+    "expandedContainingChunkBytes": 16656661,
+    "fileEntries": 24956,
+    "updateAgentCandidates": 1,
+    "processes": 1,
+    "wallMs": 2752.9263,
+    "userCpu100ns": 24375000,
+    "systemCpu100ns": 4531250,
+    "logicalReadBytes": 672634308,
+    "logicalWriteBytes": 239845,
+    "peakJobCommitBytes": 105304064
+  },
+  "candidate": {
+    "dispatchSha256": "df3c652f46c5ff9e27bea5cf5939d735256b4c94c57362fc594f51916c527c8e",
+    "receiptSha256": "004fb65fecc237cbfaeaf82c79e25b7865d70cb7ec095a819c192593294834c7",
+    "inspectorSha256": "f37dd0ab1354ae2bf96de2a02e38d060f465a90141038572fd3549fe78809df3",
+    "pathSha256": "2e8b38d9962d123d3f989dd4999d27bc84c2fbfb9478c1d6014914483c030203",
+    "architecture": "amd64",
+    "variant": "f",
+    "cixSourceType": "RAW",
+    "relativePsfOffset": 34524180,
+    "rangeBytes": 206292,
+    "sha256": "93fed3962f62805bc440bf8f5456d69abff940f63b520e59a9d1e29ba54205dc",
+    "embeddedSignature": "PA31",
+    "prefixBytes": 4,
+    "wallMs": 1862.3232,
+    "userCpuMicros": 1656000,
+    "systemCpuMicros": 203000,
+    "peakRssKiB": 38808
+  },
+  "header": {
+    "dispatchSha256": "948c971f9b0ed7d99b3d35d893757a1ec744519c0f9ac8ffa5d5c92ae5de1ca3",
+    "receiptSha256": "c75c8b3c0b7ccb06c5cc328939f6df44721b0797fc55c623ec063d6b6ede1a09",
+    "inspectorSha256": "cc37fbc8d4e639c9d7ca62bb842ccaaa626c7e935f43d55c46882763bd87ff0e",
+    "api": "GetDeltaInfoB",
+    "targetBytesDeclared": 3884488,
+    "targetSha256Declared": "d0cdf50190174927612447e4eee8819d1973c177d36fe4218e170c4730732f81",
+    "processes": 1,
+    "wallMs": 2190.6122,
+    "userCpu100ns": 19687500,
+    "systemCpu100ns": 3593750,
+    "logicalReadBytes": 561227626,
+    "logicalWriteBytes": 234235,
+    "peakJobCommitBytes": 77754368
+  },
+  "independentDeploymentArtifact": {
+    "bytes": 4093344,
+    "sha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+    "receipt": "historical-b1-prerequisite-replay-2026-12-10.json"
+  },
+  "outcome": {
+    "deploymentTargetSizeMatches": false,
+    "deploymentTargetDigestMatches": false,
+    "transformApplied": false,
+    "payloadExecution": false,
+    "qualifiedContinuity": false,
+    "verificationGate": "V-HIST-01 remains partial",
+    "physicalDiskPeakMeasured": false
+  }
+}

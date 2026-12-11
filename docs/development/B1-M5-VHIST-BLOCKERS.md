@@ -64,6 +64,15 @@ A read-only scan screened each PSF member for the exact contiguous x64 `UpdateAg
 
 A separate bounded read of each inner WIM's raw lookup table found one compressed directory resource and solid entries. The declared expanded directory sizes are 29,996,672 and 26,424,608 bytes, respectively. The existing CAB-only member reader cannot perform this step. A reviewed read-only native profile would need to verify the exact inner WIM, cap temporary storage and resource use, and read only the component or index metadata needed to locate the candidate transform. Microsoft documents selective single-file access without a whole-image apply. [WIMExtractImagePath](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/wim/dd851957%28v%3Dmsdn.10%29?view=windows-11) · [Microsoft servicing differentials](https://learn.microsoft.com/en-us/windows/deployment/update/psfxwhitepaper)
 
+### Retained descendant CIX and PA31 header
+
+The authorized offline run located the sole root `express.psf.cix.xml` in the digest-verified KB5048667 x64 inner WIM. An initial 16,384-entry traversal cap stopped the scan after directory digest validation. The reviewed replacement bound derives from the same authenticated 26,424,608-byte directory extent and minimum aligned record size. The repeat walked 87,253 root entries and bound the index stream to its WIM SHA-1. One 16,656,661-byte expanded solid chunk contained the entire 13,369,873-byte index. The scoped XML read counted 24,956 file records and one amd64 `UpdateAgent.dll` entry. [Retained inspection receipt](evidence/historical-b1-retained-cix-pa31-2026-12-10.json)
+
+The CIX declares a 206,292-byte `RAW` source range. The exact retained PSF matched its recorded SHA-256, and the range matched the CIX digest. Its bytes contain a PA31 signature after a four-byte prefix. A header-only call to the exact System32 `UpdateCompression.dll` reported a 3,884,488-byte target with SHA-256 `d0cdf50190174927612447e4eee8819d1973c177d36fe4218e170c4730732f81`. Both fields differ from the independently observed 4,093,344-byte deployment-CAB artifact with SHA-256 `8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212`. The candidate cannot supply this deployment artifact. No delta was applied. [Independent deployment artifact](evidence/historical-b1-prerequisite-replay-2026-12-10.json)
+
+The work emitted private receipts and materialized zero package bytes. Native inspection ran one worker per scope under the existing 2 GiB, two-process Job Object, 60-second deadline and bounded diagnostics. The index read peaked at 105,304,064 bytes of process-family committed memory and took 2.753 seconds. The read-only PSF range verification used a 1 MiB buffer and took 1.862 seconds. Job read/write counters measure logical process I/O. No physical peak disk claim is made. Next, independently identify the matching component artifact and exact base for this PA31 route, or identify a separate transform that names the exact deployment-CAB target. Qualified continuity and reconstruction remain open.
+
+
 ### Retained reconstruction gap replay
 
 On `eba8964` a disposable copy of the combined retained ledger initially had no reconstruction row for the x64 KB5048667 deployment CAB. The supported dependency writer admitted one `reconstruction/blocked` row for its exact package identity. The row binds the prior PSF/WIM and artifact evidence and retains a null target until a component and transform entry are verified. The read-only readiness projection reported a blocked dependency, missing target identity and no admitted target. It continued to report unqualified continuity and unproven coverage.
@@ -168,7 +177,7 @@ The four existing dependency records and the x64 comparison remained identical i
 
 ## Next bounded work
 
-1. Identify one exact component manifest and the matching delta entry in the retained servicing data. Record the transform kind, direction, offset and length. Keep `UpdateAgent.dll` continuity unresolved until the component identity binds both observations.
+1. Resolve the component manifest and independent base for the observed PA31 entry, or locate a different delta that names the deployment-CAB artifact. The recorded PA31 header has a different target size and digest. Keep `UpdateAgent.dll` continuity unresolved until the component identity binds both observations.
 2. Confirm the exact baseline bytes, independently expected hydrated SHA-256 and bounded worker capability before attempting reconstruction.
 3. Record failed and deferred strata alongside completed strata in the integrated V-HIST-01 resource, replay, query and cleanup matrix.
 
