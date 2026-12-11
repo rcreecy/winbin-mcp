@@ -92,6 +92,22 @@ The reducer rejected a substituted profile configuration without changing the re
 
 The final ledger occupied 3,239,936 bytes. The recorded run reduced the four worker reports in 337 ms wall time, with 281 ms total process CPU and 121,588 KiB peak RSS to that point. The supported relational comparison ran 128 times per stratum at limit one. Observed p95 was 0.405 ms for Setup DU x64, 0.435 ms for checkpoint x64 and 0.653 ms for checkpoint x86. These are warm read-only queries on a small retained store. The construction used prior results without opening packages or running native workers. It provides combined replay, query and portability evidence. Package cold processing, physical I/O, cleanup/reacquisition, qualified continuity and integrated V-HIST-01 acceptance remain open.
 
+### Retained storage by domain
+
+On `3a507b03b4967b612c2354ed3a95d7f5a0cf3416`, SQLite 3.54.1 `dbstat` accounted for every allocated or free page in six digest-verified retained construction ledgers across schemas 2, 3 and 5. Repeat reads after reopen gave identical results. A wrong digest was rejected before opening SQLite. The original files kept their hashes and acquired no sidecars. The combined ledger occupied 3,239,936 bytes with no free pages. Its observation lookup index used 12,288 bytes. Imports, delay imports and exports occupied 2,666,496 bytes, including 1,163,264 index bytes, across 12,884 rows.
+
+Those three tables contributed 2,641,920 of the 2,932,736 bytes added between the retained x64 checkpoint and the three-stratum ledger. This comparison includes new packages and richer capture profiles. It is a measured allocation difference across the retained checkpoints.
+
+A separate disposable comparison stored the same 12,884 rows and 44 parent member identities in three layouts. The normalized ordered rows had the same SHA-256 after reopen in every layout. Foreign keys passed and the disposable databases were removed.
+
+| Import/export prototype | Allocated bytes |
+|---|---:|
+| Rowid and text member key | 2,637,824 |
+| WITHOUT ROWID and text member key | 1,646,592 |
+| WITHOUT ROWID and 32-byte BLOB member key | 1,171,456 |
+
+These figures provide a storage tradeoff for the measured projection. Choosing a production layout still requires compatible migration, representative query and write costs, journal peaks, and the remaining V-HIST-01 evidence. [Retained storage and layout receipt](evidence/historical-retained-storage-domains-2026-12-10.json)
+
 ## Next bounded work
 
 1. Identify one exact component manifest and the matching delta entry in the retained servicing data. Record the transform kind, direction, offset and length. Keep `UpdateAgent.dll` continuity unresolved until the component identity binds both observations.
