@@ -1,0 +1,1330 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "371198a8e096037183178d5275f6f10414ed0b2a",
+  "runtime": "v24.24.0",
+  "sqlite": "3.54.1",
+  "ledgerSchema": 5,
+  "evidenceKind": "Retained upstream CAB profile projection and durable comparison candidate",
+  "driverSha256": "1fb1a5294c4cd9ea66e0c273b62d684a3bad1d7389343acf6a93363ba27c8053",
+  "code": {
+    "cab": "e63a0db496509871fc93bcecf906da97c34b2ff1a9c4f4bf43a437d52e2535e5",
+    "historical-input": "76b44825015d4c3d5c0d768ef316ef666d0d3a0ca9af25e5d8b163a3f86b9354",
+    "historical-manifest": "1f73c78a80ef8378d174e6c1ec05797e135c7b731633a5d5a21084a8a256b618",
+    "historical-package": "37557f951587924b040931f3de4a16bc04f2e7028834babd9858e48dc0bcadaa",
+    "historical-ledger": "7dcc0a516a6464f205a2f1ed0888781200bf806d6ff7f9a5330168d74f50e23f",
+    "historical-structural": "6be43e76e8cff7c1da313e887bb707298a535aa9670da5b44edcf6f1f8445d53",
+    "pe": "03663365387849224972f158daa8740ed111088c4cc975cdcc7daf3177f31fd1"
+  },
+  "measuredExtractorSha256": "506fb21e1b3839982d621a6e43e080336ef885211c68cbde663a70996c5d8c77",
+  "limits": {
+    "serialProcesses": 1,
+    "packageBytesPerInput": 10000000,
+    "eachProfileDeadlineMs": 12000,
+    "childStdoutBytes": 65536,
+    "v8OldSpaceMiB": 256
+  },
+  "anchors": [
+    {
+      "name": "historical-retained-pe-profile-costs-2026-12-10.json",
+      "sha256": "229ba31a401a610fa350f31ea7e47ed8b24ffb9cc654f9528b07db7a1d6d868a"
+    },
+    {
+      "name": "historical-retained-three-strata-2026-12-10.json",
+      "sha256": "a1d9efc51bde76b578d3258187ae2c8fe8c01ab9c258915a5dc021b0010b3c4f"
+    }
+  ],
+  "baselineChoiceForFurtherBoundedValidation": {
+    "profile": "cab-structural-v4",
+    "comparison": "cab-structural-v8",
+    "preserves": [
+      "sections",
+      "imports",
+      "delay imports",
+      "exports",
+      "CodeView debug identity",
+      "version resources"
+    ],
+    "excludes": [
+      "load configuration",
+      "certificate envelopes",
+      "similarity",
+      "PE checksums",
+      "static ETW",
+      "symbol/type payloads"
+    ],
+    "reacquisition": "Fields omitted by the candidate require the exact original artifact or package and a separately justified extraction profile. Continuity and signing trust require separate evidence."
+  },
+  "outcomes": {
+    "exactDigestDriftRefused": true,
+    "failedConfigurationRecoveredOnSameReservation": true,
+    "readbackByteStable": true,
+    "earlierPairsPreserved": true,
+    "profileComparisonResultsEqual": true,
+    "otherProfileReuseRefused": true,
+    "originalCabDigestsUnchanged": true,
+    "scratchLedgerFilesRemoved": true
+  },
+  "savedDatabaseBytesAgainstV8": 323584,
+  "runs": [
+    {
+      "profileNum": "4",
+      "digest": "49ff08abbbc680134d8f4e79cf7c09f77703a2a5dfd25507e6a983a855aeb849",
+      "databaseBytes": 4349952,
+      "summary": {
+        "packages": 6,
+        "artifacts": 66,
+        "observations": 66,
+        "extractions": 0,
+        "attempts": 6
+      },
+      "structural": {
+        "structural_members": 74,
+        "structural_sections": 470,
+        "structural_imports": 16322,
+        "structural_delay_imports": 1628,
+        "structural_exports": 498,
+        "structural_debug": 264,
+        "structural_versions": 58,
+        "structural_load_configuration": 0,
+        "structural_certificates": 0,
+        "structural_similarity": 0,
+        "structural_checksums": 0,
+        "structural_extractions": 74
+      },
+      "construction": {
+        "wallMs": 2497.4842,
+        "cpuMicros": {
+          "user": 2172000,
+          "system": 641000
+        },
+        "processPeakRssKiB": 183632
+      },
+      "queries": [
+        {
+          "query": {
+            "filename": "compatctrl.dll",
+            "architecture": "x64",
+            "product": "Windows 11",
+            "branch": "24H2",
+            "limit": 1
+          },
+          "resultSha256": "7e33a51fa4da34aac88c10a7416164918484f20af324e152c175c1ee7bb84398"
+        },
+        {
+          "query": {
+            "filename": "UpdateAgent.dll",
+            "architecture": "x64",
+            "product": "Windows 11",
+            "branch": "24H2",
+            "limit": 1
+          },
+          "resultSha256": "65ab4b6b92d3256392b24bb89beb93ccf4e7ebaadcd7a69b10ff5d7c3b27e0b7"
+        },
+        {
+          "query": {
+            "filename": "UpdateAgent.dll",
+            "architecture": "x86",
+            "product": "Windows 11",
+            "branch": "24H2",
+            "limit": 1
+          },
+          "resultSha256": "ca1d206c13a753f5fa5fbc4674b52584a55215188c48932b3c6dc68f684dd282"
+        }
+      ],
+      "readback": [
+        {
+          "sha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+          "kb": "KB5045520",
+          "architecture": "x64",
+          "profile": {
+            "id": "cab-structural-v4",
+            "version": 1,
+            "configurationSha256": "20fcca59fce6fa6eb82be8f5c5afe5c6b939b473b43897265474824f119c6d2f"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "bbe690ab2869127d5ba47a918fe73fa959e9dad5e0157ff29ceba105bb4e3cb4",
+          "manifestSha256": null,
+          "contextSha256": "f61e7ce72215a036e5b1c8108d79ae5776f4887696dfe1990e3c3dffe6550e64",
+          "projection": {
+            "bytes": 350429,
+            "sha256": "73b6adf521d5c714a4e46f4fa311e57b525d9fe670d47f76d7f7b38cf8d8155d"
+          },
+          "inventory": {
+            "files": 57,
+            "folders": 1,
+            "declaredExpandedBytes": 23364363,
+            "eligibleMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 0,
+            "uniqueContent": 11,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "observed": 3,
+              "absent": 8
+            },
+            "exports": {
+              "observed": 7,
+              "absent": 4
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 11
+            },
+            "loadConfiguration": {
+              "deferred": 11
+            },
+            "signing": {
+              "deferred": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            }
+          },
+          "target": "compatctrl.dll",
+          "targetSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+          "metrics": {
+            "validation": {
+              "wallMs": 26.98380000000003,
+              "cpuUserMicros": 15000,
+              "cpuSystemMicros": 16000
+            },
+            "inventory": {
+              "wallMs": 14.007499999999993,
+              "cpuUserMicros": 16000,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 146.005,
+              "cpuUserMicros": 172000,
+              "cpuSystemMicros": 31000
+            },
+            "structure": {
+              "wallMs": 162.93869999999998,
+              "cpuUserMicros": 156000,
+              "cpuSystemMicros": 15000
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 0,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        },
+        {
+          "sha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+          "kb": "KB5046339",
+          "architecture": "x64",
+          "profile": {
+            "id": "cab-structural-v4",
+            "version": 1,
+            "configurationSha256": "20fcca59fce6fa6eb82be8f5c5afe5c6b939b473b43897265474824f119c6d2f"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "4cf837b01532059df47e52a41dbf974fdc367f105d444d4370091bc7fd0f2f29",
+          "manifestSha256": "e773048662cc6f6e4a8147db449e40894b394967a49ef9daea49828cb74b034e",
+          "contextSha256": "5f6a55654590eeb0d6c9c20a05e34b6f2a0f6f47116ef00d12fa5ffedc03f986",
+          "projection": {
+            "bytes": 350434,
+            "sha256": "3390ddc1ff18dd70aa58ce4289231854aac10d4d1c3c180baaf8590836a9aaa3"
+          },
+          "inventory": {
+            "files": 57,
+            "folders": 1,
+            "declaredExpandedBytes": 23369228,
+            "eligibleMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 0,
+            "uniqueContent": 11,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "absent": 8,
+              "observed": 3
+            },
+            "exports": {
+              "absent": 4,
+              "observed": 7
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 11
+            },
+            "loadConfiguration": {
+              "deferred": 11
+            },
+            "signing": {
+              "deferred": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            }
+          },
+          "target": "compatctrl.dll",
+          "targetSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+          "metrics": {
+            "validation": {
+              "wallMs": 17.683099999999968,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 16000
+            },
+            "inventory": {
+              "wallMs": 5.987600000000043,
+              "cpuUserMicros": 16000,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 166.27840000000003,
+              "cpuUserMicros": 125000,
+              "cpuSystemMicros": 156000
+            },
+            "structure": {
+              "wallMs": 184.94450000000006,
+              "cpuUserMicros": 187000,
+              "cpuSystemMicros": 0
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 0,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        },
+        {
+          "sha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+          "kb": "KB5043080",
+          "architecture": "x64",
+          "profile": {
+            "id": "cab-structural-v4",
+            "version": 1,
+            "configurationSha256": "20fcca59fce6fa6eb82be8f5c5afe5c6b939b473b43897265474824f119c6d2f"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "a2f5ded8d87845d34e26df0c6f4c0ebad8ebdc6a10a3623dd71e699e45e5ae0a",
+          "manifestSha256": "5b2ae9704bd5dfe8e34c894afa3c6ac358cf4a2d803878ebf6e4a1d3575ddf1c",
+          "contextSha256": "84939e6885f515c4fa2b58564aed0c03d18e231735bc74253427953ab6f86c60",
+          "projection": {
+            "bytes": 283425,
+            "sha256": "99051c95f1923cb77e641be186c79f5ef1e2a5ce0089574d0c7cd7e7aee94360"
+          },
+          "inventory": {
+            "files": 13,
+            "folders": 1,
+            "declaredExpandedBytes": 16855400,
+            "eligibleMembers": 13,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "uniqueContent": 13,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "observed": 5,
+              "absent": 6
+            },
+            "exports": {
+              "observed": 11
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 9,
+              "absent": 2
+            },
+            "loadConfiguration": {
+              "deferred": 11
+            },
+            "signing": {
+              "deferred": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            }
+          },
+          "target": "UpdateAgent.dll",
+          "targetSha256": "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8",
+          "metrics": {
+            "validation": {
+              "wallMs": 13.914800000000014,
+              "cpuUserMicros": 16000,
+              "cpuSystemMicros": 0
+            },
+            "inventory": {
+              "wallMs": 4.625400000000127,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 140.66090000000008,
+              "cpuUserMicros": 109000,
+              "cpuSystemMicros": 16000
+            },
+            "structure": {
+              "wallMs": 148.04229999999984,
+              "cpuUserMicros": 125000,
+              "cpuSystemMicros": 15000
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        },
+        {
+          "sha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+          "kb": "KB5048667",
+          "architecture": "x64",
+          "profile": {
+            "id": "cab-structural-v4",
+            "version": 1,
+            "configurationSha256": "20fcca59fce6fa6eb82be8f5c5afe5c6b939b473b43897265474824f119c6d2f"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "ab8eb16cd3ec5d061a1de99f6cc07226a3849b7ef1ea77e997cceba3b1883d6d",
+          "manifestSha256": "3b3a9d7aed2186b7965d45971a496c1ced13d988c62ee32532809c5ba9efa2b0",
+          "contextSha256": "fb2504226c2c112c1ee4aa8cdefbef1b58fb15fdd3d20eeb2e99b3b2f84cae76",
+          "projection": {
+            "bytes": 287887,
+            "sha256": "75612af09d02eaf62f371ff2abb23b71b17b5b295d42fc6710d61906ff698523"
+          },
+          "inventory": {
+            "files": 13,
+            "folders": 1,
+            "declaredExpandedBytes": 17122328,
+            "eligibleMembers": 13,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "uniqueContent": 13,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "observed": 5,
+              "absent": 6
+            },
+            "exports": {
+              "observed": 11
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 9,
+              "absent": 2
+            },
+            "loadConfiguration": {
+              "deferred": 11
+            },
+            "signing": {
+              "deferred": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            }
+          },
+          "target": "UpdateAgent.dll",
+          "targetSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+          "metrics": {
+            "validation": {
+              "wallMs": 13.426300000000083,
+              "cpuUserMicros": 16000,
+              "cpuSystemMicros": 0
+            },
+            "inventory": {
+              "wallMs": 4.282000000000153,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 104.28369999999995,
+              "cpuUserMicros": 109000,
+              "cpuSystemMicros": 62000
+            },
+            "structure": {
+              "wallMs": 130.7835,
+              "cpuUserMicros": 94000,
+              "cpuSystemMicros": 32000
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        },
+        {
+          "sha256": "83297eb988efbe31acdaa21e78f2f7a416c277bc9f35130309c3dc8e6c0e7a5e",
+          "kb": "KB5043080",
+          "architecture": "x86",
+          "profile": {
+            "id": "cab-structural-v4",
+            "version": 1,
+            "configurationSha256": "20fcca59fce6fa6eb82be8f5c5afe5c6b939b473b43897265474824f119c6d2f"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "549b2cb56e62ce5a3358f27b6c325af2972ee5cbd7c5a14fcb132a340a038715",
+          "manifestSha256": "d625dc676835ce68abf0ab2cc328f3e56cc46a8ba2be7ad6799a91024bdc8c59",
+          "contextSha256": "708af1f355a80a1a25a8f99278f63aaa5eee0877604584b5ef4bd0138b5ff08e",
+          "projection": {
+            "bytes": 275091,
+            "sha256": "e71dda2f70c3a727ceaa1f0498054d0d1b62199475b8a9cfd73a15bd19128b94"
+          },
+          "inventory": {
+            "files": 13,
+            "folders": 1,
+            "declaredExpandedBytes": 12816552,
+            "eligibleMembers": 13,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "uniqueContent": 13,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "observed": 5,
+              "absent": 6
+            },
+            "exports": {
+              "observed": 11
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 9,
+              "absent": 2
+            },
+            "loadConfiguration": {
+              "deferred": 11
+            },
+            "signing": {
+              "deferred": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            }
+          },
+          "target": "UpdateAgent.dll",
+          "targetSha256": "f263512607f5a348ba30c268ade0aa027375bb14077b40ecc483af1ef059a462",
+          "metrics": {
+            "validation": {
+              "wallMs": 10.442000000000007,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 16000
+            },
+            "inventory": {
+              "wallMs": 3.376800000000003,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 82.95100000000002,
+              "cpuUserMicros": 93000,
+              "cpuSystemMicros": 31000
+            },
+            "structure": {
+              "wallMs": 115.44790000000012,
+              "cpuUserMicros": 110000,
+              "cpuSystemMicros": 16000
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        },
+        {
+          "sha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594",
+          "kb": "KB5048667",
+          "architecture": "x86",
+          "profile": {
+            "id": "cab-structural-v4",
+            "version": 1,
+            "configurationSha256": "20fcca59fce6fa6eb82be8f5c5afe5c6b939b473b43897265474824f119c6d2f"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "25b54866ec5e7232e72d15fd41ec49e116c2750eb35e671d9d3afc0e097d4579",
+          "manifestSha256": "91f2c7bf9007acd3ce9175773978458aae90b1e5ce13ff78fbe21ab127aa2d76",
+          "contextSha256": "13745c3e50fab1cd2eff7dababa4af48b4d2a5d0c8632f78f0025d90050975bc",
+          "projection": {
+            "bytes": 279528,
+            "sha256": "3d8cc4d1149b682a47aa171166ae5d7ab4beb1d15dfe9a9938c393512b4242d7"
+          },
+          "inventory": {
+            "files": 13,
+            "folders": 1,
+            "declaredExpandedBytes": 13010944,
+            "eligibleMembers": 13,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "uniqueContent": 13,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "observed": 5,
+              "absent": 6
+            },
+            "exports": {
+              "observed": 11
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 9,
+              "absent": 2
+            },
+            "loadConfiguration": {
+              "deferred": 11
+            },
+            "signing": {
+              "deferred": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            }
+          },
+          "target": "UpdateAgent.dll",
+          "targetSha256": "8e1476be5da4c714b8874995b7fd150deaa4fa817ce50bb6d40daa08dd4a1912",
+          "metrics": {
+            "validation": {
+              "wallMs": 15.24940000000015,
+              "cpuUserMicros": 16000,
+              "cpuSystemMicros": 0
+            },
+            "inventory": {
+              "wallMs": 6.485599999999977,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 111.63959999999997,
+              "cpuUserMicros": 94000,
+              "cpuSystemMicros": 32000
+            },
+            "structure": {
+              "wallMs": 134.66890000000012,
+              "cpuUserMicros": 140000,
+              "cpuSystemMicros": 31000
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        }
+      ]
+    },
+    {
+      "profileNum": "8",
+      "digest": "430d315c62ff79367a94eecfa4a65ef187dec00f4b16d8d61c82cf6bb4da5273",
+      "databaseBytes": 4673536,
+      "summary": {
+        "packages": 6,
+        "artifacts": 66,
+        "observations": 66,
+        "extractions": 0,
+        "attempts": 6
+      },
+      "structural": {
+        "structural_members": 74,
+        "structural_sections": 470,
+        "structural_imports": 16322,
+        "structural_delay_imports": 1628,
+        "structural_exports": 498,
+        "structural_debug": 264,
+        "structural_versions": 58,
+        "structural_load_configuration": 54,
+        "structural_certificates": 66,
+        "structural_similarity": 66,
+        "structural_checksums": 66,
+        "structural_extractions": 74
+      },
+      "construction": {
+        "wallMs": 3329.6749,
+        "cpuMicros": {
+          "user": 3203000,
+          "system": 281000
+        },
+        "processPeakRssKiB": 193180
+      },
+      "queries": [
+        {
+          "query": {
+            "filename": "compatctrl.dll",
+            "architecture": "x64",
+            "product": "Windows 11",
+            "branch": "24H2",
+            "limit": 1
+          },
+          "resultSha256": "7e33a51fa4da34aac88c10a7416164918484f20af324e152c175c1ee7bb84398"
+        },
+        {
+          "query": {
+            "filename": "UpdateAgent.dll",
+            "architecture": "x64",
+            "product": "Windows 11",
+            "branch": "24H2",
+            "limit": 1
+          },
+          "resultSha256": "65ab4b6b92d3256392b24bb89beb93ccf4e7ebaadcd7a69b10ff5d7c3b27e0b7"
+        },
+        {
+          "query": {
+            "filename": "UpdateAgent.dll",
+            "architecture": "x86",
+            "product": "Windows 11",
+            "branch": "24H2",
+            "limit": 1
+          },
+          "resultSha256": "ca1d206c13a753f5fa5fbc4674b52584a55215188c48932b3c6dc68f684dd282"
+        }
+      ],
+      "readback": [
+        {
+          "sha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+          "kb": "KB5045520",
+          "architecture": "x64",
+          "profile": {
+            "id": "cab-structural-v8",
+            "version": 1,
+            "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "0657e22583c9d80b90105cab9dbdf5e88b96c214d06f922790cce73c1db04912",
+          "manifestSha256": null,
+          "contextSha256": "f612b4d1402bb443e2e4ae94185fe0b45c8756d33f99a6cece559a75b9f3b9bc",
+          "projection": {
+            "bytes": 388281,
+            "sha256": "11768f78c514f5e9807bdb8444ccdcc304705088509e7b3eba912ef28d7b683e"
+          },
+          "inventory": {
+            "files": 57,
+            "folders": 1,
+            "declaredExpandedBytes": 23364363,
+            "eligibleMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 0,
+            "uniqueContent": 11,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "observed": 3,
+              "absent": 8
+            },
+            "exports": {
+              "observed": 7,
+              "absent": 4
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 11
+            },
+            "loadConfiguration": {
+              "observed": 11
+            },
+            "signing": {
+              "observed": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            },
+            "similarity": {
+              "observed": 11
+            },
+            "checksum": {
+              "observed": 11
+            }
+          },
+          "target": "compatctrl.dll",
+          "targetSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+          "metrics": {
+            "validation": {
+              "wallMs": 17.740499999999997,
+              "cpuUserMicros": 16000,
+              "cpuSystemMicros": 0
+            },
+            "inventory": {
+              "wallMs": 11.37379999999996,
+              "cpuUserMicros": 16000,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 146.7969,
+              "cpuUserMicros": 187000,
+              "cpuSystemMicros": 16000
+            },
+            "structure": {
+              "wallMs": 356.8346,
+              "cpuUserMicros": 359000,
+              "cpuSystemMicros": 16000
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 0,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        },
+        {
+          "sha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+          "kb": "KB5046339",
+          "architecture": "x64",
+          "profile": {
+            "id": "cab-structural-v8",
+            "version": 1,
+            "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "f7ae8b1934c198ae4a2111623ea7619546e3141940458a01ce3e6ed1d5479eef",
+          "manifestSha256": "e773048662cc6f6e4a8147db449e40894b394967a49ef9daea49828cb74b034e",
+          "contextSha256": "1e535e9fe449668d69daccc9330c8ecd4126da772c88ea0ca9f3ba6ace0ceef7",
+          "projection": {
+            "bytes": 388286,
+            "sha256": "6cd2589566485be6a5c105874e764799a0014d5e8f38089d40135cb518f83fe3"
+          },
+          "inventory": {
+            "files": 57,
+            "folders": 1,
+            "declaredExpandedBytes": 23369228,
+            "eligibleMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 0,
+            "uniqueContent": 11,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "absent": 8,
+              "observed": 3
+            },
+            "exports": {
+              "absent": 4,
+              "observed": 7
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 11
+            },
+            "loadConfiguration": {
+              "observed": 11
+            },
+            "signing": {
+              "observed": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            },
+            "similarity": {
+              "observed": 11
+            },
+            "checksum": {
+              "observed": 11
+            }
+          },
+          "target": "compatctrl.dll",
+          "targetSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+          "metrics": {
+            "validation": {
+              "wallMs": 16.064300000000003,
+              "cpuUserMicros": 15000,
+              "cpuSystemMicros": 0
+            },
+            "inventory": {
+              "wallMs": 5.859100000000012,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 153.22249999999997,
+              "cpuUserMicros": 188000,
+              "cpuSystemMicros": 31000
+            },
+            "structure": {
+              "wallMs": 499.7781,
+              "cpuUserMicros": 484000,
+              "cpuSystemMicros": 31000
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 0,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        },
+        {
+          "sha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+          "kb": "KB5043080",
+          "architecture": "x64",
+          "profile": {
+            "id": "cab-structural-v8",
+            "version": 1,
+            "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "1866603eb73c9b642c30dbecaf985685b6e04caf6cdc86543ac62e2467e0b0f9",
+          "manifestSha256": "5b2ae9704bd5dfe8e34c894afa3c6ac358cf4a2d803878ebf6e4a1d3575ddf1c",
+          "contextSha256": "154cb1dbd44a57c12f2194d869b475c9d5da1a3bbde5a0c93659bda2403ccaa4",
+          "projection": {
+            "bytes": 335668,
+            "sha256": "4cd398832c7eee28ef338741d73d759e9117ee4df95d402610a678a32dc5c5c5"
+          },
+          "inventory": {
+            "files": 13,
+            "folders": 1,
+            "declaredExpandedBytes": 16855400,
+            "eligibleMembers": 13,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "uniqueContent": 13,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "observed": 5,
+              "absent": 6
+            },
+            "exports": {
+              "observed": 11
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 9,
+              "absent": 2
+            },
+            "loadConfiguration": {
+              "observed": 11
+            },
+            "signing": {
+              "observed": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            },
+            "similarity": {
+              "observed": 11
+            },
+            "checksum": {
+              "observed": 11
+            }
+          },
+          "target": "UpdateAgent.dll",
+          "targetSha256": "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8",
+          "metrics": {
+            "validation": {
+              "wallMs": 12.323700000000144,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 0
+            },
+            "inventory": {
+              "wallMs": 4.077400000000125,
+              "cpuUserMicros": 15000,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 103.27700000000004,
+              "cpuUserMicros": 78000,
+              "cpuSystemMicros": 32000
+            },
+            "structure": {
+              "wallMs": 246.73220000000015,
+              "cpuUserMicros": 235000,
+              "cpuSystemMicros": 15000
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        },
+        {
+          "sha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+          "kb": "KB5048667",
+          "architecture": "x64",
+          "profile": {
+            "id": "cab-structural-v8",
+            "version": 1,
+            "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "18e7a56ed8115b1a8096bec7aedbf0881eaef92a1d6adf7418322d2147232f99",
+          "manifestSha256": "3b3a9d7aed2186b7965d45971a496c1ced13d988c62ee32532809c5ba9efa2b0",
+          "contextSha256": "1a948ffc7b7779f1e24197251af54858de8b13657bd09c679dcdd07b890e5acd",
+          "projection": {
+            "bytes": 340121,
+            "sha256": "8dee86f59b02bbb9556fe7ed4685e9f87d78f36d1bfb0464c497cfc5363d2bcf"
+          },
+          "inventory": {
+            "files": 13,
+            "folders": 1,
+            "declaredExpandedBytes": 17122328,
+            "eligibleMembers": 13,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "uniqueContent": 13,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "observed": 5,
+              "absent": 6
+            },
+            "exports": {
+              "observed": 11
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 9,
+              "absent": 2
+            },
+            "loadConfiguration": {
+              "observed": 11
+            },
+            "signing": {
+              "observed": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            },
+            "similarity": {
+              "observed": 11
+            },
+            "checksum": {
+              "observed": 11
+            }
+          },
+          "target": "UpdateAgent.dll",
+          "targetSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+          "metrics": {
+            "validation": {
+              "wallMs": 12.750999999999749,
+              "cpuUserMicros": 15000,
+              "cpuSystemMicros": 0
+            },
+            "inventory": {
+              "wallMs": 4.140500000000429,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 101.51719999999978,
+              "cpuUserMicros": 110000,
+              "cpuSystemMicros": 16000
+            },
+            "structure": {
+              "wallMs": 286.83680000000004,
+              "cpuUserMicros": 265000,
+              "cpuSystemMicros": 31000
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        },
+        {
+          "sha256": "83297eb988efbe31acdaa21e78f2f7a416c277bc9f35130309c3dc8e6c0e7a5e",
+          "kb": "KB5043080",
+          "architecture": "x86",
+          "profile": {
+            "id": "cab-structural-v8",
+            "version": 1,
+            "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "2f6a842f4e7cb4be63670c1517fe06b0213eb3fd93cc661055dba05e73e68f8b",
+          "manifestSha256": "d625dc676835ce68abf0ab2cc328f3e56cc46a8ba2be7ad6799a91024bdc8c59",
+          "contextSha256": "999fa7fd64c4bdd82dd33bf87b703f7639ed5afaf7d0b331594709ac2a52c791",
+          "projection": {
+            "bytes": 327116,
+            "sha256": "8132badcc2631975eff9cd760212a617755ac86d57008b89d104ec7342eff3df"
+          },
+          "inventory": {
+            "files": 13,
+            "folders": 1,
+            "declaredExpandedBytes": 12816552,
+            "eligibleMembers": 13,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "uniqueContent": 13,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "observed": 5,
+              "absent": 6
+            },
+            "exports": {
+              "observed": 11
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 9,
+              "absent": 2
+            },
+            "loadConfiguration": {
+              "unsupported": 6,
+              "observed": 5
+            },
+            "signing": {
+              "observed": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            },
+            "similarity": {
+              "observed": 11
+            },
+            "checksum": {
+              "observed": 11
+            }
+          },
+          "target": "UpdateAgent.dll",
+          "targetSha256": "f263512607f5a348ba30c268ade0aa027375bb14077b40ecc483af1ef059a462",
+          "metrics": {
+            "validation": {
+              "wallMs": 9.933599999999842,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 0
+            },
+            "inventory": {
+              "wallMs": 3.3700000000003456,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 78.77039999999988,
+              "cpuUserMicros": 78000,
+              "cpuSystemMicros": 0
+            },
+            "structure": {
+              "wallMs": 201.32839999999987,
+              "cpuUserMicros": 188000,
+              "cpuSystemMicros": 16000
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        },
+        {
+          "sha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594",
+          "kb": "KB5048667",
+          "architecture": "x86",
+          "profile": {
+            "id": "cab-structural-v8",
+            "version": 1,
+            "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c"
+          },
+          "resultSchemaVersion": 1,
+          "extractionKey": "82871007db743132fc3fee7e466712fba988adf3f21ce665676ed208e26de737",
+          "manifestSha256": "91f2c7bf9007acd3ce9175773978458aae90b1e5ce13ff78fbe21ab127aa2d76",
+          "contextSha256": "4419d2e4053315a1bebf853e8ea4dbf3dfe8a52c31fe072ace43180d25d853cc",
+          "projection": {
+            "bytes": 331620,
+            "sha256": "2a85436cd80be2855fddf37bf4886eb10c7e25d5e5ac51e8a8a3b290996113e0"
+          },
+          "inventory": {
+            "files": 13,
+            "folders": 1,
+            "declaredExpandedBytes": 13010944,
+            "eligibleMembers": 13,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "uniqueContent": 13,
+            "coverage": "partial"
+          },
+          "statusCounts": {
+            "sections": {
+              "observed": 11
+            },
+            "imports": {
+              "observed": 11
+            },
+            "delayImports": {
+              "observed": 5,
+              "absent": 6
+            },
+            "exports": {
+              "observed": 11
+            },
+            "debug": {
+              "observed": 11
+            },
+            "version": {
+              "observed": 9,
+              "absent": 2
+            },
+            "loadConfiguration": {
+              "unsupported": 6,
+              "observed": 5
+            },
+            "signing": {
+              "observed": 11
+            },
+            "instrumentation": {
+              "deferred": 11
+            },
+            "similarity": {
+              "observed": 11
+            },
+            "checksum": {
+              "observed": 11
+            }
+          },
+          "target": "UpdateAgent.dll",
+          "targetSha256": "8e1476be5da4c714b8874995b7fd150deaa4fa817ce50bb6d40daa08dd4a1912",
+          "metrics": {
+            "validation": {
+              "wallMs": 10.203199999999924,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 0
+            },
+            "inventory": {
+              "wallMs": 3.2853000000000065,
+              "cpuUserMicros": 0,
+              "cpuSystemMicros": 0
+            },
+            "extraction": {
+              "wallMs": 81.25669999999991,
+              "cpuUserMicros": 94000,
+              "cpuSystemMicros": 15000
+            },
+            "structure": {
+              "wallMs": 209.0036,
+              "cpuUserMicros": 219000,
+              "cpuSystemMicros": 0
+            }
+          },
+          "reuse": {
+            "observedMembers": 11,
+            "unsupportedMembers": 0,
+            "malformedMembers": 2,
+            "coverage": "partial"
+          },
+          "otherConfigurationReused": false
+        }
+      ]
+    }
+  ],
+  "limitsOfEvidence": [
+    "Six retained CABs from three strata. The two fresh design-comparison stores exclude the separate prerequisite graph.",
+    "Windows Node process RSS, CPU and wall time are one measurement per profile, including serial parsing and reduction. Filesystem cache is uncontrolled.",
+    "No native worker, payload execution, downloads, signing or publication. Actual reconstruction, closure, physical I/O and integrated V-HIST-01 acceptance remain open.",
+    "The profile choice applies to further bounded validation. The production backfill profile and policy remain open."
+  ]
+}
