@@ -48,6 +48,12 @@ Microsoft identifies KB5043113 as the servicing stack for checkpoint KB5043080 a
 
 The baseline CAB declares 1,337 files and returns `RESOURCE_LIMIT` in the bounded layout mode, with the admitted metadata edge unchanged. The CompDB and baseline servicing-stack contents remain unread. This closes the missing baseline metadata dependency for this retained pair. Semantic extraction, component continuity and actual reconstruction remain open.
 
+### Combined checkpoint replay
+
+Both corroborated SSU edges replayed together in a disposable copy of the exact retained KB5043080 and KB5048667 ledger. It grew from two to four package nodes and retained all 26 artifact observations and both prior installation-edge records. Reopen and repeat preserved the edge IDs and ledger bytes. The wrong parent rejected the target before mutation. [Combined replay and roundtrip receipt](evidence/historical-b1-checkpoint-integrated-ssu-2026-12-10.json)
+
+The CLI and MCP returned one identical unresolved `UpdateAgent.dll` pair, processed-partial coverage and the same citation context. The portable verifier accepted the serialized snapshot and refused a modified snapshot digest. These results establish replay and roundtrip behavior for the two retained checkpoint packages and their SSU metadata. They leave semantic extraction, qualified continuity and reconstruction open.
+
 ### Retained PSF and inner WIM identities
 
 At `8e14388eb054965df21a3f92b8519048ccd91440`, Node 24.24.0 read the two retained KB5043080 and KB5048667 MSUs in place. The driver rehashed each exact outer file through the same open handle used for member reads and checked file identity and timestamps before and after. Both outer files are uncompressed, single-part, single-image WIM containers. The driver matched prior native inventory names and byte counts against root directory metadata and the blob table. All four member ranges matched the WIM-recorded SHA-1 and produced SHA-256 digests. A deliberately out-of-range read was refused. [Prior native inventory](evidence/historical-b1-checkpoint-screening-2026-12-08.json) · [Retained-range receipt](evidence/historical-b1-retained-member-ranges-2026-12-10.json)
