@@ -4,8 +4,26 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
+import ts from 'typescript';
 
 const execFileAsync = promisify(execFile);
+
+test('B0 replay identity lists every local runtime module of the coordinator and parser entry points', async () => {
+  const entry = new URL('../scripts/b0-offline.js', import.meta.url);
+  const source = await readFile(entry, 'utf8');
+  const inventory = /const modules = \[([^\]]+)\]/.exec(source)?.[1];
+  assert.ok(inventory, 'B0 must declare the modules hashed into its replay key');
+  const files = new Set(Array.from(inventory.matchAll(/'([^']+)'/g), ([, module]) => new URL(module!, entry).href));
+  for (const root of ['b0-offline.js', 'b0-package.js', 'parse-package.js']) assert.ok(files.has(new URL(root, entry).href), root);
+  const missing = new Set<string>();
+  for (const file of files) {
+    const compiled = await readFile(new URL(file), 'utf8');
+    for (const { fileName } of ts.preProcessFile(compiled).importedFiles) {
+      if (fileName.startsWith('.') && !files.has(new URL(fileName, file).href)) missing.add(fileName);
+    }
+  }
+  assert.deepEqual([...missing].sort(), []);
+});
 
 async function resourceBranch(): Promise<string> {
   const source = await readFile(join(process.cwd(), 'scripts', 'b0-offline.ps1'), 'utf8');
