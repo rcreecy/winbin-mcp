@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WinbinError } from '../src/errors.js';
 import { contractFailureObservation } from '../src/historical-contract-report.js';
-import { historicalContractUrls, historicalScriptUrls } from '../src/historical-source.js';
+import { historicalContractUrls, historicalScriptUrls, h0HeldOutUrls } from '../src/historical-source.js';
 
 test('contract failure receipt retains only numeric observed status and local typed code', () => {
   const value = contractFailureObservation(new WinbinError('UPSTREAM_UNAVAILABLE', 'private upstream body/path/token', {
@@ -27,5 +27,16 @@ test('new fixed script profile failures retain status without losing the capture
   for (const url of historicalScriptUrls) {
     const value = contractFailureObservation(new WinbinError('UPSTREAM_UNAVAILABLE', 'private', { httpStatus: 503 }), url);
     assert.equal(value.url, url); assert.equal(value.code, 'UPSTREAM_UNAVAILABLE'); assert.equal(value.httpStatus, 503);
+  }
+});
+
+test('held-out metadata failures retain redirect status only for the frozen locations', () => {
+  for (const url of h0HeldOutUrls) {
+    const error = new WinbinError('UPSTREAM_UNAVAILABLE', 'private redirect', { httpStatus: 302, location: 'https://foreign.invalid' });
+    const value = contractFailureObservation(error, url);
+    assert.equal(value.url, url);
+    assert.equal(value.httpStatus, 302);
+    assert.doesNotMatch(JSON.stringify(value), /foreign|private/);
+    assert.throws(() => contractFailureObservation(error, url + '#changed'), { code: 'INVALID_INPUT' });
   }
 });
