@@ -156,6 +156,18 @@ Each trial used a fresh serial Node process with a 12-second deadline, a 256 MiB
 
 Wall intervals round outwards over both packages and both trials. The receipt preserves per-profile CPU, phase wall time, peak RSS, failure counts, and result bytes for both runs. Sections-only v1 is the measurement reference. Separate identity-only PE, static ETW, job private commit, disk transfer, transient allocation high-water and durable extraction reuse remain unmeasured by this slice. RSS covers the process including its input and runtime. Serialized bytes exclude SQLite overhead. The measured cohorts support a later capture-profile decision once the remaining resource, reuse and continuity gates have evidence.
 
+### Identity-only cost on the same retained PE bytes
+
+At `0a9f5c879773f0e88c3272303722cae7d7fd7cca`, the production PE routines ran on the six exact previously observed targets. Each fresh restricted Node 24.24.0 process verified one retained CAB, extracted the exact target in memory, and checked the independently recorded artifact SHA-256 before parsing. A substituted expected artifact digest stopped before any PE parser call. The two passes reversed profile order and used eight parser calls per fresh process. All 108 process trials returned the expected exact artifact identity and replayed the same projection digest and size per subject and mode. The worker wrote no package bytes, and nothing acquired was executed. [Identity-cost receipt](evidence/historical-retained-pe-identity-cost-2026-12-11.json)
+
+| Stratum | Header identity, ms per call | Sections, ms per call | Cumulative through checksum, ms per call |
+|---|---:|---:|---:|
+| Setup Dynamic Update x64 | 0.40–0.66 | 0.87–1.99 | 6.44–10.61 |
+| Checkpoint deployment x64 | 8.12–12.80 | 19.81–24.21 | 92.47–121.25 |
+| Checkpoint deployment x86 | 4.98–7.16 | 9.95–14.51 | 62.55–78.05 |
+
+The ranges cover both versions and two fresh processes per profile. Each value is an eight-call wall average after extraction and raw identity verification. Header identity includes the full-artifact hash. The receipt separates verified read and in-memory selection from parser work and records cumulative parser CPU, whole-process CPU and peak RSS, and serialized projection size. Header projections were 151–155 bytes, section projections 1,924–2,816 bytes, and the checksum profile 24,657–45,928 bytes. Short CPU intervals can round to zero. The OS cache was uncontrolled. These measurements cover two targets per stratum and exclude static ETW, physical I/O, job private commit and durable reuse. They contribute a matched-artifact marginal cost baseline to V-HIST-01. The representative acceptance gate remains open.
+
 ### Typed outcomes on exact replay
 
 The retained KB5043080 x64 deployment CAB's first `cab-structural-v2` report observed 11 PE members and recorded two malformed members. Its exact reuse report had zero parser runs and omitted those outcome counts. B0 now exposes `structuralOutcomes` on both a fresh structural result and an exact durable reuse. The counts describe the requested package and profile and carry `coverage: partial`.
