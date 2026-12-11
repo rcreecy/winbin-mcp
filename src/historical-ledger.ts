@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
-import { lstatSync } from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { WinbinError } from './errors.js';
 import { z } from 'zod';
 import { historicalAssemblyManifestResult } from './historical-assembly-manifest.js';
@@ -181,20 +181,31 @@ export class HistoricalLedger {
   constructor(path: string, options: HistoricalLedgerOptions = {}) {
     if (Object.keys(options).some(key => key !== 'readOnly') || (options.readOnly !== undefined && typeof options.readOnly !== 'boolean')) throw new WinbinError('INVALID_INPUT', 'Invalid historical ledger options.');
     const readOnly = options.readOnly ?? false;
-    let exists = false;
-    try {
-      const file = lstatSync(path);
+    const file = lstatSync(path, { throwIfNoEntry: false });
+    if (file) {
       if (!file.isFile() || file.isSymbolicLink() || file.nlink !== 1 || file.size > MAX_BYTES) throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe historical construction database.');
-      exists = true;
-    } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+      const descriptor = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+      try {
+        const opened = fstatSync(descriptor);
+        if (!opened.isFile() || opened.nlink !== 1 || opened.dev !== file.dev || opened.ino !== file.ino || opened.size > MAX_BYTES) {
+          throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe historical construction database.');
+        }
+        // SQLite header offsets 18 and 19 are both 1 for rollback modes and 2 for WAL.
+        const header = Buffer.alloc(20);
+        if (readSync(descriptor, header, 0, header.length, 0) !== header.length ||
+            header.toString('latin1', 0, 16) !== 'SQLite format 3\0' || header[18] !== 1 || header[19] !== 1) {
+          throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction database requires a SQLite rollback-journal header.');
+        }
+      } finally { closeSync(descriptor); }
+    }
     // No extensions, trusted schema, network share or untrusted published SQLite is admitted here.
-    if (readOnly && !exists) throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Read-only historical ledger is absent.');
+    if (readOnly && !file) throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Read-only historical ledger is absent.');
     this.db = new DatabaseSync(path, { allowExtension: false, readOnly });
     try {
       this.db.exec(readOnly
         ? 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA query_only=ON;'
         : 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
-      if (exists) {
+      if (file) {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
         if (![1, 2, 3, 4, 5, 6, 7].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');

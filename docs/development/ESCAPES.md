@@ -211,3 +211,7 @@ The inert branches now exit before any production path or compiled-worker checks
 ## ESC-036 — B0 replay identity omitted runtime dependencies
 
 IDX-004, SEC-001 and V-HIST-01. At `fa7257d` the B0 extractor key omitted the local runtime modules for PE similarity, inventory parsing, assembly-manifest validation and the worker environment. A change isolated to one of those modules could leave the replay key unchanged. The compiled dependency regression reported all four omissions before the fix. The repaired inventory covers the local runtime imports of all three entry points, and the receipt exposes the runtime and lockfile digests used to reproduce the key. The focused regression passes. No stale result or operational B0 rerun was observed.
+
+## ESC-037 — Historical ledger opened files using unsupported WAL mode
+
+IDX-004, SEC-001 and V-HIST-01. The private construction profile uses DELETE journaling, but at `f3712e0` the read-only constructor accepted an authored valid WAL-mode database. The writer also opened SQLite before requesting DELETE. The bounded header preflight now refuses a WAL file before SQLite can use its companion state or convert its mode. A fixture verifies typed refusal through both entry paths, byte preservation and successful readback after explicitly switching the fixture back to DELETE. The retained ledgers remain on the supported rollback format.
