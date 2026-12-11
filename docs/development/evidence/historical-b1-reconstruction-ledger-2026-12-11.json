@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "retained upstream inputs, local ledger replay",
+  "sourceLedgerSchema": 5,
+  "currentLedgerSchema": 6,
+  "admissionScriptSha256": "d34cd21f73b8a22549b45b5727eb6b4f62721b5e0db24ba99dd8c6872f0fd751",
+  "reducerSha256": "ae87b1ba2cd19cc1dd7a03b3ee407b3b0fe876ef0aca3b132f8f09f1b5c6bd61",
+  "runtime": "24.24.0",
+  "originalSha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+  "migratedSha256": "88845ed5cce0334c337a5395e8be4a9cc20a3677cb8361cc39fdf88a3a582e0c",
+  "admittedSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "originalBytes": 3239936,
+  "admittedBytes": 3252224,
+  "reconstructionInputSha256": "9ae9ebbc8a76655f585f4ff2b1b6e88258b4d506bd840a9e52613a28375bb905",
+  "manifestInputSha256": "95ab8e0d09f8c96c3ed58bcbfb20c2d427d7657e97aec25d04d0131bf6144080",
+  "legacyRows": {
+    "summary": {
+      "packages": 8,
+      "artifacts": 70,
+      "observations": 70,
+      "extractions": 0,
+      "attempts": 6
+    },
+    "structural": {
+      "structural_members": 74,
+      "structural_sections": 504,
+      "structural_imports": 11388,
+      "structural_delay_imports": 1166,
+      "structural_exports": 330,
+      "structural_debug": 88,
+      "structural_versions": 22,
+      "structural_load_configuration": 22,
+      "structural_certificates": 22,
+      "structural_similarity": 22,
+      "structural_checksums": 22,
+      "structural_extractions": 74
+    },
+    "closureIds": [
+      "6ce0e2730a2212f59871b3cd4a19ede87fae2e153c5b2b83954852118f666305",
+      "f270aea50740ac152b8e7cb02d7865c3a81aaccff714b092de279f4a74c6f85b"
+    ]
+  },
+  "admissionElapsedMs": 248.59129999999993,
+  "replayElapsedMs": 226.44709999999986,
+  "wrongDigestRefused": true,
+  "swappedClosureRefused": true,
+  "bytesUnchangedOnReplay": true,
+  "projected": {
+    "id": "a0fb5b20b198c02064e44d0397551d39bcbf6261bbcdbcebb3ef5eba60bcaef0",
+    "pair": {
+      "profile": "pa31-reverse-forward-v1",
+      "component": "Microsoft-OneCore-UnifiedUpdatePlatform-UpdateAgent",
+      "filename": "UpdateAgent.dll",
+      "architecture": "amd64",
+      "language": "neutral",
+      "publicKeyToken": "31bf3856ad364e35",
+      "baseline": {
+        "closureId": "f270aea50740ac152b8e7cb02d7865c3a81aaccff714b092de279f4a74c6f85b",
+        "outerSha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+        "version": "10.0.26100.1591",
+        "bytes": 3810720,
+        "digest": "629ff6a5a09de95ec31bdb9e0d0e63d51d324449281f06d3b53388ed353a9a9e",
+        "expectedDigest": "629ff6a5a09de95ec31bdb9e0d0e63d51d324449281f06d3b53388ed353a9a9e",
+        "manifestReceiptSha256": "79105e51050040aacf74c35a9d13e6444352c1af98191b236c3eff4396b009b9"
+      },
+      "descendant": {
+        "closureId": "6ce0e2730a2212f59871b3cd4a19ede87fae2e153c5b2b83954852118f666305",
+        "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+        "version": "10.0.26100.2454",
+        "bytes": 3884488,
+        "digest": "d0cdf50190174927612447e4eee8819d1973c177d36fe4218e170c4730732f81",
+        "expectedDigest": "d0cdf50190174927612447e4eee8819d1973c177d36fe4218e170c4730732f81",
+        "manifestReceiptSha256": "f3b9cb126111fe5eb8d5b34945a36dba5eda7b8db61d93aa0c66ab99beeac0d2"
+      },
+      "reconstructionReceiptSha256": "b3860bb9e13f8358c1156d161c7d324bc31c4d63af558f12880c14defe814f91",
+      "configurationSha256": "62ad8d71865cc836c383cdcf3e78103fe89c488c786ee7826a31b92ca5991fe5",
+      "implementationSha256": "fc9ee5c9697963b63c51a294a4733a8cf72c1257e045709c383f321c580a57ea"
+    }
+  },
+  "scope": "One exact component pair admitted on an isolated ledger copy. Fresh process timings include runtime startup and cover database admission and reuse."
+}
