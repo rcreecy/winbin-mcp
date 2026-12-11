@@ -17,7 +17,8 @@ import { createHistoricalContractCapture, historicalContractUrls, historicalCont
   createHistoricalCatalogDialogPostCapture, historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody,
   historicalCatalogDialogPostUpdateId, historicalCatalogDialogPostBudget,
   createHistoricalCatalogServerBaselineCapture, historicalCatalogServerBaselinePostBody, historicalCatalogServerBaselineUpdateId,
-  historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost } from '../src/historical-source.js';
+  historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost,
+  historicalCatalogArm64SetupDuPost } from '../src/historical-source.js';
 import { contractFailureObservation } from '../src/historical-contract-report.js';
 import type { ContractFailureObservation } from '../src/historical-contract-report.js';
 import { projectCatalogDialogPost } from '../src/catalog-dialog-post.js';
@@ -31,6 +32,8 @@ const postProfiles = [
     experiment: 'HISTORICAL-CATALOG-SERVER-CHECKPOINT-LCU-POST', ...historicalCatalogServerCheckpointPost },
   { flag: '--live-catalog-server-successor-lcu', parent: '.local/historical-catalog-server-successor-lcu',
     experiment: 'HISTORICAL-CATALOG-SERVER-SUCCESSOR-LCU-POST', ...historicalCatalogServerSuccessorPost },
+  { flag: '--live-catalog-arm64-setup-du', parent: '.local/historical-catalog-arm64-setup-du',
+    experiment: 'HISTORICAL-CATALOG-ARM64-SETUP-DU-POST', ...historicalCatalogArm64SetupDuPost },
 ];
 const profiles = ['--live-contract', '--live-dialog', '--live-script-contract', '--live-research', '--live-research-tail', '--live-wua-research',
   '--live-catalog-detail-research', '--live-catalog-candidate-detail', ...postProfiles.map(profile => profile.flag)];
