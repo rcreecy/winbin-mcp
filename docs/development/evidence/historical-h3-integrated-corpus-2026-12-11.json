@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "retained upstream evidence admitted to a single disposable historical ledger",
+  "sourceRevision": "6fbeb1a441a8fd68561893bdb178333483876496",
+  "runtime": "v24.24.0",
+  "sqlite": "3.54.1",
+  "ledgerSchema": 7,
+  "codeSha256": {
+    "historical-package.js": "37557f951587924b040931f3de4a16bc04f2e7028834babd9858e48dc0bcadaa",
+    "historical-input.js": "d94f3d0bb3b5f3682117ec8e7dd17181aa91f5258bfc2a0c0d96ab6e172fd5e3",
+    "cab.js": "5a00bec4ff5d032e383301924a2851eb6302353207393e50dfd43bb0a6025ad0",
+    "pe.js": "03663365387849224972f158daa8740ed111088c4cc975cdcc7daf3177f31fd1",
+    "historical-html.js": "2d468020170a7137fdb210c5bff454dba66333f8225f417779748d03f1402dcc",
+    "catalog-dialog-post.js": "606a774b4f6290a0cacdaeb53567bc5e203c926325da54edf58f2ef2a49ae5bd",
+    "historical-structural.js": "6be43e76e8cff7c1da313e887bb707298a535aa9670da5b44edcf6f1f8445d53",
+    "historical-ledger.js": "59a6792a3ad349f2b8614a4335bbb6c2add03ca9f3584459f66b0ff52f368826",
+    "historical-relationship.js": "7a7b031eb666484d75342c2880031bcbd86dd27947256972f610b57f54938b75",
+    "core.js": "2409dab9548b5a0fa4519b3506f6927c25ea076b7b17c66053068b8aafffb361",
+    "historical-comparison.js": "49f7ffaa26563a0fcc78bb25c03eedd30e3cf035262bdf67107b01bd4d8f5923",
+    "package-lock.json": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d"
+  },
+  "driverSha256": "65b1a5cc578f32a66a46a6a55182e38e93bd87982313b151fa1eab0f44b032a7",
+  "queryDriverSha256": "9a5de5cf4fd564dcaa94bddf7888a36c6f1fdc6f1257bb00950c904f90aad7ed",
+  "sourceLedgerSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "admissionReceipt": "historical-h3-server-setup-pair-2026-12-11.json",
+  "reconstructionReceipt": "historical-b1-reconstruction-portable-2026-12-11.json",
+  "queryConfiguration": {
+    "groups": 6,
+    "callsPerGroupPerRun": 64,
+    "runs": 2,
+    "processesPerGroupPerRun": 1,
+    "deadlineMs": 20000
+  },
+  "countsBefore": {
+    "packages": 8,
+    "artifacts": 70,
+    "observations": 70,
+    "extractions": 0,
+    "attempts": 6
+  },
+  "countsAfter": {
+    "packages": 10,
+    "artifacts": 70,
+    "observations": 72,
+    "extractions": 2,
+    "attempts": 8
+  },
+  "trials": [
+    {
+      "rawReceiptSha256": "e4bdf8a984c5b14aab6418e066816474abe79aa60bf50960d7973ccf02852bef",
+      "disposableLedgerSha256": "d155075e47b281b4e87563a40ef033ffe223b307ebc81317353f18049fc70c11",
+      "databaseBytes": 3272704,
+      "sidecars": 0
+    },
+    {
+      "rawReceiptSha256": "efd309116f308ec83f5bb70c12d12547bd6cc5e3aa4a8f273cbbda8f5e7f902a",
+      "disposableLedgerSha256": "e7c2f23e3f796972b8fd767e4b2d7ea9e77852bc1f7eab60395d61d8c17509e2",
+      "databaseBytes": 3272704,
+      "sidecars": 0
+    }
+  ],
+  "scopes": [
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "compatctrl.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "expected": "positive",
+      "pairs": 1,
+      "outputSha256": "9dcdea919ba677c22490081e3c7f8cb6cf616a6b8f5b3651fac1ac8e93ec0619",
+      "wireBytes": 5435,
+      "snapshotId": "historical:9950bff4f7e4dfaee29b220ed0c56acf756b30b274bfbd67a85432d52d20be3f",
+      "calls": 64,
+      "runs": [
+        {
+          "openedMs": 19.0318,
+          "firstMs": 20.09,
+          "p50Ms": 1.0407,
+          "p95Ms": 1.9216,
+          "cpuMicros": {
+            "user": 78000,
+            "system": 0
+          },
+          "sampledMaxRssBytes": 74944512
+        },
+        {
+          "openedMs": 19.656,
+          "firstMs": 20.5025,
+          "p50Ms": 1.4842,
+          "p95Ms": 1.9214,
+          "cpuMicros": {
+            "user": 79000,
+            "system": 15000
+          },
+          "sampledMaxRssBytes": 74883072
+        }
+      ]
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "expected": "positive",
+      "pairs": 1,
+      "outputSha256": "1e2c105acf0d727c191abda3fc7f295bbf41bc12fbcb04e186f82723b52a5a57",
+      "wireBytes": 5007,
+      "snapshotId": "historical:df0bc1577df3194d094f3e34fa9f20a20d4d0a7d5298deab61b7116d77b85dc4",
+      "calls": 64,
+      "runs": [
+        {
+          "openedMs": 20.1116,
+          "firstMs": 8.5877,
+          "p50Ms": 0.8891,
+          "p95Ms": 1.1482,
+          "cpuMicros": {
+            "user": 62000,
+            "system": 0
+          },
+          "sampledMaxRssBytes": 72765440
+        },
+        {
+          "openedMs": 23.7953,
+          "firstMs": 11.4135,
+          "p50Ms": 1.0369,
+          "p95Ms": 1.644,
+          "cpuMicros": {
+            "user": 62000,
+            "system": 16000
+          },
+          "sampledMaxRssBytes": 72699904
+        }
+      ]
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x86",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "expected": "positive",
+      "pairs": 1,
+      "outputSha256": "9e50cd7b7899ef9e00f4452d2360f29f87d0e4f5dd9b04175c3e50bb225c862c",
+      "wireBytes": 5007,
+      "snapshotId": "historical:3ef99aec975cdbc3904a73d021e0e74e7acc59cd58835d3636d10f97d19071f5",
+      "calls": 64,
+      "runs": [
+        {
+          "openedMs": 19.3392,
+          "firstMs": 7.9336,
+          "p50Ms": 0.8509,
+          "p95Ms": 1.2006,
+          "cpuMicros": {
+            "user": 31000,
+            "system": 16000
+          },
+          "sampledMaxRssBytes": 72331264
+        },
+        {
+          "openedMs": 19.6403,
+          "firstMs": 13.3032,
+          "p50Ms": 1.5342,
+          "p95Ms": 2.1223,
+          "cpuMicros": {
+            "user": 79000,
+            "system": 15000
+          },
+          "sampledMaxRssBytes": 72916992
+        }
+      ]
+    },
+    {
+      "tool": "historical_reconstruction",
+      "query": {
+        "pairId": "a0fb5b20b198c02064e44d0397551d39bcbf6261bbcdbcebb3ef5eba60bcaef0"
+      },
+      "expected": "positive",
+      "pairs": null,
+      "outputSha256": "50f18eac91b0af344541b10f80b4cc6ccf7499dcb31144bd210afa49f109ff4a",
+      "wireBytes": 2439,
+      "snapshotId": "historical-reconstruction:edfa5c76a36edcf929fa23ee5c30d83b709568cde105d658de902f2360326ff1",
+      "calls": 64,
+      "runs": [
+        {
+          "openedMs": 23.074,
+          "firstMs": 10.4453,
+          "p50Ms": 0.4377,
+          "p95Ms": 0.9771,
+          "cpuMicros": {
+            "user": 15000,
+            "system": 15000
+          },
+          "sampledMaxRssBytes": 68800512
+        },
+        {
+          "openedMs": 20.6409,
+          "firstMs": 10.8447,
+          "p50Ms": 0.4006,
+          "p95Ms": 0.957,
+          "cpuMicros": {
+            "user": 16000,
+            "system": 16000
+          },
+          "sampledMaxRssBytes": 68788224
+        }
+      ]
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "product": "Windows Server",
+        "branch": "24H2",
+        "architecture": "x64",
+        "filename": "compatctrl.dll",
+        "limit": 1
+      },
+      "expected": "positive",
+      "pairs": 1,
+      "outputSha256": "bf1a1011482edf775c0a1e2dc25de26b6af6acc1807a634ce1237dcae3cdff49",
+      "wireBytes": 4993,
+      "snapshotId": "historical:6636a46b187e49bdb7dca968ec4753ee385d409e7e6c8ed8bc6046ce5725eea8",
+      "calls": 64,
+      "runs": [
+        {
+          "openedMs": 20.402,
+          "firstMs": 8.6695,
+          "p50Ms": 0.9421,
+          "p95Ms": 1.5156,
+          "cpuMicros": {
+            "user": 62000,
+            "system": 0
+          },
+          "sampledMaxRssBytes": 72646656
+        },
+        {
+          "openedMs": 20.4596,
+          "firstMs": 8.4676,
+          "p50Ms": 1.2897,
+          "p95Ms": 1.5496,
+          "cpuMicros": {
+            "user": 63000,
+            "system": 31000
+          },
+          "sampledMaxRssBytes": 72486912
+        }
+      ]
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "product": "Windows Server",
+        "branch": "24H2",
+        "architecture": "arm64",
+        "filename": "compatctrl.dll",
+        "limit": 1
+      },
+      "expected": "empty",
+      "pairs": 0,
+      "outputSha256": "311e57b43f9e45b954d5f5c2889c7c11683283fcfea29b8ab9b0fb7d6f09fcd2",
+      "wireBytes": 1417,
+      "snapshotId": "historical:7d3b09190fa901e41234145ac980faeb8b55f41ce9eb21b1e4414d833105a3de",
+      "calls": 64,
+      "runs": [
+        {
+          "openedMs": 18.343,
+          "firstMs": 5.5187,
+          "p50Ms": 0.201,
+          "p95Ms": 0.3465,
+          "cpuMicros": {
+            "user": 15000,
+            "system": 0
+          },
+          "sampledMaxRssBytes": 68583424
+        },
+        {
+          "openedMs": 19.5764,
+          "firstMs": 7.1314,
+          "p50Ms": 0.2251,
+          "p95Ms": 0.4034,
+          "cpuMicros": {
+            "user": 15000,
+            "system": 16000
+          },
+          "sampledMaxRssBytes": 68562944
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "All six CLI responses matched the corresponding Core processes and all 64 repeats in each process. The three Windows 11 paired results and the reconstruction receipt were compared before and after Server admission.",
+    "Each ledger remained byte-stable during queries. Independently rebuilt ledgers differed in file bytes and reserve uses fresh attempt UUIDs. Both the source ledger bytes and six structured result identities stayed fixed.",
+    "RSS is sampled process resident memory. CPU covers the repeated loop and validation. Fresh processes do not empty the OS filesystem cache. Physical I/O is unmeasured.",
+    "ARM64 returned empty. This receipt contributes no Windows 10 22H2, Windows 11 23H2, Server LCU, installed Server applicability, acquisition, or new reconstruction execution evidence."
+  ]
+}
