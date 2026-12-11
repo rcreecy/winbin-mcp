@@ -8,7 +8,8 @@ test('historical primary-contract entry point refuses absent, old-profile or wid
     ['--live-script-contract', '--extra'], ['--live-wua-research', '--extra'], ['--live-catalog-detail-research', '--extra'],
     ['--live-catalog-candidate-detail', '--extra'], ['--live-catalog-server-baseline', '--extra'],
     ['--live-catalog-server-checkpoint-lcu', '--live-catalog-server-successor-lcu'],
-    ['--live-catalog-server-successor-lcu', '--extra'], ['https://foreign.invalid/']]) {
+    ['--live-catalog-server-successor-lcu', '--extra'],
+    ['--live-catalog-arm64-setup-du', '--extra'], ['https://foreign.invalid/']]) {
     const output = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', timeout: 10000, maxBuffer: 16384, windowsHide: true });
     assert.equal(output.status, 2); assert.equal(output.stdout, ''); assert.match(output.stderr, /separate authorization required/);
   }
