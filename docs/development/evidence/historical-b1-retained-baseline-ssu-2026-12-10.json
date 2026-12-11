@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "a25851736b4fd10b76b0f651c76815465882d422",
+  "observedAt": "2026-12-11T00:15:10.817Z",
+  "runtime": "v24.24.0",
+  "association": {
+    "schemaVersion": 1,
+    "profile": "support-build-retained-compdb-and-container-member-v1",
+    "sourceUrl": "https://support.microsoft.com/en-us/servicing/os/windows-11/2024/09/september-10-2024-kb5043080-os-build-26100-1742",
+    "declares": {
+      "lcu": "KB5043080",
+      "ssu": "KB5043113",
+      "build": "26100.1738",
+      "architecture": "x64"
+    },
+    "aggregate": {
+      "sha256": "f61d2eee9aeac282abe4f6679752d18e560db9b854c173e5368892955a3e4226",
+      "declaredCompDb": {
+        "name": "SSUCompDB_KB5043113.xml.cab",
+        "size": 10651,
+        "folder": 0
+      }
+    },
+    "member": {
+      "name": "SSU-26100.1738-x64.cab",
+      "bytes": 20094087,
+      "sha256": "ff9288dc9881c873d3f6503be0fcb52fa3725e5bda5262a602d5ab52ca7407c3",
+      "outerSha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4"
+    }
+  },
+  "sourceEvidenceSha256": "68ac44ba6ef3e3f7323ac45acc21a3effbec5977e57c852b65f6c310212d1ecf",
+  "sourceRunSha256": "7ca24448617e7e371bdeb3f8ba8857d22ce2af2a452af82fc12b30c7b5ecdea2",
+  "sourceManifestSha256": "5b2ae9704bd5dfe8e34c894afa3c6ac358cf4a2d803878ebf6e4a1d3575ddf1c",
+  "targetManifestSha256": "86e78cefc722bd44cc07290ff96a0ce0ab47c83b271e2cd5e7412e3ec539225b",
+  "originalDatabaseSha256": "ee45c5feb96ca6393e6e66ac64a6de63c60b0e31129fb8e8d3645746b61987df",
+  "isolatedDatabaseSha256": "403ebf7a4b49f23be1790775d6b6f325bf7359033f884791dd39e4bc8848cc92",
+  "repeatReceiptSha256": "c6e962306b37c2fcfb6875e7c3db98fe6f0bfe50da44ef85b07ffab6df97a992",
+  "beforeSummary": {
+    "packages": 1,
+    "artifacts": 13,
+    "observations": 13,
+    "extractions": 0,
+    "attempts": 1
+  },
+  "afterSummary": {
+    "packages": 2,
+    "artifacts": 13,
+    "observations": 13,
+    "extractions": 0,
+    "attempts": 1
+  },
+  "edge": {
+    "id": "589125fc9404533ddec8aa615ade00bf499ccbc6f399f51a0b988faabc32405c",
+    "fromPackageId": "269510f3937f883aa8da6dd1ee3a8270cee87240057008af608dcb0c294ffe2a",
+    "toPackageId": "20210a9fbf30ac811d72603849b4c11efc8b4a4a31d35193de615cac0230ea60",
+    "type": "metadata",
+    "status": "corroborated",
+    "targetPackageSha256": "ff9288dc9881c873d3f6503be0fcb52fa3725e5bda5262a602d5ab52ca7407c3",
+    "targetSourceEvidenceSha256": "68ac44ba6ef3e3f7323ac45acc21a3effbec5977e57c852b65f6c310212d1ecf",
+    "architecture": "x64",
+    "build": "26100.1738",
+    "language": null,
+    "branch": "24H2",
+    "reason": "Source declaration for KB5043113 corroborated by the exact retained servicing-stack container member.",
+    "evidenceSha256": "68ac44ba6ef3e3f7323ac45acc21a3effbec5977e57c852b65f6c310212d1ecf"
+  },
+  "guards": {
+    "missingClosure": {
+      "code": "SNAPSHOT_UNAVAILABLE",
+      "noReceipt": true,
+      "ledgerUnchanged": true
+    },
+    "wrongBuild": {
+      "code": "INVALID_INPUT",
+      "noReceipt": true,
+      "ledgerUnchanged": true
+    }
+  },
+  "originalUnchanged": true,
+  "replayByteStable": true,
+  "layout": {
+    "declaredFileCount": 1337,
+    "outcome": "RESOURCE_LIMIT",
+    "receiptEmitted": false,
+    "ledgerUnchanged": true
+  },
+  "limitations": [
+    "Retained exact member and declared CompDB layout plus Microsoft source declaration. CompDB contents and SSU semantics were not decoded.",
+    "Only metadata admission. No artifact observations added and no installed-state, continuity, reconstruction or historical gate claim."
+  ],
+  "driverSha256": "053fecd580ef370affad890a5f6d1b328c6bc72ec9ed0d09f18bda259ecb9ceb"
+}
