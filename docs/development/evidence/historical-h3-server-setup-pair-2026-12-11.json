@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "authorized live metadata declaration and retained upstream offline artifact replay",
+  "sourceRevision": "3e08a0f73ef3b0f1a6e1231e2abc8da3ece1bee8",
+  "sourceIntegrationCi": "48852784883",
+  "runtime": "v24.24.0",
+  "sqlite": "3.54.1",
+  "code": {
+    "dist/src/historical-package.js": "37557f951587924b040931f3de4a16bc04f2e7028834babd9858e48dc0bcadaa",
+    "dist/src/historical-input.js": "d94f3d0bb3b5f3682117ec8e7dd17181aa91f5258bfc2a0c0d96ab6e172fd5e3",
+    "dist/src/cab.js": "5a00bec4ff5d032e383301924a2851eb6302353207393e50dfd43bb0a6025ad0",
+    "dist/src/pe.js": "03663365387849224972f158daa8740ed111088c4cc975cdcc7daf3177f31fd1",
+    "dist/src/historical-html.js": "2d468020170a7137fdb210c5bff454dba66333f8225f417779748d03f1402dcc",
+    "dist/src/catalog-dialog-post.js": "606a774b4f6290a0cacdaeb53567bc5e203c926325da54edf58f2ef2a49ae5bd",
+    "dist/src/historical-structural.js": "6be43e76e8cff7c1da313e887bb707298a535aa9670da5b44edcf6f1f8445d53",
+    "dist/src/historical-ledger.js": "4ecbf9807fbc083fffcccc3b27f53e40aa6557e9c0a9687a43d8021f6ecf618b",
+    "dist/src/historical-relationship.js": "7a7b031eb666484d75342c2880031bcbd86dd27947256972f610b57f54938b75",
+    "dist/src/core.js": "2409dab9548b5a0fa4519b3506f6927c25ea076b7b17c66053068b8aafffb361",
+    "dist/src/historical-comparison.js": "49f7ffaa26563a0fcc78bb25c03eedd30e3cf035262bdf67107b01bd4d8f5923",
+    "package-lock.json": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d"
+  },
+  "liveDeclaration": {
+    "requestCount": 1,
+    "httpStatus": 200,
+    "responseBytes": 40901,
+    "elapsedMs": 556,
+    "rawResponseSha256": "4bf380840dbbce9bb6e45a3e6b9d79ede68bff756b052c1c8be98401161760ac",
+    "captureSha256": "b5126c9edcef10bfe52e695f8bf657e3522a88b05371c789bac699c6421c47e5",
+    "privateManifestSha256": "d3f4c2066658e318e23fbf8c07a296c4b0295f72a7483a606855b5548f536aba",
+    "privateDispatchSha256": "62ac5c9a16ee30b6c47fa24bd4db695db8172d479f505421580e2c65e9d07003",
+    "declaredFiles": 1,
+    "packageDownloads": 0,
+    "baselineMatchedExistingCAB": true
+  },
+  "component": {
+    "filename": "compatctrl.dll",
+    "product": "Windows Server",
+    "branch": "24H2",
+    "architecture": "x64"
+  },
+  "observations": [
+    {
+      "kb": "KB5045520",
+      "updateId": "936e11a3-ab06-481f-83e2-a1a5cfdd5bab",
+      "packageId": "0fe956399dfeaecc409947ee3f386a3ec2dd98d6be3e434aa28d7dbf7c4018bf",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "packageSize": 9333093,
+      "sourceEvidenceSha256": "ab238629bc1324010d3fd5389f2408aeab19e99f713195b2cb164a02de758984",
+      "observationId": "8aa4784b9c1355917d305634fe71d97f2dc759bcb2cb0461d2609c1242c4e52c",
+      "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+      "artifactBytes": 198088,
+      "observedFileVersion": "10.0.26100.2033",
+      "observedProductVersion": "10.0.26100.2033",
+      "build": null,
+      "versionEvidenceSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47"
+    },
+    {
+      "kb": "KB5046339",
+      "updateId": "a21d8d4b-3c11-479b-922d-2f50fc9098bd",
+      "packageId": "7516a4e1cf28e879e830bbf88655424f3b4f89a854e726f66d92eb5d90d863f7",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "packageSize": 9336913,
+      "sourceEvidenceSha256": "17f7bd662317783bf873f21692ba01a46ca37f7fe8f6e2558ccb0b5f90ed8637",
+      "observationId": "5b9fd5788827dfd43659d408908bf11c4003c6ab31854b3ddeb4ceebce80d16e",
+      "artifactSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+      "artifactBytes": 198048,
+      "observedFileVersion": "10.0.26100.2154",
+      "observedProductVersion": "10.0.26100.2154",
+      "build": null,
+      "versionEvidenceSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff"
+    }
+  ],
+  "sourceBindings": [
+    {
+      "updateId": "936e11a3-ab06-481f-83e2-a1a5cfdd5bab",
+      "kb": "KB5045520",
+      "detailSha256": "defa55383921a2cbc3b422c77274babe7f43c9efaa2bc2914e00a6fa0781b77e",
+      "declarationSha256": "4bf380840dbbce9bb6e45a3e6b9d79ede68bff756b052c1c8be98401161760ac",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "packageBytes": 9333093,
+      "independentPriorVersionReportSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47"
+    },
+    {
+      "updateId": "a21d8d4b-3c11-479b-922d-2f50fc9098bd",
+      "kb": "KB5046339",
+      "detailSha256": "b98e772486dfa14dde7bf58d8069672a42864a245e2fd2a34382e4897fb4d3d1",
+      "declarationSha256": "1081fa873316bdca7da4559fba3b1da17693a4dd18ecc9797ac9adcebc10bdf6",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "packageBytes": 9336913,
+      "independentPriorVersionReportSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff"
+    }
+  ],
+  "declaredSupersedence": {
+    "source": "vendor",
+    "status": "declared",
+    "predecessor": {
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "updateId": "936e11a3-ab06-481f-83e2-a1a5cfdd5bab",
+      "kb": "KB5045520"
+    },
+    "successor": {
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "updateId": "a21d8d4b-3c11-479b-922d-2f50fc9098bd",
+      "kb": "KB5046339"
+    },
+    "evidenceSha256": "eda58578fa20691288afab8f16bd44119636804de18c35dcd9626858673cfb33"
+  },
+  "continuity": {
+    "status": "unresolved",
+    "basis": "Exact Server-labeled Catalog package supersedence and observed PE versions do not establish component continuity.",
+    "evidenceSha256": null
+  },
+  "portablePair": {
+    "snapshotSha256": "6636a46b187e49bdb7dca968ec4753ee385d409e7e6c8ed8bc6046ce5725eea8",
+    "manifestSha256": "1c38bbfedea9f08035833b09a32385c9a8c5bdbea8f0726f4e1bcf28dca8dcfb",
+    "relationshipReceiptSha256": "f6d956eff3d4db1c046f881015cdb11179ef70e82381e349777c6e0b958efa9c",
+    "cliMcpCoreParity": true
+  },
+  "checks": {
+    "originalLedgerSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+    "countsBefore": {
+      "packages": 8,
+      "artifacts": 70,
+      "observations": 70,
+      "extractions": 0,
+      "attempts": 6
+    },
+    "countsAfter": {
+      "packages": 10,
+      "artifacts": 70,
+      "observations": 72,
+      "extractions": 2,
+      "attempts": 8
+    },
+    "clientPairUnchanged": true,
+    "wrongUpdateAndLedgerInputRefused": true,
+    "stageSidecars": 0,
+    "exactRepeat": true,
+    "rawReplaySha256": [
+      "f8a5c1a411e55c2be521d82e3624f668f9144256d2f6625c1feb9498ab8beb2c",
+      "a8da850f5263c7047723a94b9cdb6b60f52d33379641b52c06efa2e81fb315bd"
+    ],
+    "replayDriverSha256": "499e88c5c899ddeadbae31895ef0f6b38e5423dac4d52edd14406197cd8faa0a"
+  },
+  "scopeLimits": [
+    "Selected PE observations and resource version projection only",
+    "Raw Catalog declarations, locators and responses stay private",
+    "Catalog Server applicability labels and vendor package supersedence do not prove installed Server state, build applicability or component continuity",
+    "No package acquisition, native worker or reconstruction"
+  ]
+}
