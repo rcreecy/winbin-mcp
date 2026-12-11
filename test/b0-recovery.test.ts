@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import { HistoricalLedger } from '../src/historical-ledger.js';
 
 test('B0 operator inspects and recovers only the exact stopped reservation', { timeout: 120_000 }, async t => {
-  const root = await mkdtemp(join(tmpdir(), 'winbin-b0-recovery-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-b0-recovery-')));
   t.after(() => rm(root, { recursive: true, force: true }));
   const path = join(root, 'construction.sqlite');
   const input = 'a'.repeat(64);
