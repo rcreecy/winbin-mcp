@@ -92,6 +92,18 @@ The failure hook threw before SQLite received `COMMIT`. The existing reducer rol
 
 Two fresh Windows runs on Node 24.24.0 also measured allocated bytes at those statement and transaction checkpoints. Both reproduced the earlier logical byte counts and exact database digests. Fresh admission and authored pre-commit refusal each reached 32,768 bytes of observed journal allocation for 16,928 logical bytes. Recovery reached 20,480 and 32,768 allocated bytes across the two runs for that same logical size. Adding a membership for shared work reached 16,384 allocated bytes for an 8,720-byte logical journal. Exact replay allocated no journal. The largest sampled database-plus-journal allocation was 3,301,376 bytes. All completed commits and the rollback cleared the sidecar, and both disposable directories were removed. Allocation between samples and physical device I/O remain unmeasured. [Allocated journal measurements](evidence/historical-h3-journal-allocation-2026-12-11.json)
 
+### Private memory during retained queries
+
+Two Windows trials at each of one, two and four fresh readers replayed the previously measured six retained query scopes using ordinary OS caching. They reproduced all six reference response digests over 2,304 queries. The readers paused after opening the database and again after their final query, before closing it. At each barrier, a standard-token sampler refreshed the Windows Private Bytes and working-set values for each owned reader and its supervisor.
+
+| Readers | Reader private bytes after open | Reader private bytes before close |
+|---|---:|---:|
+| 1 | 83,165,184–83,566,592 | 91,942,912–92,352,512 |
+| 2 | 167,284,736–167,518,208 | 176,476,160–176,746,496 |
+| 4 | 334,577,664–335,511,552 | 355,860,480–357,371,904 |
+
+The largest measured sum including the supervisor was 449,409,024 private bytes. Samples exclude the measurement helper, were read sequentially while every reader waited at the same barrier, and leave continuous peak commit, shared pages, parser or reconstruction concurrency, and physical I/O unmeasured. The original and copied ledger digests stayed unchanged and the disposable copy was removed. [Retained query memory receipt](evidence/historical-h3-query-private-memory-2026-12-11.json) · [Microsoft Private Bytes definition](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.privatememorysize64)
+
 ### Retained admission after process termination
 
 At `038c9aee5ada0272b951d60dc36939756a65b17e`, two trials used the same exact KB5045520 CAB, reviewed assembly report and disposable schema-7 ledger. Each trial ran an uninterrupted control and two bounded interruptions of owned Node children. The parent terminated the exact child after the checkpoint marker appeared and waited for the child to close before inspecting the files. Neither interrupted process returned a success receipt. The existing restricted verifier had finished before either checkpoint.
