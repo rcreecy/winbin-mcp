@@ -76,6 +76,12 @@ A test-only hook paused the existing cleanup command after it wrote the intent a
 
 A separate two-stage trial admitted the retained KB5045520 and KB5046339 assembly members. The ledger kept distinct package memberships and reused one shared projection. Cleanup refused a result for the other stage. Removing the first payload left the second payload intact and replayable. Final cleanup removed both disposable payloads, 18,670,006 logical bytes total, and preserved the original CABs and committed database. This covers two exact Setup DU inputs in the retained Windows 11 scope. [Cleanup interruption and membership receipt](evidence/historical-h3-managed-cleanup-interruption-2026-12-11.json)
 
+### Device counter samples during retained queries
+
+Two standard-token Windows trials sampled the disk device mapped to the disposable SQLite copies. Each trial used the same four exact retained query scopes at 128 calls per scope, with a no-query control before and after. Across 24 open or batch windows, the raw device counters reported zero read bytes and zero read operations. Worker counters still reported 4,649,314 logical read bytes at open and 12,293–30,725 per query batch, compared with five bytes per control batch. Three device windows recorded aggregate writes, and worker logical writes stayed at the seven- and five-byte protocol marker lengths. Both source databases retained their digests, no sidecars appeared, and the disposable copies were removed.
+
+The sample windows cover aggregate Windows disk-stack activity on the mapped device. They use ordinary OS caching and leave query-attributed physical I/O, cold-cache behavior and media access unmeasured. [Device counter receipt](evidence/historical-h3-device-counters-2026-12-11.json) · [Microsoft counter definitions](https://learn.microsoft.com/en-us/windows/win32/perfctrs/about-performance-counters)
+
 ### Rollback-journal storage during retained assembly admission
 
 Two isolated runs through the supported admission command used exact retained KB5045520 and KB5046339 CABs, their reviewed assembly reports, and a fresh copy of the same retained three-stratum ledger. Each run migrated the copy to schema 7 before measurements. An instrumented parent sampled logical database and journal file lengths after mutation statements and immediately before and after transaction completion. Both runs produced the same file lengths and durable digests.
