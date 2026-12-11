@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-035 — A new profile could overwrite exact extracted member identity
+
+Requirements: IDX-002–004, IDN-001, ADR-021, V-HIST-01. A profile change on unchanged retained KB5043080 container evidence admitted a substituted `DesktopDeployment.cab` digest. The existing same-profile checks did not constrain a new profile against earlier exact member bytes. The same substitution passed when the current profile deferred that member and its old extraction was visible only in history.
+
+The writer now checks incoming extracted sizes and digests against current and historical extracted evidence before any profile writes. Both substitutions failed without changing stored bytes. A profile may still defer a member, and the original matching identity can be restored and replayed. Exact retained comparisons, the original ledger and adapter receipts were preserved. [Retained profile transition proof](evidence/historical-closure-profile-identity-2026-12-10.json)
+
 ## ESC-034 — Reacquisition query returned a false requirement flag
 
 Requirements: IDX-003, IDX-004, ADR-021, V-HIST-01. On `8f79402`, the aggregate query correctly selected members with an outstanding requirement from a prior profile, then projected the current profile's false flag. The earlier closure proof counted eligible rows without checking the history-only case.

@@ -608,6 +608,20 @@ export class HistoricalLedger {
           }
           return this.projectContainerClosure({ ...existing, reuse_state: profile.reuseState });
         }
+        const conflictingExtractedMember = this.db.prepare(`
+          SELECT 1 FROM (
+            SELECT bytes, sha256 FROM container_members
+              WHERE closure_id=? AND name=? AND disposition='extracted'
+            UNION ALL
+            SELECT bytes, sha256 FROM container_member_profiles
+              WHERE closure_id=? AND name=? AND disposition='extracted'
+          ) WHERE bytes<>? OR sha256 IS NOT ? LIMIT 1`);
+        for (const member of incomingMembers) {
+          if (member.disposition === 'extracted' && conflictingExtractedMember.get(
+            closureId, member.name, closureId, member.name, member.bytes, member.sha256)) {
+            throw new WinbinError('INTEGRITY_FAILURE', 'Extracted container member bytes conflict with retained evidence.');
+          }
+        }
         const oldKey = `${String(existing.adapter_id)}@${String(existing.profile_version)}`;
         for (const row of currentMembers) this.db.prepare('INSERT OR IGNORE INTO container_member_profiles VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(closureId, String(row.name), oldKey, Number(row.bytes), String(row.disposition), row.sha256 as string | null, row.reason as string | null, String(row.adapter_id), String(row.profile_version), String(row.parser_result), String(row.reuse_state), 1);
         this.db.prepare('UPDATE container_closures SET member_count=?,extracted_members=?,deferred_members=?,unsupported_members=?,rejected_members=?,extracted_bytes=?,declared_bytes=?,completeness=?,adapter_id=?,profile_version=?,parser_result=?,reuse_state=? WHERE id=?').run(closure.members.length, extractedMembers, deferredMembers, unsupportedMembers, rejectedMembers, extractedBytes, declaredBytes, completeness, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState, closureId);

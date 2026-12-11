@@ -323,10 +323,12 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     const replay = ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: false });
     assert.equal(replay.closureId, first.closureId);
     assert.equal(ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: false }).closureId, first.closureId);
-    const changedProfile = ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true });
+    const nextProfile = { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true } as const;
+    const conflicting = { ...closure, members: [{ ...closure.members[0]!, sha256: 'f'.repeat(64) }, closure.members[1]!] };
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, nextProfile), { code: 'INTEGRITY_FAILURE' });
+    const changedProfile = ledger.commitContainerClosure(input.packageSha256, closure, nextProfile);
     assert.equal(changedProfile.profileVersion, '2');
     assert.equal(ledger.containerMembersNeedingReacquisition().length, 2);
-    const conflicting = { ...closure, members: [{ name: 'test.cab', bytes: 1000, disposition: 'extracted' as const, sha256: 'f'.repeat(64), reason: null }, { name: 'payload.psf', bytes: 1000, disposition: 'deferred' as const, sha256: null, reason: 'PSF semantics are not implemented.' }] };
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true }), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: true }), { code: 'INTEGRITY_FAILURE' });
     assert.equal(ledger.incompleteContainerClosures()[0]?.reuseState, 'fresh');
@@ -336,6 +338,19 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     assert.deepEqual(ledger.containerMembersByProfile('wim-inventory-v3', '3').map(row => row.reacquisitionRequired), [false, false]);
     assert.deepEqual(ledger.containerMembersNeedingReacquisition().map(row => row.reacquisitionRequired), [true, true]);
     assert.equal(ledger.containerMembersNeedingReacquisition(1).length, 1);
+    const deferred = { ...closure, members: [{
+      ...closure.members[0]!, disposition: 'deferred' as const, sha256: null, reason: 'This profile does not extract the member.',
+    }, closure.members[1]!] };
+    ledger.commitContainerClosure(input.packageSha256, deferred, { ...nextProfile, profileVersion: '4' });
+    const restoreProfile = { ...nextProfile, profileVersion: '5' };
+    const changedSize = { ...closure, members: [{ ...closure.members[0]!, bytes: 1001 }, closure.members[1]!] };
+    const before = await readFile(path);
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, restoreProfile), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, changedSize, restoreProfile), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(await readFile(path), before);
+    assert.equal(ledger.commitContainerClosure(input.packageSha256, closure, restoreProfile).closureId, first.closureId);
+    assert.equal(ledger.containerMembersByProfile(restoreProfile.adapterId, restoreProfile.profileVersion)
+      .find(member => member.name === 'test.cab')?.sha256, input.packageSha256);
   } finally { ledger.close(); }
 });
 
