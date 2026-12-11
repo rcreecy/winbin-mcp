@@ -11,6 +11,7 @@ import type { HistoricalContainerClosure, HistoricalContainerClosureMember, Hist
 import type { HistoricalPackageDescriptor, HistoricalStructuralResult } from './historical-package.js';
 
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
+const attemptBudget = z.number().int().min(0).max(2 * 1024 ** 3);
 const containerName = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\.cab$/i;
 function validateContainer(value: HistoricalContainerProvenance | null): void {
   if (!value) return;
@@ -452,10 +453,23 @@ export class HistoricalLedger {
       return id;
     });
   }
+  /** With no ID, inspect the active reservation only. */
+  attempt(id?: string) {
+    if (id !== undefined) uuid.parse(id);
+    const fields = 'id, input_sha256 AS inputSha256, status, memory_reserved AS memoryReserved, transient_reserved AS transientReserved';
+    const row = id === undefined
+      ? this.db.prepare(`SELECT ${fields} FROM attempts WHERE status='running'`).get()
+      : this.db.prepare(`SELECT ${fields} FROM attempts WHERE id=?`).get(id);
+    return row ? z.object({
+      id: uuid, inputSha256: sha, status: z.enum(['running', 'interrupted', 'complete']),
+      memoryReserved: attemptBudget, transientReserved: attemptBudget,
+    }).strict().parse(row) : null;
+  }
   /** Explicit after confirming the previous process family ended. No TTL or automatic takeover. */
-  interrupt(id: string): void {
+  interrupt(id: string, inputSha256?: string): void {
     uuid.parse(id);
-    const result = this.db.prepare("UPDATE attempts SET status='interrupted',memory_reserved=0,transient_reserved=0 WHERE id=? AND status='running'").run(id);
+    if (inputSha256 !== undefined) sha.parse(inputSha256);
+    const result = this.db.prepare("UPDATE attempts SET status='interrupted',memory_reserved=0,transient_reserved=0 WHERE id=? AND status='running' AND input_sha256=COALESCE(?,input_sha256)").run(id, inputSha256 ?? null);
     if (result.changes !== 1) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical attempt is not an active reservation.');
   }
   private storeObservation(packageId: string, value: HistoricalObservation): string {
