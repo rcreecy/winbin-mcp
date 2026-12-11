@@ -9,3 +9,7 @@ It also reconciles every non-development lockfile package with its installed man
 The current synthetic/local result from the checked-in source was 98 allowlisted files, 847,068 unpacked bytes, three production lock entries, zero installed-version mismatches, zero missing installed manifests, zero missing licenses and zero direct notice gaps. The prior unrestricted dry-run contained 360 files, including tests, source, workflows and research evidence. These counts are measurements of this checkout and are not a release claim.
 
 The remaining M6 gates are authoritative ownership and field-rights review, complete transitive notice/source review, dependency security/provenance review, genuine signing, publication fencing, and clean-client acceptance. The check must not be interpreted as clearing any of them.
+
+## Citation schema evidence
+
+The development `CITATION.cff` with SHA-256 `315ee7c57dba651c78e5e4602829f5e73052b338a818cd54bdd989a93a5815b4` passed the published CFF 1.2.0 schema using Python jsonschema 4.26.0 with Draft 7 and format checking. The pinned schema SHA-256 is `0b8d22140da702d766df318dcff3a91af2f39521298dcf36d76315fd99cc169b`. Removing the authors, changing the CFF version, and substituting a malformed project URL each failed validation. Recheck the actual release candidate citation after adding release-specific metadata. [Pinned upstream schema](https://github.com/citation-file-format/citation-file-format/blob/396f738fb025b1d8acdb02a56ffc923f95dc8999/schema.json)
