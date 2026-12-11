@@ -463,6 +463,13 @@ export class HistoricalLedger {
    */
   compareComponent(query: HistoricalComparisonQuery): Array<HistoricalComparisonPair> {
     const value = comparisonQuery.parse(query);
+    const scope = `filename=? AND product=? AND architecture=?${value.branch === null ? '' : ' AND branch=?'}`;
+    const scopeParameters = [value.filename, value.product, value.architecture, ...(value.branch === null ? [] : [value.branch])];
+    // A pair requires two distinct packages in the exact query scope.
+    const distinctPackage = this.db.prepare(`SELECT 1 FROM observations WHERE ${scope}
+      AND package_id <> (SELECT package_id FROM observations WHERE ${scope} LIMIT 1) LIMIT 1`)
+      .get(...scopeParameters, ...scopeParameters);
+    if (!distinctPackage) return [];
     const branchClause = value.branch === null ? '' : ' AND o1.branch=? AND o2.branch=?';
     const parameters: Array<string | number> = [value.filename, value.product, value.architecture, value.filename, value.product, value.architecture];
     if (value.branch !== null) parameters.push(value.branch, value.branch);

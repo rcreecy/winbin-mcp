@@ -94,6 +94,24 @@ test('bounded component comparison preserves package context and leaves continui
     assert.equal(ledger.compareComponent({ filename: input.filename, product: input.product, architecture: input.architecture, branch: input.branch, limit: 2 }).length, 2);
   } finally { ledger.close(); }
 });
+test('historical pair candidates require distinct packages in the exact query scope', async t => {
+  const ledger = new HistoricalLedger(await fixture(t));
+  try {
+    const query = { filename: input.filename, product: input.product, architecture: input.architecture, branch: input.branch, limit: 1 };
+    for (const member of [input, { ...input, artifactSha256: '1'.repeat(64) }]) {
+      ledger.commit(ledger.reserve(input.packageSha256), member);
+    }
+    assert.deepEqual(ledger.compareComponent(query), []);
+    const outsideBranch = { ...input, packageSha256: 'f'.repeat(64), branch: 'different' };
+    ledger.commit(ledger.reserve(outsideBranch.packageSha256), outsideBranch);
+    assert.deepEqual(ledger.compareComponent(query), []);
+    const [pair] = ledger.compareComponent({ ...query, branch: null });
+    assert.ok(pair);
+    assert.deepEqual([pair.left.packageSha256, pair.right.packageSha256].sort(), [input.packageSha256, outsideBranch.packageSha256]);
+    assert.equal(pair.relationship, 'unresolved');
+  } finally { ledger.close(); }
+});
+
 test('historical reduction rejects conflicting content fields atomically and retains reservation', async t => {
   const ledger = new HistoricalLedger(await fixture(t));
   try {
