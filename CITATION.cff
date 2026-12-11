@@ -4,7 +4,7 @@
   "type": "software",
   "title": "Winbin-MCP: Windows Binary Research Infrastructure",
   "authors": [{ "family-names": "Creecy", "given-names": "Ryan" }],
-  "abstract": "Independent Windows binary indexing and acquisition for reproducible systems research. Local-first infrastructure for discovering, resolving, acquiring and verifying Microsoft Windows artifacts through MCP and a shared CLI core. Current validated scope is one package and one selected PE; historical coverage is a development objective.",
+  "abstract": "Independent Windows binary indexing and acquisition for reproducible systems research. Local-first infrastructure for discovering, resolving, acquiring and verifying Microsoft Windows artifacts through MCP and a shared CLI core. Historical experiments cover selected retained Windows update packages and artifact versions. Published catalog coverage remains unverified.",
   "repository-code": "https://github.com/rcreecy/winbin-mcp",
   "url": "https://github.com/rcreecy/winbin-mcp",
   "license": "Apache-2.0",

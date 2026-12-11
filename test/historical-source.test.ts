@@ -17,6 +17,7 @@ import { createH0Capture, createH0FollowupCapture, createHistoricalContractCaptu
   createHistoricalCatalogCandidateDetailCapture, historicalCatalogCandidateDetailUrls, historicalCatalogCandidateDetailBudget,
   createHistoricalCatalogDialogPostCapture, historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody, historicalCatalogDialogPostUpdateId, historicalCatalogDialogPostBudget,
   createHistoricalCatalogServerBaselineCapture, historicalCatalogServerBaselinePostBody, historicalCatalogServerBaselineUpdateId,
+  historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost,
   h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
@@ -487,4 +488,29 @@ test('Catalog methods and POST bodies are frozen before DNS and Server declarati
   assert.equal(network.dnsCalls(), 1);
   assert.equal(network.calls(), 1);
   assert.equal(server.summary().requests, 1);
+});
+
+test('Server checkpoint and successor LCU declarations cannot exchange inputs or reuse a profile attempt', async t => {
+  const network = transport(t);
+  const checkpoint = historicalCatalogServerCheckpointPost;
+  const successor = historicalCatalogServerSuccessorPost;
+  assert.equal(checkpoint.updateId, 'fe12f49d-f2f0-4de3-a2ed-2946a5bbd7ef');
+  assert.equal(successor.updateId, '9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef');
+  const checkpointCapture = checkpoint.create();
+  const successorCapture = successor.create();
+  await assert.rejects(checkpointCapture.post(historicalCatalogDialogPostUrl, successor.body), code('INVALID_INPUT'));
+  await assert.rejects(successorCapture.post(historicalCatalogDialogPostUrl, checkpoint.body), code('INVALID_INPUT'));
+  await assert.rejects(checkpointCapture.get(historicalCatalogDialogPostUrl), code('INVALID_INPUT'));
+  assert.equal(network.dnsCalls(), 0);
+  for (const [profile, capture] of [[checkpoint, checkpointCapture], [successor, successorCapture]] as const) {
+    assert.deepEqual(JSON.parse(new URLSearchParams(profile.body).get('updateIDs')!), [
+      { size: 0, updateID: profile.updateId, uidInfo: profile.updateId },
+    ]);
+    await capture.post(historicalCatalogDialogPostUrl, profile.body);
+    assert.equal(network.body()?.toString(), profile.body);
+    assert.equal(capture.summary().requests, 1);
+    await assert.rejects(capture.post(historicalCatalogDialogPostUrl, profile.body), code('RESOURCE_LIMIT'));
+  }
+  assert.equal(network.dnsCalls(), 2);
+  assert.equal(network.calls(), 2);
 });
