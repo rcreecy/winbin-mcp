@@ -17,6 +17,8 @@ The retained KB5043080 Server detail names the exact KB5048667 Server Catalog ID
 
 Each profile accepts one exact form POST to the existing `DownloadDialog.aspx` endpoint with a 2 MiB response cap and 30-second deadline. Each binds its own method, body and private capture root. The profiles use the existing refusal of redirects, retries, credentials, cookies and returned locator dereferences. The CLI accepts one profile per invocation. A locator or digest remains a vendor declaration. Compare it with the already retained bytes before drawing a package identity conclusion. No live request has executed against either profile.
 
+The bounded response parser accepts an MSU declaration only for these two update IDs under the existing fixed Microsoft delivery origin. Legacy CAB profiles retain their file-shape check. If projection rejects a received body, the capture retains its HTTP status, digest and size separately from the typed projection failure.
+
 ## Retained detail GET campaign
 
 Status: executed once and replayed offline. This is a three-request subset of the maintainer-authorized 24-GET Microsoft metadata campaign. It uses the existing fixed HTTPS metadata transport and ordinary `ScopedViewInline.aspx` GETs only; it did not replay any H0 or prior detail location.

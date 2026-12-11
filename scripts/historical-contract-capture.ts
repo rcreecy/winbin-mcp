@@ -74,15 +74,16 @@ if (process.argv.length !== 3 || !profiles.includes(process.argv[2]!)) {
           const result = post ? await capture.post(url, post.body) : await capture.get(url);
           const entity = `${index}.txt`;
           await writeFile(join(root, entity), result.bytes, { flag: 'wx', mode: 0o600 });
-           if (post) {
-             const manifest = projectCatalogDialogPost(result.bytes, createHash('sha256').update(result.bytes).digest('hex'), post.updateId);
-             const manifestEntity = 'manifest.json';
-             await writeFile(join(root, manifestEntity), JSON.stringify(manifest, null, 2), { flag: 'wx', mode: 0o600 });
-             manifestReceipt = { entity: manifestEntity, sourceEntity: entity, sourceSha256: manifest.sourceSha256, files: manifest.files.length,
-               classification: manifest.classification, payloadDownloads: 0 };
-           }
-          receipts.push({ url, entity, httpStatus: 200, bytes: result.bytes.length, sha256: createHash('sha256').update(result.bytes).digest('hex'),
+          const sha256 = createHash('sha256').update(result.bytes).digest('hex');
+          receipts.push({ url, entity, httpStatus: 200, bytes: result.bytes.length, sha256,
             contentType: result.contentType, retrievedAt: result.retrievedAt });
+          if (post) {
+            const manifest = projectCatalogDialogPost(result.bytes, sha256, post.updateId);
+            const manifestEntity = 'manifest.json';
+            await writeFile(join(root, manifestEntity), JSON.stringify(manifest, null, 2), { flag: 'wx', mode: 0o600 });
+            manifestReceipt = { entity: manifestEntity, sourceEntity: entity, sourceSha256: manifest.sourceSha256, files: manifest.files.length,
+              classification: manifest.classification, payloadDownloads: 0 };
+          }
         } catch (error) { const observed = contractFailureObservation(error, url); failure = observed.code; failureObservations.push(observed); break; }
       }
       const report = { ...plan, observedAt: new Date().toISOString(), receipts, manifestReceipt, transfer: capture.summary(), failure, failureObservations,

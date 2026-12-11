@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { projectCatalogDialogPost } from '../src/catalog-dialog-post.js';
+import { historicalServerLcuUpdateIds, projectCatalogDialogPost } from '../src/catalog-dialog-post.js';
 import { WinbinError } from '../src/errors.js';
 
 const updateId = 'a21d8d4b-3c11-479b-922d-2f50fc9098bd';
@@ -28,4 +28,21 @@ test('dialog POST projection binds response bytes and fixed delivery shape', () 
   assert.throws(() => projectCatalogDialogPost(bytes, hash, '7e7e5118-da98-4337-bd58-690d91d98c12'), code('INTEGRITY_FAILURE'));
   assert.throws(() => projectCatalogDialogPost(Buffer.from(fixture.replace('catalog.sf.dl.delivery.mp.microsoft.com', 'evil.example')), hash, updateId), code('INTEGRITY_FAILURE'));
   assert.throws(() => projectCatalogDialogPost(Buffer.from(fixture.replace('.cab', '.exe')), createHash('sha256').update(Buffer.from(fixture.replace('.cab', '.exe'))).digest('hex'), updateId), code('UNSUPPORTED'));
+});
+
+test('dialog projection admits declared MSU files only for the two exact Server LCU IDs', () => {
+  const makeFixture = (id: string, extension: string, host = 'catalog.sf.dl.delivery.mp.microsoft.com') =>
+    Buffer.from(fixture.replace(updateId, id).replace('.cab', extension).replace('catalog.sf.dl.delivery.mp.microsoft.com', host));
+  for (const id of Object.values(historicalServerLcuUpdateIds)) {
+    const msu = makeFixture(id, '.msu');
+    const digest = createHash('sha256').update(msu).digest('hex');
+    const result = projectCatalogDialogPost(msu, digest, id);
+    assert.equal(result.updateId, id);
+    assert.match(result.files[0]!.url, /\.msu$/);
+    assert.equal(result.payloadDownloaded, false);
+    const foreign = makeFixture(id, '.msu', 'example.invalid');
+    assert.throws(() => projectCatalogDialogPost(foreign, createHash('sha256').update(foreign).digest('hex'), id), code('UNSUPPORTED'));
+  }
+  const legacyMsu = makeFixture(updateId, '.msu');
+  assert.throws(() => projectCatalogDialogPost(legacyMsu, createHash('sha256').update(legacyMsu).digest('hex'), updateId), code('UNSUPPORTED'));
 });
