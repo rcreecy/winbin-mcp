@@ -95,12 +95,27 @@ function canonicalizeDebugIdentities(identities: readonly HistoricalComparisonDe
   return sorted;
 }
 
+function assertComparisonConsistency(query: HistoricalComparisonManifestQuery, pairs: readonly HistoricalComparisonPair[]): void {
+  if (pairs.length > query.limit) throw new Error('Comparison manifest exceeds the query limit.');
+  const inScope = (side: HistoricalComparisonPair['left']) => side.product === query.product &&
+    side.architecture === query.architecture && (query.branch === null || side.branch === query.branch);
+  for (const { left, right, content } of pairs) {
+    if (!inScope(left) || !inScope(right)) throw new Error('Comparison manifest observations fall outside the comparison scope.');
+    if (left.packageId === right.packageId) throw new Error('Comparison manifest pairs require distinct packages.');
+    const same = left.artifactSha256 === right.artifactSha256;
+    if (content !== (same ? 'same' : 'different') || (same && left.artifactSize !== right.artifactSize)) {
+      throw new Error('Comparison manifest byte identity is inconsistent.');
+    }
+  }
+}
 function comparisonFields(snapshot: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[]) {
   const snapshotSha256 = sha256.parse(snapshot);
   const parsedQuery = querySchema.parse(query);
   if (pairs.length > 16) throw new Error('Comparison manifest pair limit exceeded.');
   const normalizedPairs = canonicalizePairs(pairs);
-  return { snapshotSha256, query: { ...parsedQuery, limit: parsedQuery.limit ?? 16 }, pairCount: normalizedPairs.length, pairs: normalizedPairs };
+  const boundedQuery = { ...parsedQuery, limit: parsedQuery.limit ?? 16 };
+  assertComparisonConsistency(boundedQuery, normalizedPairs);
+  return { snapshotSha256, query: boundedQuery, pairCount: normalizedPairs.length, pairs: normalizedPairs };
 }
 
 /** Build the existing schema 2 receipt when an operator supplies a source revision. */
@@ -139,6 +154,7 @@ export function verifyHistoricalComparisonManifest(value: unknown): HistoricalCo
   }
   const verified = withDigest(base);
   if (verified.manifestSha256 !== manifestSha256) throw new Error('Comparison manifest digest mismatch.');
+  assertComparisonConsistency(base.query, canonicalPairs);
   return verified;
 }
 

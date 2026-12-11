@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { buildCatalogReconstructionManifest, buildHistoricalComparisonManifest, buildHistoricalReconstructionManifest,
-  verifyCatalogReconstructionManifest, verifyHistoricalComparisonManifest, verifyHistoricalReconstructionManifest } from '../src/historical-comparison.js';
+  buildPortableHistoricalComparisonManifest, verifyCatalogReconstructionManifest, verifyHistoricalComparisonManifest, verifyHistoricalReconstructionManifest } from '../src/historical-comparison.js';
 import { historicalReconstructionPairId } from '../src/historical-ledger.js';
 import { historicalCatalogAssociation, historicalCatalogAssociationId } from '../src/historical-catalog-association.js';
 import type { HistoricalComparisonPair, HistoricalReconstructionPair } from '../src/historical-ledger.js';
@@ -41,6 +41,36 @@ test('comparison verifier rejects duplicate and reversed pairs even with recompu
   }
 });
 
+test('comparison manifests enforce their query and byte-identity semantics even with a valid digest', () => {
+  const query = { filename: 'test.dll', product: 'Windows', architecture: 'x64', branch: '24H2', limit: 2 };
+  const observations = [pair('1', '2', 'same'), pair('3', '4', 'different')];
+  const snapshot = 'b'.repeat(64);
+  const compatible = [
+    buildHistoricalComparisonManifest('a'.repeat(40), snapshot, query, observations),
+    buildPortableHistoricalComparisonManifest(snapshot, query, observations),
+  ];
+  const edits = [
+    { query: { ...query, limit: 1 } },
+    { query: { ...query, product: 'Other product' } },
+    { query: { ...query, architecture: 'x86' } },
+    { query: { ...query, branch: '23H2' } },
+    { pairs: [{ ...observations[0]!, content: 'different' }, observations[1]!] },
+    { pairs: [{ ...observations[0]!, right: { ...observations[0]!.right, artifactSize: 101 } }, observations[1]!] },
+    { pairs: [{ ...observations[0]!, right: { ...observations[0]!.right, packageId: observations[0]!.left.packageId } }, observations[1]!] },
+  ];
+  for (const { manifestSha256, ...valid } of compatible) {
+    assert.deepEqual(verifyHistoricalComparisonManifest({ ...valid, manifestSha256 }), { ...valid, manifestSha256 });
+    for (const edit of edits) {
+      const inconsistent = { ...valid, ...edit };
+      const digest = createHash('sha256').update(JSON.stringify(inconsistent)).digest('hex');
+      assert.throws(() => verifyHistoricalComparisonManifest({ ...inconsistent, manifestSha256: digest }), /comparison scope|byte identity|query limit|distinct packages/i);
+    }
+  }
+  assert.throws(() => buildPortableHistoricalComparisonManifest(snapshot, { ...query, limit: 1 }, observations), /query limit/);
+  const crossBranch = { ...observations[0]!, right: { ...observations[0]!.right, branch: '23H2' } };
+  const unscoped = buildPortableHistoricalComparisonManifest(snapshot, { ...query, branch: null }, [crossBranch]);
+  assert.deepEqual(verifyHistoricalComparisonManifest(unscoped), unscoped);
+});
 test('portable provenance roundtrip retains evidence and rejects private or incomplete citations', () => {
   const query = { filename: 'test.dll', product: 'Windows', architecture: 'x64', branch: null };
   const built = buildHistoricalComparisonManifest('a'.repeat(40), 'b'.repeat(64), query, [pair('1', '2', 'different')]);
