@@ -96,7 +96,7 @@ if (args.length !== captureFlag + 2 || args[0] !== '--offline' || args[captureFl
       limitations: ['Private declarations, not approved published metadata or verified artifacts.',
         'Catalog rows are update assertions; package file lists/revisions/availability remain unknown.',
         detail || candidateDetail || followup ? 'Detail update size/date are not package size/release date; n/a architecture remains unknown.' : 'Broad query first page is truncated; query matches do not establish product applicability.',
-        heldOut ? 'The Windows 10 layout still needs validation; the captured Windows 10 page is context only.' :
+        heldOut ? 'Windows 10 release history selects only the bounded, dated 22H2 servicing row when its observed layout validates.' :
           detail || candidateDetail || followup ? 'Supersedence sections are not normalized into dependencies or reconstruction recipes.' : 'Checkpoint article semantics are not extracted; release history excludes hotpatch calendars.',
         ...(followup ? ['Combined source snapshots preserve raw field differences; localized title variants are not necessarily semantic contradictions.'] : []),
         'KB links are candidates, not installed-state or architecture applicability assertions.'] };
