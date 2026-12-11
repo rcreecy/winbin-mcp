@@ -215,3 +215,7 @@ IDX-004, SEC-001 and V-HIST-01. At `fa7257d` the B0 extractor key omitted the lo
 ## ESC-037 — Historical ledger opened files using unsupported WAL mode
 
 IDX-004, SEC-001 and V-HIST-01. The private construction profile uses DELETE journaling, but at `f3712e0` the read-only constructor accepted an authored valid WAL-mode database. The writer also opened SQLite before requesting DELETE. The bounded header preflight now refuses a WAL file before SQLite can use its companion state or convert its mode. A fixture verifies typed refusal through both entry paths, byte preservation and successful readback after explicitly switching the fixture back to DELETE. The retained ledgers remain on the supported rollback format.
+
+## ESC-038 — B0 resource manifest bound ran after reading the file
+
+SEC-001 and V-SEC-01. At `91af707` the Windows B0 resource manifest reader used `ReadAllBytes` before applying its 64 KiB limit. The normal processing entry also probed its raw report path before path resolution. Both paths now validate directly supplied path forms before filesystem probes, and the resource manifest uses the bounded open-stream pattern already used by the WIM adapter. The baseline regression exposed the late read bound. Inert Windows fixtures cover the exact size and one byte over, ordinary local resolution, and rejection of direct share and device forms. Execution manifests still require the separately reviewed exact revision and digests.

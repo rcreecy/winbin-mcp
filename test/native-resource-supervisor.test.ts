@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
@@ -88,6 +89,61 @@ test('resource manifest enforces exact scope and canonical digest', async () => 
   assert.match(fullSource, /canonical metadata digest is mismatched/);
   assert.match(source, /manifestSha256 = \$validatedManifest\.manifestSha256/);
 });
+
+test('B0 admits operator paths before probing them and bounds manifest reads before allocation', async () => {
+  const source = await readFile('scripts/b0-offline.ps1', 'utf8');
+  const reader = source.slice(source.indexOf('function Read-B0ResourceManifest'), source.indexOf('$topLevel ='));
+  assert.doesNotMatch(reader, /ReadAllBytes/);
+  const pathCheck = reader.indexOf('Resolve-B0DrivePath $Path');
+  const open = reader.indexOf('[IO.File]::Open');
+  const length = reader.indexOf('$manifestLength -gt 64KB');
+  const allocation = reader.indexOf('[byte[]]::new');
+  const read = reader.indexOf('.ReadExactly');
+  assert.ok(pathCheck >= 0 && open > pathCheck && length > open && allocation > length && read > allocation);
+  assert.match(reader, /\.ReadByte\(\) -ne -1/);
+  const normal = source.slice(source.indexOf("$worker = Join-Path $repo 'dist/scripts/b0-offline.js'"));
+  const firstProbe = normal.indexOf('Test-Path');
+  for (const name of ['Workspace', 'PackageRoot', 'Report', 'Manifest']) {
+    const check = normal.indexOf('Resolve-B0DrivePath $' + name);
+    assert.ok(check >= 0 && check < firstProbe, name);
+  }
+});
+
+test('Windows B0 preflight rejects remote path forms and reads only bounded manifest fixtures',
+  { skip: process.platform !== 'win32', timeout: 30_000 }, async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'winbin-b0-preflight-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const exact = Buffer.alloc(65536, 32);
+    exact.write('{}');
+    await writeFile(join(dir, 'exact.json'), exact);
+    await writeFile(join(dir, 'oversized.json'), Buffer.alloc(65537, 32));
+    const command = [
+      "$ErrorActionPreference = 'Stop'",
+      '$tokens = $null; $parseErrors = $null',
+      "$ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/b0-offline.ps1'), [ref] $tokens, [ref] $parseErrors)",
+      "if ($parseErrors.Count) { throw 'B0 supervisor did not parse.' }",
+      "$helpers = @($ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in @('Resolve-B0DrivePath', 'Read-B0ResourceManifest') }, $false))",
+      "if ($helpers.Count -ne 2) { throw 'Expected two B0 preflight helpers.' }",
+      'foreach ($definition in $helpers) { . ([scriptblock]::Create($definition.Extent.Text)) }',
+      'function Assert-Refused($action, $expected) {',
+      '    try { & $action | Out-Null } catch { if ($_.Exception.Message -eq $expected) { return }; throw }',
+      "    throw 'Expected the preflight to refuse the fixture.'",
+      '}',
+      "foreach ($candidate in @('\\\\fixture.invalid\\share\\inert', '//fixture.invalid/share/inert', '\\\\?\\C:\\inert', '\\\\.\\pipe\\inert')) {",
+      "    Assert-Refused { Resolve-B0DrivePath $candidate } 'B0 requires a drive-qualified Windows path.'",
+      '}',
+      "if ((Resolve-B0DrivePath 'local-fixture.json') -ne [IO.Path]::GetFullPath('local-fixture.json')) { throw 'Local path resolution changed.' }",
+      "Assert-Refused { Read-B0ResourceManifest (Join-Path $env:WINBIN_B0_PREFLIGHT_TEST_ROOT 'exact.json') } 'Resource execution manifest schema is not exact.'",
+      "Assert-Refused { Read-B0ResourceManifest (Join-Path $env:WINBIN_B0_PREFLIGHT_TEST_ROOT 'oversized.json') } 'Resource execution manifest exceeds its 64 KiB bound.'",
+      "Write-Output 'preflight-boundaries-verified'",
+    ];
+    const encoded = Buffer.from(command.join('\n'), 'utf16le').toString('base64');
+    const { stdout } = await execFileAsync('pwsh', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], {
+      timeout: 15_000, maxBuffer: 4096, windowsHide: true,
+      env: { ...process.env, WINBIN_B0_PREFLIGHT_TEST_ROOT: dir },
+    });
+    assert.equal(stdout.trim(), 'preflight-boundaries-verified');
+  });
 
 test('resource receipt distinguishes canonical metadata from executable bytes', async () => {
   const source = await resourceBranch();
