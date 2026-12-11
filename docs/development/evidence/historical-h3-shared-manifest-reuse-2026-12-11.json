@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "runtime": {
+    "node": "24.24.0",
+    "python": "3.14.4",
+    "expat": "2.7.5"
+  },
+  "negativeFirstAttempt": {
+    "outcome": "INTEGRITY_FAILURE",
+    "stage": "complete CAB envelope with trailing bytes presented to the CAB body parser",
+    "recovery": "retain and hash the entire input, pass only the verified declared CAB body to the parser"
+  },
+  "limits": {
+    "packageBytesPerCab": 10000000,
+    "membersPerCab": 64,
+    "xmlBytes": 4096,
+    "xmlDepth": 16,
+    "xmlElements": 128,
+    "xmlAttributesPerElement": 24,
+    "parserDeadlineMs": 5000,
+    "parserOutputBytes": 8192,
+    "experimentalDbPageCap": 64
+  },
+  "screen": {
+    "schemaVersion": 1,
+    "sourceRevision": "00f8f57e137d1afd0e2398c4d946326da54991ca",
+    "runtime": "24.24.0",
+    "extractorSha256": "e63a0db496509871fc93bcecf906da97c34b2ff1a9c4f4bf43a437d52e2535e5",
+    "driverSha256": "faefc8dec7040e43073be040106eaa78b8dff5293fae71e8ead18b97bc35debf",
+    "packages": [
+      {
+        "kb": "KB5045520",
+        "member": "Setup Dynamic Update",
+        "sha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+        "bytes": 9333093,
+        "files": 57,
+        "parsedPe": 54
+      },
+      {
+        "kb": "KB5046339",
+        "member": "Setup Dynamic Update",
+        "sha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+        "bytes": 9336913,
+        "files": 57,
+        "parsedPe": 54
+      },
+      {
+        "kb": "KB5043080",
+        "member": "DesktopDeployment.cab",
+        "sha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+        "bytes": 7224262,
+        "files": 13,
+        "parsedPe": 13
+      },
+      {
+        "kb": "KB5043080",
+        "member": "DesktopDeployment_x86.cab",
+        "sha256": "83297eb988efbe31acdaa21e78f2f7a416c277bc9f35130309c3dc8e6c0e7a5e",
+        "bytes": 5856483,
+        "files": 13,
+        "parsedPe": 13
+      },
+      {
+        "kb": "KB5048667",
+        "member": "DesktopDeployment.cab",
+        "sha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+        "bytes": 7314114,
+        "files": 13,
+        "parsedPe": 13
+      },
+      {
+        "kb": "KB5048667",
+        "member": "DesktopDeployment_x86.cab",
+        "sha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594",
+        "bytes": 5923339,
+        "files": 13,
+        "parsedPe": 13
+      }
+    ],
+    "distinctDigests": 164,
+    "sharedPeAcrossDistinctKbs": [],
+    "sharedNonPeDigests": [
+      {
+        "sha256": "324a7868f10604d49262a0adcc6d5317d5d9271578c4ece52a7f06cae9c109a0",
+        "occurrences": [
+          {
+            "name": "replacementmanifests\\FailoverCluster-ClusSvc-Replacement.man",
+            "kb": "KB5045520",
+            "container": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+            "bytes": 2481,
+            "pe": false
+          },
+          {
+            "name": "replacementmanifests\\FailoverCluster-ClusSvc-Replacement.man",
+            "kb": "KB5046339",
+            "container": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+            "bytes": 2481,
+            "pe": false
+          }
+        ]
+      },
+      {
+        "sha256": "3fc6c87d3d8e54c99a139152dc464bb853245ee0bbdc8f0177e66acbb9c3cd51",
+        "occurrences": [
+          {
+            "name": "replacementmanifests\\tcblaunch-replacement.man",
+            "kb": "KB5045520",
+            "container": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+            "bytes": 1935,
+            "pe": false
+          },
+          {
+            "name": "replacementmanifests\\tcblaunch-replacement.man",
+            "kb": "KB5046339",
+            "container": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+            "bytes": 1935,
+            "pe": false
+          }
+        ]
+      }
+    ],
+    "elapsedMs": 1100.4497999999999,
+    "peakRssBytes": 203554816,
+    "filesMaterialized": 0
+  },
+  "reuse": {
+    "evidenceClass": "retained upstream, isolated semantic extraction reuse experiment",
+    "sourceRevision": "00f8f57e137d1afd0e2398c4d946326da54991ca",
+    "codeSha256": "36701d0a30c4cf4a9c963a850aeb56380f449d7d9aed011144fc9aeaff6efa4c",
+    "driverSha256": "470714a4ade1ec4e8bddbc1151927d559b3f84c919c8b9dec13f724e73013b1f",
+    "shared": {
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "config": "ff1eea1f93bf30fd39d2e40f9ad42183fae646b5255210abb4c86bd767a06631",
+      "parserCalls": 0,
+      "projected": [
+        {
+          "contentSha256": "324a7868f10604d49262a0adcc6d5317d5d9271578c4ece52a7f06cae9c109a0",
+          "bytes": 2481,
+          "workId": "410d1ad7ac39fa1a4f5550c5a832a17467e200c4f7e71f388e736946b35d8189",
+          "projection": {
+            "elements": 20,
+            "identityDeclarations": 1,
+            "maxDepth": 8,
+            "providerElements": 0,
+            "root": "urn:schemas-microsoft-com:asm.v3|assembly"
+          }
+        },
+        {
+          "contentSha256": "3fc6c87d3d8e54c99a139152dc464bb853245ee0bbdc8f0177e66acbb9c3cd51",
+          "bytes": 1935,
+          "workId": "2d630bb6658a19d042fa6e488b3fcb92e7b1d960a900979b3c23050ca820106f",
+          "projection": {
+            "elements": 18,
+            "identityDeclarations": 1,
+            "maxDepth": 7,
+            "providerElements": 0,
+            "root": "urn:schemas-microsoft-com:asm.v3|assembly"
+          }
+        }
+      ]
+    },
+    "first": {
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "config": "ff1eea1f93bf30fd39d2e40f9ad42183fae646b5255210abb4c86bd767a06631",
+      "parserCalls": 2,
+      "projected": [
+        {
+          "contentSha256": "324a7868f10604d49262a0adcc6d5317d5d9271578c4ece52a7f06cae9c109a0",
+          "bytes": 2481,
+          "workId": "410d1ad7ac39fa1a4f5550c5a832a17467e200c4f7e71f388e736946b35d8189",
+          "projection": {
+            "elements": 20,
+            "identityDeclarations": 1,
+            "maxDepth": 8,
+            "providerElements": 0,
+            "root": "urn:schemas-microsoft-com:asm.v3|assembly"
+          }
+        },
+        {
+          "contentSha256": "3fc6c87d3d8e54c99a139152dc464bb853245ee0bbdc8f0177e66acbb9c3cd51",
+          "bytes": 1935,
+          "workId": "2d630bb6658a19d042fa6e488b3fcb92e7b1d960a900979b3c23050ca820106f",
+          "projection": {
+            "elements": 18,
+            "identityDeclarations": 1,
+            "maxDepth": 7,
+            "providerElements": 0,
+            "root": "urn:schemas-microsoft-com:asm.v3|assembly"
+          }
+        }
+      ]
+    },
+    "replayCalls": 0,
+    "changedConfigCalls": 2,
+    "byteStableReplay": true,
+    "count": {
+      "work": 4,
+      "memberships": 6
+    },
+    "refusedDtdAndOversize": true,
+    "materializedArtifactBytes": 0,
+    "limitation": "Independent raw CAB reads verified each membership. The semantic XML projection was reused. The experimental SQLite store is separate from the production ledger."
+  },
+  "experimentalDbSha256": "1f1627dbdce1f42f45e2be56d0aa82abb60f3be01284ef8cbecd1464058e9b50",
+  "experimentalDbBytes": 20480
+}
