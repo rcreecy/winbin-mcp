@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "sourceDatabaseDigest": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "manifestDigest": "3b3a9d7aed2186b7965d45971a496c1ced13d988c62ee32532809c5ba9efa2b0",
+  "code": {
+    "dist/scripts/b0-package.js": "adb469046f69c6ac54a33f75f15043b8274657ef2ff1d337ca03f3d14bcb1af9",
+    "dist/src/historical-package.js": "37557f951587924b040931f3de4a16bc04f2e7028834babd9858e48dc0bcadaa",
+    "dist/src/historical-input.js": "d94f3d0bb3b5f3682117ec8e7dd17181aa91f5258bfc2a0c0d96ab6e172fd5e3",
+    "dist/src/historical-manifest.js": "1f73c78a80ef8378d174e6c1ec05797e135c7b731633a5d5a21084a8a256b618",
+    "dist/src/historical-structural.js": "6be43e76e8cff7c1da313e887bb707298a535aa9670da5b44edcf6f1f8445d53",
+    "dist/src/cab.js": "5a00bec4ff5d032e383301924a2851eb6302353207393e50dfd43bb0a6025ad0",
+    "dist/src/pe.js": "03663365387849224972f158daa8740ed111088c4cc975cdcc7daf3177f31fd1",
+    "dist/src/errors.js": "4a41cc2240fb3cc052d3c2788a97100b34a59a7e62051ace23cd7172f31bb48c",
+    "dist/src/acquisition.js": "cc9e9e2191951bbc25b35662d3cc18e4670862bba325008f721eb5dc60f5c9a7",
+    "dist/src/download.js": "bf571a93fba1b7f8d2427e29483586370d12eebb85d98df05e3b251139f9af2d",
+    "dist/src/package-source.js": "b658e9d9ba52df3e11fa339e75dbbdcf7f169da1f5855862a20925b46071c4ef",
+    "dist/src/worker-environment.js": "2b5ee4d7ab26c27845d6a5faf3dd16368cdde312db826e1c4b7de0f7ec27be78",
+    "dist/src/historical-ledger.js": "a5dbb157a04af123251695f19fc9c46444407561be6d6968d3ea765b85418048",
+    "dist/src/historical-comparison.js": "49f7ffaa26563a0fcc78bb25c03eedd30e3cf035262bdf67107b01bd4d8f5923",
+    "dist/src/core.js": "2409dab9548b5a0fa4519b3506f6927c25ea076b7b17c66053068b8aafffb361",
+    "package-lock.json": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d"
+  },
+  "implementationSha256": "e3784b7a8e61a935c9879cf69548407544880fabf35a1369ca2de0151578a65e",
+  "configurationSha256": "65e6865c510e36ffa85c72c32f1c4bbc716c32defb088bf0eefe8035fca5c45b",
+  "profile": {
+    "id": "cab-structural-v3",
+    "version": 1,
+    "configurationSha256": "65e6865c510e36ffa85c72c32f1c4bbc716c32defb088bf0eefe8035fca5c45b"
+  },
+  "packageSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+  "workerBytes": 284632,
+  "workerSha256": "87e53894b7c34504a0bc502bd62a9caa68edcde8daccaca298e93061dcacfd5f",
+  "workerElapsedMs": 478.95450000000005,
+  "workerMetrics": {
+    "validation": {
+      "wallMs": 12.895600000000002,
+      "cpuUserMicros": 16000,
+      "cpuSystemMicros": 0
+    },
+    "inventory": {
+      "wallMs": 11.708400000000012,
+      "cpuUserMicros": 0,
+      "cpuSystemMicros": 0
+    },
+    "extraction": {
+      "wallMs": 113.21940000000001,
+      "cpuUserMicros": 141000,
+      "cpuSystemMicros": 46000
+    },
+    "structure": {
+      "wallMs": 101.40409999999997,
+      "cpuUserMicros": 93000,
+      "cpuSystemMicros": 0
+    }
+  },
+  "wrongConfigurationRefused": true,
+  "oldCounts": {
+    "packages": 8,
+    "artifacts": 70,
+    "observations": 70,
+    "extractions": 0,
+    "attempts": 6
+  },
+  "newCounts": {
+    "packages": 8,
+    "artifacts": 70,
+    "observations": 70,
+    "extractions": 0,
+    "attempts": 7
+  },
+  "reuse": {
+    "observedMembers": 11,
+    "unsupportedMembers": 0,
+    "malformedMembers": 2,
+    "coverage": "partial"
+  },
+  "storedDigest": "66cf1c98bd37ff14e3bbdca027967b76dd4a22c097919154307cb33ba2d4f623",
+  "priorManifest": "bba2dbd8a39758e960e82d1fd414c54620fce79481f365b0d8a36591f7774699",
+  "verifiedManifest": {
+    "schemaVersion": 4,
+    "sourceRevision": null,
+    "implementation": "historical-compare-v2",
+    "snapshotSha256": "4ccee93dfc2cc4b4b901b6aede2f32c3703806bb3fc1e4f2c3519ce59c788457",
+    "query": {
+      "filename": "UpdateAgent.dll",
+      "product": "Windows 11",
+      "architecture": "x64",
+      "branch": "24H2",
+      "limit": 1
+    },
+    "pairCount": 1,
+    "pairs": [
+      {
+        "left": {
+          "observationId": "c86acea2829ecc5a9382f839e840a1ff2dd75565576fe45f6ff61186f8c12634",
+          "packageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+          "packageSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+          "packageSize": 7314114,
+          "upstreamPackageId": null,
+          "updateId": "4e985229-0105-412d-b51f-375761b88d42",
+          "upstreamRevision": null,
+          "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/09ba511a-e6ca-4e90-8e3a-ec4e558f6c98/public/windows11.0-kb5048667-x64_d4ad0ca69de9a02bc356757581e0e0d6960c9f93.msu",
+          "sourceEvidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f",
+          "artifactSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+          "artifactSize": 4093344,
+          "product": "Windows 11",
+          "branch": "24H2",
+          "architecture": "x64",
+          "build": "26100.2605",
+          "kb": "KB5048667"
+        },
+        "right": {
+          "observationId": "8e631d37e4baca2fe0cc7e06b5a68b3d6d1e3d2a0b6593d685dfde193011e89b",
+          "packageId": "269510f3937f883aa8da6dd1ee3a8270cee87240057008af608dcb0c294ffe2a",
+          "packageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+          "packageSize": 7224262,
+          "upstreamPackageId": null,
+          "updateId": "8cea1349-3ff8-4482-af64-9db80cb71ffb",
+          "upstreamRevision": null,
+          "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/d8b7f92b-bd35-4b4c-96e5-46ce984b31e0/public/windows11.0-kb5043080-x64_953449672073f8fb99badb4cc6d5d7849b9c83e8.msu",
+          "sourceEvidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39",
+          "artifactSha256": "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8",
+          "artifactSize": 4019616,
+          "product": "Windows 11",
+          "branch": "24H2",
+          "architecture": "x64",
+          "build": "26100.1742",
+          "kb": "KB5043080"
+        },
+        "content": "different",
+        "relationship": "unresolved"
+      }
+    ],
+    "citation": {
+      "project": {
+        "title": "Winbin-MCP: Windows Binary Research Infrastructure",
+        "authors": [
+          {
+            "family-names": "Creecy",
+            "given-names": "Ryan"
+          }
+        ],
+        "repository": "https://github.com/rcreecy/winbin-mcp"
+      },
+      "software": {
+        "name": "winbin-mcp",
+        "version": "0.0.0",
+        "license": "Apache-2.0"
+      },
+      "contextResource": "winbin://research-context",
+      "attributionPolicy": "https://github.com/rcreecy/winbin-mcp/blob/main/docs/RESEARCH-ATTRIBUTION.md"
+    },
+    "debugIdentities": [
+      {
+        "observationId": "c86acea2829ecc5a9382f839e840a1ff2dd75565576fe45f6ff61186f8c12634",
+        "guid": "795050fc-4c60-403b-ebce-d79f76d1092b",
+        "age": 1,
+        "evidenceSha256": "492e1081956da68b9f3aae50d90cc37552731b503c2cab5d66a8960264139c96"
+      }
+    ],
+    "manifestSha256": "37deff1b2c48657a5c280538abf0245cc415a5431e4be7b85ec44a7f0a63a905"
+  },
+  "cliParity": true,
+  "noSidecars": true,
+  "evidenceClass": "retained upstream deployment CAB, previously verified live PDB receipt, local read-only portable query",
+  "sourceRevision": "123b5ca3bc1927a3030632c8be96d17c0cb6b4ed",
+  "node": "v24.24.0",
+  "sqlite": "3.54.1",
+  "receiptSha256": "fcbe6df9d8f935d3a176846af28b70c06b9c88df7105140c327d428b33aaf6cf",
+  "earlierTrialReceiptSha256": "be858e661b4b613900c5bc9e772524540df10cf9ae90b48049e49f609f2655f9",
+  "primitiveTrialReceiptSha256": "4258732d6f5ae8e7e5bc7453c3b5324cd05e4cdd64a98d91426c4ce20051f274",
+  "comparisonTrial": {
+    "databaseSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+    "deploymentSnapshot": "historical:3e2cb568a0b566134d77c27323ba5cac4d5d503b5259032a437388965b1463f8",
+    "deploymentManifest": "bba2dbd8a39758e960e82d1fd414c54620fce79481f365b0d8a36591f7774699",
+    "deploymentSchema": 3,
+    "retainedLedgerDebugIncluded": false,
+    "reconstructedSnapshot": "historical-reconstruction:edfa5c76a36edcf929fa23ee5c30d83b709568cde105d658de902f2360326ff1",
+    "reconstructedManifest": "9364d96a3c329732c102679b7ba465d4a7f73b218daa8159fb28727fbbdde43c",
+    "independentReconstructedDescendantSha256": "d0cdf50190174927612447e4eee8819d1973c177d36fe4218e170c4730732f81",
+    "observationId": "c86acea2829ecc5a9382f839e840a1ff2dd75565576fe45f6ff61186f8c12634",
+    "packageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+    "packageSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+    "verifiedPdbReceiptSha256": "5b311dc99ee5909d385c5d42e3e2f7ba3415ab1a4946e0a00cc8b51b4f6dd141",
+    "exactArtifactSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+    "replacedArtifactRefused": true,
+    "substitutedPackageRefused": true,
+    "citationParity": true,
+    "databaseUnchanged": true
+  },
+  "privateDriverSha256": "bf486ae083b00048057986016df4df46435602a5c748c8bb0f658e836c9726eb",
+  "workerLimits": {
+    "deadlineMs": 15000,
+    "outputMaxBytes": 4194304,
+    "heapFlagMiB": 96,
+    "restrictedRead": true,
+    "childProcessAccess": false,
+    "writes": false,
+    "networkRequests": 0
+  },
+  "limits": [
+    "Exact deployment artifact only",
+    "Wrong-subject test was performed in the independent evidence projection",
+    "No new PDB request or retained PDB bytes",
+    "No evidence of PDB authenticity, symbol content, native B0, ETW, or publication"
+  ],
+  "runtimeEquivalentIntegrationRevision": "9a5ab958c540f603aad90e1beb745c80ca520954"
+}
