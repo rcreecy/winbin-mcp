@@ -40,6 +40,8 @@ test('Sandbox profile rejects path aliases and widening before attaching a recei
   }
   const profile = renderWindowsSandboxProfile(plan);
   assert.throws(() => verifyWindowsSandboxProfile(bytes, '0'.repeat(64), profile), { code: 'INTEGRITY_FAILURE' });
+  const duplicate = Buffer.from(bytes.toString().replace(',"workspaceRoot"', ',"workspaceRoot":"C:\\\\other\\\\preview","workspaceRoot"'));
+  assert.throws(() => verifyWindowsSandboxProfile(duplicate, sha(duplicate), profile), { code: 'INVALID_INPUT' });
   const xml = profile.toString();
   for (const altered of [xml.replace('<Networking>Disable', '<Networking>Enable'),
     xml.replace('<ReadOnly>true', '<ReadOnly>false'),

@@ -36,7 +36,7 @@ Windows Sandbox's memory ceiling is a guest-wide cap, not a replacement for the 
 
 ## Offline profile verification
 
-The reviewed plan is a bounded JSON file declaring `schemaVersion: 1`, `sourceRevision`, `nodeSha256`, and the dedicated local `workspaceRoot`. The profile maps exactly its `input`, `runtime`, and `output` children into the guest. The first two are read-only. The preview has no automatic logon command. Keep it private and use a non-launchable extension during review.
+The reviewed plan is a bounded canonical JSON file with the keys `schemaVersion`, `sourceRevision`, `nodeSha256`, and `workspaceRoot` in that order. Use schema version 1 and compact UTF-8 JSON with no trailing newline. The profile maps exactly the dedicated local workspace's `input`, `runtime`, and `output` children into the guest. The first two are read-only. The preview has no automatic logon command. Keep it private and use a non-launchable extension during review.
 
 `node dist/scripts/verify-windows-sandbox-profile.js <review-plan.json> <review-plan-sha256> <candidate-preview>` compares the candidate with the canonical profile for that exact reviewed plan and prints only digests, bounded settings and `operationallyVerified: false`. It rejects changed limits, extra mappings and commands. This check covers configuration bytes. The operator still verifies actual host paths and junctions, the mapped bundle, the empty output directory, and the host feature state before a separately authorized launch.
 
