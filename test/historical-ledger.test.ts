@@ -136,6 +136,33 @@ test('historical pair candidates require distinct packages in the exact query sc
   } finally { ledger.close(); }
 });
 
+test('historical comparison preserves the first ordered pair when the greatest package has early aliases', async t => {
+  const path = await fixture(t);
+  const ledger = new HistoricalLedger(path);
+  try {
+    const second = { ...input, packageSha256: 'f'.repeat(64), sourceEvidenceSha256: '1'.repeat(64) };
+    ledger.commit(ledger.reserve(input.packageSha256), input);
+    ledger.commit(ledger.reserve(second.packageSha256), second);
+  } finally { ledger.close(); }
+  const sqlite = new DatabaseSync(path);
+  const firstId = '0'.repeat(63) + '1';
+  try {
+    sqlite.prepare(`INSERT INTO observations
+      SELECT ?,package_id,artifact_sha256,filename,product,branch,architecture,build,kb,association
+      FROM observations WHERE package_id=(SELECT max(package_id) FROM observations)`).run(firstId);
+  } finally { sqlite.close(); }
+  const reader = new HistoricalLedger(path, { readOnly: true });
+  try {
+    const scope = { filename: input.filename, product: input.product, architecture: input.architecture, limit: 1 };
+    const exact = reader.compareComponent({ ...scope, branch: input.branch });
+    assert.equal(exact.length, 1);
+    assert.deepEqual(reader.compareComponent({ ...scope, branch: null }), exact);
+    const [pair] = exact;
+    assert.equal(pair!.right.observationId, firstId);
+    assert.ok(pair!.left.packageId < pair!.right.packageId);
+  } finally { reader.close(); }
+});
+
 test('historical reduction rejects conflicting content fields atomically and retains reservation', async t => {
   const ledger = new HistoricalLedger(await fixture(t));
   try {
