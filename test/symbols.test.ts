@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { comparePdbBytes, comparePdbIdentity, inspectPdbByteIdentity } from '../src/symbols.js';
+import { comparePdbBytes, comparePdbIdentity, createPdb7VerificationReceipt, inspectPdbByteIdentity, verifyPdb7RsdsDbi } from '../src/symbols.js';
 
 const expected = { format: 'RSDS' as const, guid: '12345678-9abc-4def-8123-456789abcdef', age: 7, pathSha256: 'a'.repeat(64), pathBytes: 21 };
 
@@ -78,4 +79,126 @@ test('reports which PDB identity fields differ while preserving strict Info Stre
   const unknownDbi = Buffer.from(greaterInfoAge);
   unknownDbi.writeUInt32LE(0, 5 * 512 + 4);
   assert.equal(inspectPdbByteIdentity(expected, unknownDbi).dbiAge, null);
+});
+
+function modernPdb(infoAge: number, dbiAge: number, guid = expected.guid): Buffer {
+  const size = 512;
+  const previousLayout = pdbFixture(guid, infoAge, dbiAge);
+  // Reserve block 0 and both free-page maps. Move the test directory and selected streams.
+  const bytes = Buffer.alloc(size * 7);
+  previousLayout.copy(bytes, 0, 0, size);
+  previousLayout.copy(bytes, 4 * size, 3 * size);
+  bytes.writeUInt32LE(1, 36);
+  bytes.writeUInt32LE(7, 40);
+  bytes.writeUInt32LE(28, 44);
+  bytes.writeUInt32LE(3, 52);
+  bytes.writeUInt32LE(4, 3 * size);
+  bytes.writeUInt32LE(5, 4 * size + 20);
+  bytes.writeUInt32LE(6, 4 * size + 24);
+  bytes.writeUInt32LE(20000404, 5 * size);
+  return bytes;
+}
+
+test('verifies supported DBI age and preserves the exact Info Stream comparator', () => {
+  const image = { ...expected, age: 1 };
+  const liveShape = modernPdb(3, 1);
+  assert.equal(comparePdbBytes(image, liveShape), 'mismatch');
+  assert.deepEqual(verifyPdb7RsdsDbi(image, liveShape), {
+    profile: 'pdb7-rsds-dbi-v1', outcome: 'matched', structureValid: true,
+    infoGuidMatches: true, infoAge: 3, dbiAge: 1, infoAgeAtLeastRsds: true, dbiAgeMatchesRsds: true,
+  });
+  assert.equal(verifyPdb7RsdsDbi(image, modernPdb(1, 1)).outcome, 'matched');
+  const v110 = modernPdb(1, 1);
+  v110.writeUInt32LE(20091201, 6 * 512 + 4);
+  assert.equal(verifyPdb7RsdsDbi(image, v110).outcome, 'matched');
+  assert.equal(verifyPdb7RsdsDbi(image, null).outcome, 'missing');
+});
+
+test('reports mismatches for individually well-formed conflicting GUID and ages', () => {
+  const image = { ...expected, age: 2 };
+  const wrongGuid = verifyPdb7RsdsDbi(image, modernPdb(3, 2, '22345678-9abc-4def-8123-456789abcdef'));
+  assert.equal(wrongGuid.outcome, 'mismatch');
+  assert.equal(wrongGuid.infoGuidMatches, false);
+  const olderInfo = verifyPdb7RsdsDbi(image, modernPdb(1, 2));
+  assert.equal(olderInfo.outcome, 'mismatch');
+  assert.equal(olderInfo.infoAgeAtLeastRsds, false);
+  const wrongDbi = verifyPdb7RsdsDbi(image, modernPdb(3, 1));
+  assert.equal(wrongDbi.outcome, 'mismatch');
+  assert.equal(wrongDbi.dbiAgeMatchesRsds, false);
+});
+
+test('modern verification rejects legacy, incomplete, overlapping and invalid layouts', () => {
+  const image = { ...expected, age: 1 };
+  const malformed = (mutate: (bytes: Buffer) => void): Buffer => {
+    const bytes = modernPdb(3, 1);
+    mutate(bytes);
+    return bytes;
+  };
+  const bad = [
+    modernPdb(3, 0),
+    modernPdb(3, 1, '12345678-0000-0000-0000-000000000000'),
+    malformed(bytes => bytes.writeUInt32LE(3, 3 * 512)),
+    malformed(bytes => bytes.writeUInt32LE(2, 3 * 512)),
+    malformed(bytes => bytes.writeUInt32LE(0, 36)),
+    pdbFixture(expected.guid, 1),
+    modernPdb(3, 1).subarray(0, 6 * 512 + 63),
+    malformed(bytes => bytes.writeUInt32LE(20040203, 5 * 512)),
+    malformed(bytes => bytes.writeUInt32LE(19970606, 6 * 512 + 4)),
+    malformed(bytes => bytes.writeUInt32LE(0, 6 * 512)),
+    malformed(bytes => bytes.writeInt32LE(-1, 6 * 512 + 24)),
+    malformed(bytes => bytes.writeInt32LE(4, 6 * 512 + 52)),
+    malformed(bytes => bytes.writeUInt32LE(5, 4 * 512 + 24)),
+    malformed(bytes => bytes.writeUInt32LE(4, 4 * 512 + 24)),
+    malformed(bytes => bytes.writeUInt32LE(2, 4 * 512 + 24)),
+    malformed(bytes => bytes.writeUInt32LE(7, 4 * 512 + 24)),
+    malformed(bytes => bytes.writeUInt32LE(0xffffffff, 4 * 512 + 16)),
+  ];
+  for (const bytes of bad) {
+    const result = verifyPdb7RsdsDbi(image, bytes);
+    assert.equal(result.outcome, 'unsupported');
+    assert.equal(result.structureValid, false);
+  }
+  const absent = modernPdb(3, 1);
+  absent.writeUInt32LE(0xffffffff, 4 * 512 + 16);
+  absent.writeUInt32LE(24, 44);
+  assert.equal(verifyPdb7RsdsDbi(image, absent).outcome, 'unsupported');
+  const aliased = modernPdb(3, 1);
+  aliased.writeUInt32LE(32, 44);
+  aliased.writeUInt32LE(28, 4 * 512 + 12);
+  aliased.writeUInt32LE(5, 4 * 512 + 24);
+  aliased.writeUInt32LE(6, 4 * 512 + 28);
+  assert.equal(verifyPdb7RsdsDbi(image, aliased).outcome, 'unsupported');
+});
+
+test('modern PDB receipts bind the exact subject, implementation, response and profile', () => {
+  const image = { ...expected, age: 1 };
+  const bytes = modernPdb(3, 1);
+  const subject = { artifactSha256: 'b'.repeat(64), verifierSha256: 'c'.repeat(64) };
+  const receipt = createPdb7VerificationReceipt(image, bytes, subject);
+  assert.equal(receipt.schemaVersion, 3);
+  assert.deepEqual(receipt.verifier, { profile: 'pdb7-rsds-dbi-v1', implementationSha256: subject.verifierSha256 });
+  assert.deepEqual(receipt.expectedRsds, { format: 'RSDS', guid: image.guid, age: 1 });
+  assert.equal(receipt.provider, 'microsoft-symbol-server');
+  assert.equal(receipt.artifactSha256, subject.artifactSha256);
+  assert.equal(receipt.bytes, bytes.length);
+  assert.equal(receipt.sha256, createHash('sha256').update(bytes).digest('hex'));
+  assert.equal(receipt.identityOutcome, 'matched');
+  assert.deepEqual(receipt.identityFields, {
+    structureValid: true, infoGuidMatches: true, infoAge: 3, dbiAge: 1, infoAgeAtLeastRsds: true, dbiAgeMatchesRsds: true,
+  });
+  assert.throws(() => createPdb7VerificationReceipt(image, bytes, { ...subject, verifierSha256: 'bad' }), /receipt subject/);
+});
+
+test('modern verification bounds a selected DBI stream spanning more than one block', () => {
+  const image = { ...expected, age: 1 };
+  const bytes = Buffer.concat([modernPdb(3, 1), Buffer.alloc(512)]);
+  bytes.writeUInt32LE(8, 40);
+  bytes.writeUInt32LE(32, 44);
+  bytes.writeUInt32LE(516, 4 * 512 + 16);
+  bytes.writeUInt32LE(7, 4 * 512 + 28);
+  bytes.writeInt32LE(452, 6 * 512 + 24);
+  assert.equal(verifyPdb7RsdsDbi(image, bytes).outcome, 'matched');
+  const reused = Buffer.from(bytes);
+  reused.writeUInt32LE(6, 4 * 512 + 28);
+  assert.equal(verifyPdb7RsdsDbi(image, reused).outcome, 'unsupported');
 });

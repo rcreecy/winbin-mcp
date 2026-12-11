@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { download, observeSymbolRedirect } from '../src/download.js';
 import { inspectPe } from '../src/pe.js';
-import { inspectPdbByteIdentity, MAX_PDB_BYTES } from '../src/symbols.js';
+import { createPdb7VerificationReceipt, MAX_PDB_BYTES } from '../src/symbols.js';
 import { pdbSymbolUrl } from '../src/acquisition.js';
 
 const args = process.argv.slice(2);
@@ -32,12 +33,13 @@ if (args[0] === '--live-pdb' || args[0] === '--live-updateagent-pdb' || args[0] 
         response, networkRequests: 1, redirectsFollowed: 0, responseBodyBytesConsumed: 0, elapsedMs: Date.now() - started }));
       process.exit();
     }
+    const implementation = await readFile(new URL('../src/symbols.js', import.meta.url));
+    const verifierSha256 = createHash('sha256').update(implementation).digest('hex');
     const bytes = await download(url, MAX_PDB_BYTES, 30_000);
-    const { outcome: identityOutcome, ...identityFields } = inspectPdbByteIdentity(expected, bytes);
-    const result = { schemaVersion: 2, observedAt: new Date().toISOString(), url, artifactSha256, bytes: bytes.length,
-      sha256: createHash('sha256').update(bytes).digest('hex'), identityOutcome, identityFields,
-      elapsedMs: Date.now() - started,
-      limitations: ['Fixed read-only request; no retry, cache write, staging, execution or PDB symbol parsing.', 'Identity requires Info Stream GUID/age equality against the observed RSDS record. DBI age is diagnostic only.'] };
+    const receipt = createPdb7VerificationReceipt(expected, bytes, { artifactSha256, verifierSha256 });
+    const result = { ...receipt, observedAt: new Date().toISOString(), url, elapsedMs: Date.now() - started,
+      limitations: ['Fixed read-only request with bounded redirects and no retry, cache write, staging, execution or PDB symbol parsing.',
+        'Identity verification does not establish authenticity or symbol-content quality.'] };
     console.log(JSON.stringify(result));
     if (result.identityOutcome !== 'matched') process.exitCode = 1;
   } catch (error) {
