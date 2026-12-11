@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-040 — Historical metadata transport did not enforce the frozen method and body
+
+Requirements: SEC-001, DAT-002, VER-001. On `9955cbf`, the compiled capture helper let a substituted POST body, a GET on a POST profile, and a POST on a GET profile reach mocked DNS and HTTPS. The earlier tests checked URL admission and the expected CLI body. The direct transport boundary checked only the URL. The reproduction made zero network requests.
+
+The helper now rejects a mismatched method or body with `INVALID_INPUT` before DNS, HTTPS, or attempt-budget consumption. Regression tests keep the original exact candidate profile, separately bind the proposed Server predecessor profile, and verify one exact admission and refusal to repeat. The CLI still requires separate authorization for any live profile.
+
 ## ESC-035 — A new profile could overwrite exact extracted member identity
 
 Requirements: IDX-002–004, IDN-001, ADR-021, V-HIST-01. A profile change on unchanged retained KB5043080 container evidence admitted a substituted `DesktopDeployment.cab` digest. The existing same-profile checks did not constrain a new profile against earlier exact member bytes. The same substitution passed when the current profile deferred that member and its old extraction was visible only in history.

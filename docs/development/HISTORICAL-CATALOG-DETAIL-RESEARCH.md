@@ -1,5 +1,13 @@
 # Bounded Catalog detail research
 
+## Exact Server Setup DU predecessor proposal
+
+The retained Server KB5045520 update `936e11a3-ab06-481f-83e2-a1a5cfdd5bab` still lacks an exact file declaration. A separate profile prepares one fixed `DownloadDialog.aspx` form POST for this identifier. The form has 159 bytes and SHA-256 `2faee3a87682b976c132d12701bfe9f61276ecca912ccc5b5c2a6735730239eb`. The transport enforces the frozen method, URL and body before DNS. It allows up to 2 MiB and 30 seconds, with no redirects, retries, credentials, cookie use, upstream evaluation or package retrieval.
+
+`node dist/scripts/historical-contract-capture.js --live-catalog-server-baseline` requires separate exact execution authorization. It would retain private evidence under `.local/historical-catalog-server-baseline/<sourceRevision>/`. The response may supply a declared locator and digest for separate review. Package acquisition, installed Server applicability and continuity remain separate gates. Only mocked tests have exercised the proposed profile.
+
+## Retained detail GET campaign
+
 Status: executed once and replayed offline. This is a three-request subset of the maintainer-authorized 24-GET Microsoft metadata campaign. It uses the existing fixed HTTPS metadata transport and ordinary `ScopedViewInline.aspx` GETs only; it did not replay any H0 or prior detail location.
 
 ## Frozen scope
