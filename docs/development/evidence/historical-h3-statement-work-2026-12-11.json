@@ -1,0 +1,548 @@
+{
+  "revision": "0bf9119e0e3432c88f99c34d4da2eab9ed249493",
+  "node": "v24.24.0",
+  "sqlite": "3.54.1",
+  "expected": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "ledgerSha256": "44542f3e64761fecdedf29067c2ebfd41de2b1dff6c72b79f5beb29165570c2d",
+  "driverSha256": "45c7f902a43e1f90a9d01a7d2353ae8fa1d39bba2863c123c0ce0df0a0e7f7f2",
+  "evidenceClass": "read-only retained upstream SQLite comparison diagnostic",
+  "measurementSqlite": "3.50.4",
+  "measurementSqliteDllSha256": "0fa02628266533a729be3131a8ab0d9ecf4e50544b405846803631aee6b8d936",
+  "measurementDriverSha256": "a131d96261c0aec2c23ff78f23dadf8d368915219264a2b4250d8e6fc96642cf",
+  "allStatementRowsMatchSupportedRuntime": true,
+  "retainedInputAndSidecarStatePreserved": true,
+  "cases": [
+    {
+      "label": "setup-x64",
+      "limit": 1,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "d4e81d5a8a9a75a671e077d16d7e6172958f533ad2c971bee7ac2f375661e37d",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 60,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "b24c452d3c1a48996ec13d57740262e1a40be7f6fc330c782c8b2f4abd6cb6e8",
+          "rowsSha256": "659387c3326a9d59ba5a21c5282075970a8495947e5235d4e0530982b37b5e7e"
+        },
+        {
+          "kind": "join",
+          "sqlSha256": "39000f362dc8bb198b2337b270864f9e19e8cf6090b6d27a3c402e4656e78e5f",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 1,
+            "autoIndexRows": 0,
+            "vmSteps": 219,
+            "reprepare": 1,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "37ccbf2b56c18a1adc7da54752a8feeff8cb2c60c8af588515ad24b8756186d9",
+          "rowsSha256": "a095f3c6f51841471b487fcb43d3f109092bcd1f8f3a3ec5dbebdad3f5d80fc3"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:22752204df608957b5528d1871f22f34d6255c1b0eab9d01028e1416a12d5c25",
+        "manifestSha256": "31e5bda520a3447d94058766e175c40d4cddf5c31c661a5a21d0934e1231e752"
+      }
+    },
+    {
+      "label": "setup-x64",
+      "limit": 16,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "d4e81d5a8a9a75a671e077d16d7e6172958f533ad2c971bee7ac2f375661e37d",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 60,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "b24c452d3c1a48996ec13d57740262e1a40be7f6fc330c782c8b2f4abd6cb6e8",
+          "rowsSha256": "659387c3326a9d59ba5a21c5282075970a8495947e5235d4e0530982b37b5e7e"
+        },
+        {
+          "kind": "join",
+          "sqlSha256": "39000f362dc8bb198b2337b270864f9e19e8cf6090b6d27a3c402e4656e78e5f",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 1,
+            "autoIndexRows": 0,
+            "vmSteps": 219,
+            "reprepare": 1,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "37ccbf2b56c18a1adc7da54752a8feeff8cb2c60c8af588515ad24b8756186d9",
+          "rowsSha256": "a095f3c6f51841471b487fcb43d3f109092bcd1f8f3a3ec5dbebdad3f5d80fc3"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:1889624c4d1e035ec3f8abdb4865e2a6c9c9a9c5b2377dcefb10bb243418d7f0",
+        "manifestSha256": "6ba3799f9956c6f5da99c50d390219bb84772e0600d9fa9746635e29c03216bf"
+      }
+    },
+    {
+      "label": "checkpoint-x64",
+      "limit": 1,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "d4e81d5a8a9a75a671e077d16d7e6172958f533ad2c971bee7ac2f375661e37d",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 60,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "b24c452d3c1a48996ec13d57740262e1a40be7f6fc330c782c8b2f4abd6cb6e8",
+          "rowsSha256": "659387c3326a9d59ba5a21c5282075970a8495947e5235d4e0530982b37b5e7e"
+        },
+        {
+          "kind": "join",
+          "sqlSha256": "39000f362dc8bb198b2337b270864f9e19e8cf6090b6d27a3c402e4656e78e5f",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 1,
+            "autoIndexRows": 0,
+            "vmSteps": 219,
+            "reprepare": 1,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "37ccbf2b56c18a1adc7da54752a8feeff8cb2c60c8af588515ad24b8756186d9",
+          "rowsSha256": "006bd72f403be75994a4da048a839b868e2c1f5588b4ea907c4c1dc6f3b0feb2"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:3e2cb568a0b566134d77c27323ba5cac4d5d503b5259032a437388965b1463f8",
+        "manifestSha256": "bba2dbd8a39758e960e82d1fd414c54620fce79481f365b0d8a36591f7774699"
+      }
+    },
+    {
+      "label": "checkpoint-x64",
+      "limit": 16,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "d4e81d5a8a9a75a671e077d16d7e6172958f533ad2c971bee7ac2f375661e37d",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 60,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "b24c452d3c1a48996ec13d57740262e1a40be7f6fc330c782c8b2f4abd6cb6e8",
+          "rowsSha256": "659387c3326a9d59ba5a21c5282075970a8495947e5235d4e0530982b37b5e7e"
+        },
+        {
+          "kind": "join",
+          "sqlSha256": "39000f362dc8bb198b2337b270864f9e19e8cf6090b6d27a3c402e4656e78e5f",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 1,
+            "autoIndexRows": 0,
+            "vmSteps": 219,
+            "reprepare": 1,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "37ccbf2b56c18a1adc7da54752a8feeff8cb2c60c8af588515ad24b8756186d9",
+          "rowsSha256": "006bd72f403be75994a4da048a839b868e2c1f5588b4ea907c4c1dc6f3b0feb2"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:cfebe5c96c131c9cef28360605d0ef5ddc3058e9c7b83ab53bf6126a624bf2eb",
+        "manifestSha256": "9585c4109d114ab9d1567f99f7d22e3fb21a470cd9a13dff19abeedf39dde5ce"
+      }
+    },
+    {
+      "label": "checkpoint-x86",
+      "limit": 1,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "d4e81d5a8a9a75a671e077d16d7e6172958f533ad2c971bee7ac2f375661e37d",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 60,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "b24c452d3c1a48996ec13d57740262e1a40be7f6fc330c782c8b2f4abd6cb6e8",
+          "rowsSha256": "659387c3326a9d59ba5a21c5282075970a8495947e5235d4e0530982b37b5e7e"
+        },
+        {
+          "kind": "join",
+          "sqlSha256": "39000f362dc8bb198b2337b270864f9e19e8cf6090b6d27a3c402e4656e78e5f",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 1,
+            "autoIndexRows": 0,
+            "vmSteps": 219,
+            "reprepare": 1,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "37ccbf2b56c18a1adc7da54752a8feeff8cb2c60c8af588515ad24b8756186d9",
+          "rowsSha256": "4c62e57e3649ebe479e831e07b32ab78a6151a39e4e8d01f5464c050721a286a"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:62331a491a8188abce4a87aafc46e93f133ba944f71f0398387b8eccfe02eee3",
+        "manifestSha256": "d0389346ac577f53ff664d963c0d5386a93dd93693be99b0efaadf7cdda3c9c3"
+      }
+    },
+    {
+      "label": "checkpoint-x86",
+      "limit": 16,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "d4e81d5a8a9a75a671e077d16d7e6172958f533ad2c971bee7ac2f375661e37d",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 60,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "b24c452d3c1a48996ec13d57740262e1a40be7f6fc330c782c8b2f4abd6cb6e8",
+          "rowsSha256": "659387c3326a9d59ba5a21c5282075970a8495947e5235d4e0530982b37b5e7e"
+        },
+        {
+          "kind": "join",
+          "sqlSha256": "39000f362dc8bb198b2337b270864f9e19e8cf6090b6d27a3c402e4656e78e5f",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 1,
+            "autoIndexRows": 0,
+            "vmSteps": 219,
+            "reprepare": 1,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "37ccbf2b56c18a1adc7da54752a8feeff8cb2c60c8af588515ad24b8756186d9",
+          "rowsSha256": "4c62e57e3649ebe479e831e07b32ab78a6151a39e4e8d01f5464c050721a286a"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:e6373587841b8f12cfd87263ea3d6d2b4d53e15b533cd8040635f53ecdd091d8",
+        "manifestSha256": "d0248de03973f46c1351a1708e047837600e74230be84be8a45c63710bb56c5c"
+      }
+    },
+    {
+      "label": "server-missing",
+      "limit": 1,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "d4e81d5a8a9a75a671e077d16d7e6172958f533ad2c971bee7ac2f375661e37d",
+          "rows": 0,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 29,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "b24c452d3c1a48996ec13d57740262e1a40be7f6fc330c782c8b2f4abd6cb6e8",
+          "rowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:b68a28a39260c18480ae02177707ffe7c77fc5f24366bcb24959a2285da191ea",
+        "manifestSha256": "ccbfe038ccbb0c2e68ec19a352fb130d75b03517b38a9a7aec0bca54bf6d73d3"
+      }
+    },
+    {
+      "label": "server-missing",
+      "limit": 16,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "d4e81d5a8a9a75a671e077d16d7e6172958f533ad2c971bee7ac2f375661e37d",
+          "rows": 0,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 29,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "b24c452d3c1a48996ec13d57740262e1a40be7f6fc330c782c8b2f4abd6cb6e8",
+          "rowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:d5d2305fcdb6f978d384ddf5cebc8e03abe122287c3cf227a19bb9afa761342c",
+        "manifestSha256": "9ceda414402061b434f0fba648990258ba0e28b483445306ed085521660c0f92"
+      }
+    },
+    {
+      "label": "arm64-missing",
+      "limit": 1,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "d4e81d5a8a9a75a671e077d16d7e6172958f533ad2c971bee7ac2f375661e37d",
+          "rows": 0,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 19,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "b24c452d3c1a48996ec13d57740262e1a40be7f6fc330c782c8b2f4abd6cb6e8",
+          "rowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:58e010991d0fb93b7463373eacfcb182fcf2bb481a6714117546652e24afec1a",
+        "manifestSha256": "107dd45eb2082fe1bc1fe40d4b161f8985d1216f16cfc1ab7357716b1a0858ac"
+      }
+    },
+    {
+      "label": "arm64-missing",
+      "limit": 16,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "d4e81d5a8a9a75a671e077d16d7e6172958f533ad2c971bee7ac2f375661e37d",
+          "rows": 0,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 19,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "b24c452d3c1a48996ec13d57740262e1a40be7f6fc330c782c8b2f4abd6cb6e8",
+          "rowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:73be750ae35a8ed4a7cf1e4fde44ce6e7e124598141f64668d3efcf6265a5598",
+        "manifestSha256": "d5011db7cc4fa2d0257ff5963e696b1d8062fff38ee49a4943b29cf4f8430cb0"
+      }
+    },
+    {
+      "label": "cross-branch-x64",
+      "limit": 1,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "ce7854a8367598c2fd4427be4c2b5bb20db22f57f4bd15c6983425c2838fe8b7",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 60,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "f370ddfe356b91a51d3d31d0571be3fbaf813e62031bbde9d479432e355db7f5",
+          "rowsSha256": "659387c3326a9d59ba5a21c5282075970a8495947e5235d4e0530982b37b5e7e"
+        },
+        {
+          "kind": "join",
+          "sqlSha256": "fc01ad3db62dec05cf8227cf36390a8c5bf65f01d715fb1b04eed713b6d85f7c",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 2,
+            "autoIndexRows": 0,
+            "vmSteps": 297,
+            "reprepare": 1,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "284b24331354212a223c21f8e528910775153771e650570c2aff046b01a1d765",
+          "rowsSha256": "006bd72f403be75994a4da048a839b868e2c1f5588b4ea907c4c1dc6f3b0feb2"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:af425d15fcdfc5139307668f7207610deb7e288293e4aa6825063684d541cf59",
+        "manifestSha256": "7293f4da5eea10853c8ccafdc06124eb788153f6063e7e99eae2931c9eeb95c0"
+      }
+    },
+    {
+      "label": "cross-branch-x64",
+      "limit": 16,
+      "statements": [
+        {
+          "kind": "guard",
+          "sqlSha256": "ce7854a8367598c2fd4427be4c2b5bb20db22f57f4bd15c6983425c2838fe8b7",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 0,
+            "autoIndexRows": 0,
+            "vmSteps": 60,
+            "reprepare": 0,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "f370ddfe356b91a51d3d31d0571be3fbaf813e62031bbde9d479432e355db7f5",
+          "rowsSha256": "659387c3326a9d59ba5a21c5282075970a8495947e5235d4e0530982b37b5e7e"
+        },
+        {
+          "kind": "join",
+          "sqlSha256": "fc01ad3db62dec05cf8227cf36390a8c5bf65f01d715fb1b04eed713b6d85f7c",
+          "rows": 1,
+          "planMatches": true,
+          "counters": {
+            "fullScanSteps": 0,
+            "sorts": 2,
+            "autoIndexRows": 0,
+            "vmSteps": 297,
+            "reprepare": 1,
+            "runs": 1,
+            "bloomFilterBypass": 0,
+            "bloomFilterChecked": 0
+          },
+          "planSha256": "284b24331354212a223c21f8e528910775153771e650570c2aff046b01a1d765",
+          "rowsSha256": "006bd72f403be75994a4da048a839b868e2c1f5588b4ea907c4c1dc6f3b0feb2"
+        }
+      ],
+      "supportedCli": {
+        "snapshotId": "historical:6656fd0ba11fe44e47fdb73f7a3afcfe6c8f9c4894cf35ad7f97c0c0f1df7d2d",
+        "manifestSha256": "dc6fe4adedaa5120cdc97ae39cb3b2a2eaf368f91141f48d47effe19ecde51bd"
+      }
+    }
+  ],
+  "limits": [
+    "Measured SQLite differs from the supported Node embedded SQLite.",
+    "Full-scan steps cover only table advances during full scans. Indexed cursor visits and physical I/O are unmeasured.",
+    "No Windows payload file was opened or executed. V-HIST-01 remains open."
+  ],
+  "plans": {
+    "b24c452d3c1a48996ec13d57740262e1a40be7f6fc330c782c8b2f4abd6cb6e8": [
+      "SEARCH observations USING INDEX observation_lookup (filename=? AND branch=? AND architecture=?)",
+      "SCALAR SUBQUERY 1",
+      "SEARCH observations USING INDEX observation_lookup (filename=? AND branch=? AND architecture=?)"
+    ],
+    "37ccbf2b56c18a1adc7da54752a8feeff8cb2c60c8af588515ad24b8756186d9": [
+      "SEARCH o1 USING INDEX observation_lookup (filename=? AND branch=? AND architecture=?)",
+      "SCALAR SUBQUERY 1",
+      "SEARCH observations USING INDEX observation_lookup (filename=? AND branch=? AND architecture=?)",
+      "SEARCH p1 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+      "SEARCH a1 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+      "SEARCH o2 USING INDEX observation_lookup (filename=? AND branch=? AND architecture=?)",
+      "SEARCH a2 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+      "SEARCH p2 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+      "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+    ],
+    "f370ddfe356b91a51d3d31d0571be3fbaf813e62031bbde9d479432e355db7f5": [
+      "SEARCH observations USING INDEX observation_lookup (filename=?)",
+      "SCALAR SUBQUERY 1",
+      "SEARCH observations USING INDEX observation_lookup (filename=?)"
+    ],
+    "284b24331354212a223c21f8e528910775153771e650570c2aff046b01a1d765": [
+      "MATERIALIZE left_window",
+      "SEARCH l USING INDEX observation_lookup (filename=?)",
+      "SCALAR SUBQUERY 1",
+      "SEARCH r USING INDEX observation_lookup (filename=?)",
+      "SEARCH rp USING COVERING INDEX sqlite_autoindex_packages_1 (id=?)",
+      "SEARCH ra USING COVERING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+      "SEARCH lp USING COVERING INDEX sqlite_autoindex_packages_1 (id=?)",
+      "SEARCH la USING COVERING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+      "USE TEMP B-TREE FOR ORDER BY",
+      "SCAN w",
+      "SEARCH o1 USING INDEX sqlite_autoindex_observations_1 (id=?)",
+      "SEARCH p1 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+      "SEARCH a1 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+      "SEARCH o2 USING INDEX observation_lookup (filename=?)",
+      "SEARCH a2 USING INDEX sqlite_autoindex_artifacts_1 (sha256=?)",
+      "SEARCH p2 USING INDEX sqlite_autoindex_packages_1 (id=?)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ]
+  },
+  "allTwentyQueryPlansMatch": true,
+  "rawDiagnosticReceiptSha256": "ebca0e8764cef0dd426f2d0e4f2ca50a296ec94e2ae6bf4f49cb891a2d88abb3",
+  "supportedCliDriverSha256": "5b66671a8ac91403d41eba51aac169859accbe7f1c7d8145a7f68a1ad32d2617",
+  "indexDatabaseSha256": "a0489307ddea30da625c2b1d6bd088bebda7b90bb5b5c446bcbdf263d6f69ff0",
+  "supportedCliReceiptSha256": "a2d1063dfe66c35f138000d59e2c999bcace4a41a01b25a7d750656a78892075"
+}
