@@ -29,6 +29,7 @@ const approvalObservation = z.object({
   environment: z.literal('v2-signing-approval'),
   environmentId: id,
   approvalRecordId: z.string().regex(/^[A-Za-z0-9._-]{1,128}$/),
+  decision: z.literal('approved'),
   approverPrincipalId: id,
   bindingSha256: sha,
   approvedAt: utc,
