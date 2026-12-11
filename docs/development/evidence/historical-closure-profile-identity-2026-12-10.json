@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "Retained checkpoint raw member identity across current and archived profiles",
+  "driverSha256": "d8f20935e54d67632687169cc80e99aaf518139151b8f1782524215df27e4382",
+  "before": {
+    "phase": "before",
+    "revision": "9d1e469041cbb964f1364ded027ef57874243b8d",
+    "runtime": "v24.24.0",
+    "sourceLedgerSha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+    "closureInputs": [
+      {
+        "kb": "KB5043080",
+        "packageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+        "closureSha256": "236f0feeb4003c33113161b08c6e74ddfcf9a7f15df39dfb3baf67719980a944",
+        "adapterSha256": "8641594c4ae4648e698b1efb2dab062d9b151dd06a094a35995036ba1b0c9720"
+      },
+      {
+        "kb": "KB5048667",
+        "packageSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+        "closureSha256": "e5269d55ab7b39a1585217e6795941c4b2fc887312bc214fdb9f6538f66d76fd",
+        "adapterSha256": "c595afda0bd85ebebc7854c61b407a18b241f2288fdfe412b6413c96ff03d4c5"
+      }
+    ],
+    "originalAndEvidencePreserved": true,
+    "disposableCopiesRemoved": true,
+    "outcomes": [
+      {
+        "transition": "current-extraction",
+        "changedDigestAccepted": true,
+        "sourceMember": {
+          "name": "DesktopDeployment.cab",
+          "bytes": 7224262,
+          "disposition": "extracted",
+          "sha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+          "reason": null
+        },
+        "resultingSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      {
+        "transition": "archived-extraction",
+        "changedDigestAccepted": true,
+        "sourceMember": {
+          "name": "DesktopDeployment.cab",
+          "bytes": 7224262,
+          "disposition": "extracted",
+          "sha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+          "reason": null
+        },
+        "resultingSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      }
+    ]
+  },
+  "after": {
+    "phase": "after",
+    "revision": "111ab93f7cbe4dd28b47dd3f8ba1d03899ab918a",
+    "runtime": "v24.24.0",
+    "sourceLedgerSha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+    "closureInputs": [
+      {
+        "kb": "KB5043080",
+        "packageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+        "closureSha256": "236f0feeb4003c33113161b08c6e74ddfcf9a7f15df39dfb3baf67719980a944",
+        "adapterSha256": "8641594c4ae4648e698b1efb2dab062d9b151dd06a094a35995036ba1b0c9720"
+      },
+      {
+        "kb": "KB5048667",
+        "packageSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+        "closureSha256": "e5269d55ab7b39a1585217e6795941c4b2fc887312bc214fdb9f6538f66d76fd",
+        "adapterSha256": "c595afda0bd85ebebc7854c61b407a18b241f2288fdfe412b6413c96ff03d4c5"
+      }
+    ],
+    "originalAndEvidencePreserved": true,
+    "disposableCopiesRemoved": true,
+    "outcomes": [
+      {
+        "transition": "current-extraction",
+        "conflictingDigestRefused": true,
+        "conflictingSizeRefused": true,
+        "noWriteOnFailure": true,
+        "matchingEvidenceRecovered": true,
+        "exactReplayAndReopenStable": true,
+        "sourceMember": {
+          "name": "DesktopDeployment.cab",
+          "bytes": 7224262,
+          "disposition": "extracted",
+          "sha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+          "reason": null
+        },
+        "closureId": "f270aea50740ac152b8e7cb02d7865c3a81aaccff714b092de279f4a74c6f85b",
+        "comparisonUnchanged": true,
+        "scratchLedgerSha256": "6ff6bf4d33300dbf7cef80822504df1df1f0b65f469f0a1e252dff07bf36d565"
+      },
+      {
+        "transition": "archived-extraction",
+        "conflictingDigestRefused": true,
+        "conflictingSizeRefused": true,
+        "noWriteOnFailure": true,
+        "matchingEvidenceRecovered": true,
+        "exactReplayAndReopenStable": true,
+        "sourceMember": {
+          "name": "DesktopDeployment.cab",
+          "bytes": 7224262,
+          "disposition": "extracted",
+          "sha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+          "reason": null
+        },
+        "closureId": "f270aea50740ac152b8e7cb02d7865c3a81aaccff714b092de279f4a74c6f85b",
+        "comparisonUnchanged": true,
+        "scratchLedgerSha256": "383411c0adc3a96ddbbd233d263e5af84fa8d7d9bc904838b7239a783ddb05b1"
+      }
+    ]
+  },
+  "limits": [
+    "Authored profile transitions and substituted metadata on disposable copies using the same exact retained closure. No member content or adapter read was rerun.",
+    "Restoring the exact prior member identity does not qualify reconstruction or component continuity. No native operation or live acquisition."
+  ]
+}
