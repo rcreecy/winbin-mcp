@@ -730,23 +730,38 @@ export class HistoricalLedger {
     return { id: String(row.id), fromPackageId: String(row.from_package_id), toPackageId: row.to_package_id as string | null, type: row.edge_type as HistoricalDependencyEdgeType, status: row.status as HistoricalDependencyStatus, targetPackageSha256: row.target_package_sha256 as string | null, targetSourceEvidenceSha256: row.target_source_evidence_sha256 as string | null, architecture: row.architecture as string | null, build: row.build as string | null, language: row.language as string | null, branch: row.branch as string | null, reason: String(row.reason), evidenceSha256: String(row.evidence_sha256) };
   }
   hasStructuralExtraction(context: HistoricalStructuralContext): boolean {
+    return this.reusableStructuralOutcomes(context) !== null;
+  }
+
+  /** Summarize the stored outcomes for a reusable package without promoting partial coverage. */
+  reusableStructuralOutcomes(context: HistoricalStructuralContext): {
+    observedMembers: number;
+    unsupportedMembers: number;
+    malformedMembers: number;
+    coverage: 'partial';
+  } | null {
     validateContainer(context.container ?? null);
     [context.packageSha256, context.sourceEvidenceSha256, context.extractorSha256, context.configurationSha256].forEach(value => sha.parse(value));
     const packageId = historicalStructuralPackageId(context, context.container ?? null);
-    const row = this.db.prepare(`SELECT COUNT(*) AS total,
-      SUM(CASE WHEN EXISTS (
+    const row = this.db.prepare(`SELECT COUNT(*) FILTER (WHERE e.status='complete') AS observedMembers,
+      COUNT(*) FILTER (WHERE e.status='unsupported') AS unsupportedMembers,
+      COUNT(*) FILTER (WHERE e.status='failed') AS malformedMembers,
+      COUNT(*) FILTER (WHERE e.status='complete' AND EXISTS (
         SELECT 1 FROM observations o
         WHERE o.package_id=p.id AND o.artifact_sha256=m.raw_sha256 AND o.filename=m.filename
           AND o.product=? AND o.branch=? AND o.architecture=? AND o.build IS ? AND o.kb IS ?
-      ) THEN 1 ELSE 0 END) AS matched
+      )) AS matched
       FROM structural_extractions e
       JOIN structural_members m ON m.id=e.member_id
       JOIN packages p ON p.id=m.package_id
       WHERE p.id=? AND p.sha256=? AND p.size=? AND p.source_url=? AND p.evidence_sha256=?
-        AND e.extractor_sha256=? AND e.configuration_sha256=? AND e.status='complete'`).get(
+        AND e.extractor_sha256=? AND e.configuration_sha256=?`).get(
       context.product, context.branch, context.architecture, context.build, context.kb,
       packageId, context.packageSha256, context.packageSize, context.sourceUrl, context.sourceEvidenceSha256,
-      context.extractorSha256, context.configurationSha256) as { total: number; matched: number | null };
-    return row.total > 0 && row.matched === row.total;
+      context.extractorSha256, context.configurationSha256) as {
+        observedMembers: number; unsupportedMembers: number; malformedMembers: number; matched: number;
+      };
+    const { matched, ...outcomes } = row;
+    return outcomes.observedMembers > 0 && matched === outcomes.observedMembers ? { ...outcomes, coverage: 'partial' } : null;
   }
 }

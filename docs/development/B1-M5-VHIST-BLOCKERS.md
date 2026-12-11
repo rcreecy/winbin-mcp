@@ -78,6 +78,12 @@ Each trial used a fresh serial Node process with a 12-second deadline, a 256 MiB
 
 Wall intervals round outwards over both packages and both trials. The receipt preserves per-profile CPU, phase wall time, peak RSS, failure counts, and result bytes for both runs. Sections-only v1 is the measurement reference. Separate identity-only PE, static ETW, job private commit, disk transfer, transient allocation high-water and durable extraction reuse remain unmeasured by this slice. RSS covers the process including its input and runtime. Serialized bytes exclude SQLite overhead. The measured cohorts support a later capture-profile decision once the remaining resource, reuse and continuity gates have evidence.
 
+### Typed outcomes on exact replay
+
+The retained KB5043080 x64 deployment CAB's first `cab-structural-v2` report observed 11 PE members and recorded two malformed members. Its exact reuse report had zero parser runs and omitted those outcome counts. B0 now exposes `structuralOutcomes` on both a fresh structural result and an exact durable reuse. The counts describe the requested package and profile and carry `coverage: partial`.
+
+The new ledger read used the digest-verified retained construction database and original cold/reuse reports. It reproduced 11 observed, zero unsupported and two malformed members after read-only reopen. Incorrect package digest, extractor, configuration and build each returned no reusable outcome. Database bytes were unchanged and no SQLite sidecars appeared. This verifies typed package-scope readback. It leaves native replay on the new source, cross-package extraction reuse, qualified continuity and reconstruction open. [Retained replay outcome receipt](evidence/historical-b1-structural-replay-outcomes-2026-12-10.json)
+
 ## Next bounded work
 
 1. Identify one exact component manifest and the matching delta entry in the retained servicing data. Record the transform kind, direction, offset and length. Keep `UpdateAgent.dll` continuity unresolved until the component identity binds both observations.

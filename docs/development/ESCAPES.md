@@ -2,6 +2,10 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-029 — Exact structural replay omitted typed member outcomes
+
+Requirements: IDX-004, COV-001, ADR-021, V-HIST-01. The retained KB5043080 x64 cold report recorded two malformed members. Its exact zero-worker replay omitted the counts and exposed only table totals. B0 now reports the same profile-scoped member outcomes on fresh and reused structural runs. The retained ledger reproduced 11 observed, zero unsupported and two malformed members without opening a package or invoking a worker. Profile, extractor, build and digest mismatches did not reuse the record. Partial coverage remains explicit.
+
 ## ESC-028 — WIM manifest allocated before its size check
 
 Requirements: IDX-004, SEC-001–002, V-HIST-01. On `b83549e`, the WIM adapter read the entire manifest into memory before checking the existing 64 KiB limit. The focused source guard failed on the inherited implementation. The existing preflight continued to refuse a manifest one byte over the limit after reading it.
