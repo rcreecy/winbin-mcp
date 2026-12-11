@@ -65,7 +65,7 @@ export const maxComparisonDebugIdentities = 64;
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const uuid = z.string().uuid();
 const comparisonQuery = z.object({ filename: text, product: text, architecture: text, branch: text.nullable(), limit: z.number().int().min(1).max(16).optional() }).strict();
-const MAX_BYTES = 16 * 1024 * 1024;
+export const historicalLedgerMaxBytes = 16 * 1024 * 1024;
 const packageKey = (value: HistoricalObservation) => hash([value.packageSha256, value.upstreamPackageId, value.updateId, value.upstreamRevision, value.sourceUrl, value.sourceEvidenceSha256]);
 const observationKey = (value: HistoricalObservation) => hash([packageKey(value), value.artifactSha256, value.filename, value.product, value.branch, value.architecture, value.build, value.kb]);
 type StructuralPackageIdentity = Pick<HistoricalStructuralContext, 'packageSha256' | 'upstreamPackageId' | 'updateId' |
@@ -79,7 +79,7 @@ export function retainedServicingStackReason(kb: string): string {
 
 /** Private local construction database, never a consumer shard. One transactional writer, bounded B0 profile.
  * Caller holds an exclusive managed-root lock and validates all ancestor paths before opening. */
-export interface HistoricalLedgerOptions { readOnly?: boolean }
+export interface HistoricalLedgerOptions { readOnly?: boolean; recoverJournalOnly?: boolean }
 export interface HistoricalContainerClosureProfile {
   adapterId: string;
   profileVersion: string;
@@ -180,15 +180,19 @@ export function historicalReconstructionPairId({ profile, component, filename, a
 export class HistoricalLedger {
   private readonly db: DatabaseSync;
   constructor(path: string, options: HistoricalLedgerOptions = {}) {
-    if (Object.keys(options).some(key => key !== 'readOnly') || (options.readOnly !== undefined && typeof options.readOnly !== 'boolean')) throw new WinbinError('INVALID_INPUT', 'Invalid historical ledger options.');
+    if (Object.keys(options).some(key => !['readOnly', 'recoverJournalOnly'].includes(key)) ||
+        (options.readOnly !== undefined && typeof options.readOnly !== 'boolean') ||
+        (options.recoverJournalOnly !== undefined && typeof options.recoverJournalOnly !== 'boolean') ||
+        (options.readOnly && options.recoverJournalOnly)) throw new WinbinError('INVALID_INPUT', 'Invalid historical ledger options.');
     const readOnly = options.readOnly ?? false;
+    const recoverJournalOnly = options.recoverJournalOnly ?? false;
     const file = lstatSync(path, { throwIfNoEntry: false });
     if (file) {
-      if (!file.isFile() || file.isSymbolicLink() || file.nlink !== 1 || file.size > MAX_BYTES) throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe historical construction database.');
+      if (!file.isFile() || file.isSymbolicLink() || file.nlink !== 1 || file.size > historicalLedgerMaxBytes) throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe historical construction database.');
       const descriptor = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
       try {
         const opened = fstatSync(descriptor);
-        if (!opened.isFile() || opened.nlink !== 1 || opened.dev !== file.dev || opened.ino !== file.ino || opened.size > MAX_BYTES) {
+        if (!opened.isFile() || opened.nlink !== 1 || opened.dev !== file.dev || opened.ino !== file.ino || opened.size > historicalLedgerMaxBytes) {
           throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe historical construction database.');
         }
         // SQLite header offsets 18 and 19 are both 1 for rollback modes and 2 for WAL.
@@ -201,16 +205,17 @@ export class HistoricalLedger {
     }
     // No extensions, trusted schema, network share or untrusted published SQLite is admitted here.
     if (readOnly && !file) throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Read-only historical ledger is absent.');
+    if (recoverJournalOnly && !file) throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical ledger for journal recovery is absent.');
     this.db = new DatabaseSync(path, { allowExtension: false, readOnly });
     try {
-      this.db.exec(readOnly
-        ? 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA query_only=ON;'
-        : 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
+      const connection = 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0;';
+      this.db.exec(connection + (readOnly ? ' PRAGMA query_only=ON;' : recoverJournalOnly ? ' PRAGMA synchronous=FULL;'
+        : ' PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;'));
       if (file) {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
         if (![1, 2, 3, 4, 5, 6, 7].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
-        if (!readOnly && version !== 7) {
+        if (!readOnly && !recoverJournalOnly && version !== 7) {
           if (Number(version) < 5) {
             this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema();
           }
