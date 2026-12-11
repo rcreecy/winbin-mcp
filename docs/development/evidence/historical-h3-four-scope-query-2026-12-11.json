@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "4b2834ec4e4c94ca6d299b76f4cdb572928db3a6",
+  "runtime": "24.24.0",
+  "sqlite": "3.54.1",
+  "evidenceClass": "retained upstream results, fresh-process read-only database queries",
+  "inputs": {
+    "databaseSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+    "databaseBytes": 3252224,
+    "threeStrataReceiptSha256": "a1d9efc51bde76b578d3258187ae2c8fe8c01ab9c258915a5dc021b0010b3c4f",
+    "reconstructionReceiptSha256": "5ed83dbee0c3d5f71c3c7ee5788c927efe937186e0106fa12530c51f6b28eb0a"
+  },
+  "code": {
+    "driverSha256": "8ef0454e55448588fee1970eb568167413962aca1d12faa59268989bd00b084a",
+    "coreSha256": "2409dab9548b5a0fa4519b3506f6927c25ea076b7b17c66053068b8aafffb361",
+    "ledgerSha256": "dcd299975b000390fc362f97456740df74106421269310c82819b6045d222101",
+    "schemaSha256": "3111de2f58a04559e51560203bbc626187f777c005295ee1fc8afff0bff1bb84",
+    "configurationSha256": "605dec510f06a4a367a9a84af8b29d2af97d46fad615101d7719149a01f78576"
+  },
+  "bounds": {
+    "databaseBytes": 4194304,
+    "scopes": 4,
+    "processes": 4,
+    "repeats": 128,
+    "perProcessMs": 8000,
+    "processOutputBytes": 32768,
+    "outputBytesPerQuery": 65536
+  },
+  "scopes": [
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "compatctrl.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "snapshotId": "historical:22752204df608957b5528d1871f22f34d6255c1b0eab9d01028e1416a12d5c25",
+      "manifestSha256": "ce195ad1af848c2708ecbecb51774fb617631bf2fc35fc01a6ca740d024d12fd",
+      "digestType": "serialized envelope",
+      "portableBodySha256": "31e5bda520a3447d94058766e175c40d4cddf5c31c661a5a21d0934e1231e752",
+      "openMs": 18.1952,
+      "firstQueryMs": 18.856300000000005,
+      "repeatedQueryMs": {
+        "p50": 0.8887000000000285,
+        "p95": 1.5091999999999928,
+        "max": 3.793900000000008
+      },
+      "returnedPairs": 1,
+      "wireBytes": 5434,
+      "repeatedCpuMicros": {
+        "user": 93000,
+        "system": 47000
+      },
+      "rssSampleMaxBytes": 75120640
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "snapshotId": "historical:3e2cb568a0b566134d77c27323ba5cac4d5d503b5259032a437388965b1463f8",
+      "manifestSha256": "fb13243fd2fa670cdce975af0dc9091544cc3d3958fc07d2db57e5b7a4a86cb0",
+      "digestType": "serialized envelope",
+      "portableBodySha256": "bba2dbd8a39758e960e82d1fd414c54620fce79481f365b0d8a36591f7774699",
+      "openMs": 14.426699999999983,
+      "firstQueryMs": 7.183600000000013,
+      "repeatedQueryMs": {
+        "p50": 0.7202000000000055,
+        "p95": 1.0142999999999915,
+        "max": 4.26460000000003
+      },
+      "returnedPairs": 1,
+      "wireBytes": 5006,
+      "repeatedCpuMicros": {
+        "user": 78000,
+        "system": 31000
+      },
+      "rssSampleMaxBytes": 76914688
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x86",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "snapshotId": "historical:62331a491a8188abce4a87aafc46e93f133ba944f71f0398387b8eccfe02eee3",
+      "manifestSha256": "20c06257a545fe5e43818c490524d3cdc33c3932bb87628b117ddfa909050902",
+      "digestType": "serialized envelope",
+      "portableBodySha256": "d0389346ac577f53ff664d963c0d5386a93dd93693be99b0efaadf7cdda3c9c3",
+      "openMs": 15.88730000000001,
+      "firstQueryMs": 6.906700000000001,
+      "repeatedQueryMs": {
+        "p50": 0.6865999999999985,
+        "p95": 0.8814999999999884,
+        "max": 3.421799999999962
+      },
+      "returnedPairs": 1,
+      "wireBytes": 5006,
+      "repeatedCpuMicros": {
+        "user": 78000,
+        "system": 32000
+      },
+      "rssSampleMaxBytes": 77332480
+    },
+    {
+      "tool": "historical_reconstruction",
+      "query": {
+        "pairId": "a0fb5b20b198c02064e44d0397551d39bcbf6261bbcdbcebb3ef5eba60bcaef0"
+      },
+      "snapshotId": "historical-reconstruction:edfa5c76a36edcf929fa23ee5c30d83b709568cde105d658de902f2360326ff1",
+      "manifestSha256": "9364d96a3c329732c102679b7ba465d4a7f73b218daa8159fb28727fbbdde43c",
+      "digestType": "canonical manifest body",
+      "portableBodySha256": "9364d96a3c329732c102679b7ba465d4a7f73b218daa8159fb28727fbbdde43c",
+      "openMs": 14.265600000000006,
+      "firstQueryMs": 5.890500000000003,
+      "repeatedQueryMs": {
+        "p50": 0.34099999999997976,
+        "p95": 0.4525999999999897,
+        "max": 0.6131000000000029
+      },
+      "returnedPairs": 1,
+      "wireBytes": 2439,
+      "repeatedCpuMicros": {
+        "user": 62000,
+        "system": 0
+      },
+      "rssSampleMaxBytes": 69111808
+    }
+  ],
+  "failedStrata": [],
+  "databaseBytesUnchanged": true,
+  "sidecarsCreated": false,
+  "limitations": [
+    "Earlier three-strata evidence records the serialized manifest envelope digest; the reconstruction receipt records the canonical body digest. The initial preflight detected the distinction and the exact source driver confirmed it.",
+    "One fresh Node process per scope and 128 repeated calls within it. Fresh processes do not imply an empty OS cache.",
+    "Database uses previously constructed real evidence. No reconstruction, package processing, or acquisition occurred.",
+    "RSS samples include the Node process. Physical disk I/O, SQLite rows visited, and OS peak allocation were not measured."
+  ]
+}
