@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "authorized live held-out metadata capture, offline bounded release and Catalog projection",
+  "captureRevision": "a3468f22ed3d2c66b7af42a9f77fffb52e92b0cd",
+  "captureReportSha256": "f800087397c61e8224a66727d24642fa2f2be712c41de0116333e5845f0c6f18",
+  "dispatchSha256": "7da91d2f6dbd1eb43c9bd622a9e9449b430ff87ba385e5ea068ee86bcb44bd52",
+  "captureBudget": {
+    "maxRequests": 2,
+    "maxBytes": 4194304,
+    "maxResponseBytes": 2097152,
+    "maxMilliseconds": 60000,
+    "requestMilliseconds": 30000
+  },
+  "captureTransfer": {
+    "requests": 2,
+    "receivedBytes": 386022,
+    "stopped": false,
+    "elapsedMs": 335
+  },
+  "sources": [
+    {
+      "role": "Windows 11 KB5041585 Catalog search",
+      "bytes": 60150,
+      "sha256": "0473d7f107b0284284c84d031e7b20f31cd1d134f6920da8ea8c645a2fd35f5d",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "role": "Windows 10 release history",
+      "bytes": 325872,
+      "sha256": "06c5e0b9fefba93ce8edd4ba8ea2a153cb398b2f794794a9ed2ad8567b6a0e35",
+      "contentType": "text/html"
+    }
+  ],
+  "projection": {
+    "sourceRevision": "a3468f22ed3d2c66b7af42a9f77fffb52e92b0cd",
+    "node": "v24.24.0",
+    "parserBundleSha256": "3779dea610f1bc06d286776dd0ef094d8bd6326c71833291557210dc4d9221ac",
+    "executedModules": [
+      {
+        "module": "../src/historical-html.js",
+        "sha256": "3296765c67b0431e2f0f7fb2f10ad670ecbb79dc7f2184bb4d7f335faf3f8eb3"
+      },
+      {
+        "module": "../src/historical-inventory.js",
+        "sha256": "525994a753f7a3820ab20a089e3b67e523a87d1b119bf8ad3f358800f4d14e5f"
+      },
+      {
+        "module": "../src/historical-source.js",
+        "sha256": "9bfb49d988cdce50ba91906040d401a2a63c2776ae62ae55c99136e7c6e22793"
+      },
+      {
+        "module": "./h0-reconcile.js",
+        "sha256": "ed85735864750a36a1375003f2fe4768da98d59602037d279f259e968391f5ea"
+      }
+    ],
+    "normalizedSha256": "ec60fcfc5f9df8998a438c698a6197a51af642dc67844e3068239a0cbb226d17",
+    "normalizedBytes": 6286,
+    "coverage": {
+      "releaseAssertions": 1,
+      "updateIdentities": 4,
+      "packageFileAssertions": 0,
+      "packageFilesUnobservedUpdates": 4,
+      "historicalPackageDenominator": null,
+      "queries": [
+        {
+          "evidenceId": "h0-held-out-source-0",
+          "extraction": "parsed",
+          "pagination": "terminal"
+        },
+        {
+          "evidenceId": "h0-held-out-source-1",
+          "extraction": "parsed",
+          "pagination": "unknown"
+        }
+      ]
+    },
+    "networkRequests": 0,
+    "payloadDownloads": 0
+  },
+  "identicalNormalizedReplay": true,
+  "candidate23H2x64": {
+    "updateId": "303d0d14-506a-4edb-8462-71ef4eb747ca",
+    "architecture": "x64",
+    "kbs": [
+      "KB5041585"
+    ]
+  },
+  "windows10Release": {
+    "product": "Windows 10",
+    "branch": "22H2",
+    "build": "19045.4780",
+    "kb": "KB5041580",
+    "releaseDate": "2024-08-13"
+  },
+  "limits": [
+    "A release-history row and Catalog search row are declarations.",
+    "Package files, Windows 10 Catalog identity, artifact continuity, and installed applicability remain unresolved.",
+    "No package download, redirect, retry, redistribution, or package execution."
+  ]
+}

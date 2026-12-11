@@ -1,7 +1,7 @@
 // Developer-only H0 metadata capture. Deliberately separate from product providers.
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
-import { historicalServerLcuUpdateIds } from './catalog-dialog-post.js';
+import { historicalClient23h2LcuUpdateId, historicalServerLcuUpdateIds } from './catalog-dialog-post.js';
 import { publicIPv4 } from './download.js';
 import { WinbinError } from './errors.js';
 
@@ -27,6 +27,9 @@ export const h0HeldOutUrls = Object.freeze([
   'https://learn.microsoft.com/en-us/windows/release-health/release-information',
 ]);
 export const h0HeldOutBudget = Object.freeze({ ...h0Budget, maxRequests: 2, maxBytes: 4 * 1024 * 1024, maxMilliseconds: 60_000 });
+export const historicalWindows10SearchUrls = Object.freeze(['https://www.catalog.update.microsoft.com/Search.aspx?q=KB5041580']);
+export const historicalWindows10SearchBudget = Object.freeze({ ...h0HeldOutBudget,
+  maxRequests: 1, maxBytes: 2 * 1024 * 1024, maxMilliseconds: 30_000 });
 export const historicalContractUrls = Object.freeze([
   'https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7',
   'https://www.catalog.update.microsoft.com/DownloadDialog.aspx',
@@ -106,6 +109,7 @@ function catalogPostProfile(updateId: string) {
 export const historicalCatalogServerCheckpointPost = catalogPostProfile(historicalServerLcuUpdateIds.checkpoint);
 export const historicalCatalogServerSuccessorPost = catalogPostProfile(historicalServerLcuUpdateIds.successor);
 export const historicalCatalogArm64SetupDuPost = catalogPostProfile('dd8a6bc2-a4b4-477e-8b8f-4a7f0c547fd1');
+export const historicalCatalogClient23h2LcuPost = catalogPostProfile(historicalClient23h2LcuUpdateId);
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
@@ -113,6 +117,9 @@ export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
 export function createH0FollowupCapture() { return createCapture(h0FollowupUrls, h0FollowupBudget); }
 
 export function createH0HeldOutCapture() { return createCapture(h0HeldOutUrls, h0HeldOutBudget, [], true); }
+export function createHistoricalWindows10SearchCapture() {
+  return createCapture(historicalWindows10SearchUrls, historicalWindows10SearchBudget, [], true);
+}
 /** Separate two-GET contract preparation. Captured JavaScript is inert bytes, never evaluated or constructed. */
 export function createHistoricalContractCapture() { return createCapture(historicalContractUrls, historicalContractBudget, [historicalContractUrls[0]!], true); }
 /** Separately proposed single-GET dialog profile; no prior authorization or failed-attempt budget is reused. */

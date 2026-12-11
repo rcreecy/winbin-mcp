@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "dde1d1dc1ee1db8c0877123ab9c2198b63c4eed9",
+  "node": "v24.24.0",
+  "evidenceClass": "retained upstream offline static comparison",
+  "pairEvidenceSha256": "0650654313b9a6ae6952a473a7b1f76dacbbb89b5f7156a1614c67afb7132d42",
+  "configuration": {
+    "profile": "pe-structure-v6",
+    "filename": "compatctrl.dll",
+    "limits": {
+      "packageBytes": 10485760,
+      "artifactBytes": 262144,
+      "priorReportBytes": 1048576,
+      "packages": 2,
+      "repetitions": 2
+    }
+  },
+  "configurationSha256": "e21ac6948c3d4de0f8d4c06e31abca0eaca7d9ccd638f2c942498e49bd17d308",
+  "codeSha256": {
+    "cab.js": "5a00bec4ff5d032e383301924a2851eb6302353207393e50dfd43bb0a6025ad0",
+    "pe.js": "03663365387849224972f158daa8740ed111088c4cc975cdcc7daf3177f31fd1",
+    "historical-input.js": "d94f3d0bb3b5f3682117ec8e7dd17181aa91f5258bfc2a0c0d96ab6e172fd5e3",
+    "package-lock.json": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d",
+    "measure.mjs": "492de835ff0f04cc61e31d18d1b31e971fa28507cc49809cb9717f5ab6b2566e"
+  },
+  "comparisons": [
+    {
+      "package": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "packageBytes": 9333093,
+      "kb": "KB5045520",
+      "artifact": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+      "artifactBytes": 198088,
+      "declaredBuild": null,
+      "fileVersion": "10.0.26100.2033",
+      "productVersion": "10.0.26100.2033",
+      "priorReportSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47",
+      "metadataSuffixMatches": 0,
+      "base": {
+        "sha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+        "machine": 34404,
+        "timestamp": 3755329859,
+        "sizeOfImage": 188416,
+        "format": "PE32+"
+      }
+    },
+    {
+      "package": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "packageBytes": 9336913,
+      "kb": "KB5046339",
+      "artifact": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+      "artifactBytes": 198048,
+      "declaredBuild": null,
+      "fileVersion": "10.0.26100.2154",
+      "productVersion": "10.0.26100.2154",
+      "priorReportSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff",
+      "metadataSuffixMatches": 0,
+      "base": {
+        "sha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+        "machine": 34404,
+        "timestamp": 376913107,
+        "sizeOfImage": 188416,
+        "format": "PE32+"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "ordinal": 0,
+      "name": ".text",
+      "virtualSize": 106252,
+      "virtualAddress": 4096,
+      "rawSize": 106496,
+      "rawOffset": 4096,
+      "characteristics": 1610612768,
+      "baselineSha256": "a92f22fcc08139808d7ebeac79a96be08e50fb05dfd37fc4eba998788cca128f",
+      "descendantSha256": "a92f22fcc08139808d7ebeac79a96be08e50fb05dfd37fc4eba998788cca128f",
+      "sameRawBytes": true,
+      "sameLayout": true,
+      "executable": true
+    },
+    {
+      "ordinal": 1,
+      "name": "fothk",
+      "virtualSize": 4096,
+      "virtualAddress": 110592,
+      "rawSize": 4096,
+      "rawOffset": 110592,
+      "characteristics": 1610612768,
+      "baselineSha256": "1bf7047ad1c1d69ba983219b903e6baa9ab1eeede0d78e8616fca86012563b25",
+      "descendantSha256": "1bf7047ad1c1d69ba983219b903e6baa9ab1eeede0d78e8616fca86012563b25",
+      "sameRawBytes": true,
+      "sameLayout": true,
+      "executable": true
+    },
+    {
+      "ordinal": 2,
+      "name": ".rdata",
+      "virtualSize": 49290,
+      "virtualAddress": 114688,
+      "rawSize": 53248,
+      "rawOffset": 114688,
+      "characteristics": 1073741888,
+      "baselineSha256": "acc0376533f6b80bc34a782630ed4ebed0c99e02053fe955644c003b026b2a5a",
+      "descendantSha256": "67849329f987bae2c2ae8170d635dd673b1ba57a033aaaf324cda6a491b95a4e",
+      "sameRawBytes": false,
+      "sameLayout": true,
+      "executable": false
+    },
+    {
+      "ordinal": 3,
+      "name": ".data",
+      "virtualSize": 2560,
+      "virtualAddress": 167936,
+      "rawSize": 4096,
+      "rawOffset": 167936,
+      "characteristics": 3221225536,
+      "baselineSha256": "1b7586f58d74925e1ed6cdd8eebd86318e3b0f16c4ef9988b28dbc3dbd7602d8",
+      "descendantSha256": "1b7586f58d74925e1ed6cdd8eebd86318e3b0f16c4ef9988b28dbc3dbd7602d8",
+      "sameRawBytes": true,
+      "sameLayout": true,
+      "executable": false
+    },
+    {
+      "ordinal": 4,
+      "name": ".pdata",
+      "virtualSize": 3336,
+      "virtualAddress": 172032,
+      "rawSize": 4096,
+      "rawOffset": 172032,
+      "characteristics": 1073741888,
+      "baselineSha256": "bdc5c85f54fe5b78db63f99e11beffd6e3c3cdb8a2e4e5d3716a249f2ffe0024",
+      "descendantSha256": "bdc5c85f54fe5b78db63f99e11beffd6e3c3cdb8a2e4e5d3716a249f2ffe0024",
+      "sameRawBytes": true,
+      "sameLayout": true,
+      "executable": false
+    },
+    {
+      "ordinal": 5,
+      "name": ".rsrc",
+      "virtualSize": 5336,
+      "virtualAddress": 176128,
+      "rawSize": 8192,
+      "rawOffset": 176128,
+      "characteristics": 1073741888,
+      "baselineSha256": "b3e14d17dd8142afea60824842e207ca695627b94d3e10b0b9528d1c4668fe97",
+      "descendantSha256": "ea743b867f627a4e204581c846544fc71e84e24d957d43b367a96db62a63b50f",
+      "sameRawBytes": false,
+      "sameLayout": true,
+      "executable": false
+    },
+    {
+      "ordinal": 6,
+      "name": ".reloc",
+      "virtualSize": 324,
+      "virtualAddress": 184320,
+      "rawSize": 4096,
+      "rawOffset": 184320,
+      "characteristics": 1107296320,
+      "baselineSha256": "40bbac22df80fd29711a22bed7393a7bb3c8f3ae92ea8dbe019ca4812fd5689f",
+      "descendantSha256": "40bbac22df80fd29711a22bed7393a7bb3c8f3ae92ea8dbe019ca4812fd5689f",
+      "sameRawBytes": true,
+      "sameLayout": true,
+      "executable": false
+    }
+  ],
+  "groups": {
+    "imports": {
+      "baselineStatus": "observed",
+      "descendantStatus": "observed",
+      "baselineEntries": 145,
+      "descendantEntries": 145,
+      "sameDeclarations": true,
+      "baselineSha256": "a3d6c7504892040d2566fb4395a507441b071db8ce209333381cc4d62c7da597",
+      "descendantSha256": "a3d6c7504892040d2566fb4395a507441b071db8ce209333381cc4d62c7da597"
+    },
+    "delayImports": {
+      "baselineStatus": "absent",
+      "descendantStatus": "absent",
+      "baselineEntries": 0,
+      "descendantEntries": 0,
+      "sameDeclarations": true,
+      "baselineSha256": "f9fb5bcb2120eb6ef2f8961cb6208740db9e0f761074ff1d314ca24468e0f6da",
+      "descendantSha256": "f9fb5bcb2120eb6ef2f8961cb6208740db9e0f761074ff1d314ca24468e0f6da"
+    },
+    "exports": {
+      "baselineStatus": "observed",
+      "descendantStatus": "observed",
+      "baselineEntries": 58,
+      "descendantEntries": 58,
+      "sameDeclarations": true,
+      "baselineSha256": "4c39321ae8f029b2d61bb2949d52d113f4e172e06c245651af77bb08342fb21e",
+      "descendantSha256": "4c39321ae8f029b2d61bb2949d52d113f4e172e06c245651af77bb08342fb21e"
+    },
+    "debug": {
+      "baselineStatus": "observed",
+      "descendantStatus": "observed",
+      "baselineEntries": 4,
+      "descendantEntries": 4,
+      "sameDeclarations": false,
+      "baselineSha256": "757c4e55c72ece7d6b9e2ac328bea71033289e2c327e4d3b84be6a5d3ba1c8de",
+      "descendantSha256": "138b291c4e44b21408a3130cf8a056ab76f915cabb121e5818af64f21d71f291"
+    },
+    "version": {
+      "baselineStatus": "observed",
+      "descendantStatus": "observed",
+      "baselineEntries": 1,
+      "descendantEntries": 1,
+      "sameDeclarations": false,
+      "baselineSha256": "68bc7de7dcea18067517300302b7ef0c55c66ba41134e5ed8ccc7d4fd204ed4a",
+      "descendantSha256": "3b26829542287d29b4fdaae04504b3b19f268356b0c12230cb23cb3cc5007b8c"
+    },
+    "loadConfiguration": {
+      "baselineStatus": "observed",
+      "descendantStatus": "observed",
+      "baselineEntries": 1,
+      "descendantEntries": 1,
+      "sameDeclarations": true,
+      "baselineSha256": "61f82622011faecddb49ef940fe35736049bd52605193ca02fc381bbcc3decef",
+      "descendantSha256": "61f82622011faecddb49ef940fe35736049bd52605193ca02fc381bbcc3decef"
+    },
+    "signing": {
+      "baselineStatus": "observed",
+      "descendantStatus": "observed",
+      "baselineEntries": 1,
+      "descendantEntries": 1,
+      "sameDeclarations": false,
+      "baselineSha256": "4f5d1f25224974964c411639e7c07506dc26b670fd7265ada5c3ffba3913139e",
+      "descendantSha256": "fe319554a0f3e6b7ebfd077936207add89024bfc033c6cd30584035a7509ac94"
+    }
+  },
+  "executableRawBytesMatched": 110592,
+  "matchesPriorVersionAndStructuralReceipts": true,
+  "wrongPackageDigestRefused": true,
+  "originalsPreserved": true,
+  "trials": [
+    {
+      "wallMs": 322.0217,
+      "cpuMicros": {
+        "user": 297000,
+        "system": 94000
+      },
+      "processPeakRssKiB": 129640
+    },
+    {
+      "wallMs": 331.4737,
+      "cpuMicros": {
+        "user": 282000,
+        "system": 156000
+      },
+      "processPeakRssKiB": 139268
+    }
+  ],
+  "continuity": "unresolved",
+  "limitsOfInterpretation": [
+    "Code section byte identity and equal static declarations do not establish equal behavior or component lineage.",
+    "Certificate envelopes were compared as bytes only. No signer, trust, installed state, symbols or runtime claims.",
+    "Offline package reads and in-memory parsing only. No package acquisition, writes or execution."
+  ],
+  "privateReceiptSha256": "ffb0738e181ff538116e53d559c6800e67cf0e418a74b701446cf86318658802"
+}
