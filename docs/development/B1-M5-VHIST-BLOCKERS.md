@@ -70,6 +70,18 @@ On `eba8964` a disposable copy of the combined retained ledger initially had no 
 
 A substituted source digest and an attempt to corroborate an unbound target both failed without changing database bytes. Reopen and exact replay preserved the row, all four prior dependency records and the same two-artifact comparison. Two independent disposable copies emitted identical receipts. The original ledger and four evidence inputs kept their digests. No package was opened or transform applied. [Retained reconstruction gap receipt](evidence/historical-checkpoint-reconstruction-gap-2026-12-10.json)
 
+### Retained Windows job resource measurements
+
+The six original Windows job reports provide cold and exact-context reuse measurements for Setup Dynamic Update x64, checkpoint deployment CAB x64 and checkpoint deployment CAB x86. A read-only projection verified each report against its published digest and preserved the source revision, implementation, supervisor, extractor, package manifest and profile configuration identities. The Setup Dynamic Update pair used different source revisions with the same reported implementation hashes. Both deployment CAB pairs used identical revisions within each pair.
+
+| Retained sample | Supervisor wall, fresh → reuse (ms) | Process-family CPU, fresh → reuse (ms) | Peak family commit, fresh → reuse (bytes) |
+|---|---:|---:|---:|
+| KB5046339 Setup Dynamic Update x64 | 1,283.833 → 374.8182 | 1,390.625 → 406.25 | 203,345,920 → 91,541,504 |
+| KB5043080 checkpoint deployment CAB x64 | 915.2283 → 281.372 | 1,015.625 → 281.25 | 195,219,456 → 90,714,112 |
+| KB5048667 checkpoint deployment CAB x86 | 1,149.4354 → 289.902 | 1,187.5 → 296.875 | 203,063,296 → 88,784,896 |
+
+The earlier KB5043080 x64 deployment receipt's `wallMs` values of 667.4392 and 66.9646 are the inner Node measurements. This projection records both scopes. Each cold run used one parser worker and each reuse run used zero. Job Object transfer counters measure logical process-family I/O. The 100 ms workspace samples miss the final database size in both cold deployment runs, so the receipt records sampled high-water and final database sizes separately. Physical disk I/O, a complete allocation peak, cleanup and reacquisition, and integrated V-HIST-01 acceptance remain open. [Retained Windows job resource receipt](evidence/historical-retained-job-resource-scope-2026-12-10.json)
+
 ### Retained PE capture costs
 
 The x64 Setup Dynamic Update pair now has two observed `compatctrl.dll` PE versions. The exact KB5045520 artifact records file and product version `10.0.26100.2033`. The KB5046339 artifact records `10.0.26100.2154`. Both version-resource hashes matched the original digest-verified worker reports and the integrated ledger. The earlier `10.0.26100.2005` declaration has no verified binding to the observed KB5045520 bytes, so it remains unresolved. The preserved Microsoft Support response supplies the separate package-replacement declaration.
