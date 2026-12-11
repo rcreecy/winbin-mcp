@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 1,
+  "retainedIndexScreen": {
+    "sourceDatabaseSha256": "e4441203c8c6c1eed8e886428acd7bb28300b82b47f1527c70ffd3d910c8c73d",
+    "sourceBytes": 3268608,
+    "indexedCopyBytes": 3272704,
+    "oldPlan": [
+      "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+      "SCAN m USING COVERING INDEX sqlite_autoindex_historical_assembly_manifest_members_1",
+      "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+    ],
+    "newPlan": [
+      "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+      "SEARCH m USING COVERING INDEX manifest_members_by_work (work_id=?)",
+      "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+    ],
+    "exactOutputPreserved": true,
+    "repeatCount": 128,
+    "declaration": "CREATE INDEX manifest_members_by_work ON historical_assembly_manifest_members(work_id, package_id, member_name)",
+    "limitation": "Disposable index experiment over two work records and four memberships; no timing improvement or production index claim."
+  },
+  "authoredScale": {
+    "schemaVersion": 1,
+    "revision": "d782ffb5fc86e3f5793bb0a7cae0d19b99d08d32",
+    "evidenceClass": "project-authored synthetic scale with schema drawn from retained ledger",
+    "runtime": "24.24.0",
+    "sqlite": "3.54.1",
+    "sourceSchema": 7,
+    "sourceDatabaseSha256": "e4441203c8c6c1eed8e886428acd7bb28300b82b47f1527c70ffd3d910c8c73d",
+    "schemaSha256": "8f59bedaf13fcb03f3fe9377c0f7f5f7d68100d287fd920e4be453683152b9ad",
+    "driverSha256": "61b02a720b6dc85d31ecbfad91d4bcd4b068452f4a230ff464bc8e6838e7aa13",
+    "configurationSha256": "a65650a9af22dfdf19e9d4878b4673c08ebc81df2487e022823e46b7b5c8f714",
+    "querySha256": "3a951aef61b92dd7a9cb417c98a7b7b363fcc2c1ae76966a0d4b860719465e76",
+    "scope": {
+      "normalRows": 1000000,
+      "hotRows": 4096,
+      "rareRows": 1,
+      "packageCount": 64,
+      "limit": 16,
+      "perQueryRepeats": 7,
+      "pageCap": 131072
+    },
+    "build": {
+      "wallMs": 3694.9384,
+      "cpuMicros": {
+        "user": 2500000,
+        "system": 953000
+      },
+      "fixtureSize": 355258368
+    },
+    "indexBuildMs": 2315.229700000001,
+    "indexBytes": 164761600,
+    "peakProcessRssKiB": 54460,
+    "baseline": [
+      {
+        "id": 2,
+        "label": "ordinary-early",
+        "plan": [
+          "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+          "SCAN m USING COVERING INDEX sqlite_autoindex_historical_assembly_manifest_members_1",
+          "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+        ],
+        "returnedRows": 16,
+        "fingerprint": "ad1517c0025b8e959d627147462a0e174e289099a60393fa8b69c17720a9d6cb",
+        "p50Ms": 60.41750000000002,
+        "p95Ms": 64.11479999999983,
+        "maxMs": 64.11479999999983,
+        "cpuMicros": {
+          "user": 125000,
+          "system": 313000
+        }
+      },
+      {
+        "id": 15622,
+        "label": "ordinary-late",
+        "plan": [
+          "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+          "SCAN m USING COVERING INDEX sqlite_autoindex_historical_assembly_manifest_members_1",
+          "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+        ],
+        "returnedRows": 16,
+        "fingerprint": "0c89726c765d27deea40c63894a44d08eedcfe1c8912d204acb15d65958f2ef6",
+        "p50Ms": 61.3735999999999,
+        "p95Ms": 62.844099999999344,
+        "maxMs": 62.844099999999344,
+        "cpuMicros": {
+          "user": 234000,
+          "system": 187000
+        }
+      },
+      {
+        "id": 15626,
+        "label": "skewed",
+        "plan": [
+          "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+          "SCAN m USING COVERING INDEX sqlite_autoindex_historical_assembly_manifest_members_1",
+          "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+        ],
+        "returnedRows": 16,
+        "fingerprint": "ae4a5ac3ab2117fd28c3e90d6a774aace5f4f5a29d88d0200328e57b873eb236",
+        "p50Ms": 0.1069999999999709,
+        "p95Ms": 0.12600000000020373,
+        "maxMs": 0.12600000000020373,
+        "cpuMicros": {
+          "user": 0,
+          "system": 0
+        }
+      },
+      {
+        "id": 15627,
+        "label": "rare",
+        "plan": [
+          "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+          "SCAN m USING COVERING INDEX sqlite_autoindex_historical_assembly_manifest_members_1",
+          "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+        ],
+        "returnedRows": 1,
+        "fingerprint": "1257dfb35778d319b2a176a43067b271fa39286322ace3713eb6ea84f4eb2883",
+        "p50Ms": 355.9967999999999,
+        "p95Ms": 384.46019999999953,
+        "maxMs": 384.46019999999953,
+        "cpuMicros": {
+          "user": 672000,
+          "system": 1657000
+        }
+      },
+      {
+        "id": 15628,
+        "label": "missing",
+        "plan": [
+          "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+          "SCAN m USING COVERING INDEX sqlite_autoindex_historical_assembly_manifest_members_1",
+          "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+        ],
+        "returnedRows": 0,
+        "fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "p50Ms": 0.12340000000040163,
+        "p95Ms": 0.23620000000028085,
+        "maxMs": 0.23620000000028085,
+        "cpuMicros": {
+          "user": 0,
+          "system": 15000
+        }
+      }
+    ],
+    "indexed": [
+      {
+        "id": 2,
+        "label": "ordinary-early",
+        "plan": [
+          "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+          "SEARCH m USING COVERING INDEX manifest_members_by_work (work_id=?)",
+          "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+        ],
+        "returnedRows": 16,
+        "fingerprint": "ad1517c0025b8e959d627147462a0e174e289099a60393fa8b69c17720a9d6cb",
+        "p50Ms": 0.1235000000015134,
+        "p95Ms": 0.13650000000052387,
+        "maxMs": 0.13650000000052387,
+        "cpuMicros": {
+          "user": 0,
+          "system": 0
+        }
+      },
+      {
+        "id": 15622,
+        "label": "ordinary-late",
+        "plan": [
+          "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+          "SEARCH m USING COVERING INDEX manifest_members_by_work (work_id=?)",
+          "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+        ],
+        "returnedRows": 16,
+        "fingerprint": "0c89726c765d27deea40c63894a44d08eedcfe1c8912d204acb15d65958f2ef6",
+        "p50Ms": 0.11919999999918218,
+        "p95Ms": 0.13810000000012224,
+        "maxMs": 0.13810000000012224,
+        "cpuMicros": {
+          "user": 0,
+          "system": 0
+        }
+      },
+      {
+        "id": 15626,
+        "label": "skewed",
+        "plan": [
+          "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+          "SEARCH m USING COVERING INDEX manifest_members_by_work (work_id=?)",
+          "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+        ],
+        "returnedRows": 16,
+        "fingerprint": "ae4a5ac3ab2117fd28c3e90d6a774aace5f4f5a29d88d0200328e57b873eb236",
+        "p50Ms": 0.11899999999877764,
+        "p95Ms": 0.13109999999869615,
+        "maxMs": 0.13109999999869615,
+        "cpuMicros": {
+          "user": 0,
+          "system": 0
+        }
+      },
+      {
+        "id": 15627,
+        "label": "rare",
+        "plan": [
+          "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+          "SEARCH m USING COVERING INDEX manifest_members_by_work (work_id=?)",
+          "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+        ],
+        "returnedRows": 1,
+        "fingerprint": "1257dfb35778d319b2a176a43067b271fa39286322ace3713eb6ea84f4eb2883",
+        "p50Ms": 0.0944999999992433,
+        "p95Ms": 0.10760000000118453,
+        "maxMs": 0.10760000000118453,
+        "cpuMicros": {
+          "user": 0,
+          "system": 0
+        }
+      },
+      {
+        "id": 15628,
+        "label": "missing",
+        "plan": [
+          "SEARCH w USING INDEX sqlite_autoindex_historical_assembly_manifest_work_1 (id=?)",
+          "SEARCH m USING COVERING INDEX manifest_members_by_work (work_id=?)",
+          "SEARCH p USING INDEX sqlite_autoindex_packages_1 (id=?)"
+        ],
+        "returnedRows": 0,
+        "fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "p50Ms": 0.08429999999862048,
+        "p95Ms": 0.19199999999909778,
+        "maxMs": 0.19199999999909778,
+        "cpuMicros": {
+          "user": 0,
+          "system": 0
+        }
+      }
+    ],
+    "limitations": [
+      "The same fixture was measured before and after adding the index. Samples use existing operating-system cache state.",
+      "Measured result rows, wall time, CPU and file sizes apply to an authored million-row database. Physical disk traffic and SQLite rows visited remain unmeasured.",
+      "No production index, product endpoint, package acquisition, or broader gate acceptance is established."
+    ]
+  },
+  "authoredMembershipEvaluations": {
+    "schemaVersion": 1,
+    "synthetic": true,
+    "sourceMeasurementSha256": "ae0c1cb787e05514ae6d774d0f06724d477601d376a2727fd320d2d5f031aa2c",
+    "tracedQuerySha256": "a5cdc211e004801d1508a1d7d61e3c69a0abc554ae5f5090b0c25ff850022d22",
+    "meterDriverSha256": "5ecf9086a8ddfac1b67dcf121e0fde5c9ab14afb897061d38ffc6398a56dc881",
+    "indexed": [
+      {
+        "scope": "ordinary-early",
+        "visitedMembershipPredicates": 16,
+        "returnedRows": 16
+      },
+      {
+        "scope": "ordinary-late",
+        "visitedMembershipPredicates": 16,
+        "returnedRows": 16
+      },
+      {
+        "scope": "skewed",
+        "visitedMembershipPredicates": 16,
+        "returnedRows": 16
+      },
+      {
+        "scope": "rare",
+        "visitedMembershipPredicates": 1,
+        "returnedRows": 1
+      },
+      {
+        "scope": "missing",
+        "visitedMembershipPredicates": 0,
+        "returnedRows": 0
+      }
+    ],
+    "baseline": [
+      {
+        "scope": "ordinary-early",
+        "visitedMembershipPredicates": 243209,
+        "returnedRows": 16
+      },
+      {
+        "scope": "ordinary-late",
+        "visitedMembershipPredicates": 248093,
+        "returnedRows": 16
+      },
+      {
+        "scope": "skewed",
+        "visitedMembershipPredicates": 16,
+        "returnedRows": 16
+      },
+      {
+        "scope": "rare",
+        "visitedMembershipPredicates": 1004097,
+        "returnedRows": 1
+      },
+      {
+        "scope": "missing",
+        "visitedMembershipPredicates": 0,
+        "returnedRows": 0
+      }
+    ],
+    "scope": "Dynamic callback evaluations on membership rows. The instrumented query preserved the uninstrumented EQP plan and every returned row digest. This is not a native SQLite scan-status counter, does not count package/work row lookups, and does not measure uninstrumented latency or disk traffic."
+  },
+  "scratchRemovedAfterValidation": true
+}
