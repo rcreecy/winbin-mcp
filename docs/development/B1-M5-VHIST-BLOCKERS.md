@@ -82,6 +82,18 @@ The six original Windows job reports provide cold and exact-context reuse measur
 
 The earlier KB5043080 x64 deployment receipt's `wallMs` values of 667.4392 and 66.9646 are the inner Node measurements. This projection records both scopes. Each cold run used one parser worker and each reuse run used zero. Job Object transfer counters measure logical process-family I/O. The 100 ms workspace samples miss the final database size in both cold deployment runs, so the receipt records sampled high-water and final database sizes separately. Physical disk I/O, a complete allocation peak, cleanup and reacquisition, and integrated V-HIST-01 acceptance remain open. [Retained Windows job resource receipt](evidence/historical-retained-job-resource-scope-2026-12-10.json)
 
+### Retained portable comparison resource measurements
+
+On `f61e806`, nine fresh serial Node processes opened the digest-verified 3,239,936-byte three-stratum ledger read-only and called the same Core `historical_compare` entry point used by the CLI and MCP. Each process measured the ledger open, one initial comparison and 128 repeated comparisons. Every process reproduced its earlier portable snapshot and manifest digest. Wrong architecture returned an empty partial-scope result, and an over-limit request returned `INVALID_INPUT`. A substituted database digest failed before SQLite opened. The original ledger kept its digest and acquired no sidecars.
+
+| Retained comparison | First call (ms) | Repeated p95 (ms) | CPU per 128 calls (ms) | Process peak RSS at end of batch (KiB) |
+|---|---:|---:|---:|---:|
+| Setup Dynamic Update x64 | 19.08–20.17 | 1.42–2.01 | 157–220 | 75,780–76,036 |
+| Checkpoint deployment x64 | 10.82–13.99 | 1.71–2.02 | 156–203 | 76,392–76,936 |
+| Checkpoint deployment x86 | 8.30–9.17 | 1.26–1.58 | 125–155 | 76,344–76,624 |
+
+The per-call timings include the Core response and manifest build. Batch CPU includes the timed loop and snapshot assertions. RSS is process-level and includes Node startup, module loading and an in-memory index. The preflight hash can warm the OS filesystem cache. The receipt records separate open and first-call metrics, measurement deadlines, and per-process bounds. Rows visited, physical I/O, SQLite-only peak memory and integrated V-HIST-01 acceptance remain open. [Retained portable comparison resource receipt](evidence/historical-portable-query-resources-2026-12-10.json)
+
 ### Retained PE capture costs
 
 The x64 Setup Dynamic Update pair now has two observed `compatctrl.dll` PE versions. The exact KB5045520 artifact records file and product version `10.0.26100.2033`. The KB5046339 artifact records `10.0.26100.2154`. Both version-resource hashes matched the original digest-verified worker reports and the integrated ledger. The earlier `10.0.26100.2005` declaration has no verified binding to the observed KB5045520 bytes, so it remains unresolved. The preserved Microsoft Support response supplies the separate package-replacement declaration.
