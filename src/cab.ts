@@ -164,13 +164,13 @@ export function inspectCabLayout(buffer: Buffer): CabInventory & { folderCompres
   return { files, expandedBytes, folders, folderCompressionCodes: folderData.map(folder => folder.compression) };
 }
 
-function inflateFolder(buffer: Buffer, folder: CabFolder): Buffer {
-  const output: Buffer[] = [];
+function copyFolderRanges(buffer: Buffer, folder: CabFolder, ranges: ReadonlyArray<{ offset: number; output: Buffer }>): void {
   let dictionary = Buffer.alloc(0);
+  let blockOffset = 0;
   for (const block of folder.blocks) {
     const compressed = buffer.subarray(block.start, block.start + block.bytes);
     let inflated: Buffer;
-    if (folder.compression === 0) inflated = Buffer.from(compressed);
+    if (folder.compression === 0) inflated = compressed;
     else {
       if (compressed.length < 2 || compressed[0] !== 0x43 || compressed[1] !== 0x4b) {
         throw new WinbinError('INTEGRITY_FAILURE', 'MSZIP block lacks its CK marker.');
@@ -179,10 +179,15 @@ function inflateFolder(buffer: Buffer, folder: CabFolder): Buffer {
       catch { throw new WinbinError('INTEGRITY_FAILURE', 'MSZIP block decompression failed.'); }
     }
     if (inflated.length !== block.expanded) throw new WinbinError('INTEGRITY_FAILURE', 'CAB expanded block size mismatch.');
-    output.push(inflated);
-    dictionary = Buffer.concat([dictionary, inflated]).subarray(-32768);
+    const blockEnd = blockOffset + inflated.length;
+    for (const { offset, output } of ranges) {
+      const start = Math.max(offset, blockOffset);
+      const end = Math.min(offset + output.length, blockEnd);
+      if (end > start) inflated.copy(output, start - offset, start - blockOffset, end - blockOffset);
+    }
+    if (folder.compression === 1) dictionary = Buffer.concat([dictionary, inflated]).subarray(-32768);
+    blockOffset = blockEnd;
   }
-  return Buffer.concat(output, folder.expanded);
 }
 
 /** Extract exact inventory names in one parse and one inflation per selected folder; never writes or executes content. */
@@ -192,19 +197,21 @@ export function extractCabFiles(buffer: Buffer, names: readonly string[]): Map<s
   }
   if (new Set(names).size !== names.length) throw new WinbinError('INVALID_INPUT', 'Duplicate CAB file selections are unsupported.');
   const cab = parseCab(buffer);
-  const selected = names.map(name => {
+  const selected = new Map<string, Buffer>();
+  const ranges = new Map<number, Array<{ offset: number; output: Buffer }>>();
+  for (const name of names) {
     const index = cab.files.findIndex(file => file.name === name);
     if (index < 0) throw new WinbinError('NO_MATCH', 'Selected file is absent from the CAB.');
-    return { name, index, file: cab.files[index]! };
-  });
-  const folders = new Map<number, Buffer>();
-  for (const item of selected) {
-    if (!folders.has(item.file.folder)) folders.set(item.file.folder, inflateFolder(buffer, cab.folderData[item.file.folder]!));
+    const file = cab.files[index]!;
+    const output = Buffer.alloc(file.size);
+    selected.set(name, output);
+    const range = { offset: cab.offsets[index]!, output };
+    const folderRanges = ranges.get(file.folder);
+    if (folderRanges) folderRanges.push(range);
+    else ranges.set(file.folder, [range]);
   }
-  return new Map(selected.map(item => {
-    const bytes = folders.get(item.file.folder)!;
-    return [item.name, Buffer.from(bytes.subarray(cab.offsets[item.index]!, cab.offsets[item.index]! + item.file.size))] as const;
-  }));
+  for (const [folder, folderRanges] of ranges) copyFolderRanges(buffer, cab.folderData[folder]!, folderRanges);
+  return selected;
 }
 
 /** Extract one exact inventory name into memory; never writes or executes content. */
