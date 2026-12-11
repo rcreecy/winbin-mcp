@@ -1,0 +1,459 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "55238e61dd8e659e7e438916c937142a744360a5",
+  "node": "24.24.0",
+  "nodeSha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+  "historicalQueryReceiptSha256": "aa442ce72cc78fa0dfe65b3daa093e428c1b427da5aa13959b58013d8b2f6de0",
+  "sourceDatabaseSha256": {
+    "historical.sqlite": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+    "index.sqlite": "a0489307ddea30da625c2b1d6bd088bebda7b90bb5b5c446bcbdf263d6f69ff0"
+  },
+  "rawCounterSource": "Win32_PerfRawData_PerfDisk_PhysicalDisk",
+  "rawCounterTypes": {
+    "DiskReadBytesPersec": 272696576,
+    "DiskWriteBytesPersec": 272696576,
+    "DiskReadsPersec": 272696320,
+    "DiskWritesPersec": 272696320
+  },
+  "logicalCounterSource": "Win32_Process",
+  "scope": "single device associated with the disposable database volume",
+  "workerSha256": "43570353798decf649d8f637307f4e4a1ce57fff9bcccc3fc833d2c119db52d7",
+  "collectorSha256": "373ce0b05551ab4bf297ce48995c2b66c5f0aa0b13e902ee09f10f16fee09767",
+  "compiledCoreSha256": "f5541b03c3a81ab613673c28eb12c6fd529814a2394550b9b44ee48106e692f5",
+  "databaseDigestsPreserved": true,
+  "disposableRootRemoved": true,
+  "limits": [
+    "Read-only aggregate Windows disk stack counts across the mapped device, including unrelated activity.",
+    "Worker logical counts use a slightly wider sample interval and include module/protocol I/O.",
+    "The disposable databases were copied and hashed before observation; ordinary OS cache and background workloads were uncontrolled.",
+    "No elevated trace, cache eviction, request attribution, media-access or installed behavior claim. V-HIST-01 remains open."
+  ],
+  "evidenceClass": "retained upstream SQLite read-only comparisons, standard-token aggregate disk counter evidence",
+  "trials": [
+    {
+      "rawReceiptSha256": "1bc74936cb7e17a71f11e61ce2420b8b12975b099ecbe0d9cdfe4ddf1d138b09",
+      "windows": [
+        {
+          "mode": -1,
+          "calls": 0,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 35.4652
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 14.2152
+            },
+            "workerLogical": {
+              "readBytes": 5,
+              "writeBytes": 5,
+              "readOps": 2,
+              "writeOps": 1
+            }
+          }
+        },
+        {
+          "mode": 0,
+          "calls": 128,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 27.6874
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 3694592,
+              "readOps": 0,
+              "writeOps": 28,
+              "intervalMs": 195.0241
+            },
+            "workerLogical": {
+              "readBytes": 30725,
+              "writeBytes": 5,
+              "readOps": 137,
+              "writeOps": 1
+            }
+          }
+        },
+        {
+          "mode": 1,
+          "calls": 128,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 28.6941
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 165.0514
+            },
+            "workerLogical": {
+              "readBytes": 26629,
+              "writeBytes": 5,
+              "readOps": 136,
+              "writeOps": 1
+            }
+          }
+        },
+        {
+          "mode": 2,
+          "calls": 128,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 25.7598
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 77824,
+              "readOps": 0,
+              "writeOps": 11,
+              "intervalMs": 156.7269
+            },
+            "workerLogical": {
+              "readBytes": 30725,
+              "writeBytes": 5,
+              "readOps": 137,
+              "writeOps": 1
+            }
+          }
+        },
+        {
+          "mode": 3,
+          "calls": 128,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 40.2287
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 83.0794
+            },
+            "workerLogical": {
+              "readBytes": 12293,
+              "writeBytes": 5,
+              "readOps": 260,
+              "writeOps": 1
+            }
+          }
+        },
+        {
+          "mode": -1,
+          "calls": 0,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 26.9432
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 14.5872
+            },
+            "workerLogical": {
+              "readBytes": 5,
+              "writeBytes": 5,
+              "readOps": 2,
+              "writeOps": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rawReceiptSha256": "72e5a0a34b682e29f959fa2eb5374294f237d624bc39b1650fd5d15d636c2113",
+      "windows": [
+        {
+          "mode": -1,
+          "calls": 0,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 41.555
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 12.9351
+            },
+            "workerLogical": {
+              "readBytes": 5,
+              "writeBytes": 5,
+              "readOps": 2,
+              "writeOps": 1
+            }
+          }
+        },
+        {
+          "mode": 0,
+          "calls": 128,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 32.0017
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 233.9509
+            },
+            "workerLogical": {
+              "readBytes": 30725,
+              "writeBytes": 5,
+              "readOps": 137,
+              "writeOps": 1
+            }
+          }
+        },
+        {
+          "mode": 1,
+          "calls": 128,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 29.6691
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 170.1919
+            },
+            "workerLogical": {
+              "readBytes": 26629,
+              "writeBytes": 5,
+              "readOps": 136,
+              "writeOps": 1
+            }
+          }
+        },
+        {
+          "mode": 2,
+          "calls": 128,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 28.2116
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 118.3503
+            },
+            "workerLogical": {
+              "readBytes": 30725,
+              "writeBytes": 5,
+              "readOps": 137,
+              "writeOps": 1
+            }
+          }
+        },
+        {
+          "mode": 3,
+          "calls": 128,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 1691648,
+              "readOps": 0,
+              "writeOps": 393,
+              "intervalMs": 35.6538
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 74.4072
+            },
+            "workerLogical": {
+              "readBytes": 12293,
+              "writeBytes": 5,
+              "readOps": 260,
+              "writeOps": 1
+            }
+          }
+        },
+        {
+          "mode": -1,
+          "calls": 0,
+          "open": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 27.0478
+            },
+            "workerLogical": {
+              "readBytes": 4649314,
+              "writeBytes": 7,
+              "readOps": 1148,
+              "writeOps": 1
+            }
+          },
+          "batch": {
+            "mappedDevice": {
+              "readBytes": 0,
+              "writeBytes": 0,
+              "readOps": 0,
+              "writeOps": 0,
+              "intervalMs": 13.8949
+            },
+            "workerLogical": {
+              "readBytes": 5,
+              "writeBytes": 5,
+              "readOps": 2,
+              "writeOps": 1
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "deviceWindows": 24,
+    "queryCalls": 1024,
+    "deviceReadWindows": 0,
+    "deviceWriteWindows": 3,
+    "attribution": "unavailable"
+  }
+}

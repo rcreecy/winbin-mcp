@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { buildCatalogReconstructionManifest, buildHistoricalComparisonManifest, buildHistoricalReconstructionManifest,
   verifyCatalogReconstructionManifest, verifyHistoricalComparisonManifest, verifyHistoricalReconstructionManifest } from '../src/historical-comparison.js';
@@ -132,4 +133,52 @@ test('portable reconstruction binds exact versions, qualified continuity and cit
   assert.throws(() => verifyCatalogReconstructionManifest({
     ...scoped, association: { ...association, baseline: { ...association.baseline, outerSha256: '0'.repeat(64) } },
   }), /identities do not match/);
+});
+
+test('retained Catalog reconstruction receipts verify the recorded portable snapshot', t => {
+  const readEvidence = (name: string) =>
+    readFileSync(new URL(`../../docs/development/evidence/${name}`, import.meta.url), 'utf8');
+  const sha256 = (bytes: string) => createHash('sha256').update(bytes).digest('hex');
+  const prior = JSON.parse(readEvidence('historical-b1-reconstruction-portable-2026-12-11.json'));
+  const recorded = JSON.parse(readEvidence('historical-h3-server-catalog-association-2026-12-11.json'));
+  const declarations = readEvidence('historical-h3-server-lcu-declarations-2026-12-11.json');
+  const proof = JSON.parse(declarations);
+  // The original local evidence used CRLF. Git stores the same document with LF.
+  const originalDeclarationSha256 = sha256(declarations.replace(/\r?\n/g, '\r\n'));
+  assert.equal(originalDeclarationSha256, recorded.declarationEvidenceSha256);
+  const reconstruction = verifyHistoricalReconstructionManifest(prior.manifest);
+  assert.deepEqual(reconstruction, prior.manifest);
+  assert.equal(reconstruction.manifestSha256, recorded.priorManifestSha256);
+  assert.equal(reconstruction.pairId, proof.reconstructionReplay.pairId);
+  assert.deepEqual([reconstruction.pair.baseline.outerSha256, reconstruction.pair.descendant.outerSha256],
+    proof.reconstructionReplay.endpoints.map((endpoint: { outerSha256: string }) => endpoint.outerSha256));
+  const file = (declaration: { catalogUpdateId: string; captureSha256: string; manifestSha256: string }, outerSha256: string) => ({
+    updateId: declaration.catalogUpdateId, outerSha256,
+    captureSha256: declaration.captureSha256, manifestSha256: declaration.manifestSha256,
+  });
+  const association = historicalCatalogAssociation.parse({
+    schemaVersion: 1, pairId: reconstruction.pairId, product: 'Windows Server', branch: '24H2', architecture: 'x64',
+    sourceRevision: proof.sourceRevision,
+    baseline: file(proof.declarations[0], reconstruction.pair.baseline.outerSha256),
+    descendant: file(proof.declarations[1], reconstruction.pair.descendant.outerSha256),
+    detailSha256: proof.retainedCatalogRelationship.details[0].detailSha256,
+    evidenceSha256: originalDeclarationSha256,
+  });
+  assert.equal(sha256(JSON.stringify(association)), recorded.reviewedAssociationSha256);
+  const associationId = historicalCatalogAssociationId(association);
+  assert.equal(associationId, recorded.pairedCatalogAssociation.catalogAssociationId);
+  const scoped = buildCatalogReconstructionManifest(associationId, association, reconstruction);
+  const serialized = JSON.stringify(scoped);
+  assert.deepEqual(verifyCatalogReconstructionManifest(JSON.parse(serialized)), scoped);
+  assert.equal(scoped.snapshotId, recorded.scopedSnapshotId);
+  assert.equal(scoped.manifestSha256, recorded.scopedManifestSha256);
+  assert.deepEqual(scoped.citation, reconstruction.citation);
+  assert.throws(() => verifyCatalogReconstructionManifest({
+    ...scoped, association: { ...association, evidenceSha256: sha256(declarations.replace(/\r\n/g, '\n')) },
+  }), /manifest digest mismatch/);
+  assert.throws(() => verifyCatalogReconstructionManifest({
+    ...scoped, association: { ...association, baseline: association.descendant, descendant: association.baseline },
+  }), /identities do not match/);
+  t.diagnostic(JSON.stringify({ platform: process.platform, arch: process.arch, node: process.version,
+    snapshotId: scoped.snapshotId, manifestSha256: scoped.manifestSha256 }));
 });
