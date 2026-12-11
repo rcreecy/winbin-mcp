@@ -30,10 +30,10 @@ test('dialog POST projection binds response bytes and fixed delivery shape', () 
   assert.throws(() => projectCatalogDialogPost(Buffer.from(fixture.replace('.cab', '.exe')), createHash('sha256').update(Buffer.from(fixture.replace('.cab', '.exe'))).digest('hex'), updateId), code('UNSUPPORTED'));
 });
 
-test('dialog projection admits declared MSU files only for the two exact Server LCU IDs', () => {
+test('dialog projection admits declared MSU files only for the exact selected LCU IDs', () => {
   const makeFixture = (id: string, extension: string, host = 'catalog.sf.dl.delivery.mp.microsoft.com') =>
     Buffer.from(fixture.replace(updateId, id).replace('.cab', extension).replace('catalog.sf.dl.delivery.mp.microsoft.com', host));
-  for (const id of Object.values(historicalServerLcuUpdateIds)) {
+  for (const id of [...Object.values(historicalServerLcuUpdateIds), '303d0d14-506a-4edb-8462-71ef4eb747ca']) {
     const msu = makeFixture(id, '.msu');
     const digest = createHash('sha256').update(msu).digest('hex');
     const result = projectCatalogDialogPost(msu, digest, id);
