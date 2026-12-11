@@ -6,6 +6,19 @@ The retained Server KB5045520 update `936e11a3-ab06-481f-83e2-a1a5cfdd5bab` stil
 
 `node dist/scripts/historical-contract-capture.js --live-catalog-server-baseline` requires separate exact execution authorization. It would retain private evidence under `.local/historical-catalog-server-baseline/<sourceRevision>/`. The response may supply a declared locator and digest for separate review. Package acquisition, installed Server applicability and continuity remain separate gates. Only mocked tests have exercised the proposed profile.
 
+## Exact Server cumulative-update file declaration proposals
+
+The retained KB5043080 Server detail names the exact KB5048667 Server Catalog ID in its replacement section. The retained KB5048667 detail also lists KB5043080 by Server title. Both detail pages lack file declarations. The two profiles below prepare separately authorized one-shot declarations to check whether those Server updates name the exact already retained checkpoint and successor packages.
+
+| Profile | Catalog update ID | 159-byte request body SHA-256 |
+|---|---|---|
+| `--live-catalog-server-checkpoint-lcu` | `fe12f49d-f2f0-4de3-a2ed-2946a5bbd7ef` | `598ee716bcf5a891c32694de4d32267ca8e450d9790ce3f1c8b9bae6b6135ab8` |
+| `--live-catalog-server-successor-lcu` | `9bf07a61-2f6e-4e2e-98ee-28d811dfd0ef` | `2d99ddec7a6889bb45c9e60474fd8557119e60b50ac3a63d6a10998a31c73723` |
+
+Each profile accepts one exact form POST to the existing `DownloadDialog.aspx` endpoint with a 2 MiB response cap and 30-second deadline. Each binds its own method, body and private capture root. The profiles use the existing refusal of redirects, retries, credentials, cookies and returned locator dereferences. The CLI accepts one profile per invocation. A locator or digest remains a vendor declaration. Compare it with the already retained bytes before drawing a package identity conclusion. No live request has executed against either profile.
+
+The bounded response parser accepts an MSU declaration only for these two update IDs under the existing fixed Microsoft delivery origin. Legacy CAB profiles retain their file-shape check. If projection rejects a received body, the capture retains its HTTP status, digest and size separately from the typed projection failure.
+
 ## Retained detail GET campaign
 
 Status: executed once and replayed offline. This is a three-request subset of the maintainer-authorized 24-GET Microsoft metadata campaign. It uses the existing fixed HTTPS metadata transport and ordinary `ScopedViewInline.aspx` GETs only; it did not replay any H0 or prior detail location.
