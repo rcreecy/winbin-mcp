@@ -1,0 +1,881 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "3a507b03b4967b612c2354ed3a95d7f5a0cf3416",
+  "runtime": "v24.24.0",
+  "driverSha256": "6e7e5ea382e4ce959a1fc4cd40f1276d1ef72b36d3d5ba4ba5990d8a4f43c77e",
+  "evidenceKind": "read-only dbstat allocation on retained upstream ledgers",
+  "measuredLedgerCount": 6,
+  "digestDriftRejectedBeforeOpen": true,
+  "independentReadOnlyReopenIdentical": true,
+  "retainedInputsUnchangedNoSidecars": true,
+  "ledgers": [
+    {
+      "name": "setup-du-v8-pair",
+      "profile": "cab-structural-v8",
+      "databaseSha256": "a0ec73ce1de4dbecd57dbd2f36070b33a2a83b093e2fa6992c283e09d5a301cb",
+      "bytes": 1814528,
+      "pageBytes": 4096,
+      "pages": 443,
+      "freePages": 0,
+      "ledgerSchema": 2,
+      "sqlite": "3.54.1",
+      "observations": 22,
+      "observationLookupIndexBytes": 4096,
+      "groups": [
+        {
+          "name": "certificate envelope",
+          "tableBytes": 12288,
+          "indexBytes": 4096,
+          "payloadBytes": 6271,
+          "unusedBytes": 9894,
+          "overflowPages": 0,
+          "rows": 22
+        },
+        {
+          "name": "checksum",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 3699,
+          "unusedBytes": 4323,
+          "overflowPages": 0,
+          "rows": 22
+        },
+        {
+          "name": "debug",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "historical core",
+          "tableBytes": 28672,
+          "indexBytes": 24576,
+          "payloadBytes": 14319,
+          "unusedBytes": 38388,
+          "overflowPages": 0,
+          "rows": 48
+        },
+        {
+          "name": "imports and exports",
+          "tableBytes": 860160,
+          "indexBytes": 663552,
+          "payloadBytes": 1326488,
+          "unusedBytes": 132421,
+          "overflowPages": 0,
+          "rows": 7404
+        },
+        {
+          "name": "load configuration",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "schema",
+          "tableBytes": 12288,
+          "indexBytes": 0,
+          "payloadBytes": 7669,
+          "unusedBytes": 4322,
+          "overflowPages": 0,
+          "rows": 36
+        },
+        {
+          "name": "sections",
+          "tableBytes": 36864,
+          "indexBytes": 20480,
+          "payloadBytes": 41274,
+          "unusedBytes": 14412,
+          "overflowPages": 0,
+          "rows": 178
+        },
+        {
+          "name": "similarity",
+          "tableBytes": 69632,
+          "indexBytes": 4096,
+          "payloadBytes": 61465,
+          "unusedBytes": 11904,
+          "overflowPages": 10,
+          "rows": 22
+        },
+        {
+          "name": "structural outcomes",
+          "tableBytes": 32768,
+          "indexBytes": 12288,
+          "payloadBytes": 25309,
+          "unusedBytes": 19183,
+          "overflowPages": 0,
+          "rows": 44
+        },
+        {
+          "name": "versions",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "name": "checkpoint-x64-v2-baseline",
+      "profile": "cab-structural-v2",
+      "databaseSha256": "7339b90677038b830c83b88e41e08b115ea82d6536f22b21c0fe9af3a57a6634",
+      "bytes": 839680,
+      "pageBytes": 4096,
+      "pages": 205,
+      "freePages": 0,
+      "ledgerSchema": 5,
+      "sqlite": "3.54.1",
+      "observations": 11,
+      "observationLookupIndexBytes": 4096,
+      "groups": [
+        {
+          "name": "certificate envelope",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "checksum",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "debug",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "historical core",
+          "tableBytes": 20480,
+          "indexBytes": 24576,
+          "payloadBytes": 7620,
+          "unusedBytes": 37135,
+          "overflowPages": 0,
+          "rows": 24
+        },
+        {
+          "name": "imports and exports",
+          "tableBytes": 344064,
+          "indexBytes": 270336,
+          "payloadBytes": 506496,
+          "unusedBytes": 83624,
+          "overflowPages": 0,
+          "rows": 2766
+        },
+        {
+          "name": "load configuration",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "package dependencies",
+          "tableBytes": 16384,
+          "indexBytes": 36864,
+          "payloadBytes": 0,
+          "unusedBytes": 53144,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "schema",
+          "tableBytes": 16384,
+          "indexBytes": 0,
+          "payloadBytes": 11676,
+          "unusedBytes": 4336,
+          "overflowPages": 0,
+          "rows": 49
+        },
+        {
+          "name": "sections",
+          "tableBytes": 20480,
+          "indexBytes": 12288,
+          "payloadBytes": 19462,
+          "unusedBytes": 12537,
+          "overflowPages": 0,
+          "rows": 84
+        },
+        {
+          "name": "similarity",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "structural outcomes",
+          "tableBytes": 16384,
+          "indexBytes": 12288,
+          "payloadBytes": 13575,
+          "unusedBytes": 14770,
+          "overflowPages": 0,
+          "rows": 26
+        },
+        {
+          "name": "versions",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "name": "checkpoint-x86-v2-KB5043080",
+      "profile": "cab-structural-v2",
+      "databaseSha256": "3794a610e98a371b9f57e184825d0e7c072026f07753e520d2514abe0a7f6bbc",
+      "bytes": 782336,
+      "pageBytes": 4096,
+      "pages": 191,
+      "freePages": 0,
+      "ledgerSchema": 3,
+      "sqlite": "3.54.1",
+      "observations": 11,
+      "observationLookupIndexBytes": 4096,
+      "groups": [
+        {
+          "name": "certificate envelope",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "checksum",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "debug",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "historical core",
+          "tableBytes": 20480,
+          "indexBytes": 24576,
+          "payloadBytes": 7602,
+          "unusedBytes": 37153,
+          "overflowPages": 0,
+          "rows": 24
+        },
+        {
+          "name": "imports and exports",
+          "tableBytes": 339968,
+          "indexBytes": 274432,
+          "payloadBytes": 498880,
+          "unusedBytes": 91585,
+          "overflowPages": 0,
+          "rows": 2724
+        },
+        {
+          "name": "load configuration",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "schema",
+          "tableBytes": 16384,
+          "indexBytes": 0,
+          "payloadBytes": 7810,
+          "unusedBytes": 8262,
+          "overflowPages": 0,
+          "rows": 36
+        },
+        {
+          "name": "sections",
+          "tableBytes": 16384,
+          "indexBytes": 12288,
+          "payloadBytes": 14351,
+          "unusedBytes": 13743,
+          "overflowPages": 0,
+          "rows": 62
+        },
+        {
+          "name": "similarity",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "structural outcomes",
+          "tableBytes": 16384,
+          "indexBytes": 12288,
+          "payloadBytes": 13575,
+          "unusedBytes": 14770,
+          "overflowPages": 0,
+          "rows": 26
+        },
+        {
+          "name": "versions",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "name": "checkpoint-x86-v2-KB5048667",
+      "profile": "cab-structural-v2",
+      "databaseSha256": "7270cf4d33fec53fe1b49750e0b0b1188fb35685af30cf47814a70ddb2fef678",
+      "bytes": 782336,
+      "pageBytes": 4096,
+      "pages": 191,
+      "freePages": 0,
+      "ledgerSchema": 3,
+      "sqlite": "3.54.1",
+      "observations": 11,
+      "observationLookupIndexBytes": 4096,
+      "groups": [
+        {
+          "name": "certificate envelope",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "checksum",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "debug",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "historical core",
+          "tableBytes": 20480,
+          "indexBytes": 24576,
+          "payloadBytes": 7602,
+          "unusedBytes": 37153,
+          "overflowPages": 0,
+          "rows": 24
+        },
+        {
+          "name": "imports and exports",
+          "tableBytes": 344064,
+          "indexBytes": 270336,
+          "payloadBytes": 506463,
+          "unusedBytes": 83708,
+          "overflowPages": 0,
+          "rows": 2756
+        },
+        {
+          "name": "load configuration",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "schema",
+          "tableBytes": 16384,
+          "indexBytes": 0,
+          "payloadBytes": 7810,
+          "unusedBytes": 8262,
+          "overflowPages": 0,
+          "rows": 36
+        },
+        {
+          "name": "sections",
+          "tableBytes": 16384,
+          "indexBytes": 12288,
+          "payloadBytes": 14351,
+          "unusedBytes": 13743,
+          "overflowPages": 0,
+          "rows": 62
+        },
+        {
+          "name": "similarity",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "structural outcomes",
+          "tableBytes": 16384,
+          "indexBytes": 12288,
+          "payloadBytes": 13575,
+          "unusedBytes": 14770,
+          "overflowPages": 0,
+          "rows": 26
+        },
+        {
+          "name": "versions",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "name": "checkpoint-x64-v1-pair-plus-ssu",
+      "profile": "cab-structural-v1",
+      "databaseSha256": "264de53c1456dd6b0e1f433a66f003d868b32a2005682ab20b9d94e99616d96a",
+      "bytes": 307200,
+      "pageBytes": 4096,
+      "pages": 75,
+      "freePages": 0,
+      "ledgerSchema": 5,
+      "sqlite": "3.54.1",
+      "observations": 26,
+      "observationLookupIndexBytes": 4096,
+      "groups": [
+        {
+          "name": "certificate envelope",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "checksum",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "debug",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "historical core",
+          "tableBytes": 28672,
+          "indexBytes": 24576,
+          "payloadBytes": 19237,
+          "unusedBytes": 33382,
+          "overflowPages": 0,
+          "rows": 58
+        },
+        {
+          "name": "imports and exports",
+          "tableBytes": 12288,
+          "indexBytes": 12288,
+          "payloadBytes": 0,
+          "unusedBytes": 24528,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "load configuration",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "package dependencies",
+          "tableBytes": 16384,
+          "indexBytes": 36864,
+          "payloadBytes": 9123,
+          "unusedBytes": 43818,
+          "overflowPages": 0,
+          "rows": 20
+        },
+        {
+          "name": "schema",
+          "tableBytes": 16384,
+          "indexBytes": 0,
+          "payloadBytes": 11676,
+          "unusedBytes": 4336,
+          "overflowPages": 0,
+          "rows": 49
+        },
+        {
+          "name": "sections",
+          "tableBytes": 40960,
+          "indexBytes": 24576,
+          "payloadBytes": 46888,
+          "unusedBytes": 16746,
+          "overflowPages": 0,
+          "rows": 202
+        },
+        {
+          "name": "similarity",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        },
+        {
+          "name": "structural outcomes",
+          "tableBytes": 32768,
+          "indexBytes": 12288,
+          "payloadBytes": 26759,
+          "unusedBytes": 17653,
+          "overflowPages": 0,
+          "rows": 52
+        },
+        {
+          "name": "versions",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 0,
+          "unusedBytes": 8176,
+          "overflowPages": 0,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "name": "combined-three-strata",
+      "profile": "mixed v1/v2/v8",
+      "databaseSha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+      "bytes": 3239936,
+      "pageBytes": 4096,
+      "pages": 791,
+      "freePages": 0,
+      "ledgerSchema": 5,
+      "sqlite": "3.54.1",
+      "observations": 70,
+      "observationLookupIndexBytes": 12288,
+      "groups": [
+        {
+          "name": "certificate envelope",
+          "tableBytes": 12288,
+          "indexBytes": 4096,
+          "payloadBytes": 6271,
+          "unusedBytes": 9894,
+          "overflowPages": 0,
+          "rows": 22
+        },
+        {
+          "name": "checksum",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 3699,
+          "unusedBytes": 4323,
+          "overflowPages": 0,
+          "rows": 22
+        },
+        {
+          "name": "debug",
+          "tableBytes": 20480,
+          "indexBytes": 12288,
+          "payloadBytes": 21753,
+          "unusedBytes": 10214,
+          "overflowPages": 0,
+          "rows": 88
+        },
+        {
+          "name": "historical core",
+          "tableBytes": 57344,
+          "indexBytes": 49152,
+          "payloadBytes": 48785,
+          "unusedBytes": 56059,
+          "overflowPages": 0,
+          "rows": 154
+        },
+        {
+          "name": "imports and exports",
+          "tableBytes": 1503232,
+          "indexBytes": 1163264,
+          "payloadBytes": 2332513,
+          "unusedBytes": 220520,
+          "overflowPages": 0,
+          "rows": 12884
+        },
+        {
+          "name": "load configuration",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 3279,
+          "unusedBytes": 4743,
+          "overflowPages": 0,
+          "rows": 22
+        },
+        {
+          "name": "package dependencies",
+          "tableBytes": 16384,
+          "indexBytes": 36864,
+          "payloadBytes": 9123,
+          "unusedBytes": 43818,
+          "overflowPages": 0,
+          "rows": 20
+        },
+        {
+          "name": "schema",
+          "tableBytes": 16384,
+          "indexBytes": 0,
+          "payloadBytes": 11676,
+          "unusedBytes": 4336,
+          "overflowPages": 0,
+          "rows": 49
+        },
+        {
+          "name": "sections",
+          "tableBytes": 90112,
+          "indexBytes": 49152,
+          "payloadBytes": 117118,
+          "unusedBytes": 17262,
+          "overflowPages": 0,
+          "rows": 504
+        },
+        {
+          "name": "similarity",
+          "tableBytes": 69632,
+          "indexBytes": 4096,
+          "payloadBytes": 61465,
+          "unusedBytes": 11904,
+          "overflowPages": 10,
+          "rows": 22
+        },
+        {
+          "name": "structural outcomes",
+          "tableBytes": 69632,
+          "indexBytes": 40960,
+          "payloadBytes": 79227,
+          "unusedBytes": 29542,
+          "overflowPages": 0,
+          "rows": 148
+        },
+        {
+          "name": "versions",
+          "tableBytes": 4096,
+          "indexBytes": 4096,
+          "payloadBytes": 5185,
+          "unusedBytes": 2815,
+          "overflowPages": 0,
+          "rows": 22
+        }
+      ]
+    }
+  ],
+  "integrativeDelta": [
+    {
+      "name": "certificate envelope",
+      "tableBytes": 8192,
+      "indexBytes": 0
+    },
+    {
+      "name": "checksum",
+      "tableBytes": 0,
+      "indexBytes": 0
+    },
+    {
+      "name": "debug",
+      "tableBytes": 16384,
+      "indexBytes": 8192
+    },
+    {
+      "name": "historical core",
+      "tableBytes": 28672,
+      "indexBytes": 24576
+    },
+    {
+      "name": "imports and exports",
+      "tableBytes": 1490944,
+      "indexBytes": 1150976
+    },
+    {
+      "name": "load configuration",
+      "tableBytes": 0,
+      "indexBytes": 0
+    },
+    {
+      "name": "package dependencies",
+      "tableBytes": 0,
+      "indexBytes": 0
+    },
+    {
+      "name": "schema",
+      "tableBytes": 0,
+      "indexBytes": 0
+    },
+    {
+      "name": "sections",
+      "tableBytes": 49152,
+      "indexBytes": 24576
+    },
+    {
+      "name": "similarity",
+      "tableBytes": 65536,
+      "indexBytes": 0
+    },
+    {
+      "name": "structural outcomes",
+      "tableBytes": 36864,
+      "indexBytes": 28672
+    },
+    {
+      "name": "versions",
+      "tableBytes": 0,
+      "indexBytes": 0
+    }
+  ],
+  "limits": [
+    "Allocated pages and B-tree payload/unused capacity. Table and index payload counts include SQLite encoding and duplicated index keys.",
+    "Mixed profile and package membership differences are preserved. Cross-ledger comparisons do not isolate the marginal serialized cost of one field.",
+    "No new storage cap, WAL/journal peak, physical I/O, compressed shard, reconstruction or gate acceptance measured. No package read or native worker."
+  ],
+  "layoutComparison": {
+    "sourceLedgerSha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+    "driverSha256": "a0f1ce682d63562c5310b20419a6861f8e5861ec89f6e1c8fd44d93684b61d74",
+    "models": [
+      {
+        "id": "rowid-text",
+        "type": "TEXT",
+        "withoutRowid": false,
+        "inputRows": 12884,
+        "parentMembers": 44,
+        "normalizedRowsSha256": "fde026f10a2382d4c1f354d32480ab70cb29eb31802b547cffbd69aae31db2ad",
+        "bytes": 2637824,
+        "storage": [
+          {
+            "type": "index",
+            "bytes": 1126400
+          },
+          {
+            "type": "schema",
+            "bytes": 4096
+          },
+          {
+            "type": "table",
+            "bytes": 1507328
+          }
+        ],
+        "wallMs": 54.294700000000006,
+        "cpuMicros": {
+          "user": 63000,
+          "system": 0
+        }
+      },
+      {
+        "id": "without-rowid-text",
+        "type": "TEXT",
+        "withoutRowid": true,
+        "inputRows": 12884,
+        "parentMembers": 44,
+        "normalizedRowsSha256": "fde026f10a2382d4c1f354d32480ab70cb29eb31802b547cffbd69aae31db2ad",
+        "bytes": 1646592,
+        "storage": [
+          {
+            "type": "schema",
+            "bytes": 4096
+          },
+          {
+            "type": "table",
+            "bytes": 1642496
+          }
+        ],
+        "wallMs": 49.6841,
+        "cpuMicros": {
+          "user": 31000,
+          "system": 31000
+        }
+      },
+      {
+        "id": "without-rowid-blob32",
+        "type": "BLOB",
+        "withoutRowid": true,
+        "inputRows": 12884,
+        "parentMembers": 44,
+        "normalizedRowsSha256": "fde026f10a2382d4c1f354d32480ab70cb29eb31802b547cffbd69aae31db2ad",
+        "bytes": 1171456,
+        "storage": [
+          {
+            "type": "schema",
+            "bytes": 4096
+          },
+          {
+            "type": "table",
+            "bytes": 1167360
+          }
+        ],
+        "wallMs": 66.2079,
+        "cpuMicros": {
+          "user": 94000,
+          "system": 16000
+        }
+      }
+    ],
+    "orderedRoundtripEqual": true,
+    "foreignKeysPassed": true,
+    "scratchDatabasesRemoved": true,
+    "retainedInputUnchanged": true,
+    "limits": [
+      "Only the existing import, delay import and export rows and minimal parent identities are copied. Prototypes are not production schema migrations.",
+      "Same SQLite runtime and page size, fresh serial databases. Process CPU and wall only; no job commit, physical I/O, transient journal peaks or concurrency."
+    ]
+  }
+}
