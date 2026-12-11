@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-033 — Missing staged historical input returned a raw filesystem error
+
+Requirements: IDX-003, SEC-001, API-001. On `6f38625`, the historical input reader let the initial missing-leaf error escape as `ENOENT` with the local path. The existing bounded input checks exercised present and unsafe files. The added cleanup regression failed on the missing input.
+
+Initial absence now returns a typed `SNAPSHOT_UNAVAILABLE` with a path-free message. The existing file identity, link, size and digest checks still apply. Three retained CAB staging cycles returned the typed absence after removing verified disposable copies and refused same-size substituted bytes before the exact retained copies were restored. [Retained local recovery proof](evidence/historical-retained-local-recovery-2026-12-10.json)
+
 ## ESC-032 — Equivalent dependency replay could add a second edge
 
 Requirements: IDX-003–004, ADR-021, V-HIST-01. On `eba8964`, a disposable copy of the retained x64 checkpoint ledger accepted a blocked reconstruction edge and then stored a second row for the same fields in a different object-key order. The ID was derived from the caller's object serialization.
