@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { parseH0Html, combineH0Inventory } from '../src/historical-html.js';
 import { reconcileHistoricalInventory } from '../src/historical-inventory.js';
-import { h0Urls, h0FollowupUrls, historicalCatalogDetailResearchUrls, historicalCatalogCandidateDetailUrls } from '../src/historical-source.js';
+import { h0Urls, h0FollowupUrls, h0HeldOutUrls, historicalCatalogDetailResearchUrls, historicalCatalogCandidateDetailUrls } from '../src/historical-source.js';
 
 const id = '00000000-0000-0000-0000-000000000001';
 function row(title = 'Synthetic x64 (KB5043080)') {
@@ -30,6 +30,17 @@ test('observed Catalog layout preserves declared update identity with unknown fi
   assert.equal(update.updateId, id); assert.equal(update.revision, null);
   assert.equal(update.architecture, 'x64'); assert.equal(update.packageFiles, null);
   assert.equal(reconcileHistoricalInventory(result.inventory).coverage.historicalPackageDenominator, null);
+});
+
+test('held-out Catalog query binds its KB and Windows 10 HTML stays context', () => {
+  const result = parse(catalog(row('Synthetic Windows 11 23H2 x64 (KB5041585)'), undefined, 'KB5041585'), h0HeldOutUrls[0]!);
+  assert.deepEqual(result.inventory.updates[0]!.kbs, ['KB5041585']);
+  assert.equal(result.inventory.updates[0]!.architecture, 'x64');
+  assert.equal(result.inventory.updates[0]!.packageFiles, null);
+  assert.equal(parse(catalog(row(), undefined, 'KB5041585'), h0HeldOutUrls[0]!).inventory.evidence[0]!.extraction, 'unsupported');
+  const win10 = parse('<html>Windows 10 release information</html>', h0HeldOutUrls[1]!);
+  assert.equal(win10.diagnostics.state, 'windows10-release-layout-unverified');
+  assert.deepEqual(win10.inventory.releases, []);
 });
 
 test('localized titles parse explicit architecture tokens without interpreting localized dates', () => {

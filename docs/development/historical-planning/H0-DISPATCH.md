@@ -86,3 +86,14 @@ node dist/scripts/h0-reconcile.js --offline --followup --capture 65886d3a0301bb3
 ```
 
 H0 is still partial. The authorized four requests are complete and not replay permission. Package-file discovery/integrity, normalized servicing relationships, representative payload/reconstruction benchmarks and V-HIST-01 remain open. Do not automatically POST to DownloadDialog, follow supersedence links or acquire binaries. Next useful work is to inspect the already captured relationship/source evidence offline and prepare a concrete bounded file-list metadata proof if needed; any new live method/budget requires its own scope.
+
+## Proposed held-out source discovery
+
+The retained Windows 11 release-history body has SHA-256 `8c567d2076814fd777134b971b045f25d805f403413841dadb23495ade99e78d`. Its standard Windows 11 23H2 table has a Windows build `22631.4037` row for KB5041585 dated 2024-08-13. The row selects a pre-checkpoint servicing candidate. The exact x64 Catalog update identity and file declaration remain open.
+
+The `--live-held-out` profile proposes two fixed GETs in order. It stops on the first failure and follows no redirects or links. Each response is limited to 2 MiB and 30 seconds, with 4 MiB and 60 seconds overall.
+
+1. `https://www.catalog.update.microsoft.com/Search.aspx?q=KB5041585` supplies candidate Catalog identities for the selected historical KB. The offline parser records explicit row architecture and title and preserves unknown package files and revision.
+2. `https://learn.microsoft.com/en-us/windows/release-health/release-information` supplies authoritative Windows 10 release history for 22H2 candidate selection. Its layout remains unverified, so the offline result preserves the page as context without selecting a KB.
+
+Run `node dist/scripts/h0-capture.js --live-held-out` only after separate authorization and verified source integration. `node dist/scripts/h0-reconcile.js --offline --held-out --capture <revision>` replays a complete capture privately. A partial, unexpected-layout, or throttled capture requires review before any follow-up. Package declarations and acquisition remain separately authorized.

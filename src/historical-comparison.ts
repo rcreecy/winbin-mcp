@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { historicalCatalogAssociation, historicalCatalogAssociationId } from './historical-catalog-association.js';
 import { historicalReconstructionPairId, historicalReconstructionPairSchema, maxComparisonDebugIdentities } from './historical-ledger.js';
 import type { HistoricalComparisonDebugIdentity, HistoricalComparisonPair, HistoricalComparisonQuery, HistoricalReconstructionPair } from './historical-ledger.js';
 import { researchContext, researchContextUri } from './research.js';
@@ -186,4 +187,40 @@ export function verifyHistoricalReconstructionManifest(value: unknown) {
     throw new Error('Reconstruction snapshot or manifest digest mismatch.');
   }
   return { ...projection, snapshotId, citation, manifestSha256 };
+}
+
+const catalogReconstructionManifest = z.object({
+  kind: z.literal('historical-catalog-reconstruction'),
+  schemaVersion: z.literal(1),
+  associationId: sha256,
+  association: historicalCatalogAssociation,
+  reconstruction: reconstructedPairManifest,
+  snapshotId: z.string().regex(/^historical-catalog-reconstruction:[a-f0-9]{64}$/),
+  citation: portableCitation,
+  manifestSha256: sha256,
+}).strict();
+
+export function buildCatalogReconstructionManifest(associationId: string, associationInput: unknown, reconstructionInput: unknown) {
+  const association = historicalCatalogAssociation.parse(associationInput);
+  const reconstruction = verifyHistoricalReconstructionManifest(reconstructionInput);
+  if (historicalCatalogAssociationId(association) !== associationId || association.pairId !== reconstruction.pairId ||
+      association.baseline.outerSha256 !== reconstruction.pair.baseline.outerSha256 ||
+      association.descendant.outerSha256 !== reconstruction.pair.descendant.outerSha256) {
+    throw new Error('Catalog association and reconstruction identities do not match.');
+  }
+  const projection = { kind: 'historical-catalog-reconstruction' as const, schemaVersion: 1 as const,
+    associationId, association, reconstruction };
+  const snapshotId = 'historical-catalog-reconstruction:' + portableDigest(projection);
+  const envelope = { ...projection, snapshotId, citation: buildPortableCitation(snapshotId) };
+  return { ...envelope, manifestSha256: portableDigest(envelope) };
+}
+
+export function verifyCatalogReconstructionManifest(value: unknown) {
+  const parsed = catalogReconstructionManifest.parse(value);
+  const expected = buildCatalogReconstructionManifest(parsed.associationId, parsed.association, parsed.reconstruction);
+  if (expected.snapshotId !== parsed.snapshotId || expected.manifestSha256 !== parsed.manifestSha256 ||
+      portableDigest(parsed.citation) !== portableDigest(expected.citation)) {
+    throw new Error('Catalog reconstruction snapshot or manifest digest mismatch.');
+  }
+  return expected;
 }
