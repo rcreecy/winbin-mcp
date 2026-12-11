@@ -73,6 +73,15 @@ The CIX declares a 206,292-byte `RAW` source range. The exact retained PSF match
 The work emitted private receipts and materialized zero package bytes. Native inspection ran one worker per scope under the existing 2 GiB, two-process Job Object, 60-second deadline and bounded diagnostics. The index read peaked at 105,304,064 bytes of process-family committed memory and took 2.753 seconds. The read-only PSF range verification used a 1 MiB buffer and took 1.862 seconds. Job read/write counters measure logical process I/O. No physical peak disk claim is made. Next, independently identify the matching component artifact and exact base for this PA31 route, or identify a separate transform that names the exact deployment-CAB target. Qualified continuity and reconstruction remain open.
 
 
+### Paired UpdateAgent component manifests
+
+The KB5043080 and KB5048667 servicing WIMs each contain a digest-bound DCM1 manifest named for the component identified in their respective CIX indexes. Both manifests decoded in memory with the same 9,066-byte installed Windows servicing dictionary. Each decoded to 3,325 bytes. Their DCM1 headers carry no output digest. A second pass reproduced both decoded XML SHA-256 values recorded in the first pass before projecting the DLL digest declarations. [Paired retained evidence](evidence/historical-b1-dcm-component-pair-2026-12-11.json)
+
+Both manifests declare `Microsoft-OneCore-UnifiedUpdatePlatform-UpdateAgent`, amd64, neutral language and token `31bf3856ad364e35`. KB5043080 declares version `10.0.26100.1591`. KB5048667 declares `10.0.26100.2454`. Both name `UpdateAgent.dll` and declare a SHA-256 with the identity transform. Each declaration matches the corresponding PA31 target header. These manifest digests supply expected byte identities from outside the delta stream. The retained deployment-CAB versions differ from their corresponding component manifests and PA31 headers. [Descendant PA31 observation](evidence/historical-b1-retained-cix-pa31-2026-12-10.json)
+
+Each inspection decoded one 64 MiB solid WIM block and capped the manifest output at 64 KiB in memory. The two digest-projection runs took 4.095 and 5.876 seconds and each peaked below 172 million bytes of Job Object committed memory. No package files were written and no DLL delta was applied. The declarations qualify the assembly identity and expected outputs. Actual binary continuity and reconstruction still require the exact admissible source bytes and a verified transform application. Microsoft documents that post-checkpoint updates are based on the last checkpoint. The retained KB5043080 component target is therefore the next candidate source for the KB5048667 route, pending exact source admission and verified application. [Microsoft checkpoint model](https://learn.microsoft.com/en-us/windows/deployment/update/catalog-checkpoint-cumulative-updates)
+
+
 ### Retained reconstruction gap replay
 
 On `eba8964` a disposable copy of the combined retained ledger initially had no reconstruction row for the x64 KB5048667 deployment CAB. The supported dependency writer admitted one `reconstruction/blocked` row for its exact package identity. The row binds the prior PSF/WIM and artifact evidence and retains a null target until a component and transform entry are verified. The read-only readiness projection reported a blocked dependency, missing target identity and no admitted target. It continued to report unqualified continuity and unproven coverage.
@@ -177,7 +186,7 @@ The four existing dependency records and the x64 comparison remained identical i
 
 ## Next bounded work
 
-1. Resolve the component manifest and independent base for the observed PA31 entry, or locate a different delta that names the deployment-CAB artifact. The recorded PA31 header has a different target size and digest. Keep `UpdateAgent.dll` continuity unresolved until the component identity binds both observations.
+1. Resolve the exact admissible source bytes for the two component PA31 entries, whose target SHA-256 values now match both assembly manifests. If pursuing deployment-CAB continuity, locate separate transforms that name those exact artifact digests.
 2. Confirm the exact baseline bytes, independently expected hydrated SHA-256 and bounded worker capability before attempting reconstruction.
 3. Record failed and deferred strata alongside completed strata in the integrated V-HIST-01 resource, replay, query and cleanup matrix.
 

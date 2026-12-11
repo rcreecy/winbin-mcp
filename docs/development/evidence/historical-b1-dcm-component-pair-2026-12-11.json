@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "retained paired DCM1 assembly manifest semantic projection",
+  "date": "2026-12-11",
+  "experimentRevision": "e446f6a8b7ac3050b19b25043b022ee6b319d8cb",
+  "projection": {
+    "name": "Microsoft-OneCore-UnifiedUpdatePlatform-UpdateAgent",
+    "architecture": "amd64",
+    "language": "neutral",
+    "publicKeyToken": "31bf3856ad364e35"
+  },
+  "dictionary": {
+    "carrier": "installed Windows WinSxS servicing-stack resource data",
+    "resourceType": 614,
+    "resourceId": 1,
+    "carrierSha256": "11b5f61471b82ab8bd7b25ef638e560bd315c41c781343fdd132cce54c08ad39",
+    "bytes": 9066,
+    "sha256": "0ad8f100f1c56f4a1aad990defade9191f7d5be929b930a04160ebbf99cd6b46",
+    "observedSameResourceInInstalledServicingStackVersions": [
+      "10.0.26100.1",
+      "10.0.26100.9971",
+      "10.0.26100.10248"
+    ]
+  },
+  "runtime": {
+    "systemApi": "UpdateCompression.dll",
+    "systemApiSha256": "f3c2f543ba7416ac49cb196002fff2752bc50887efbf89f43ff0a4b80743acf6",
+    "jobWrapperSha256": "67d64df418fd92744cfca7e4acd7a70d51311cd41a128cb8536ed1cbbc8182cd",
+    "expandedWimBlockMaxBytes": 67108864,
+    "decodedXmlMaxBytes": 65536,
+    "jobCommitMaxBytes": 2147483648,
+    "activeProcessesMax": 2,
+    "deadlineMs": 60000,
+    "cleanupMs": 5000
+  },
+  "versions": [
+    {
+      "kb": "KB5043080",
+      "componentVersion": "10.0.26100.1591",
+      "outerSha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+      "innerSha256": "43738faac82aafb3975ad81e82c3e738940236ebdc10d4d605c17aea08bccdbf",
+      "cixSha256": "5965409a6ea8efba189c43ea69038ba212f7137f8c60c54ac99d6061c13ca465",
+      "dcmSha256": "3e74fdb2bf830c36c225a80ebca260b145cb59ecc7814873c2795502d09c7836",
+      "dcmBytes": 476,
+      "decodedXmlSha256": "12729c55c3b351423457f1c1e583d58e510b22f28f4a91018d2f3784ba017e4a",
+      "decodedXmlBytes": 3325,
+      "dcmHeaderCarriesDigest": false,
+      "firstDecodedXmlReceiptSha256": "5131b91acd0edf006a3e175c1aa175e94ea6bbc03acb8c55f85bf4aee6428dd4",
+      "digestProjectionReceiptSha256": "79105e51050040aacf74c35a9d13e6444352c1af98191b236c3eff4396b009b9",
+      "dispatchSha256": "a18cf9bcc46a3af842f3bcea3ff05908f4dbd7810dc23d0fa7f0ed281253b31d",
+      "decoderSha256": "ffdd3eee6c8c6a8748d3628b8b860b4ea3c59e48f152c17a334a268db4bd858b",
+      "componentFileDigest": {
+        "file": "UpdateAgent.dll",
+        "algorithm": "http://www.w3.org/2000/09/xmldsig#sha256",
+        "transforms": [
+          "urn:schemas-microsoft-com:HashTransforms.Identity"
+        ],
+        "sha256": "629ff6a5a09de95ec31bdb9e0d0e63d51d324449281f06d3b53388ed353a9a9e"
+      },
+      "pa31TargetHeader": {
+        "receiptSha256": "e27a571716339028cd51790823fac058fddba12135747feb0f6f65da7b758628",
+        "targetBytes": 3810720,
+        "targetSha256": "629ff6a5a09de95ec31bdb9e0d0e63d51d324449281f06d3b53388ed353a9a9e",
+        "matchesManifestFileDigest": true
+      },
+      "deploymentArtifact": {
+        "bytes": 4019616,
+        "sha256": "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8",
+        "matchesManifestFileDigest": false
+      },
+      "resourceMetrics": {
+        "sourceRevision": "e446f6a8b7ac3050b19b25043b022ee6b319d8cb",
+        "elapsedMs": 4094.8637,
+        "processCount": 1,
+        "userCpu100ns": 41562500,
+        "systemCpu100ns": 8125000,
+        "logicalReadBytes": 698183907,
+        "logicalWriteBytes": 253628,
+        "peakJobCommitBytes": 171208704
+      }
+    },
+    {
+      "kb": "KB5048667",
+      "componentVersion": "10.0.26100.2454",
+      "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+      "innerSha256": "5eddc7db8d7e7eec1f5bd596749a4b6e8dfeaf4e1144fed3b7bbb6086005ccc9",
+      "cixSha256": "96739fb1dfd2f828a8df93b8530bdfc2022b9576124ccbed0d1e7de1bf2eff31",
+      "dcmSha256": "b176d71c889faff00600df131c9f3944cb7bd6c52e52226316d53ebd81261898",
+      "dcmBytes": 477,
+      "decodedXmlSha256": "ab2374c23edb00f09ee49ad054b7069bb38da92122183c1c0369e9cd05abf58f",
+      "decodedXmlBytes": 3325,
+      "dcmHeaderCarriesDigest": false,
+      "firstDecodedXmlReceiptSha256": "f5ca8d24f2089718186dd2ad6793ec454a799388ec3ced06800583cc0f742202",
+      "digestProjectionReceiptSha256": "f3b9cb126111fe5eb8d5b34945a36dba5eda7b8db61d93aa0c66ab99beeac0d2",
+      "dispatchSha256": "e911bfce4c4a1bfede8179cdb45a6b6ef3d07cfbf6bdffb9749b09bd5a637e2a",
+      "decoderSha256": "80504c38f6fc82ce46d67058838203dfed8011e9444fcb3a89786bc20cd83b21",
+      "componentFileDigest": {
+        "file": "UpdateAgent.dll",
+        "algorithm": "http://www.w3.org/2000/09/xmldsig#sha256",
+        "transforms": [
+          "urn:schemas-microsoft-com:HashTransforms.Identity"
+        ],
+        "sha256": "d0cdf50190174927612447e4eee8819d1973c177d36fe4218e170c4730732f81"
+      },
+      "pa31TargetHeader": {
+        "receiptSha256": "c75c8b3c0b7ccb06c5cc328939f6df44721b0797fc55c623ec063d6b6ede1a09",
+        "targetBytes": 3884488,
+        "targetSha256": "d0cdf50190174927612447e4eee8819d1973c177d36fe4218e170c4730732f81",
+        "matchesManifestFileDigest": true
+      },
+      "deploymentArtifact": {
+        "bytes": 4093344,
+        "sha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+        "matchesManifestFileDigest": false
+      },
+      "resourceMetrics": {
+        "sourceRevision": "e446f6a8b7ac3050b19b25043b022ee6b319d8cb",
+        "elapsedMs": 5876.1987,
+        "processCount": 1,
+        "userCpu100ns": 50625000,
+        "systemCpu100ns": 10156250,
+        "logicalReadBytes": 690920004,
+        "logicalWriteBytes": 253596,
+        "peakJobCommitBytes": 171745280
+      }
+    }
+  ],
+  "disposition": {
+    "assemblyIdentityContinuity": "verified manifest declarations",
+    "binarySourceIdentity": "unverified",
+    "artifactReconstruction": "unverified",
+    "vHist01": "partial",
+    "binaryDeltasApplied": 0,
+    "materializedPackageBytes": 0,
+    "physicalDiskPeakMeasured": false
+  }
+}
