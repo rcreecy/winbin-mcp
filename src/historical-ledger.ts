@@ -363,6 +363,22 @@ export class HistoricalLedger {
   }
   close(): void { this.db.close(); }
 
+  /** Check the exact committed projection and package membership without opening a writer. */
+  hasAssemblyManifest(input: unknown): boolean {
+    const value = historicalAssemblyManifestResult.parse(input);
+    const { memberSha256, memberBytes, extractorSha256, configurationSha256, projection } = value;
+    return Boolean(this.db.prepare(`
+      SELECT 1 FROM historical_assembly_manifest_members m JOIN historical_assembly_manifest_work w ON w.id=m.work_id
+      WHERE m.package_id=(SELECT min(id) FROM packages WHERE sha256=? AND evidence_sha256=? AND size=? HAVING count(*)=1)
+        AND m.member_name=? AND w.id=? AND w.member_sha256=? AND w.member_bytes=?
+        AND w.extractor_sha256=? AND w.configuration_sha256=? AND w.namespace=? AND w.element_count=?
+        AND w.maximum_depth=? AND w.identity_declarations=? AND w.provider_elements=?`)
+      .get(value.packageSha256, value.sourceEvidenceSha256, value.packageBytes, value.memberName,
+        hash(['assembly-manifest-v1', memberSha256, extractorSha256, configurationSha256]), memberSha256, memberBytes,
+        extractorSha256, configurationSha256, projection.namespace, projection.elementCount,
+        projection.maximumDepth, projection.identityDeclarations, projection.providerElements));
+  }
+
   /** Store a validated projection with its exact source membership, independently of the PE corpus. */
   commitAssemblyManifest(input: unknown) {
     const value = historicalAssemblyManifestResult.parse(input);
