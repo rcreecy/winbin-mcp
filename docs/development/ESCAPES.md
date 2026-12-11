@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-028 — WIM manifest allocated before its size check
+
+Requirements: IDX-004, SEC-001–002, V-HIST-01. On `b83549e`, the WIM adapter read the entire manifest into memory before checking the existing 64 KiB limit. The focused source guard failed on the inherited implementation. The existing preflight continued to refuse a manifest one byte over the limit after reading it.
+
+The adapter now checks the open stream's length before allocating, then reads exactly that length and checks EOF. A shortened or lengthened input fails before parsing. The Windows inert test accepts an exact-limit manifest through to the existing destination check and rejects a manifest one byte above the limit. Both paths preserve the existing member and emit no extraction report. This preflight proof did not invoke WIMGAPI or read a retained update.
+
 ## ESC-024 — WIM adapter promotion could replace retained evidence
 
 Requirements: IDX-002, ACQ-003, SEC-001 and VER-001. The reported create-new WIM receipt behavior was checked with fresh destinations only. The adapter used a forced member move and a report existence check followed by a replacing write. A pre-existing member or a late report collision could therefore replace evidence. This was confirmed by source inspection. No lost retained evidence was observed.

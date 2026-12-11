@@ -26,8 +26,14 @@ if (Test-Path -LiteralPath $reportPath) { throw 'WIM extraction report already e
 $manifestPath = Full-RegularPath $Manifest 'manifest'
 $wimItem = Get-Item -LiteralPath $wim
 if ($wimItem.PSIsContainer -or $wimItem.Length -le 0 -or $wimItem.Length -gt 2GB) { throw 'WIM input is outside the 2 GiB bound.' }
-$raw = [IO.File]::ReadAllBytes($manifestPath)
-if ($raw.Length -gt 65536) { throw 'Manifest exceeds the 64 KiB bound.' }
+$manifestStream = [IO.File]::Open($manifestPath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+try {
+    $manifestLength = $manifestStream.Length
+    if ($manifestLength -gt 64KB) { throw 'Manifest exceeds the 64 KiB bound.' }
+    $raw = [byte[]]::new([int]$manifestLength)
+    $manifestStream.ReadExactly($raw, 0, $raw.Length)
+    if ($manifestStream.ReadByte() -ne -1) { throw 'Manifest length changed during read.' }
+} finally { $manifestStream.Dispose() }
 $text = [Text.UTF8Encoding]::new($false, $true).GetString($raw)
 $plan = $text | ConvertFrom-Json -AsHashtable
 if ($plan.Keys.Count -ne 2 -or -not $plan.ContainsKey('schemaVersion') -or -not $plan.ContainsKey('members') -or [int]$plan.schemaVersion -ne 1) { throw 'Manifest schema is unsupported.' }
