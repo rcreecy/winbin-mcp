@@ -1,8 +1,8 @@
 import { WinbinError } from './errors.js';
 import type { ErrorCode } from './errors.js';
-import { historicalContractUrls, historicalScriptUrls, historicalResearchUrls, historicalResearchTailUrls, h0HeldOutUrls } from './historical-source.js';
+import { historicalContractUrls, historicalScriptUrls, historicalResearchUrls, historicalResearchTailUrls, h0HeldOutUrls, historicalWindows10SearchUrls } from './historical-source.js';
 
-const fixedLocations = new Set([...historicalContractUrls, ...historicalScriptUrls, ...historicalResearchUrls, ...historicalResearchTailUrls, ...h0HeldOutUrls]);
+const fixedLocations = new Set([...historicalContractUrls, ...historicalScriptUrls, ...historicalResearchUrls, ...historicalResearchTailUrls, ...h0HeldOutUrls, ...historicalWindows10SearchUrls]);
 
 export interface ContractFailureObservation {
   url: string;
