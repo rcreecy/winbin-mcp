@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "revision": "9b9774415297732eceb2711856ac52646c730ac9",
+  "node": "24.24.0",
+  "npm": "11.21.3",
+  "archiveSha256": "0561a2f7ae9a85bf2401dbbf83db63ca90a9fea66de07d848520e3cb7312fe66",
+  "archiveFiles": 1107,
+  "unpackedBytes": 15519071,
+  "lockSha256": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d",
+  "npmSignatureAuditSha256": "ca71a50cfd7ccee30511f870de3145fc2673f7963fc45ba8e1ad5ea9369459d6",
+  "bundled": [
+    {
+      "name": "@modelcontextprotocol/core",
+      "version": "2.4.0",
+      "verifiedRegistrySha512": "cfc4012aa75f5cb3f390b42e1b8c69f21ad510c9b53d9d4883130ddac31b26216200a3965e7033a205e7d96e1aa880653f579ae94e728aa56abaf50d3350a3e9",
+      "registryFiles": 37,
+      "bundledFiles": 37,
+      "bundledInventorySha256": "18a0df440e5b384d10861caeb7d75910510a7f30a1481b99564c3c59378f2266",
+      "bundledOnlyPaths": [],
+      "registryOnlyPaths": [],
+      "changedAgainstRegistry": [],
+      "changedAgainstLockedInstall": [],
+      "licenseSha256": "0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a",
+      "verifiedPredicateCount": 2,
+      "registryUnpackedBytes": 1370840
+    },
+    {
+      "name": "@modelcontextprotocol/server",
+      "version": "2.4.0",
+      "verifiedRegistrySha512": "ae047dcb149a009f9b72c8bf5eba13fd2d807cf8885a5a17027add7d84829acf62bd58eed22b21bbfc16d09db51e8ebe64e475afb4727916e3891b85f3b8b1e5",
+      "registryFiles": 117,
+      "bundledFiles": 117,
+      "bundledInventorySha256": "079a7e385ac37fd12205588e26aa915b51821c90ffc65f1217c89deda8d8475f",
+      "bundledOnlyPaths": [],
+      "registryOnlyPaths": [],
+      "changedAgainstRegistry": [],
+      "changedAgainstLockedInstall": [],
+      "licenseSha256": "0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a",
+      "verifiedPredicateCount": 2,
+      "registryUnpackedBytes": 7023377
+    },
+    {
+      "name": "zod",
+      "version": "4.6.7",
+      "verifiedRegistrySha512": "83c5b60f6914e9af2e9ed734e777d7d6e5412b333bcaa0315bfdf3c24f37fba472176f9228eb95f9cd30043854c335753da19aa66647fab99c5333dffb7086c2",
+      "registryFiles": 840,
+      "bundledFiles": 840,
+      "bundledInventorySha256": "a5b78c4af0625019ac05135eb546bae1793ad2a88a065b146ec387abce6d56ca",
+      "bundledOnlyPaths": [],
+      "registryOnlyPaths": [],
+      "changedAgainstRegistry": [],
+      "changedAgainstLockedInstall": [],
+      "licenseSha256": "3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8",
+      "verifiedPredicateCount": 2,
+      "registryUnpackedBytes": 6148944
+    }
+  ],
+  "legalStatus": "not-cleared",
+  "evidenceClass": "locked npm registry provenance, complete archive dependency byte parity, and hosted plus local clean installs",
+  "hosted": {
+    "runId": "48869982191",
+    "countsReceiptSha256": "d3d677a91306abb3e27dcb480003fa9d2152be4f7412b72933ed6b031ce6a7a2",
+    "jobs": [
+      {
+        "platform": "windows-latest",
+        "jobId": 150283527454,
+        "archiveSha256": "0561a2f7ae9a85bf2401dbbf83db63ca90a9fea66de07d848520e3cb7312fe66",
+        "tests": 740,
+        "pass": 740,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "platform": "macos-15-intel",
+        "jobId": 150283527626,
+        "archiveSha256": "0561a2f7ae9a85bf2401dbbf83db63ca90a9fea66de07d848520e3cb7312fe66",
+        "tests": 740,
+        "pass": 735,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 5,
+        "todo": 0
+      },
+      {
+        "platform": "ubuntu-latest",
+        "jobId": 150283527639,
+        "archiveSha256": "0561a2f7ae9a85bf2401dbbf83db63ca90a9fea66de07d848520e3cb7312fe66",
+        "tests": 740,
+        "pass": 735,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 5,
+        "todo": 0
+      }
+    ]
+  },
+  "localCleanInstall": {
+    "installedArchiveFiles": 1107,
+    "changedAgainstExactArchive": 0,
+    "additionalPackageFetches": 0,
+    "archiveSha256": "0561a2f7ae9a85bf2401dbbf83db63ca90a9fea66de07d848520e3cb7312fe66",
+    "cliCitation": true,
+    "stdioMcpStatus": true,
+    "offlineInstall": true,
+    "installScripts": false
+  },
+  "limits": [
+    "The npm registry signature verification covers the three exact locked upstream dependency archives.",
+    "The project archive was built and installed locally and by the three hosted CI jobs. It has no project signing or release receipt.",
+    "The byte and notice checks preserve the existing not-cleared legal status for ownership, source and field review and rights acceptance."
+  ]
+}
