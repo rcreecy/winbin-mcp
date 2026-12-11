@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "0a9f5c879773f0e88c3272303722cae7d7fd7cca",
+  "node": "v24.24.0",
+  "code": {
+    "historical-input": "d94f3d0bb3b5f3682117ec8e7dd17181aa91f5258bfc2a0c0d96ab6e172fd5e3",
+    "cab": "5a00bec4ff5d032e383301924a2851eb6302353207393e50dfd43bb0a6025ad0",
+    "pe": "03663365387849224972f158daa8740ed111088c4cc975cdcc7daf3177f31fd1",
+    "pe-checksum": "b7a5d1211bbff748627c4c4ff486eac35616b0cd4897c2fb77c374606f612154",
+    "pe-similarity": "09dabe5c36ed70e3b5a4af8aaa579f71d5c453bab1494035acbc7e53df852615",
+    "errors": "4a41cc2240fb3cc052d3c2788a97100b34a59a7e62051ace23cd7172f31bb48c"
+  },
+  "driverSha256": "fe769aa8e09e1a668f50b62755369343470e4e35916f8b33de52ca5b73c217ea",
+  "lockSha256": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d",
+  "priorReportSha256": "229ba31a401a610fa350f31ea7e47ed8b24ffb9cc654f9528b07db7a1d6d868a",
+  "configuration": {
+    "limits": {
+      "repeatsPerProcess": 8,
+      "processesPerMode": 2,
+      "cabBytes": 10000000,
+      "childTimeoutMs": 12000,
+      "stdoutBytes": 4096,
+      "oldSpaceMiB": 160,
+      "parallelWorkers": 1
+    },
+    "modes": [
+      "inspectPe",
+      "inspectPeStructure",
+      "inspectPeIntelligence",
+      "inspectPeDebugIntelligence",
+      "inspectPeVersionIntelligence",
+      "inspectPeLoadConfigurationIntelligence",
+      "inspectPeSignedEnvelopeIntelligence",
+      "inspectPeSimilarityIntelligence",
+      "inspectPeChecksumIntelligence"
+    ],
+    "scope": "one previously identified artifact per retained CAB"
+  },
+  "configurationSha256": "465d07090b4c53c731417fcc9ce5b50a9995c21243eef9f2633a53687f67e4d7",
+  "trialTuple": [
+    "verifiedReadMs",
+    "selectedExtractionMs",
+    "8xPeWallMs",
+    "8xPeCpuUs",
+    "processPeakRssKiB",
+    "processCpuUs"
+  ],
+  "trials": 108,
+  "negative": {
+    "artifactMismatchRefused": true,
+    "parserCalls": 0
+  },
+  "privateReceiptSha256": "596e699057096dcaea94646c35689d9dd46aede609af66b0f2e8c69fb60eb58a",
+  "subjects": [
+    {"kb":"KB5045520","architecture":"x64","group":"setup-du","packageSha256":"a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03","size":9333093,"target":"compatctrl.dll","targetSha256":"53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160","profiles":[
+      {"parser":"inspectPe","projectionBytes":154,"projectionSha256":"9f8bccd9c62afb7dc8675bc8b4997d4ab3cc7c20cc58488f5789550b0758b8fd","artifactBytes":198088,"trials":[[35.932,176.211,5.196,0,115340,343000],[23.579,161.985,3.43,0,113740,374000]]},
+      {"parser":"inspectPeStructure","projectionBytes":1925,"projectionSha256":"fb4963916dbfac8664f9c041c2e82f47e9778cd8a3952ba08f1b188d9fb34a53","artifactBytes":198088,"trials":[[24.25,157.097,8.763,0,113648,312000],[22.275,156.457,7.04,0,115716,343000]]},
+      {"parser":"inspectPeIntelligence","projectionBytes":20674,"projectionSha256":"d3107b9b3459f46c63f1b4cadf6f071c9b955ca38c51e372e561cbd014c20720","artifactBytes":198088,"trials":[[21.981,164.167,13.872,31000,115264,327000],[21.964,144.549,20.865,16000,119728,296000]]},
+      {"parser":"inspectPeDebugIntelligence","projectionBytes":21616,"projectionSha256":"5612c152d7b14354910d0e6d2bccef00c6a4c345070adcf62162401eff40419f","artifactBytes":198088,"trials":[[20.606,145.043,20.203,16000,113896,359000],[21.269,159.32,23.839,16000,114820,374000]]},
+      {"parser":"inspectPeVersionIntelligence","projectionBytes":22003,"projectionSha256":"9e5ee8b9d72e6e89fa798d37fec71aeb8f82c89252094f728c7020d86f41d01a","artifactBytes":198088,"trials":[[27.272,174.467,30.799,47000,117212,390000],[21.057,147.392,22.749,62000,113368,311000]]},
+      {"parser":"inspectPeLoadConfigurationIntelligence","projectionBytes":22143,"projectionSha256":"10ea01edadedaaca902074a7cb38377ad01a17c7f2d8b64fd88a77f4a5e5cd93","artifactBytes":198088,"trials":[[24.36,174.317,32.729,63000,116768,437000],[22.12,151.197,33.408,64000,114988,375000]]},
+      {"parser":"inspectPeSignedEnvelopeIntelligence","projectionBytes":22463,"projectionSha256":"723a4400c6ca18a6be7a061391d985153378ee5dec5cb049b45801a9c355a66c","artifactBytes":198088,"trials":[[23.829,183.666,45.604,47000,119420,405000],[22.544,188.092,46.717,78000,115632,437000]]},
+      {"parser":"inspectPeSimilarityIntelligence","projectionBytes":24524,"projectionSha256":"8583fd59a8cb7ec529900f12ce08b0cb9e99eaf16bb1c7ec307942ab9316028d","artifactBytes":198088,"trials":[[27.934,169.627,49.571,78000,114136,421000],[26.283,162.251,43.384,63000,127812,421000]]},
+      {"parser":"inspectPeChecksumIntelligence","projectionBytes":24662,"projectionSha256":"f63792e13928fecc4f9620b7a6feb5885d398887507c2f591a1e6459237c997e","artifactBytes":198088,"trials":[[26.59,175.853,62.02,94000,105668,515000],[22.628,161.135,51.58,78000,114396,374000]]}
+    ]},
+    {"kb":"KB5046339","architecture":"x64","group":"setup-du","packageSha256":"e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613","size":9336913,"target":"compatctrl.dll","targetSha256":"e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583","profiles":[
+      {"parser":"inspectPe","projectionBytes":153,"projectionSha256":"b011d96d63f44c020c28be8e7358916319519a4c69b0a438c3e434ac7f6025b8","artifactBytes":198048,"trials":[[24.34,176.164,3.408,0,115560,358000],[21.764,146.388,3.262,0,113368,265000]]},
+      {"parser":"inspectPeStructure","projectionBytes":1924,"projectionSha256":"ceb2676239507b4bad56bef2cca4dd4c26f6dcc7a4d646a307c21d8bc4624616","artifactBytes":198048,"trials":[[23.524,172.16,11.031,0,122388,296000],[33.651,217.096,15.813,31000,96580,405000]]},
+      {"parser":"inspectPeIntelligence","projectionBytes":20673,"projectionSha256":"cf820b91d0c059fecfa6557a76c21d5d3e14b796231a1702032b6334653f3d3e","artifactBytes":198048,"trials":[[24.365,178.012,18.018,16000,113304,374000],[25.561,192.529,21.254,47000,119872,390000]]},
+      {"parser":"inspectPeDebugIntelligence","projectionBytes":21611,"projectionSha256":"5909028f933e40cd562f1ead2b65b6ad2bc50b4073c7b37970ef059e35c30305","artifactBytes":198048,"trials":[[24.804,170.146,17.543,15000,117064,343000],[24.692,161.638,15.117,47000,114328,390000]]},
+      {"parser":"inspectPeVersionIntelligence","projectionBytes":21998,"projectionSha256":"fba51a9c3692516f26d53457d1e8440ed38d9db58ea2a393af5cd3a83bd18f1b","artifactBytes":198048,"trials":[[21.85,172.854,28.322,31000,119416,327000],[30.849,170.769,29.52,31000,116932,343000]]},
+      {"parser":"inspectPeLoadConfigurationIntelligence","projectionBytes":22138,"projectionSha256":"daba63f9b6c14582f04635de76a231f8b59753c1c3492b2467ded197331f6be9","artifactBytes":198048,"trials":[[35.113,212.684,46.252,63000,126008,453000],[27.182,186.032,48.063,78000,119104,437000]]},
+      {"parser":"inspectPeSignedEnvelopeIntelligence","projectionBytes":22458,"projectionSha256":"b0f05deab35022a27343d016a888ad67cf8c90363613510c991ad5e38a458674","artifactBytes":198048,"trials":[[29.795,183.563,59.003,78000,125228,499000],[23.845,186.573,57.676,62000,122108,390000]]},
+      {"parser":"inspectPeSimilarityIntelligence","projectionBytes":24519,"projectionSha256":"4c6b5976a56ca654306f21c94229909f580afedd14b723ffe26de8e8461198c0","artifactBytes":198048,"trials":[[38.884,197.966,62.465,63000,125824,515000],[27.668,185.724,60.85,63000,114836,484000]]},
+      {"parser":"inspectPeChecksumIntelligence","projectionBytes":24657,"projectionSha256":"8a2030a59f78d16031162da6b9176ae69f56e2cc40982959b70c66b564477c7e","artifactBytes":198048,"trials":[[26.743,176.795,84.837,94000,121552,484000],[22.712,165.388,53.558,94000,122404,452000]]}
+    ]},
+    {"kb":"KB5043080","architecture":"x64","group":"checkpoint-deployment","packageSha256":"3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927","size":7224262,"target":"UpdateAgent.dll","targetSha256":"99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8","profiles":[
+      {"parser":"inspectPe","projectionBytes":154,"projectionSha256":"8e9d3b0587aa2337eb57af2e502cd7fa3905fc69791809bfeb452fcbb1b69c03","artifactBytes":4019616,"trials":[[20.457,164.353,88.335,93000,118304,358000],[22.022,191.955,95.093,109000,116084,577000]]},
+      {"parser":"inspectPeStructure","projectionBytes":2815,"projectionSha256":"982de11f11ecb786972651de40de3e3fab68e7b6dbf504a4393d38795fcf74f8","artifactBytes":4019616,"trials":[[24.947,169.931,193.631,204000,118704,562000],[26.251,199.083,192.219,188000,126304,562000]]},
+      {"parser":"inspectPeIntelligence","projectionBytes":39455,"projectionSha256":"e6b73e5ac61818feecafc9b195c68b8178228d7d6410be8c6a3c7d12a950f4bd","artifactBytes":4019616,"trials":[[25.226,193.747,188.875,203000,126604,655000],[27.106,167.469,204.829,234000,114356,608000]]},
+      {"parser":"inspectPeDebugIntelligence","projectionBytes":40394,"projectionSha256":"4151b4cd5f77e69eb45b676f26bce925308dbf6a6f2f83567ad2b96d9f267bd4","artifactBytes":4019616,"trials":[[23.707,174.219,195.431,203000,115952,561000],[29.245,212.139,200.773,203000,117928,640000]]},
+      {"parser":"inspectPeVersionIntelligence","projectionBytes":40781,"projectionSha256":"608b447828114c7fe90bb2bd1f554a16fda0cae8c3ebc86a588e2bf5f48ee700","artifactBytes":4019616,"trials":[[19.434,179.882,391.621,391000,119428,750000],[20.893,181.645,389.885,422000,126820,796000]]},
+      {"parser":"inspectPeLoadConfigurationIntelligence","projectionBytes":40921,"projectionSha256":"363f2319390bb3143ef0ba2d221082de20e37fbd7f09b0897c02173cc0cf1ec7","artifactBytes":4019616,"trials":[[24.498,176.506,590.028,610000,126236,937000],[22.719,163.169,493.599,453000,118944,764000]]},
+      {"parser":"inspectPeSignedEnvelopeIntelligence","projectionBytes":41242,"projectionSha256":"9f9dccb944ade2b075f72b8ec5f02c4b4d0f7b6672ecbf2cdb7c55239a5ae023","artifactBytes":4019616,"trials":[[27.812,197.642,794.411,781000,116592,1186000],[18.357,164.822,705.988,733000,116332,1108000]]},
+      {"parser":"inspectPeSimilarityIntelligence","projectionBytes":45783,"projectionSha256":"326a68bd7fcb4b33e5a52dc10a8ce255984d6f7fae8dc4b9335b51052fa9b79c","artifactBytes":4019616,"trials":[[20.599,177.719,776.249,782000,118188,1140000],[18.106,149.823,696.787,720000,126304,1078000]]},
+      {"parser":"inspectPeChecksumIntelligence","projectionBytes":45923,"projectionSha256":"e13dc6d95f9bc25748c90e49f72215210d692c50ac73d4ba4ca1dc23e1d32e5e","artifactBytes":4019616,"trials":[[22.641,186.919,940.339,938000,117780,1327000],[27.413,192.688,969.957,1000000,116916,1374000]]}
+    ]},
+    {"kb":"KB5048667","architecture":"x64","group":"checkpoint-deployment","packageSha256":"790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6","size":7314114,"target":"UpdateAgent.dll","targetSha256":"8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212","profiles":[
+      {"parser":"inspectPe","projectionBytes":155,"projectionSha256":"8302033d4ad2516f92e11b774cefc53cc506454e64687be7bda5e3c1e405a365","artifactBytes":4093344,"trials":[[26.221,188.165,102.343,94000,118212,468000],[25.66,163.748,65.076,78000,118424,342000]]},
+      {"parser":"inspectPeStructure","projectionBytes":2816,"projectionSha256":"ec12d98abd337978808830015e726203abd7b9c8606dfe81cb8bc3a36699549e","artifactBytes":4093344,"trials":[[24.126,205.021,174.686,172000,127036,562000],[17.493,157.437,158.466,172000,116116,452000]]},
+      {"parser":"inspectPeIntelligence","projectionBytes":39456,"projectionSha256":"d54dbd4e5cc0b3f6887c607b615ac688ef7fe14d0ba8f513ce81b7a637f21367","artifactBytes":4093344,"trials":[[22.511,167.924,190.195,202000,116160,592000],[17.878,120.056,125.863,156000,117900,374000]]},
+      {"parser":"inspectPeDebugIntelligence","projectionBytes":40399,"projectionSha256":"f3e72ee6d8d519c76d9dc5a78d4c7317e700aad04bec0e3ae2f7235283d143eb","artifactBytes":4093344,"trials":[[18.112,143.286,160.416,188000,119804,546000],[16.922,120.695,134.945,141000,119192,405000]]},
+      {"parser":"inspectPeVersionIntelligence","projectionBytes":40786,"projectionSha256":"b6ca61d27d32f911b5033217811a1ebefd10dc9237d1ee00b9142fa25ef85283","artifactBytes":4093344,"trials":[[18.05,173.734,350.444,375000,110408,702000],[17.839,147.866,278.917,281000,118220,593000]]},
+      {"parser":"inspectPeLoadConfigurationIntelligence","projectionBytes":40926,"projectionSha256":"8fd155cbdd7ceffa4ae24c7f0f2a4cdce5b5ff3c8d5eef131f27f9fb34c221f9","artifactBytes":4093344,"trials":[[26.722,182.556,556.226,546000,118732,905000],[17.929,165.092,579.792,577000,117332,936000]]},
+      {"parser":"inspectPeSignedEnvelopeIntelligence","projectionBytes":41247,"projectionSha256":"c6bc1ce1edc24338f8e2cdca3f047ca87bc83e4e7ae83538f2a4f257cb0c468d","artifactBytes":4093344,"trials":[[23.232,157.85,696.966,704000,115120,1062000],[17.344,144.182,579.505,579000,118492,859000]]},
+      {"parser":"inspectPeSimilarityIntelligence","projectionBytes":45788,"projectionSha256":"bc638fd79400352f49df3d3194f65514a519562a21a80527a0b5cfbe8f771713","artifactBytes":4093344,"trials":[[22.047,174.429,701.863,718000,117948,1061000],[20.838,146.334,659.697,673000,126904,937000]]},
+      {"parser":"inspectPeChecksumIntelligence","projectionBytes":45928,"projectionSha256":"1fc5f78a83f44e581497555ae213ccd76af414d147ac8763db9ea46ff264f8aa","artifactBytes":4093344,"trials":[[17.857,164.215,739.807,765000,119072,1108000],[22.681,151.148,866.042,922000,111516,1343000]]}
+    ]},
+    {"kb":"KB5043080","architecture":"x86","group":"checkpoint-deployment","packageSha256":"83297eb988efbe31acdaa21e78f2f7a416c277bc9f35130309c3dc8e6c0e7a5e","size":5856483,"target":"UpdateAgent.dll","targetSha256":"f263512607f5a348ba30c268ade0aa027375bb14077b40ecc483af1ef059a462","profiles":[
+      {"parser":"inspectPe","projectionBytes":152,"projectionSha256":"8090c7345e1ad187cff1e9a5cca59056b9cb7c38ff8feacd0dfd7824922233d7","artifactBytes":2937648,"trials":[[14.544,112.62,57.164,47000,108192,249000],[12.082,80.334,39.809,48000,105692,203000]]},
+      {"parser":"inspectPeStructure","projectionBytes":2373,"projectionSha256":"c763abb4e9752e297ce70b4640c5f0cd9d61d664426c9adc4d2d0b6e01491937","artifactBytes":2937648,"trials":[[15.362,107.267,115.972,110000,116024,359000],[11.981,80.16,79.566,78000,109564,249000]]},
+      {"parser":"inspectPeIntelligence","projectionBytes":39028,"projectionSha256":"2d4e00d64385dca306aa6dac919fe690424cc09daed4e3cbff4a635c0dae4ec4","artifactBytes":2937648,"trials":[[21.169,121.288,148.208,157000,104392,406000],[11.962,80.553,92.017,110000,106456,359000]]},
+      {"parser":"inspectPeDebugIntelligence","projectionBytes":39971,"projectionSha256":"5bbc8ef3773a7ebfc06300ac578d2417068116f66db2096ed150c5e94d8c993e","artifactBytes":2937648,"trials":[[15.425,119.495,120.084,109000,114996,405000],[12.019,81.164,93.284,93000,106528,249000]]},
+      {"parser":"inspectPeVersionIntelligence","projectionBytes":40358,"projectionSha256":"bb1eee6c258b0290a9d137c51b0bb2354f0d44122cc3a28ad0f922cb3fe1ed88","artifactBytes":2937648,"trials":[[21.947,111.75,240.877,265000,99772,561000],[12.877,89.323,168.083,188000,117528,437000]]},
+      {"parser":"inspectPeLoadConfigurationIntelligence","projectionBytes":40467,"projectionSha256":"1d6bf7329073839de95d990fcc411f06ca150517d7c4e01e612b1f468f77e10b","artifactBytes":2937648,"trials":[[17.078,127.214,418.832,437000,94204,671000],[13.58,91.383,273.512,266000,114700,515000]]},
+      {"parser":"inspectPeSignedEnvelopeIntelligence","projectionBytes":40788,"projectionSha256":"8e1a4493693ce5661388ed4e13bce01ed65b0ae943a1918812461d99a0ba3b20","artifactBytes":2937648,"trials":[[14.802,125.887,440.887,454000,117728,703000],[14.553,110.464,432.237,453000,118080,655000]]},
+      {"parser":"inspectPeSimilarityIntelligence","projectionBytes":45329,"projectionSha256":"3ee4bd0fbce722a91e786b8b5e33ebf52233d3ecd1aceca908e425f0958946d4","artifactBytes":2937648,"trials":[[14.375,92.995,523.851,563000,118076,796000],[14.035,113.51,551.664,531000,111660,796000]]},
+      {"parser":"inspectPeChecksumIntelligence","projectionBytes":45469,"projectionSha256":"f7abd813cba3f6ae20b34c1faed64a79708b03d83294217c0e72e9c6616bd9d6","artifactBytes":2937648,"trials":[[14.966,114.23,606.948,609000,112088,858000],[15.589,118.342,624.336,641000,91232,890000]]}
+    ]},
+    {"kb":"KB5048667","architecture":"x86","group":"checkpoint-deployment","packageSha256":"e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594","size":5923339,"target":"UpdateAgent.dll","targetSha256":"8e1476be5da4c714b8874995b7fd150deaa4fa817ce50bb6d40daa08dd4a1912","profiles":[
+      {"parser":"inspectPe","projectionBytes":151,"projectionSha256":"a16cb460cac2c2f024938533fbe382e415df175c638258f1d8b0e54abd9edcc0","artifactBytes":2983328,"trials":[[12.259,82.176,40.527,47000,112044,202000],[16.114,103.204,50.087,46000,104148,249000]]},
+      {"parser":"inspectPeStructure","projectionBytes":2372,"projectionSha256":"5e89d2f43de782247eacada9340a85534ac5f92b10fc1f113729ae0eecad0706","artifactBytes":2983328,"trials":[[12.079,81.675,81.087,77000,105432,233000],[13.962,93.335,93.698,94000,105308,280000]]},
+      {"parser":"inspectPeIntelligence","projectionBytes":39027,"projectionSha256":"16330bba24ac2ab8fdff355b3de17d03adf2bb84c22e2debb74e880d3cae1117","artifactBytes":2983328,"trials":[[12.788,85.328,101.214,110000,119908,296000],[18.913,90.762,100.948,125000,100360,343000]]},
+      {"parser":"inspectPeDebugIntelligence","projectionBytes":39966,"projectionSha256":"6600aba55698caee5cc0e72a25a69ca465bd1a81b617240d6724555d5b571f61","artifactBytes":2983328,"trials":[[12.965,85.007,98.041,94000,116044,390000],[15.065,94.399,114.955,139000,110628,342000]]},
+      {"parser":"inspectPeVersionIntelligence","projectionBytes":40353,"projectionSha256":"44ac2fc702f98ee415370ba40d17d1913a3042b0ef3162eef8dc085a46ea6cdc","artifactBytes":2983328,"trials":[[12.63,85.505,178.874,187000,109148,405000],[13.895,101.997,214.789,235000,111388,437000]]},
+      {"parser":"inspectPeLoadConfigurationIntelligence","projectionBytes":40462,"projectionSha256":"72be963d7c1e692547d5cd5ab0adee356eb5137b8658396a5f3b6c864d0686c3","artifactBytes":2983328,"trials":[[12.859,89.038,281.676,282000,96864,484000],[13.203,88.262,300.071,282000,108836,468000]]},
+      {"parser":"inspectPeSignedEnvelopeIntelligence","projectionBytes":40783,"projectionSha256":"1d9dc28e2955449bfd4bb21c63c118cb625f177b25f48dd60816ecbc21aac5e7","artifactBytes":2983328,"trials":[[14.422,93.552,386.114,375000,113660,624000],[12.597,84.421,343.972,329000,111412,531000]]},
+      {"parser":"inspectPeSimilarityIntelligence","projectionBytes":45324,"projectionSha256":"1756b2746863e84860687fe0c180dbf2cac57a59337db60f6a74d3306cecfe3d","artifactBytes":2983328,"trials":[[14.512,94.677,443.672,452000,114660,639000],[12.268,82.489,400.424,453000,110816,640000]]},
+      {"parser":"inspectPeChecksumIntelligence","projectionBytes":45464,"projectionSha256":"bbe1877407e1d6c121dcf32c99cb72347c520a0b0c39ecb774f440304ba52287","artifactBytes":2983328,"trials":[[13.635,93.948,500.499,500000,101880,687000],[13.703,92.595,506.913,531000,111128,749000]]}
+    ]}
+  ]
+}
