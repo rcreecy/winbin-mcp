@@ -14,5 +14,11 @@ test('historical local input requires exact bounded raw bytes and a singly linke
   assert.throws(() => readHistoricalPackage(path, bytes.length, '0'.repeat(64)), { code: 'INTEGRITY_FAILURE' });
   assert.throws(() => readHistoricalPackage(path, bytes.length - 1, sha), { code: 'INTEGRITY_FAILURE' });
   assert.throws(() => readHistoricalPackage(path, 64 * 1024 ** 2 + 1, sha), { code: 'INVALID_INPUT' });
+  await unlink(path);
+  assert.throws(() => readHistoricalPackage(path, bytes.length, sha), {
+    name: 'WinbinError', code: 'SNAPSHOT_UNAVAILABLE', message: 'Verified historical package is unavailable locally.',
+  });
+  await writeFile(path, bytes, { flag: 'wx' });
+  assert.deepEqual(readHistoricalPackage(path, bytes.length, sha), bytes);
   await link(path, join(root, 'alias.cab')); assert.throws(() => readHistoricalPackage(path, bytes.length, sha), { code: 'INTEGRITY_FAILURE' });
 });

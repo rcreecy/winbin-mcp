@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "baseSourceRevision": "6f386254c2aa6e468fd1c2233119fa98a84d7ef2",
+  "runtime": "v24.24.0",
+  "sqlite": "3.54.1",
+  "evidenceKind": "Retained local CAB cleanup and exact-copy recovery",
+  "driverSha256": "aca5f2141f0909bf69b402ce1fb4203c4522bdbfe498cc096321d63e591cf721",
+  "code": {
+    "cab": "e63a0db496509871fc93bcecf906da97c34b2ff1a9c4f4bf43a437d52e2535e5",
+    "historical-input": "d94f3d0bb3b5f3682117ec8e7dd17181aa91f5258bfc2a0c0d96ab6e172fd5e3",
+    "historical-manifest": "1f73c78a80ef8378d174e6c1ec05797e135c7b731633a5d5a21084a8a256b618",
+    "historical-package": "37557f951587924b040931f3de4a16bc04f2e7028834babd9858e48dc0bcadaa",
+    "historical-ledger": "7dcc0a516a6464f205a2f1ed0888781200bf806d6ff7f9a5330168d74f50e23f",
+    "historical-structural": "6be43e76e8cff7c1da313e887bb707298a535aa9670da5b44edcf6f1f8445d53",
+    "pe": "03663365387849224972f158daa8740ed111088c4cc975cdcc7daf3177f31fd1"
+  },
+  "limits": {
+    "serialProcesses": 1,
+    "packageBytesPerInput": 10000000,
+    "deadlineMs": 12000,
+    "childStdoutBytes": 32768,
+    "v8OldSpaceMiB": 256
+  },
+  "removedAllScratchLedgers": true,
+  "anchors": [
+    {
+      "name": "historical-retained-pe-profile-costs-2026-12-10.json",
+      "sha256": "229ba31a401a610fa350f31ea7e47ed8b24ffb9cc654f9528b07db7a1d6d868a"
+    },
+    {
+      "name": "historical-retained-three-strata-2026-12-10.json",
+      "sha256": "a1d9efc51bde76b578d3258187ae2c8fe8c01ab9c258915a5dc021b0010b3c4f"
+    }
+  ],
+  "results": [
+    {
+      "kb": "KB5046339",
+      "architecture": "x64",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "packageBytes": 9336913,
+      "manifestSha256": "e773048662cc6f6e4a8147db449e40894b394967a49ef9daea49828cb74b034e",
+      "schemaVersion": 5,
+      "extractorSha256": "c606e3045ded0d487b7f431300a70ae837298124f6f63fb69922eec8c313d384",
+      "timingsMs": {
+        "stageVerifiedSource": 4.431600000000003,
+        "parseV4": 340.81449999999995,
+        "commitV4": 82.40499999999997,
+        "cleanupV4Staging": 1.1283999999999423,
+        "restoreExactRetainedCopy": 4.141399999999976,
+        "parseRestoredV8": 530.5506000000001,
+        "commitRestoredV8": 95.22810000000004,
+        "cleanupV8Staging": 1.0463999999999487
+      },
+      "v4": {
+        "configurationSha256": "20fcca59fce6fa6eb82be8f5c5afe5c6b939b473b43897265474824f119c6d2f",
+        "durableLedgerSha256": "97c947615002b8b5556c388b78c61500d94627badc859bfed78a4f821ca23b7b",
+        "outcomes": {
+          "observedMembers": 11,
+          "unsupportedMembers": 0,
+          "malformedMembers": 0,
+          "coverage": "partial"
+        },
+        "summary": {
+          "packages": 1,
+          "artifacts": 11,
+          "observations": 11,
+          "extractions": 0,
+          "attempts": 1
+        },
+        "fieldRows": {
+          "structural_members": 11,
+          "structural_sections": 89,
+          "structural_imports": 3265,
+          "structural_delay_imports": 356,
+          "structural_exports": 81,
+          "structural_debug": 44,
+          "structural_versions": 11,
+          "structural_load_configuration": 0,
+          "structural_certificates": 0,
+          "structural_similarity": 0,
+          "structural_checksums": 0,
+          "structural_extractions": 11
+        }
+      },
+      "v8": {
+        "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c",
+        "durableLedgerSha256": "77f08b304849983b548822b9b6617c3389ca0ac564036e9248f69d77db875f59",
+        "outcomes": {
+          "observedMembers": 11,
+          "unsupportedMembers": 0,
+          "malformedMembers": 0,
+          "coverage": "partial"
+        },
+        "summary": {
+          "packages": 1,
+          "artifacts": 11,
+          "observations": 11,
+          "extractions": 0,
+          "attempts": 2
+        },
+        "fieldRows": {
+          "structural_members": 22,
+          "structural_sections": 178,
+          "structural_imports": 6530,
+          "structural_delay_imports": 712,
+          "structural_exports": 162,
+          "structural_debug": 88,
+          "structural_versions": 22,
+          "structural_load_configuration": 11,
+          "structural_certificates": 11,
+          "structural_similarity": 11,
+          "structural_checksums": 11,
+          "structural_extractions": 22
+        }
+      },
+      "stagedBytesRemovedPerCleanup": 9336913,
+      "missingAfterCleanup": "SNAPSHOT_UNAVAILABLE",
+      "substitutedSameSizeStaging": "INTEGRITY_FAILURE",
+      "exactOriginalRestored": true,
+      "originalAndManifestPreserved": true,
+      "durabilityAfterFinalCleanup": true
+    },
+    {
+      "kb": "KB5043080",
+      "architecture": "x64",
+      "packageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+      "packageBytes": 7224262,
+      "manifestSha256": "5b2ae9704bd5dfe8e34c894afa3c6ac358cf4a2d803878ebf6e4a1d3575ddf1c",
+      "schemaVersion": 5,
+      "extractorSha256": "c606e3045ded0d487b7f431300a70ae837298124f6f63fb69922eec8c313d384",
+      "timingsMs": {
+        "stageVerifiedSource": 4.120800000000003,
+        "parseV4": 300.01689999999996,
+        "commitV4": 68.71909999999991,
+        "cleanupV4Staging": 0.8566000000000713,
+        "restoreExactRetainedCopy": 3.702099999999973,
+        "parseRestoredV8": 394.8645999999999,
+        "commitRestoredV8": 102.11640000000011,
+        "cleanupV8Staging": 0.9338999999999942
+      },
+      "v4": {
+        "configurationSha256": "20fcca59fce6fa6eb82be8f5c5afe5c6b939b473b43897265474824f119c6d2f",
+        "durableLedgerSha256": "505ca05f19f51c615dbc16626ae4d4d801ff48b04d8cb6cfd556bb9c0f62e7ee",
+        "outcomes": {
+          "observedMembers": 11,
+          "unsupportedMembers": 0,
+          "malformedMembers": 2,
+          "coverage": "partial"
+        },
+        "summary": {
+          "packages": 1,
+          "artifacts": 11,
+          "observations": 11,
+          "extractions": 0,
+          "attempts": 1
+        },
+        "fieldRows": {
+          "structural_members": 13,
+          "structural_sections": 84,
+          "structural_imports": 2452,
+          "structural_delay_imports": 231,
+          "structural_exports": 83,
+          "structural_debug": 44,
+          "structural_versions": 9,
+          "structural_load_configuration": 0,
+          "structural_certificates": 0,
+          "structural_similarity": 0,
+          "structural_checksums": 0,
+          "structural_extractions": 13
+        }
+      },
+      "v8": {
+        "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c",
+        "durableLedgerSha256": "972a5d33be9ccc4832146879ebdfa7ebfe4f1953389394791c8ae49120771ad7",
+        "outcomes": {
+          "observedMembers": 11,
+          "unsupportedMembers": 0,
+          "malformedMembers": 2,
+          "coverage": "partial"
+        },
+        "summary": {
+          "packages": 1,
+          "artifacts": 11,
+          "observations": 11,
+          "extractions": 0,
+          "attempts": 2
+        },
+        "fieldRows": {
+          "structural_members": 26,
+          "structural_sections": 168,
+          "structural_imports": 4904,
+          "structural_delay_imports": 462,
+          "structural_exports": 166,
+          "structural_debug": 88,
+          "structural_versions": 18,
+          "structural_load_configuration": 11,
+          "structural_certificates": 11,
+          "structural_similarity": 11,
+          "structural_checksums": 11,
+          "structural_extractions": 26
+        }
+      },
+      "stagedBytesRemovedPerCleanup": 7224262,
+      "missingAfterCleanup": "SNAPSHOT_UNAVAILABLE",
+      "substitutedSameSizeStaging": "INTEGRITY_FAILURE",
+      "exactOriginalRestored": true,
+      "originalAndManifestPreserved": true,
+      "durabilityAfterFinalCleanup": true
+    },
+    {
+      "kb": "KB5048667",
+      "architecture": "x86",
+      "packageSha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594",
+      "packageBytes": 5923339,
+      "manifestSha256": "91f2c7bf9007acd3ce9175773978458aae90b1e5ce13ff78fbe21ab127aa2d76",
+      "schemaVersion": 5,
+      "extractorSha256": "c606e3045ded0d487b7f431300a70ae837298124f6f63fb69922eec8c313d384",
+      "timingsMs": {
+        "stageVerifiedSource": 4.681700000000006,
+        "parseV4": 228.4377,
+        "commitV4": 73.08440000000007,
+        "cleanupV4Staging": 0.7432999999999765,
+        "restoreExactRetainedCopy": 3.390800000000013,
+        "parseRestoredV8": 304.7419,
+        "commitRestoredV8": 77.46270000000004,
+        "cleanupV8Staging": 0.9122999999999593
+      },
+      "v4": {
+        "configurationSha256": "20fcca59fce6fa6eb82be8f5c5afe5c6b939b473b43897265474824f119c6d2f",
+        "durableLedgerSha256": "a9d4a94d2589dd899f2eeace2fb2ea961e943c95fc69ba79f53fe089a87f50d8",
+        "outcomes": {
+          "observedMembers": 11,
+          "unsupportedMembers": 0,
+          "malformedMembers": 2,
+          "coverage": "partial"
+        },
+        "summary": {
+          "packages": 1,
+          "artifacts": 11,
+          "observations": 11,
+          "extractions": 0,
+          "attempts": 1
+        },
+        "fieldRows": {
+          "structural_members": 13,
+          "structural_sections": 62,
+          "structural_imports": 2444,
+          "structural_delay_imports": 227,
+          "structural_exports": 85,
+          "structural_debug": 44,
+          "structural_versions": 9,
+          "structural_load_configuration": 0,
+          "structural_certificates": 0,
+          "structural_similarity": 0,
+          "structural_checksums": 0,
+          "structural_extractions": 13
+        }
+      },
+      "v8": {
+        "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c",
+        "durableLedgerSha256": "7c80b0252613a09e1b47342352e6f1e3c08a258ebf1da68cecdc92e0b6ee2485",
+        "outcomes": {
+          "observedMembers": 11,
+          "unsupportedMembers": 0,
+          "malformedMembers": 2,
+          "coverage": "partial"
+        },
+        "summary": {
+          "packages": 1,
+          "artifacts": 11,
+          "observations": 11,
+          "extractions": 0,
+          "attempts": 2
+        },
+        "fieldRows": {
+          "structural_members": 26,
+          "structural_sections": 124,
+          "structural_imports": 4888,
+          "structural_delay_imports": 454,
+          "structural_exports": 170,
+          "structural_debug": 88,
+          "structural_versions": 18,
+          "structural_load_configuration": 5,
+          "structural_certificates": 11,
+          "structural_similarity": 11,
+          "structural_checksums": 11,
+          "structural_extractions": 26
+        }
+      },
+      "stagedBytesRemovedPerCleanup": 5923339,
+      "missingAfterCleanup": "SNAPSHOT_UNAVAILABLE",
+      "substitutedSameSizeStaging": "INTEGRITY_FAILURE",
+      "exactOriginalRestored": true,
+      "originalAndManifestPreserved": true,
+      "durabilityAfterFinalCleanup": true
+    }
+  ],
+  "limitsOfEvidence": [
+    "One retained CAB in each of three strata. All removal was confined to disposable copies. Original retained input and manifest were preserved.",
+    "The reader and ledger entry points ran locally in bounded Node processes. No native worker, remote reacquisition, payload execution, reconstruction or production cleanup scheduler.",
+    "After cleanup, prior metadata remains queryable. The reviewed B0 coordinator still requires verified package bytes before its normal operation.",
+    "Timing samples cover this one local run per stratum with uncontrolled OS cache. No physical I/O, complete storage high-water, continuity or integrated V-HIST-01 acceptance."
+  ]
+}
