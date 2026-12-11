@@ -632,7 +632,16 @@ export class HistoricalLedger {
   }
   containerMembersNeedingReacquisition(limit = 16): Array<HistoricalContainerMemberRow> {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical member query limit.');
-    const rows = this.db.prepare(`SELECT c.package_id, m.closure_id, m.name, m.bytes, m.disposition, m.sha256, m.reason, m.adapter_id, m.profile_version, m.parser_result, m.reuse_state, m.reacquisition_required FROM container_members m JOIN container_closures c ON c.id=m.closure_id WHERE m.reacquisition_required=1 OR EXISTS (SELECT 1 FROM container_member_profiles h WHERE h.closure_id=m.closure_id AND h.name=m.name AND h.reacquisition_required=1) ORDER BY m.closure_id,m.name LIMIT ?`).all(limit) as Array<Record<string, unknown>>;
+    // Every selected member has an outstanding requirement, including those selected only by profile history.
+    const rows = this.db.prepare(`
+      SELECT c.package_id, m.closure_id, m.name, m.bytes, m.disposition, m.sha256, m.reason,
+        m.adapter_id, m.profile_version, m.parser_result, m.reuse_state, 1 AS reacquisition_required
+      FROM container_members m JOIN container_closures c ON c.id=m.closure_id
+      WHERE m.reacquisition_required=1 OR EXISTS (
+        SELECT 1 FROM container_member_profiles h
+        WHERE h.closure_id=m.closure_id AND h.name=m.name AND h.reacquisition_required=1
+      )
+      ORDER BY m.closure_id,m.name LIMIT ?`).all(limit) as Array<Record<string, unknown>>;
     return rows.map(row => this.projectContainerMember(row));
   }
   private projectContainerMember(row: Record<string, unknown>): HistoricalContainerMemberRow {
