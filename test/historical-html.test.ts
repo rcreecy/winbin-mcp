@@ -216,3 +216,14 @@ test('cross-source KB links remain candidate sets after combining captured decla
   assert.equal(result.links.find(link => link.kb === 'KB5132057')!.updateIdentities.length, 1);
   assert.equal(result.coverage.historicalPackageDenominator, null);
 });
+
+test('Windows 10 held-out Catalog search records matching rows without assuming applicability', () => {
+  const url = 'https://www.catalog.update.microsoft.com/Search.aspx?q=KB5041580';
+  const html = catalog(row('Synthetic Windows 10 22H2 x64 (KB5041580)'), '1 - 1 of 1 (page 1 of 1)', 'KB5041580');
+  const result = parse(html, url);
+  assert.equal(result.inventory.evidence[0]!.pagination, 'terminal');
+  assert.equal(result.inventory.updates.length, 1);
+  assert.equal(result.inventory.updates[0]!.packageFiles, null);
+  assert.equal(result.inventory.releases.length, 0);
+  assert.equal(parse(html.replace('(KB5041580)', '(KB5041585)'), url).inventory.evidence[0]!.extraction, 'unsupported');
+});
