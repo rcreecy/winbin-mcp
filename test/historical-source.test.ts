@@ -18,7 +18,7 @@ import { createH0Capture, createH0FollowupCapture, createHistoricalContractCaptu
   createHistoricalCatalogDialogPostCapture, historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody, historicalCatalogDialogPostUpdateId, historicalCatalogDialogPostBudget,
   createHistoricalCatalogServerBaselineCapture, historicalCatalogServerBaselinePostBody, historicalCatalogServerBaselineUpdateId,
   historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost,
-  h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
+  h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget, h0HeldOutUrls, h0HeldOutBudget, createH0HeldOutCapture } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
 const code = (value: string) => (error: unknown) => error instanceof WinbinError && error.code === value;
@@ -51,6 +51,27 @@ function transport(t: TestContext, options: { address?: string; status?: number;
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
   return { calls: () => calls, dnsCalls: () => dnsCalls, seen: () => seen, body: () => body };
 }
+
+test('held-out H0 capture freezes two GETs and refuses variants before DNS', async t => {
+  const network = transport(t);
+  const capture = createH0HeldOutCapture();
+  assert.deepEqual(h0HeldOutUrls, [
+    'https://www.catalog.update.microsoft.com/Search.aspx?q=KB5041585',
+    'https://learn.microsoft.com/en-us/windows/release-health/release-information',
+  ]);
+  assert.deepEqual(h0HeldOutBudget, { maxRequests: 2, maxBytes: 4 * 1024 * 1024, maxResponseBytes: 2 * 1024 * 1024,
+    maxMilliseconds: 60_000, requestMilliseconds: 30_000 });
+  await assert.rejects(capture.get(h0HeldOutUrls[0]! + '&page=2'), code('INVALID_INPUT'));
+  await assert.rejects(capture.post(h0HeldOutUrls[0]!, 'updateIDs=inert'), code('INVALID_INPUT'));
+  assert.equal(network.dnsCalls(), 0);
+  for (const url of h0HeldOutUrls) {
+    await capture.get(url);
+    assert.equal(network.seen()?.method, 'GET');
+    assert.equal(network.body(), undefined);
+    await assert.rejects(capture.get(url), code('RESOURCE_LIMIT'));
+  }
+  assert.equal(network.calls(), 2);
+});
 
 test('H0 admits only exact frozen metadata URLs before DNS and never repeats a location', async t => {
   const network = transport(t);

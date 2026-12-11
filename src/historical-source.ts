@@ -22,6 +22,11 @@ export const h0FollowupUrls = Object.freeze([
   'https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=4e985229-0105-412d-b51f-375761b88d42',
 ]);
 export const h0FollowupBudget = Object.freeze({ ...h0Budget, maxRequests: 4, maxBytes: 8 * 1024 * 1024 });
+export const h0HeldOutUrls = Object.freeze([
+  'https://www.catalog.update.microsoft.com/Search.aspx?q=KB5041585',
+  'https://learn.microsoft.com/en-us/windows/release-health/release-information',
+]);
+export const h0HeldOutBudget = Object.freeze({ ...h0Budget, maxRequests: 2, maxBytes: 4 * 1024 * 1024, maxMilliseconds: 60_000 });
 export const historicalContractUrls = Object.freeze([
   'https://www.catalog.update.microsoft.com/Script/CommonTypes.js?7',
   'https://www.catalog.update.microsoft.com/DownloadDialog.aspx',
@@ -105,6 +110,8 @@ export const historicalCatalogServerSuccessorPost = catalogPostProfile(historica
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
 /** Separately authorized, fixed four-GET metadata profile. No URL inputs or discovery. */
 export function createH0FollowupCapture() { return createCapture(h0FollowupUrls, h0FollowupBudget); }
+
+export function createH0HeldOutCapture() { return createCapture(h0HeldOutUrls, h0HeldOutBudget, [], true); }
 /** Separate two-GET contract preparation. Captured JavaScript is inert bytes, never evaluated or constructed. */
 export function createHistoricalContractCapture() { return createCapture(historicalContractUrls, historicalContractBudget, [historicalContractUrls[0]!], true); }
 /** Separately proposed single-GET dialog profile; no prior authorization or failed-attempt budget is reused. */
