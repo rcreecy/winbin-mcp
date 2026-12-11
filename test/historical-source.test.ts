@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import dns from 'node:dns/promises';
 import { EventEmitter } from 'node:events';
 import type { IncomingMessage } from 'node:http';
@@ -17,8 +18,8 @@ import { createH0Capture, createH0FollowupCapture, createHistoricalContractCaptu
   createHistoricalCatalogCandidateDetailCapture, historicalCatalogCandidateDetailUrls, historicalCatalogCandidateDetailBudget,
   createHistoricalCatalogDialogPostCapture, historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody, historicalCatalogDialogPostUpdateId, historicalCatalogDialogPostBudget,
   createHistoricalCatalogServerBaselineCapture, historicalCatalogServerBaselinePostBody, historicalCatalogServerBaselineUpdateId,
-  historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost,
-  h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
+  historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost, historicalCatalogArm64SetupDuPost,
+  h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget, h0HeldOutUrls, h0HeldOutBudget, createH0HeldOutCapture } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
 const code = (value: string) => (error: unknown) => error instanceof WinbinError && error.code === value;
@@ -51,6 +52,27 @@ function transport(t: TestContext, options: { address?: string; status?: number;
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
   return { calls: () => calls, dnsCalls: () => dnsCalls, seen: () => seen, body: () => body };
 }
+
+test('held-out H0 capture freezes two GETs and refuses variants before DNS', async t => {
+  const network = transport(t);
+  const capture = createH0HeldOutCapture();
+  assert.deepEqual(h0HeldOutUrls, [
+    'https://www.catalog.update.microsoft.com/Search.aspx?q=KB5041585',
+    'https://learn.microsoft.com/en-us/windows/release-health/release-information',
+  ]);
+  assert.deepEqual(h0HeldOutBudget, { maxRequests: 2, maxBytes: 4 * 1024 * 1024, maxResponseBytes: 2 * 1024 * 1024,
+    maxMilliseconds: 60_000, requestMilliseconds: 30_000 });
+  await assert.rejects(capture.get(h0HeldOutUrls[0]! + '&page=2'), code('INVALID_INPUT'));
+  await assert.rejects(capture.post(h0HeldOutUrls[0]!, 'updateIDs=inert'), code('INVALID_INPUT'));
+  assert.equal(network.dnsCalls(), 0);
+  for (const url of h0HeldOutUrls) {
+    await capture.get(url);
+    assert.equal(network.seen()?.method, 'GET');
+    assert.equal(network.body(), undefined);
+    await assert.rejects(capture.get(url), code('RESOURCE_LIMIT'));
+  }
+  assert.equal(network.calls(), 2);
+});
 
 test('H0 admits only exact frozen metadata URLs before DNS and never repeats a location', async t => {
   const network = transport(t);
@@ -513,4 +535,19 @@ test('Server checkpoint and successor LCU declarations cannot exchange inputs or
   }
   assert.equal(network.dnsCalls(), 2);
   assert.equal(network.calls(), 2);
+});
+
+test('ARM64 Setup DU Catalog profile freezes the exact form and accepts only one bounded POST', async t => {
+  const network = transport(t);
+  const profile = historicalCatalogArm64SetupDuPost;
+  assert.equal(profile.updateId, 'dd8a6bc2-a4b4-477e-8b8f-4a7f0c547fd1');
+  assert.equal(createHash('sha256').update(profile.body).digest('hex'), '53a84930015bc82adb9b4d759308e823c228338b40efed2a5f9aca38ff575c90');
+  const capture = profile.create();
+  await assert.rejects(capture.get(historicalCatalogDialogPostUrl), code('INVALID_INPUT'));
+  await assert.rejects(capture.post(historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody), code('INVALID_INPUT'));
+  assert.equal(network.dnsCalls(), 0);
+  await capture.post(historicalCatalogDialogPostUrl, profile.body);
+  assert.equal(network.body()?.toString(), profile.body);
+  await assert.rejects(capture.post(historicalCatalogDialogPostUrl, profile.body), code('RESOURCE_LIMIT'));
+  assert.equal(network.calls(), 1);
 });
