@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "baseSourceRevision": "51d6f538b14c0c5cd3d1f5f6d879f768060579d6",
+  "runtime": "v24.24.0",
+  "ledgerSchema": 5,
+  "sqlite": "3.54.1",
+  "ledgerCodeSha256": "c9ae83df9578f497cd7c248d16b7d33e9c06b9b6bc101a11b7de1d32775c2be5",
+  "driverSha256": "da16b2f918b0069afa7520a6e7a0e6ecfde630d42716f5b3e9b772d4eefbf6fb",
+  "evidenceKind": "retained upstream receipt reduction into one isolated ledger",
+  "inputCheckpointLedgerSha256": "264de53c1456dd6b0e1f433a66f003d868b32a2005682ab20b9d94e99616d96a",
+  "independentlyVerifiedSetupLedgerSha256": "a0ec73ce1de4dbecd57dbd2f36070b33a2a83b093e2fa6992c283e09d5a301cb",
+  "inputs": [
+    {
+      "reportSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47",
+      "sourceRevision": "a4f81bfef31dddd01bee2ccce9f80f54db3769e4",
+      "kb": "KB5045520",
+      "architecture": "x64",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "sourceEvidenceSha256": "bfe6a8f83a2d70a7a086e808e3a13ec300286df105b7ccb2fa827ae54b32ad2e",
+      "extractorSha256": "d6e88cd314b3f38ae4f18ed8d3f92f7020d5203948033698ebe9c582a706164f",
+      "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c",
+      "resultSchema": 1,
+      "profile": "cab-structural-v8",
+      "outcomes": {
+        "observedMembers": 11,
+        "unsupportedMembers": 0,
+        "malformedMembers": 0,
+        "coverage": "partial"
+      }
+    },
+    {
+      "reportSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff",
+      "sourceRevision": "f6e400b7b151addfcd1d65df414a3e2c7ad2c1f1",
+      "kb": "KB5046339",
+      "architecture": "x64",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "sourceEvidenceSha256": "c88d10521d044f5d8e5bbbd9c8ae3d770ff07f147695bc7c3b48506f43efa79b",
+      "extractorSha256": "d6e88cd314b3f38ae4f18ed8d3f92f7020d5203948033698ebe9c582a706164f",
+      "configurationSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c",
+      "resultSchema": 1,
+      "profile": "cab-structural-v8",
+      "outcomes": {
+        "observedMembers": 11,
+        "unsupportedMembers": 0,
+        "malformedMembers": 0,
+        "coverage": "partial"
+      }
+    },
+    {
+      "reportSha256": "a8c0afcdd162c14d8c0bc9a1e7bbc6161f9f78a88133aa53994f3923181b1991",
+      "sourceRevision": "6b8ea5a68b964625a4317e13c40b8e29ed807a2c",
+      "kb": "KB5043080",
+      "architecture": "x86",
+      "packageSha256": "83297eb988efbe31acdaa21e78f2f7a416c277bc9f35130309c3dc8e6c0e7a5e",
+      "sourceEvidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39",
+      "extractorSha256": "33c4c3118fb0636c5136db196bc1791905aa9348773ae1241d22e846bae4273e",
+      "configurationSha256": "9c68fb6ebb4b28dc3aa34fb14bc8ca13835a86b44da5c98be4ba6636d0e90add",
+      "resultSchema": 1,
+      "profile": "cab-structural-v2",
+      "outcomes": {
+        "observedMembers": 11,
+        "unsupportedMembers": 0,
+        "malformedMembers": 2,
+        "coverage": "partial"
+      }
+    },
+    {
+      "reportSha256": "d5fe24dcc2ee085489821773f09204535d77d08278bfb7c2eab283c061a194ad",
+      "sourceRevision": "6b8ea5a68b964625a4317e13c40b8e29ed807a2c",
+      "kb": "KB5048667",
+      "architecture": "x86",
+      "packageSha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594",
+      "sourceEvidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f",
+      "extractorSha256": "33c4c3118fb0636c5136db196bc1791905aa9348773ae1241d22e846bae4273e",
+      "configurationSha256": "9c68fb6ebb4b28dc3aa34fb14bc8ca13835a86b44da5c98be4ba6636d0e90add",
+      "resultSchema": 1,
+      "profile": "cab-structural-v2",
+      "outcomes": {
+        "observedMembers": 11,
+        "unsupportedMembers": 0,
+        "malformedMembers": 2,
+        "coverage": "partial"
+      }
+    }
+  ],
+  "before": {
+    "packages": 4,
+    "artifacts": 26,
+    "observations": 26,
+    "extractions": 0,
+    "attempts": 2
+  },
+  "after": {
+    "packages": 8,
+    "artifacts": 70,
+    "observations": 70,
+    "extractions": 0,
+    "attempts": 6
+  },
+  "structural": {
+    "structural_members": 74,
+    "structural_sections": 504,
+    "structural_imports": 11388,
+    "structural_delay_imports": 1166,
+    "structural_exports": 330,
+    "structural_debug": 88,
+    "structural_versions": 22,
+    "structural_load_configuration": 22,
+    "structural_certificates": 22,
+    "structural_similarity": 22,
+    "structural_checksums": 22,
+    "structural_extractions": 74
+  },
+  "writeMetrics": {
+    "wallMs": 336.95519999999993,
+    "cpuMicros": {
+      "user": 234000,
+      "system": 47000
+    },
+    "processRssMaxKiB": 121588
+  },
+  "builtDbSha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+  "finalDatabaseBytes": 3239936,
+  "rejectedConfigurationLeftReservationAndRowsUnchanged": true,
+  "correctedReservationCompleted": true,
+  "preservedDependencyEdges": [
+    {
+      "id": "4c80da65c82687ccd4cb6f2e3db488d887d7b92ace35b471b749263c901fe523",
+      "type": "installation",
+      "status": "declared"
+    },
+    {
+      "id": "7a56c197e3d76201c48b157546d56af6cde85288cbfff5a98019905f5b64d355",
+      "type": "metadata",
+      "status": "corroborated"
+    },
+    {
+      "id": "ed6484f53c586927acc2f4932c2b3e7c02aa555da6721bc2a49a79141165f25e",
+      "type": "installation",
+      "status": "unresolved"
+    },
+    {
+      "id": "589125fc9404533ddec8aa615ade00bf499ccbc6f399f51a0b988faabc32405c",
+      "type": "metadata",
+      "status": "corroborated"
+    }
+  ],
+  "comparisons": [
+    {
+      "query": {
+        "filename": "compatctrl.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "artifacts": [
+        "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+        "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583"
+      ],
+      "relationship": "unresolved",
+      "snapshotId": "historical:22752204df608957b5528d1871f22f34d6255c1b0eab9d01028e1416a12d5c25",
+      "manifestSha256": "ce195ad1af848c2708ecbecb51774fb617631bf2fc35fc01a6ca740d024d12fd",
+      "coverage": {
+        "state": "processed_partial",
+        "packageCount": 8,
+        "artifactCount": 2,
+        "observationCount": 70,
+        "returnedPairCount": 1,
+        "limitApplied": 1,
+        "denominator": null,
+        "limitations": [
+          "Historical package completeness is partial.",
+          "Continuity and servicing-state relationships remain unresolved.",
+          "Retrieval time is unavailable from the local ledger."
+        ]
+      },
+      "queryMetrics": {
+        "calls": 128,
+        "p50Ms": 0.3568000000000211,
+        "p95Ms": 0.40449999999998454,
+        "maxMs": 0.6003000000000611,
+        "cpuMicros": {
+          "user": 31000,
+          "system": 15000
+        }
+      }
+    },
+    {
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "artifacts": [
+        "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+        "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8"
+      ],
+      "relationship": "unresolved",
+      "snapshotId": "historical:3e2cb568a0b566134d77c27323ba5cac4d5d503b5259032a437388965b1463f8",
+      "manifestSha256": "fb13243fd2fa670cdce975af0dc9091544cc3d3958fc07d2db57e5b7a4a86cb0",
+      "coverage": {
+        "state": "processed_partial",
+        "packageCount": 8,
+        "artifactCount": 2,
+        "observationCount": 70,
+        "returnedPairCount": 1,
+        "limitApplied": 1,
+        "denominator": null,
+        "limitations": [
+          "Historical package completeness is partial.",
+          "Continuity and servicing-state relationships remain unresolved.",
+          "Retrieval time is unavailable from the local ledger."
+        ]
+      },
+      "queryMetrics": {
+        "calls": 128,
+        "p50Ms": 0.36439999999993233,
+        "p95Ms": 0.43509999999992033,
+        "maxMs": 0.4682999999999993,
+        "cpuMicros": {
+          "user": 32000,
+          "system": 16000
+        }
+      }
+    },
+    {
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x86",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "artifacts": [
+        "8e1476be5da4c714b8874995b7fd150deaa4fa817ce50bb6d40daa08dd4a1912",
+        "f263512607f5a348ba30c268ade0aa027375bb14077b40ecc483af1ef059a462"
+      ],
+      "relationship": "unresolved",
+      "snapshotId": "historical:62331a491a8188abce4a87aafc46e93f133ba944f71f0398387b8eccfe02eee3",
+      "manifestSha256": "20c06257a545fe5e43818c490524d3cdc33c3932bb87628b117ddfa909050902",
+      "coverage": {
+        "state": "processed_partial",
+        "packageCount": 8,
+        "artifactCount": 2,
+        "observationCount": 70,
+        "returnedPairCount": 1,
+        "limitApplied": 1,
+        "denominator": null,
+        "limitations": [
+          "Historical package completeness is partial.",
+          "Continuity and servicing-state relationships remain unresolved.",
+          "Retrieval time is unavailable from the local ledger."
+        ]
+      },
+      "queryMetrics": {
+        "calls": 128,
+        "p50Ms": 0.38369999999997617,
+        "p95Ms": 0.6528999999999314,
+        "maxMs": 0.8781999999999925,
+        "cpuMicros": {
+          "user": 46000,
+          "system": 16000
+        }
+      }
+    }
+  ],
+  "cliMcpNegativeAndCitationParity": true,
+  "originalAndReadOnlyResultsUnchanged": true,
+  "limits": [
+    "No package parse, native worker, acquisition, network, continuity or reconstruction. Prior retained artifacts only.",
+    "The 128 calls per group measure read-only relational lookups on a small, warm construction ledger. Physical I/O, RSS by query group, and storage peaks were not measured.",
+    "Node process high-water includes validating fixtures and dependency loading, and does not measure job-family private commit or transient-disk peaks."
+  ]
+}
