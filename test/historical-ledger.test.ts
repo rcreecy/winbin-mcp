@@ -217,7 +217,7 @@ test('historical ledger migrates and persists nested container columns without c
   ledger.close();
   const db = new DatabaseSync(path);
   try {
-    assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 6);
+    assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 7);
     const columns = (db.prepare('PRAGMA table_info(packages)').all() as Array<{ name: string }>).map(row => row.name);
     assert.deepEqual(columns.slice(-5), ['container_sha256', 'container_size', 'container_source_url', 'container_evidence_sha256', 'container_member']);
     assert.deepEqual((db.prepare('PRAGMA table_info(container_closures)').all() as Array<{ name: string }>).map(row => row.name).slice(0, 5), ['id', 'package_id', 'outer_sha256', 'outer_size', 'outer_evidence_sha256']);
@@ -308,7 +308,7 @@ test('reconstructed component continuity is atomic, separate, and byte-stable on
   const path = await fixture(t);
   new HistoricalLedger(path).close();
   const db = new DatabaseSync(path);
-  db.exec('DROP TABLE IF EXISTS historical_reconstruction_pairs; PRAGMA user_version=5;');
+  db.exec('DROP TABLE historical_assembly_manifest_members; DROP TABLE historical_assembly_manifest_work; DROP TABLE historical_reconstruction_pairs; PRAGMA user_version=5;');
   const endpoints = ['1', '2'].map((digit, index) => {
     const sha256 = digit.repeat(64);
     const outerEvidenceSha256 = String(index + 3).repeat(64);
@@ -562,4 +562,41 @@ test('signed-envelope profile persists certificate rows, reuses them, and rolls 
     assert.equal(ledger.commitStructural(ledger.reserve(input.packageSha256), context, checksum), 1);
     assert.deepEqual(ledger.structuralSummary(), v8Summary);
   } finally { ledger.close(); }
+});
+
+
+test('assembly-manifest projection reuses content while preserving exact package memberships', async t => {
+  const path = await fixture(t);
+  const ledger = new HistoricalLedger(path);
+  const other = { ...input, packageSha256: '2'.repeat(64), sourceEvidenceSha256: '3'.repeat(64) };
+  ledger.commit(ledger.reserve(input.packageSha256), input);
+  ledger.commit(ledger.reserve(other.packageSha256), other);
+  const subject = { packageBytes: input.packageSize, memberName: 'replacementmanifests\\inert.man', memberSha256: '4'.repeat(64), memberBytes: 300,
+    extractorSha256: '5'.repeat(64), configurationSha256: '6'.repeat(64),
+    projection: { namespace: 'urn:schemas-microsoft-com:asm.v3', elementCount: 3, maximumDepth: 2, identityDeclarations: 1, providerElements: 0 } };
+  const first = { ...subject, packageSha256: input.packageSha256, sourceEvidenceSha256: input.sourceEvidenceSha256 };
+  const second = { ...subject, packageSha256: other.packageSha256, sourceEvidenceSha256: other.sourceEvidenceSha256 };
+  const admitted = ledger.commitAssemblyManifest(first);
+  assert.equal(admitted.reusedProjection, false);
+  const shared = ledger.commitAssemblyManifest(second);
+  assert.equal(shared.workId, admitted.workId);
+  assert.notEqual(shared.packageId, admitted.packageId);
+  assert.equal(shared.reusedProjection, true);
+  assert.throws(() => ledger.commitAssemblyManifest({ ...second, sourceEvidenceSha256: '0'.repeat(64) }), { code: 'SNAPSHOT_UNAVAILABLE' });
+  assert.throws(() => ledger.commitAssemblyManifest({ ...second, memberSha256: '9'.repeat(64) }), { code: 'INTEGRITY_FAILURE' });
+  assert.throws(() => ledger.commitAssemblyManifest({ ...second, projection: { ...second.projection, elementCount: 4 } }), { code: 'INTEGRITY_FAILURE' });
+  ledger.close();
+
+  const before = await readFile(path);
+  const reopened = new HistoricalLedger(path);
+  try { assert.deepEqual(reopened.commitAssemblyManifest(second), shared); }
+  finally { reopened.close(); }
+  assert.deepEqual(await readFile(path), before);
+
+  const changed = new HistoricalLedger(path);
+  try {
+    const next = changed.commitAssemblyManifest({ ...second, configurationSha256: '7'.repeat(64) });
+    assert.notEqual(next.workId, shared.workId);
+    assert.equal(next.reusedProjection, false);
+  } finally { changed.close(); }
 });

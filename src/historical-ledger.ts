@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import { WinbinError } from './errors.js';
 import { z } from 'zod';
+import { historicalAssemblyManifestResult } from './historical-assembly-manifest.js';
 import { admitHistoricalStructuralResult } from './historical-structural.js';
 import { validateHistoricalPackageManifest } from './historical-manifest.js';
 import type { HistoricalContainerProvenance } from './historical-manifest.js';
@@ -195,13 +196,14 @@ export class HistoricalLedger {
         : 'PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0; PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
       if (exists) {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
-        if (![1, 2, 3, 4, 5, 6].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
+        if (![1, 2, 3, 4, 5, 6, 7].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
-        if (!readOnly && version !== 6) {
+        if (!readOnly && version !== 7) {
           if (Number(version) < 5) {
             this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema();
           }
-          this.migrateReconstructionSchema();
+          if (Number(version) < 6) this.migrateReconstructionSchema();
+          this.migrateAssemblyManifestSchema();
         }
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
@@ -213,7 +215,7 @@ export class HistoricalLedger {
           CREATE TABLE extractions(id TEXT PRIMARY KEY, artifact_sha256 TEXT NOT NULL REFERENCES artifacts, extractor_sha256 TEXT NOT NULL, configuration_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status='observed'), deferred TEXT NOT NULL) STRICT;
           CREATE TABLE attempts(id TEXT PRIMARY KEY, input_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('running','interrupted','complete')), memory_reserved INTEGER NOT NULL, transient_reserved INTEGER NOT NULL, observation_id TEXT REFERENCES observations) STRICT;
           PRAGMA application_id=1463961649; PRAGMA user_version=1; COMMIT;`);
-        this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema(); this.migrateReconstructionSchema();
+        this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema(); this.migrateReconstructionSchema(); this.migrateAssemblyManifestSchema();
       }
     } catch (error) { this.db.close(); throw error; }
   }
@@ -327,7 +329,51 @@ export class HistoricalLedger {
       ) STRICT;
       PRAGMA user_version=6; COMMIT;`);
   }
+  private migrateAssemblyManifestSchema(): void {
+    this.db.exec(`BEGIN IMMEDIATE;
+      CREATE TABLE historical_assembly_manifest_work (
+        id TEXT PRIMARY KEY, member_sha256 TEXT NOT NULL, member_bytes INTEGER NOT NULL,
+        extractor_sha256 TEXT NOT NULL, configuration_sha256 TEXT NOT NULL,
+        namespace TEXT NOT NULL, element_count INTEGER NOT NULL, maximum_depth INTEGER NOT NULL,
+        identity_declarations INTEGER NOT NULL, provider_elements INTEGER NOT NULL
+      ) STRICT;
+      CREATE TABLE historical_assembly_manifest_members (
+        package_id TEXT NOT NULL REFERENCES packages, member_name TEXT NOT NULL,
+        work_id TEXT NOT NULL REFERENCES historical_assembly_manifest_work,
+        PRIMARY KEY(package_id, member_name, work_id)
+      ) STRICT;
+      PRAGMA user_version=7; COMMIT;`);
+  }
   close(): void { this.db.close(); }
+
+  /** Store a validated projection with its exact source membership, independently of the PE corpus. */
+  commitAssemblyManifest(input: unknown) {
+    const value = historicalAssemblyManifestResult.parse(input);
+    const { memberName, memberSha256, memberBytes, extractorSha256, configurationSha256, projection } = value;
+    const workId = hash(['assembly-manifest-v1', memberSha256, extractorSha256, configurationSha256]);
+    const record = [workId, memberSha256, memberBytes, extractorSha256, configurationSha256, projection.namespace,
+      projection.elementCount, projection.maximumDepth, projection.identityDeclarations, projection.providerElements] as const;
+    return this.transaction(() => {
+      const packages = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=? AND size=? LIMIT 2')
+        .all(value.packageSha256, value.sourceEvidenceSha256, value.packageBytes);
+      if (packages.length !== 1) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Assembly manifest has no unique exact admitted package.');
+      const packageId = String(packages[0]!.id);
+      const conflict = this.db.prepare(`
+        SELECT 1 FROM historical_assembly_manifest_members m JOIN historical_assembly_manifest_work w ON w.id=m.work_id
+        WHERE m.package_id=? AND m.member_name=? AND (w.member_sha256<>? OR w.member_bytes<>?) LIMIT 1`)
+        .get(packageId, memberName, memberSha256, memberBytes);
+      if (conflict) throw new WinbinError('INTEGRITY_FAILURE', 'Assembly manifest package member identity changed.');
+      const existing = this.db.prepare('SELECT * FROM historical_assembly_manifest_work WHERE id=?').get(workId);
+      if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(record)) {
+        throw new WinbinError('INTEGRITY_FAILURE', 'Assembly manifest projection conflicts with existing work.');
+      }
+      if (!existing) this.db.prepare('INSERT INTO historical_assembly_manifest_work VALUES(?,?,?,?,?,?,?,?,?,?)').run(...record);
+      const membership = this.db.prepare('SELECT 1 FROM historical_assembly_manifest_members WHERE package_id=? AND member_name=? AND work_id=?')
+        .get(packageId, memberName, workId);
+      if (!membership) this.db.prepare('INSERT INTO historical_assembly_manifest_members VALUES(?,?,?)').run(packageId, memberName, workId);
+      return { packageId, workId, reusedProjection: Boolean(existing) };
+    });
+  }
 
   /** Admit reconstructed identities from a reviewed offline result and separate manifest evidence. */
   commitReconstructionPair(input: unknown): string {
