@@ -13,3 +13,9 @@ The remaining M6 gates are authoritative ownership and field-rights review, comp
 ## Citation schema evidence
 
 The development `CITATION.cff` with SHA-256 `315ee7c57dba651c78e5e4602829f5e73052b338a818cd54bdd989a93a5815b4` passed the published CFF 1.2.0 schema using Python jsonschema 4.26.0 with Draft 7 and format checking. The pinned schema SHA-256 is `0b8d22140da702d766df318dcff3a91af2f39521298dcf36d76315fd99cc169b`. Removing the authors, changing the CFF version, and substituting a malformed project URL each failed validation. Recheck the actual release candidate citation after adding release-specific metadata. [Pinned upstream schema](https://github.com/citation-file-format/citation-file-format/blob/396f738fb025b1d8acdb02a56ffc923f95dc8999/schema.json)
+
+## Installed release files and citation
+
+The clean-install CI test requires the package manifest, documentation, citation, license texts and notices in the pack inventory, then compares their installed bytes with the source. It reads the installed MCP research resource and checks that the installed CLI returns the same citation and index snapshot. The test preserves null release and catalog-license fields and never grants legal clearance.
+
+The local Node 24.24.0 candidate installed offline with archive SHA-256 `b234ed0b65f51e44d99d26faf305ad801f5b91d0acf4841a521476e99f7fcf0c` and 1,112 files. The installed CFF digest was `315ee7c57dba651c78e5e4602829f5e73052b338a818cd54bdd989a93a5815b4`. The CFF member from an independently packed, byte-identical archive passed the pinned official CFF 1.2.0 schema. The release rights, signing and immutable-client gates remain open.

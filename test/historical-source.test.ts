@@ -18,7 +18,8 @@ import { createH0Capture, createH0FollowupCapture, createHistoricalContractCaptu
   createHistoricalCatalogCandidateDetailCapture, historicalCatalogCandidateDetailUrls, historicalCatalogCandidateDetailBudget,
   createHistoricalCatalogDialogPostCapture, historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody, historicalCatalogDialogPostUpdateId, historicalCatalogDialogPostBudget,
   createHistoricalCatalogServerBaselineCapture, historicalCatalogServerBaselinePostBody, historicalCatalogServerBaselineUpdateId,
-  historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost, historicalCatalogArm64SetupDuPost,
+  historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost, historicalCatalogArm64SetupDuPost, historicalCatalogClient23h2LcuPost,
+  historicalWindows10SearchUrls, historicalWindows10SearchBudget, createHistoricalWindows10SearchCapture,
   h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget, h0HeldOutUrls, h0HeldOutBudget, createH0HeldOutCapture } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
@@ -550,4 +551,29 @@ test('ARM64 Setup DU Catalog profile freezes the exact form and accepts only one
   assert.equal(network.body()?.toString(), profile.body);
   await assert.rejects(capture.post(historicalCatalogDialogPostUrl, profile.body), code('RESOURCE_LIMIT'));
   assert.equal(network.calls(), 1);
+});
+
+test('held-out follow-up profiles bind one declaration POST and one independent Windows 10 search', async t => {
+  const network = transport(t);
+  const declaration = historicalCatalogClient23h2LcuPost;
+  const post = declaration.create();
+  const search = createHistoricalWindows10SearchCapture();
+  const url = 'https://www.catalog.update.microsoft.com/Search.aspx?q=KB5041580';
+  assert.deepEqual(historicalWindows10SearchUrls, [url]);
+  assert.deepEqual(historicalWindows10SearchBudget, historicalCatalogDialogPostBudget);
+  assert.equal(declaration.updateId, '303d0d14-506a-4edb-8462-71ef4eb747ca');
+  assert.equal(createHash('sha256').update(declaration.body).digest('hex'), '8bc4bd62165c0c714ff1d922479b0e8781357bef2104405b81d7a4a6cc455ab3');
+  await assert.rejects(post.post(historicalCatalogDialogPostUrl, historicalCatalogArm64SetupDuPost.body), code('INVALID_INPUT'));
+  await assert.rejects(post.get(url), code('INVALID_INPUT'));
+  await assert.rejects(search.get(url + '&page=2'), code('INVALID_INPUT'));
+  await assert.rejects(search.post(url, declaration.body), code('INVALID_INPUT'));
+  assert.equal(network.dnsCalls(), 0);
+  await post.post(historicalCatalogDialogPostUrl, declaration.body);
+  assert.equal(network.body()?.toString(), declaration.body);
+  await assert.rejects(post.post(historicalCatalogDialogPostUrl, declaration.body), code('RESOURCE_LIMIT'));
+  await search.get(url);
+  assert.equal(network.seen()?.method, 'GET');
+  assert.equal(network.body(), undefined);
+  await assert.rejects(search.get(url), code('RESOURCE_LIMIT'));
+  assert.equal(network.calls(), 2);
 });
