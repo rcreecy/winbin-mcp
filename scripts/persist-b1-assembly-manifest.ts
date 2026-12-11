@@ -1,47 +1,38 @@
-import { createHash } from 'node:crypto';
-import { closeSync, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
-import { extractCabFile } from '../src/cab.js';
+import { execFile } from 'node:child_process';
+import { resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
 import { historicalAssemblyManifestResult } from '../src/historical-assembly-manifest.js';
 import { HistoricalLedger } from '../src/historical-ledger.js';
-
-function readBounded(path: string, size: number, digest: string, exact = false): Buffer {
-  const before = lstatSync(path);
-  if (!before.isFile() || before.nlink !== 1) throw new Error('Expected a regular retained input.');
-  const fd = openSync(path, 'r');
-  try {
-    const info = fstatSync(fd);
-    if (!info.isFile() || info.nlink !== 1 || info.dev !== before.dev || info.ino !== before.ino ||
-        info.size < 1 || info.size > size || (exact && info.size !== size)) {
-      throw new Error('Retained input identity or size is outside its bounds.');
-    }
-    const data = Buffer.alloc(info.size + 1);
-    let offset = 0;
-    while (offset < data.length) {
-      const n = readSync(fd, data, offset, data.length - offset, offset);
-      if (n === 0) break;
-      offset += n;
-    }
-    const bytes = data.subarray(0, offset);
-    if (offset !== info.size || createHash('sha256').update(bytes).digest('hex') !== digest) {
-      throw new Error('Retained input does not match its reviewed digest.');
-    }
-    return bytes;
-  } finally { closeSync(fd); }
-}
+import { readRetainedEvidenceFile } from '../src/retained-evidence-file.js';
+import { parserWorkerEnvironment } from '../src/worker-environment.js';
 
 const args = process.argv.slice(2);
 const [ledgerPath, packagePath, resultPath, resultSha256] = args;
 if (args.length !== 4 || !ledgerPath || !packagePath || !resultPath || !resultSha256 || !/^[a-f0-9]{64}$/.test(resultSha256)) {
   throw new Error('Usage: persist-b1-assembly-manifest <ledger> <retained-cab> <reviewed-result.json> <result-sha256>');
 }
-const result = historicalAssemblyManifestResult.parse(JSON.parse(readBounded(resultPath, 16384, resultSha256).toString('utf8')));
-const source = readBounded(packagePath, result.packageBytes, result.packageSha256, true);
-if (source.length < 36 || source.toString('ascii', 0, 4) !== 'MSCF') throw new Error('Missing retained CAB header.');
-const declared = source.readUInt32LE(8);
-if (declared < 36 || declared > source.length) throw new Error('Retained CAB extent is invalid.');
-const member = extractCabFile(source.subarray(0, declared), result.memberName);
-if (member.length !== result.memberBytes || createHash('sha256').update(member).digest('hex') !== result.memberSha256) {
-  throw new Error('Retained CAB member does not match the reviewed projection.');
+const result = historicalAssemblyManifestResult.parse(JSON.parse(readRetainedEvidenceFile(resultPath, 16384, resultSha256).toString('utf8')));
+const input = resolve(packagePath);
+if (process.platform === 'win32' && input.startsWith('\\\\')) throw new Error('A local retained CAB is required.');
+const worker = fileURLToPath(new URL('./verify-b1-assembly-cab.js', import.meta.url));
+const compiled = fileURLToPath(new URL('../', import.meta.url));
+const receiptSchema = z.object({
+  packageSha256: z.literal(result.packageSha256),
+  memberSha256: z.literal(result.memberSha256),
+  memberBytes: z.literal(result.memberBytes),
+}).strict();
+try {
+  const { stdout } = await promisify(execFile)(process.execPath, [
+    '--permission', `--allow-fs-read=${compiled}`, `--allow-fs-read=${input}`,
+    '--max-old-space-size=96', '--disable-proto=throw', '--disallow-code-generation-from-strings',
+    worker, input, String(result.packageBytes), result.packageSha256,
+    result.memberName, String(result.memberBytes), result.memberSha256,
+  ], { timeout: 15_000, maxBuffer: 2048, encoding: 'utf8', env: parserWorkerEnvironment(), windowsHide: true });
+  receiptSchema.parse(JSON.parse(stdout));
+} catch {
+  throw new Error('Retained CAB identity or size could not be verified by the isolated parser.');
 }
 const ledger = new HistoricalLedger(ledgerPath);
 try {

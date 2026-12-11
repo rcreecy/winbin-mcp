@@ -8,7 +8,7 @@
   "migratedSha256": "671a272aab645aa1854588d32685a230d52137982a2bd73af6268361705c2113",
   "admittedSha256": "e4441203c8c6c1eed8e886428acd7bb28300b82b47f1527c70ffd3d910c8c73d",
   "admittedBytes": 3268608,
-  "entryPointSha256": "b2a194b3bfe2007a50e8e750fa66c828dd4e76131bc35944e38b73527afa8cc1",
+  "entryPointSha256": "3844860971fb30f71d222b2ab4962910c4cca587fddc0537e5d9ca627cff50d0",
   "ledgerModuleSha256": "924019dc3d8f36daf52645a03394e727d2579e778946d2e0cabbc07dacaadf4f",
   "admissionResults": [
     {
@@ -69,6 +69,17 @@
   "wrongPackageRefused": true,
   "replayByteStable": true,
   "limitations": "Projection bytes came from the separately bounded reviewed-input experiment. The reducer verifies membership and reuses stored work. Each admission verifies the raw container and selected member.",
+  "isolatedParserSha256": "e2684e8383295c5a7b2f938eef0d34c04cb16d492a7a57dc7227ef6f8ba673bd",
+  "driverSha256": "b94ac87102c51c0ab3c60c6968fff9c76a74419cc9a6007dd8943ea1136cb05a",
   "matchedLegacyCliScopes": 4,
-  "oldAndNewHistoricalResultsByteIdentical": true
+  "oldAndNewHistoricalResultsByteIdentical": true,
+  "worker": {
+    "fsRead": "compiled code and one exact CAB",
+    "fsWrite": false,
+    "childProcesses": false,
+    "timeoutMs": 15000,
+    "maxOutputBytes": 2048,
+    "inheritedEnvironment": "platform allowlist",
+    "output": "package and member digests plus member length"
+  }
 }

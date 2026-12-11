@@ -1,3 +1,9 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { parserWorkerEnvironment } from '../src/worker-environment.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
@@ -243,4 +249,32 @@ test('certificate admission rejects out-of-file, overlapping, gapped and oversiz
   observed.signing.entries[0]!.length = 1024 * 1024; observed.signing.entries[0]!.payloadBytes = 1024 * 1024 - 8;
   observed.signing.entries[1]!.offset = 64 + 1024 * 1024;
   assert.throws(() => admitHistoricalStructuralResult(oversized, descriptor(bytes)), code('INTEGRITY_FAILURE'));
+});
+
+test('retained manifest CAB verifier requires isolation and emits only exact verified digests', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'winbin-assembly-cab-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const memberName = 'replacementmanifests/inert.man';
+  const member = Buffer.from('<assembly/>');
+  const contents = Buffer.concat([cab([{ name: memberName, bytes: member }]), Buffer.from('inert trailer')]);
+  const path = join(root, 'member.cab');
+  await writeFile(path, contents);
+  const worker = fileURLToPath(new URL('../scripts/verify-b1-assembly-cab.js', import.meta.url));
+  const compiled = fileURLToPath(new URL('../', import.meta.url));
+  const args = [worker, path, String(contents.length), digest(contents), memberName, String(member.length), digest(member)];
+  const options = { encoding: 'utf8' as const, timeout: 5000, maxBuffer: 4096, env: parserWorkerEnvironment(), windowsHide: true };
+  const direct = spawnSync(process.execPath, args, options);
+  assert.notEqual(direct.status, 0);
+  assert.equal(direct.stdout, '');
+  const permissions = ['--permission', `--allow-fs-read=${compiled}`, `--allow-fs-read=${path}`];
+  const forbidden = spawnSync(process.execPath, ['--permission', permissions[1]!, ...args], options);
+  assert.notEqual(forbidden.status, 0);
+  assert.equal(forbidden.stdout, '');
+  const valid = spawnSync(process.execPath, [...permissions, ...args], options);
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.deepEqual(JSON.parse(valid.stdout), { packageSha256: digest(contents), memberSha256: digest(member), memberBytes: member.length });
+  args[6] = '0'.repeat(64);
+  const mismatch = spawnSync(process.execPath, [...permissions, ...args], options);
+  assert.notEqual(mismatch.status, 0);
+  assert.equal(mismatch.stdout, '');
 });
