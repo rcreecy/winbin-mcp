@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "50ca50994718b0d82da5ed6f23abbd26979d342d",
+  "node": "v24.24.0",
+  "code": {
+    "historical-input": "d94f3d0bb3b5f3682117ec8e7dd17181aa91f5258bfc2a0c0d96ab6e172fd5e3",
+    "cab": "5a00bec4ff5d032e383301924a2851eb6302353207393e50dfd43bb0a6025ad0",
+    "pe": "03663365387849224972f158daa8740ed111088c4cc975cdcc7daf3177f31fd1",
+    "pe-checksum": "b7a5d1211bbff748627c4c4ff486eac35616b0cd4897c2fb77c374606f612154",
+    "pe-similarity": "09dabe5c36ed70e3b5a4af8aaa579f71d5c453bab1494035acbc7e53df852615",
+    "errors": "4a41cc2240fb3cc052d3c2788a97100b34a59a7e62051ace23cd7172f31bb48c"
+  },
+  "driverSha256": "611f5dd2d849811dac4904db20127d54725a5679c6561ff7005db2156c79fcca",
+  "lockSha256": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d",
+  "priorReportSha256": "229ba31a401a610fa350f31ea7e47ed8b24ffb9cc654f9528b07db7a1d6d868a",
+  "controls": {
+    "namedMarkerFound": true,
+    "changedNameAbsent": true,
+    "truncatedNameRefused": true,
+    "boundedHeaderObserved": true,
+    "oversizedDeclarationRefused": true
+  },
+  "configuration": {
+    "limits": {
+      "repeatsPerProcess": 8,
+      "processesPerMode": 2,
+      "cabBytes": 10000000,
+      "childTimeoutMs": 12000,
+      "stdoutBytes": 4096,
+      "oldSpaceMiB": 160,
+      "parallelWorkers": 1,
+      "artifactBytes": 8388608,
+      "maxSections": 96,
+      "maxRootEntries": 128,
+      "maxTypeCodeUnits": 256,
+      "maxCandidateLeaves": 16,
+      "maxCandidateBytes": 262144,
+      "maxProviders": 64
+    },
+    "modes": [
+      "resource-header"
+    ],
+    "scope": "one previously identified artifact per retained CAB"
+  },
+  "configurationSha256": "be3a848d0c0e03380f44d6a12f35d9e5be8b2fb7122169cc5c5125af7c5a7625",
+  "trialTuple": [
+    "verifiedReadMs",
+    "selectedExtractionMs",
+    "8xResourceHeaderScreenWallMs",
+    "8xResourceHeaderScreenCpuUs",
+    "processPeakRssKiB",
+    "processCpuUs"
+  ],
+  "trials": 12,
+  "negative": {
+    "artifactMismatchRefused": true,
+    "parserCalls": 0
+  },
+  "subjects": [
+    {
+      "kb": "KB5045520",
+      "architecture": "x64",
+      "group": "setup-du",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "size": 9333093,
+      "target": "compatctrl.dll",
+      "targetSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+      "profiles": [
+        {
+          "screen": "resource-header",
+          "projectionBytes": 244,
+          "projectionSha256": "62065e11769e1e59380db4caeb1306e11189592563223b8f596c15dce6de1e10",
+          "artifactBytes": 198088,
+          "resourceTypes": {
+            "resourceDirectory": "present",
+            "namedTypes": 2,
+            "numericTypes": 2,
+            "candidateTypes": 1,
+            "headers": [
+              {
+                "dataBytes": 1666,
+                "declaredBytes": 1664,
+                "major": 5,
+                "minor": 1,
+                "providers": 1,
+                "sha256": "7682bf5ee7e164bc86399bd41db6804ad10f248e3997599429f7aeac2480718e"
+              }
+            ]
+          },
+          "trials": [
+            [
+              19.31,
+              142.559,
+              0.869,
+              0,
+              126748,
+              234000
+            ],
+            [
+              19.622,
+              145.094,
+              0.874,
+              16000,
+              127132,
+              265000
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "kb": "KB5046339",
+      "architecture": "x64",
+      "group": "setup-du",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "size": 9336913,
+      "target": "compatctrl.dll",
+      "targetSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+      "profiles": [
+        {
+          "screen": "resource-header",
+          "projectionBytes": 244,
+          "projectionSha256": "62065e11769e1e59380db4caeb1306e11189592563223b8f596c15dce6de1e10",
+          "artifactBytes": 198048,
+          "resourceTypes": {
+            "resourceDirectory": "present",
+            "namedTypes": 2,
+            "numericTypes": 2,
+            "candidateTypes": 1,
+            "headers": [
+              {
+                "dataBytes": 1666,
+                "declaredBytes": 1664,
+                "major": 5,
+                "minor": 1,
+                "providers": 1,
+                "sha256": "7682bf5ee7e164bc86399bd41db6804ad10f248e3997599429f7aeac2480718e"
+              }
+            ]
+          },
+          "trials": [
+            [
+              27.432,
+              145.874,
+              0.875,
+              0,
+              117564,
+              311000
+            ],
+            [
+              19.497,
+              144.835,
+              0.898,
+              0,
+              108072,
+              312000
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "kb": "KB5043080",
+      "architecture": "x64",
+      "group": "checkpoint-deployment",
+      "packageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+      "size": 7224262,
+      "target": "UpdateAgent.dll",
+      "targetSha256": "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8",
+      "profiles": [
+        {
+          "screen": "resource-header",
+          "projectionBytes": 95,
+          "projectionSha256": "6040c5f712f3309b9fa4f4ed6ffc3f38b9c3b08794e24786e5fc589b9f772ed0",
+          "artifactBytes": 4019616,
+          "resourceTypes": {
+            "resourceDirectory": "present",
+            "namedTypes": 0,
+            "numericTypes": 1,
+            "candidateTypes": 0,
+            "headers": []
+          },
+          "trials": [
+            [
+              15.336,
+              124.623,
+              0.573,
+              0,
+              115300,
+              280000
+            ],
+            [
+              17.663,
+              143.896,
+              0.676,
+              15000,
+              116600,
+              280000
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "kb": "KB5048667",
+      "architecture": "x64",
+      "group": "checkpoint-deployment",
+      "packageSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+      "size": 7314114,
+      "target": "UpdateAgent.dll",
+      "targetSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+      "profiles": [
+        {
+          "screen": "resource-header",
+          "projectionBytes": 95,
+          "projectionSha256": "6040c5f712f3309b9fa4f4ed6ffc3f38b9c3b08794e24786e5fc589b9f772ed0",
+          "artifactBytes": 4093344,
+          "resourceTypes": {
+            "resourceDirectory": "present",
+            "namedTypes": 0,
+            "numericTypes": 1,
+            "candidateTypes": 0,
+            "headers": []
+          },
+          "trials": [
+            [
+              19.295,
+              150.725,
+              0.559,
+              0,
+              126528,
+              374000
+            ],
+            [
+              15.143,
+              125.903,
+              0.438,
+              0,
+              118548,
+              343000
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "kb": "KB5043080",
+      "architecture": "x86",
+      "group": "checkpoint-deployment",
+      "packageSha256": "83297eb988efbe31acdaa21e78f2f7a416c277bc9f35130309c3dc8e6c0e7a5e",
+      "size": 5856483,
+      "target": "UpdateAgent.dll",
+      "targetSha256": "f263512607f5a348ba30c268ade0aa027375bb14077b40ecc483af1ef059a462",
+      "profiles": [
+        {
+          "screen": "resource-header",
+          "projectionBytes": 95,
+          "projectionSha256": "6040c5f712f3309b9fa4f4ed6ffc3f38b9c3b08794e24786e5fc589b9f772ed0",
+          "artifactBytes": 2937648,
+          "resourceTypes": {
+            "resourceDirectory": "present",
+            "namedTypes": 0,
+            "numericTypes": 1,
+            "candidateTypes": 0,
+            "headers": []
+          },
+          "trials": [
+            [
+              12.312,
+              90.164,
+              0.471,
+              0,
+              93072,
+              171000
+            ],
+            [
+              12.85,
+              88.708,
+              0.46,
+              0,
+              90376,
+              233000
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "kb": "KB5048667",
+      "architecture": "x86",
+      "group": "checkpoint-deployment",
+      "packageSha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594",
+      "size": 5923339,
+      "target": "UpdateAgent.dll",
+      "targetSha256": "8e1476be5da4c714b8874995b7fd150deaa4fa817ce50bb6d40daa08dd4a1912",
+      "profiles": [
+        {
+          "screen": "resource-header",
+          "projectionBytes": 95,
+          "projectionSha256": "6040c5f712f3309b9fa4f4ed6ffc3f38b9c3b08794e24786e5fc589b9f772ed0",
+          "artifactBytes": 2983328,
+          "resourceTypes": {
+            "resourceDirectory": "present",
+            "namedTypes": 0,
+            "numericTypes": 1,
+            "candidateTypes": 0,
+            "headers": []
+          },
+          "trials": [
+            [
+              12.581,
+              86.475,
+              0.46,
+              0,
+              93088,
+              187000
+            ],
+            [
+              12.417,
+              86.889,
+              0.486,
+              0,
+              104872,
+              202000
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
