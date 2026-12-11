@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
+import { historicalCatalogAssociation, historicalCatalogAssociationId } from './historical-catalog-association.js';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { WinbinError } from './errors.js';
 import { z } from 'zod';
@@ -213,14 +214,15 @@ export class HistoricalLedger {
         : ' PRAGMA max_page_count=4096; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;'));
       if (file) {
         const version = this.db.prepare('PRAGMA user_version').get()?.user_version;
-        if (![1, 2, 3, 4, 5, 6, 7].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
+        if (![1, 2, 3, 4, 5, 6, 7, 8].includes(Number(version)) || this.db.prepare('PRAGMA application_id').get()?.application_id !== 1463961649 ||
             this.db.prepare('PRAGMA page_size').get()?.page_size !== 4096 || this.db.prepare('PRAGMA quick_check(1)').get()?.quick_check !== 'ok') throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Historical construction schema is incompatible.');
-        if (!readOnly && !recoverJournalOnly && version !== 7) {
+        if (!readOnly && !recoverJournalOnly && version !== 8) {
           if (Number(version) < 5) {
             this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema();
           }
           if (Number(version) < 6) this.migrateReconstructionSchema();
-          this.migrateAssemblyManifestSchema();
+          if (Number(version) < 7) this.migrateAssemblyManifestSchema();
+          this.migrateCatalogAssociationSchema();
         }
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
@@ -233,6 +235,7 @@ export class HistoricalLedger {
           CREATE TABLE attempts(id TEXT PRIMARY KEY, input_sha256 TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('running','interrupted','complete')), memory_reserved INTEGER NOT NULL, transient_reserved INTEGER NOT NULL, observation_id TEXT REFERENCES observations) STRICT;
           PRAGMA application_id=1463961649; PRAGMA user_version=1; COMMIT;`);
         this.migrateStructuralSchema(); this.migrateNestedSchema(); this.migrateContainerClosureSchema(); this.migrateDependencySchema(); this.migrateReconstructionSchema(); this.migrateAssemblyManifestSchema();
+        this.migrateCatalogAssociationSchema();
       }
     } catch (error) { this.db.close(); throw error; }
   }
@@ -361,6 +364,15 @@ export class HistoricalLedger {
       ) STRICT;
       PRAGMA user_version=7; COMMIT;`);
   }
+
+  private migrateCatalogAssociationSchema(): void {
+    this.db.exec(`BEGIN IMMEDIATE;
+      CREATE TABLE historical_catalog_associations (
+        id TEXT PRIMARY KEY, pair_id TEXT NOT NULL REFERENCES historical_reconstruction_pairs,
+        evidence_json TEXT NOT NULL CHECK(length(evidence_json) <= 4096)
+      ) STRICT;
+      PRAGMA user_version=8; COMMIT;`);
+  }
   close(): void { this.db.close(); }
 
   /** Check the exact committed projection and package membership without opening a writer. */
@@ -433,6 +445,39 @@ export class HistoricalLedger {
       if (!existing) this.db.prepare(`INSERT INTO historical_reconstruction_pairs VALUES(${record.map(() => '?').join(',')})`).run(...record);
       return id;
     });
+  }
+
+  /** Bind independently reviewed Catalog declarations to the existing closure identities. */
+  commitCatalogAssociation(input: unknown): string {
+    const parsed = historicalCatalogAssociation.safeParse(input);
+    if (!parsed.success) throw new WinbinError('INVALID_INPUT', 'Invalid historical Catalog association.');
+    const value = parsed.data;
+    const id = historicalCatalogAssociationId(value), evidence = JSON.stringify(value);
+    return this.transaction(() => {
+      const pair = this.reconstructionPair(value.pairId);
+      if (!pair || pair.baseline.outerSha256 !== value.baseline.outerSha256 ||
+          pair.descendant.outerSha256 !== value.descendant.outerSha256) {
+        throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Catalog declarations do not match the admitted container pair.');
+      }
+      const previous = this.db.prepare('SELECT evidence_json FROM historical_catalog_associations WHERE id=?').get(id);
+      if (previous && previous.evidence_json !== evidence) {
+        throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting Catalog association requires explicit reconciliation.');
+      }
+      if (!previous) this.db.prepare('INSERT INTO historical_catalog_associations VALUES(?,?,?)').run(id, value.pairId, evidence);
+      return id;
+    });
+  }
+
+  readCatalogAssociation(pairId: string, id: string) {
+    sha.parse(pairId); sha.parse(id);
+    if (!this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='historical_catalog_associations'").get()) return null;
+    const row = this.db.prepare('SELECT evidence_json FROM historical_catalog_associations WHERE id=? AND pair_id=?').get(id, pairId);
+    if (!row) return null;
+    const value = historicalCatalogAssociation.parse(JSON.parse(String(row.evidence_json)));
+    if (value.pairId !== pairId || historicalCatalogAssociationId(value) !== id) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Stored Catalog association identity mismatch.');
+    }
+    return value;
   }
 
   reconstructionPair(id: string): HistoricalReconstructionPair | null {

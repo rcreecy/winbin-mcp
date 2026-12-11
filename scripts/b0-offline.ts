@@ -65,6 +65,7 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
       'b0-offline.js', 'b0-package.js', 'parse-package.js',
       '../src/historical-input.js', '../src/historical-package.js', '../src/historical-manifest.js',
       '../src/historical-result.js', '../src/historical-structural.js', '../src/historical-ledger.js',
+      '../src/historical-catalog-association.js',
       '../src/historical-assembly-manifest.js', '../src/historical-inventory.js',
       '../src/cab.js', '../src/pe.js', '../src/pe-checksum.js', '../src/pe-similarity.js',
       '../src/package-source.js', '../src/download.js', '../src/acquisition.js',

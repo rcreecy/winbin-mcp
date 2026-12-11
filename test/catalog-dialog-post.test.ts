@@ -45,6 +45,11 @@ test('dialog projection admits declared MSU files only for the two exact Server 
   }
   const legacyMsu = makeFixture(updateId, '.msu');
   assert.throws(() => projectCatalogDialogPost(legacyMsu, createHash('sha256').update(legacyMsu).digest('hex'), updateId), code('UNSUPPORTED'));
+  const arm64Id = 'dd8a6bc2-a4b4-477e-8b8f-4a7f0c547fd1';
+  const armCab = makeFixture(arm64Id, '.cab');
+  assert.equal(projectCatalogDialogPost(armCab, createHash('sha256').update(armCab).digest('hex'), arm64Id).files.length, 1);
+  const armMsu = makeFixture(arm64Id, '.msu');
+  assert.throws(() => projectCatalogDialogPost(armMsu, createHash('sha256').update(armMsu).digest('hex'), arm64Id), code('UNSUPPORTED'));
 });
 
 test('dialog projection refuses repeated declarations for a single update, file index or digest', () => {
