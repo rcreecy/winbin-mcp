@@ -602,6 +602,8 @@ test('assembly-manifest projection reuses content while preserving exact package
   const second = { ...subject, packageSha256: other.packageSha256, sourceEvidenceSha256: other.sourceEvidenceSha256 };
   const admitted = ledger.commitAssemblyManifest(first);
   assert.equal(admitted.reusedProjection, false);
+  assert(ledger.hasAssemblyManifest(first));
+  assert(!ledger.hasAssemblyManifest(second));
   const shared = ledger.commitAssemblyManifest(second);
   assert.equal(shared.workId, admitted.workId);
   assert.notEqual(shared.packageId, admitted.packageId);
@@ -612,6 +614,11 @@ test('assembly-manifest projection reuses content while preserving exact package
   ledger.close();
 
   const before = await readFile(path);
+  const readonly = new HistoricalLedger(path, { readOnly: true });
+  try {
+    assert(readonly.hasAssemblyManifest(second));
+    assert(!readonly.hasAssemblyManifest({ ...second, projection: { ...second.projection, elementCount: 4 } }));
+  } finally { readonly.close(); }
   const reopened = new HistoricalLedger(path);
   try { assert.deepEqual(reopened.commitAssemblyManifest(second), shared); }
   finally { reopened.close(); }

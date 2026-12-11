@@ -45,6 +45,16 @@ A controlled writer held the lock on a disposable copy of the retained assembly 
 
 A separate Windows staging experiment used an exact 9,333,093-byte KB5045520 copy and a previously admitted assembly work record. A read-only file-sharing handle blocked deletion of the staged copy with `0x80070020` while the supported admission command could still verify and reuse it. After the handle closed, cleanup removed the staging copy. Admission with the file missing refused without changing the ledger. Restoring the original digest from retained local bytes reproduced the prior receipt, and final staging cleanup preserved both the source and database digests. This demonstrates one operating-system protection mechanism and exact local restoration. Production lease ownership, crash reconciliation and remote reacquisition remain open. [Retained staging recovery receipt](evidence/historical-h3-assembly-staging-replay-2026-12-11.json)
 
+The assembly-manifest reducer now supports managed local staging. The existing direct retained-CAB invocation remains available outside managed stages. Use an existing private local directory as `<stage-parent>`. Each stage creates a fresh directory and returns its path on stdout.
+
+```text
+node dist/scripts/persist-b1-assembly-manifest.js --stage <stage-parent> <retained-cab> <result-json> <result-sha256>
+node dist/scripts/persist-b1-assembly-manifest.js --managed <ledger> <stage> <result-json> <result-sha256>
+node dist/scripts/persist-b1-assembly-manifest.js --cleanup <ledger> <stage> <retained-cab> <result-json> <result-sha256>
+```
+
+Managed reduction and cleanup contend on the same exclusive local lease. Cleanup checks the exact committed assembly projection and membership in a read-only ledger, verifies a recoverable retained CAB outside managed stages, and records its intent before removing the exact staged copy. Repeating cleanup can reconcile an already removed payload under the same intent. New reduction cannot use a stage with a cleanup intent. Keep the ready and intent records for reconciliation. A stale lease requires stopped-owner inspection before any manual release. The protocol covers cooperating local callers on trusted storage. Machine loss, other B0 input profiles and remote reacquisition remain open.
+
 ### Rollback-journal storage during retained assembly admission
 
 Two isolated runs through the supported admission command used exact retained KB5045520 and KB5046339 CABs, their reviewed assembly reports, and a fresh copy of the same retained three-stratum ledger. Each run migrated the copy to schema 7 before measurements. An instrumented parent sampled logical database and journal file lengths after mutation statements and immediately before and after transaction completion. Both runs produced the same file lengths and durable digests.
