@@ -212,6 +212,7 @@ test('uses previous MSZIP block history for dictionary references', () => {
   const blocks = [
     { plain: first, compressed: deflateRawSync(first) },
     { plain: second, compressed: deflateRawSync(second, { dictionary: first }) },
+    { plain: Buffer.from('unselected tail'), compressed: deflateRawSync('unselected tail') },
   ];
   const base = fixture(['file.dll'], 1);
   const dataStart = base.readUInt32LE(36);
@@ -226,6 +227,15 @@ test('uses previous MSZIP block history for dictionary references', () => {
   const cab = Buffer.concat([base.subarray(0, dataStart), ...records]);
   cab.writeUInt32LE(cab.length, 8);
   cab.writeUInt32LE(first.length + second.length, 44);
-  cab.writeUInt16LE(2, 40);
+  cab.writeUInt16LE(blocks.length, 40);
   assert.deepEqual(extractCabFile(cab, 'file.dll'), Buffer.concat([first, second]));
+  cab.writeUInt32LE(15, 44);
+  cab.writeUInt32LE(first.length - 7, 48);
+  const expected = Buffer.concat([first.subarray(-7), second.subarray(0, 8)]);
+  assert.deepEqual(extractCabFile(cab, 'file.dll'), expected);
+
+  const corruptTail = Buffer.from(cab);
+  corruptTail[cab.length - records[2]!.length + 8] = 0;
+  assert.throws(() => extractCabFile(corruptTail, 'file.dll'), { code: 'INTEGRITY_FAILURE' });
+  assert.deepEqual(extractCabFile(cab, 'file.dll'), expected);
 });
