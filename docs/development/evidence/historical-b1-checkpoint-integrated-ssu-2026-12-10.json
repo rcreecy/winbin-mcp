@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "0d4ae527fe3eba283f10cb9d68c69eef52c0d236",
+  "runtime": "v24.24.0",
+  "scope": "integrated retained-upstream metadata-only replay",
+  "originalSha256": "db367354b0a05c7469837261bbd3f00dec909365060c514845b5a9104ff778f8",
+  "isolatedSha256": "264de53c1456dd6b0e1f433a66f003d868b32a2005682ab20b9d94e99616d96a",
+  "recordedEdges": [
+    {
+      "id": "589125fc9404533ddec8aa615ade00bf499ccbc6f399f51a0b988faabc32405c",
+      "fromPackageId": "269510f3937f883aa8da6dd1ee3a8270cee87240057008af608dcb0c294ffe2a",
+      "toPackageId": "20210a9fbf30ac811d72603849b4c11efc8b4a4a31d35193de615cac0230ea60",
+      "type": "metadata",
+      "status": "corroborated",
+      "targetPackageSha256": "ff9288dc9881c873d3f6503be0fcb52fa3725e5bda5262a602d5ab52ca7407c3",
+      "targetSourceEvidenceSha256": "68ac44ba6ef3e3f7323ac45acc21a3effbec5977e57c852b65f6c310212d1ecf",
+      "architecture": "x64",
+      "build": "26100.1738",
+      "language": null,
+      "branch": "24H2",
+      "reason": "Source declaration for KB5043113 corroborated by the exact retained servicing-stack container member.",
+      "evidenceSha256": "68ac44ba6ef3e3f7323ac45acc21a3effbec5977e57c852b65f6c310212d1ecf"
+    },
+    {
+      "id": "7a56c197e3d76201c48b157546d56af6cde85288cbfff5a98019905f5b64d355",
+      "fromPackageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+      "toPackageId": "f580d0417d1c265b6c74c382b20eb29864aac137eb5a8fd86b229b21094dd9dc",
+      "type": "metadata",
+      "status": "corroborated",
+      "targetPackageSha256": "10e9f80d035daa48927aded636d82972614d05c83593f1d262d881d264de86e3",
+      "targetSourceEvidenceSha256": "3a118f426f81a2d44a51f26104706cb40b3436f66466b753e59e04b4b2842a0d",
+      "architecture": "x64",
+      "build": "26100.2592",
+      "language": null,
+      "branch": "24H2",
+      "reason": "Source declaration for KB5049685 corroborated by the exact retained servicing-stack container member.",
+      "evidenceSha256": "3a118f426f81a2d44a51f26104706cb40b3436f66466b753e59e04b4b2842a0d"
+    }
+  ],
+  "installationEdges": [
+    {
+      "id": "4c80da65c82687ccd4cb6f2e3db488d887d7b92ace35b471b749263c901fe523",
+      "fromPackageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+      "toPackageId": "269510f3937f883aa8da6dd1ee3a8270cee87240057008af608dcb0c294ffe2a",
+      "type": "installation",
+      "status": "declared",
+      "targetPackageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+      "targetSourceEvidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39",
+      "architecture": "x64",
+      "build": "26100.1742",
+      "language": null,
+      "branch": "24H2",
+      "reason": "KB5048667 declares KB5043080 as preceding checkpoint. Endpoint is the retained deployment member with outer provenance.",
+      "evidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f"
+    },
+    {
+      "id": "ed6484f53c586927acc2f4932c2b3e7c02aa555da6721bc2a49a79141165f25e",
+      "fromPackageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+      "toPackageId": null,
+      "type": "installation",
+      "status": "unresolved",
+      "targetPackageSha256": null,
+      "targetSourceEvidenceSha256": null,
+      "architecture": "x64",
+      "build": null,
+      "language": null,
+      "branch": "24H2",
+      "reason": "KB5049685 is declared as a combined servicing stack update. Its exact prerequisite package identity is unverified.",
+      "evidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f"
+    }
+  ],
+  "before": {
+    "packages": 2,
+    "artifacts": 26,
+    "observations": 26,
+    "extractions": 0,
+    "attempts": 2
+  },
+  "after": {
+    "packages": 4,
+    "artifacts": 26,
+    "observations": 26,
+    "extractions": 0,
+    "attempts": 2
+  },
+  "comparisonSha256": "31fbcc4958ab157853b23194a98bb341122fe26f69df406719e9ac15930abcea",
+  "relationship": "unresolved",
+  "wrongParentRejectedWithoutReceipt": true,
+  "repeatIdentical": true,
+  "reopenedUnchanged": true,
+  "originalUnchanged": true,
+  "limits": [
+    "Source-declared installation edge and corroborated metadata dependencies. No reconstruction/continuity/installed-state or semantic extraction.",
+    "Local disposable construction ledger, zero network and no acquired execution or native operation."
+  ],
+  "portability": {
+    "snapshotId": "historical:a0d49b7dbc67e8ca112e2e66246ce09b14837a6cde81d4def7c5b7670819e163",
+    "manifestSha256": "bc9b7e24949830fb3aa2a6883ee8627f5ec112709217324198122efb3398e137",
+    "coverage": {
+      "state": "processed_partial",
+      "packageCount": 4,
+      "artifactCount": 2,
+      "observationCount": 26,
+      "returnedPairCount": 1,
+      "limitApplied": 2,
+      "denominator": null,
+      "limitations": [
+        "Historical package completeness is partial.",
+        "Continuity and servicing-state relationships remain unresolved.",
+        "Retrieval time is unavailable from the local ledger."
+      ]
+    },
+    "serializedManifestVerified": true,
+    "modifiedSnapshotRefused": true,
+    "cliMcpComparisonParity": true,
+    "cliMcpCitationParity": true,
+    "citationRelease": null,
+    "databasePreserved": true
+  },
+  "implementationSha256": {
+    "replayDriver": "f96b8cf81f9e736e11c7a262960813bf7f0619ac07f5e4a82d2cb40c4588a6c7",
+    "portabilityDriver": "1e292521732768654dab8fe183e61aa2d496218ce3813ba32fba12960c34a634"
+  }
+}
