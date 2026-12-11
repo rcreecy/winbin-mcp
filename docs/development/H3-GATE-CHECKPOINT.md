@@ -23,6 +23,8 @@ The separately authorized KB5045520 Server declaration returned HTTP 200 with on
 
 Two further trials queried the same six scopes against independently built disposable copies that include the Server pair. The CLI matched a fresh Core process and its 64 repeated calls per scope. The three existing Windows 11 comparison pairs and the previously admitted reconstruction receipt survived Server admission. Both trials returned the same six structured responses, including an empty Server ARM64 result. Each ledger stayed byte-stable through readback and its scratch files were removed. The receipt records query latency, CPU and sampled RSS. Fresh processes used the ordinary OS cache, and physical I/O remains unmeasured. [Combined retained corpus](evidence/historical-h3-integrated-corpus-2026-12-11.json)
 
+Two further disposable replays admitted those exact Server observations in opposite orders. The databases ended with different digests and the same logical counts. Across both orders, all six supported query scopes returned identical response and snapshot digests, including the Server x64 comparison, the earlier reconstruction receipt and an empty Server ARM64 result. Each version retained a shared artifact digest across Windows 11 and Server with distinct package and observation identities. Both trials preserved the existing Windows 11 pair, refused wrong admission and reuse identities, and removed the disposable database and index. [Retained admission-order receipt](evidence/historical-h3-admission-order-2026-12-11.json)
+
 ## Integrated verification
 
 | Dimension | Observed evidence | Remaining dependency and owner |
