@@ -16,15 +16,20 @@ import { createH0Capture, createH0FollowupCapture, createHistoricalContractCaptu
   createHistoricalCatalogDetailResearchCapture, historicalCatalogDetailResearchUrls, historicalCatalogDetailResearchBudget,
   createHistoricalCatalogCandidateDetailCapture, historicalCatalogCandidateDetailUrls, historicalCatalogCandidateDetailBudget,
   createHistoricalCatalogDialogPostCapture, historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody, historicalCatalogDialogPostUpdateId, historicalCatalogDialogPostBudget,
+  createHistoricalCatalogServerBaselineCapture, historicalCatalogServerBaselinePostBody, historicalCatalogServerBaselineUpdateId,
   h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
 
 const code = (value: string) => (error: unknown) => error instanceof WinbinError && error.code === value;
 function transport(t: TestContext, options: { address?: string; status?: number; headers?: Record<string, string>; chunks?: readonly Buffer[]; interrupt?: boolean; hold?: boolean } = {}) {
   let calls = 0;
+  let dnsCalls = 0;
   let seen: RequestOptions | undefined;
   let body: Buffer | undefined;
-  t.mock.method(dns, 'lookup', async () => ({ address: options.address ?? '13.107.4.50', family: 4 }));
+  t.mock.method(dns, 'lookup', async () => {
+    dnsCalls++;
+    return { address: options.address ?? '13.107.4.50', family: 4 };
+  });
   t.mock.method(https, 'request', (_url: URL, settings: RequestOptions, callback: (response: IncomingMessage) => void) => {
     calls++; seen = settings;
     const req = new EventEmitter() as EventEmitter & { end(data?: string | Buffer): void };
@@ -43,7 +48,7 @@ function transport(t: TestContext, options: { address?: string; status?: number;
   });
   syncBuiltinESMExports();
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
-  return { calls: () => calls, seen: () => seen, body: () => body };
+  return { calls: () => calls, dnsCalls: () => dnsCalls, seen: () => seen, body: () => body };
 }
 
 test('H0 admits only exact frozen metadata URLs before DNS and never repeats a location', async t => {
@@ -458,4 +463,28 @@ test('Catalog dialog POST freezes one exact candidate body and never follows the
   assert.equal(network.body()?.toString(), historicalCatalogDialogPostBody);
   await assert.rejects(capture.post(historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody), code('RESOURCE_LIMIT'));
   assert.equal(capture.summary().requests, 1); assert.equal(network.calls(), 1);
+});
+
+test('Catalog methods and POST bodies are frozen before DNS and Server declaration is a separate one-request profile', async t => {
+  const network = transport(t);
+  const candidate = createHistoricalCatalogDialogPostCapture();
+  const server = createHistoricalCatalogServerBaselineCapture();
+  assert.equal(historicalCatalogServerBaselineUpdateId, '936e11a3-ab06-481f-83e2-a1a5cfdd5bab');
+  const expectedForm = new URLSearchParams(historicalCatalogServerBaselinePostBody);
+  assert.deepEqual(JSON.parse(expectedForm.get('updateIDs')!), [{
+    size: 0, updateID: historicalCatalogServerBaselineUpdateId, uidInfo: historicalCatalogServerBaselineUpdateId,
+  }]);
+  await assert.rejects(candidate.get(historicalCatalogDialogPostUrl), code('INVALID_INPUT'));
+  await assert.rejects(candidate.post(historicalCatalogDialogPostUrl, 'updateIDs=inert-test'), code('INVALID_INPUT'));
+  await assert.rejects(candidate.post(historicalCatalogDialogPostUrl, historicalCatalogServerBaselinePostBody), code('INVALID_INPUT'));
+  await assert.rejects(server.post(historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody), code('INVALID_INPUT'));
+  await assert.rejects(createH0Capture().post(h0Urls[0]!, historicalCatalogServerBaselinePostBody), code('INVALID_INPUT'));
+  assert.equal(network.dnsCalls(), 0);
+  assert.equal(network.calls(), 0);
+  await server.post(historicalCatalogDialogPostUrl, historicalCatalogServerBaselinePostBody);
+  assert.equal(network.body()?.toString(), historicalCatalogServerBaselinePostBody);
+  await assert.rejects(server.post(historicalCatalogDialogPostUrl, historicalCatalogServerBaselinePostBody), code('RESOURCE_LIMIT'));
+  assert.equal(network.dnsCalls(), 1);
+  assert.equal(network.calls(), 1);
+  assert.equal(server.summary().requests, 1);
 });

@@ -15,13 +15,16 @@ import { createHistoricalContractCapture, historicalContractUrls, historicalCont
   createHistoricalCatalogDetailResearchCapture, historicalCatalogDetailResearchUrls, historicalCatalogDetailResearchBudget,
   createHistoricalCatalogCandidateDetailCapture, historicalCatalogCandidateDetailUrls, historicalCatalogCandidateDetailBudget,
   createHistoricalCatalogDialogPostCapture, historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody,
-  historicalCatalogDialogPostUpdateId, historicalCatalogDialogPostBudget } from '../src/historical-source.js';
+  historicalCatalogDialogPostUpdateId, historicalCatalogDialogPostBudget,
+  createHistoricalCatalogServerBaselineCapture, historicalCatalogServerBaselinePostBody, historicalCatalogServerBaselineUpdateId } from '../src/historical-source.js';
 import { contractFailureObservation } from '../src/historical-contract-report.js';
 import type { ContractFailureObservation } from '../src/historical-contract-report.js';
 import { projectCatalogDialogPost } from '../src/catalog-dialog-post.js';
 
-if (process.argv.length !== 3 || !['--live-contract', '--live-dialog', '--live-script-contract', '--live-research', '--live-research-tail', '--live-wua-research', '--live-catalog-detail-research', '--live-catalog-candidate-detail', '--live-catalog-dialog-post'].includes(process.argv[2]!)) {
-  console.error('Opt-in required: historical-contract-capture.js --live-contract, --live-dialog, --live-script-contract, --live-research, --live-research-tail, --live-wua-research, --live-catalog-detail-research, --live-catalog-candidate-detail or --live-catalog-dialog-post; separate authorization required for each fixed profile.');
+const profiles = ['--live-contract', '--live-dialog', '--live-script-contract', '--live-research', '--live-research-tail', '--live-wua-research',
+  '--live-catalog-detail-research', '--live-catalog-candidate-detail', '--live-catalog-dialog-post', '--live-catalog-server-baseline'];
+if (process.argv.length !== 3 || !profiles.includes(process.argv[2]!)) {
+  console.error(`Opt-in required: historical-contract-capture.js ${profiles.join(' | ')} with separate authorization required for each fixed profile.`);
   process.exitCode = 2;
 } else {
   try {
@@ -33,22 +36,25 @@ if (process.argv.length !== 3 || !['--live-contract', '--live-dialog', '--live-s
     const wuaResearch = process.argv[2] === '--live-wua-research';
     const catalogDetailResearch = process.argv[2] === '--live-catalog-detail-research';
     const catalogCandidateDetail = process.argv[2] === '--live-catalog-candidate-detail';
-    const catalogDialogPost = process.argv[2] === '--live-catalog-dialog-post';
+    const serverBaseline = process.argv[2] === '--live-catalog-server-baseline';
+    const catalogDialogPost = serverBaseline || process.argv[2] === '--live-catalog-dialog-post';
+    const postBody = serverBaseline ? historicalCatalogServerBaselinePostBody : historicalCatalogDialogPostBody;
+    const postUpdateId = serverBaseline ? historicalCatalogServerBaselineUpdateId : historicalCatalogDialogPostUpdateId;
     const documentationResearch = research || researchTail || wuaResearch || catalogDetailResearch || catalogCandidateDetail || catalogDialogPost;
     const urls = catalogDialogPost ? [historicalCatalogDialogPostUrl] : catalogCandidateDetail ? historicalCatalogCandidateDetailUrls : catalogDetailResearch ? historicalCatalogDetailResearchUrls : wuaResearch ? historicalWuaResearchUrls : researchTail ? historicalResearchTailUrls : research ? historicalResearchUrls : script ? historicalScriptUrls : dialog ? historicalDialogUrls : historicalContractUrls;
     const budget = catalogDialogPost ? historicalCatalogDialogPostBudget : catalogCandidateDetail ? historicalCatalogCandidateDetailBudget : catalogDetailResearch ? historicalCatalogDetailResearchBudget : wuaResearch ? historicalWuaResearchBudget : researchTail ? historicalResearchTailBudget : research ? historicalResearchBudget : script ? historicalScriptBudget : dialog ? historicalDialogBudget : historicalContractBudget;
-    const capture = catalogDialogPost ? createHistoricalCatalogDialogPostCapture() : catalogCandidateDetail ? createHistoricalCatalogCandidateDetailCapture() : catalogDetailResearch ? createHistoricalCatalogDetailResearchCapture() : wuaResearch ? createHistoricalWuaResearchCapture() : researchTail ? createHistoricalResearchTailCapture() : research ? createHistoricalResearchCapture() : script ? createHistoricalScriptCapture() : dialog ? createHistoricalDialogCapture() : createHistoricalContractCapture();
+    const capture = serverBaseline ? createHistoricalCatalogServerBaselineCapture() : catalogDialogPost ? createHistoricalCatalogDialogPostCapture() : catalogCandidateDetail ? createHistoricalCatalogCandidateDetailCapture() : catalogDetailResearch ? createHistoricalCatalogDetailResearchCapture() : wuaResearch ? createHistoricalWuaResearchCapture() : researchTail ? createHistoricalResearchTailCapture() : research ? createHistoricalResearchCapture() : script ? createHistoricalScriptCapture() : dialog ? createHistoricalDialogCapture() : createHistoricalContractCapture();
     const revision = (await run('git', ['rev-parse', 'HEAD'], { timeout: 5000, maxBuffer: 4096, windowsHide: true })).stdout.trim();
     const dirty = (await run('git', ['status', '--porcelain'], { timeout: 5000, maxBuffer: 16384, windowsHide: true })).stdout.length > 0;
     if (!/^[a-f0-9]{40}$/.test(revision) || dirty) throw new WinbinError('UNSUPPORTED', 'Clean committed source required.');
-    const parent = await safeRoot(catalogCandidateDetail ? '.local/historical-catalog-candidate-detail' : catalogDetailResearch ? '.local/historical-catalog-detail-research' : wuaResearch ? '.local/historical-wua-research' : documentationResearch ? '.local/historical-research' : script ? '.local/historical-script-contract' : dialog ? '.local/historical-dialog' : '.local/historical-contract');
+    const parent = await safeRoot(serverBaseline ? '.local/historical-catalog-server-baseline' : catalogCandidateDetail ? '.local/historical-catalog-candidate-detail' : catalogDetailResearch ? '.local/historical-catalog-detail-research' : wuaResearch ? '.local/historical-wua-research' : documentationResearch ? '.local/historical-research' : script ? '.local/historical-script-contract' : dialog ? '.local/historical-dialog' : '.local/historical-contract');
     const root = join(parent, revision);
     await mkdir(root, { mode: 0o700 }); // Existing/uncertain attempts never replay, reset or overwrite.
     await safeRoot(root);
     const lock = await open(join(root, 'capture.lock'), 'wx', 0o600);
     try {
-        const plan = { experiment: catalogDialogPost ? 'HISTORICAL-CATALOG-DIALOG-POST' : catalogCandidateDetail ? 'HISTORICAL-CATALOG-CANDIDATE-DETAIL' : catalogDetailResearch ? 'HISTORICAL-CATALOG-DETAIL-RESEARCH' : wuaResearch ? 'HISTORICAL-MICROSOFT-WUA-METADATA-RESEARCH' : researchTail ? 'HISTORICAL-MICROSOFT-METADATA-RESEARCH-TAIL' : research ? 'HISTORICAL-MICROSOFT-METADATA-RESEARCH' : script ? 'HISTORICAL-CATALOG-SCRIPTS' : dialog ? 'HISTORICAL-CATALOG-DIALOG' : 'HISTORICAL-CATALOG-CONTRACT', sourceRevision: revision, urls,
-        budget, methods: [catalogDialogPost ? 'POST' : 'GET'], requestBodySha256: catalogDialogPost ? createHash('sha256').update(historicalCatalogDialogPostBody).digest('hex') : undefined, updateId: catalogDialogPost ? historicalCatalogDialogPostUpdateId : undefined,
+      const plan = { experiment: serverBaseline ? 'HISTORICAL-CATALOG-SERVER-BASELINE-POST' : catalogDialogPost ? 'HISTORICAL-CATALOG-DIALOG-POST' : catalogCandidateDetail ? 'HISTORICAL-CATALOG-CANDIDATE-DETAIL' : catalogDetailResearch ? 'HISTORICAL-CATALOG-DETAIL-RESEARCH' : wuaResearch ? 'HISTORICAL-MICROSOFT-WUA-METADATA-RESEARCH' : researchTail ? 'HISTORICAL-MICROSOFT-METADATA-RESEARCH-TAIL' : research ? 'HISTORICAL-MICROSOFT-METADATA-RESEARCH' : script ? 'HISTORICAL-CATALOG-SCRIPTS' : dialog ? 'HISTORICAL-CATALOG-DIALOG' : 'HISTORICAL-CATALOG-CONTRACT', sourceRevision: revision, urls,
+        budget, methods: [catalogDialogPost ? 'POST' : 'GET'], requestBodySha256: catalogDialogPost ? createHash('sha256').update(postBody).digest('hex') : undefined, updateId: catalogDialogPost ? postUpdateId : undefined,
         redirects: false, retries: 0, credentials: false, codeEvaluation: false };
       await writeFile(join(root, 'dispatch.json'), JSON.stringify(plan, null, 2), { flag: 'wx', mode: 0o600 });
       const receipts: object[] = [];
@@ -57,11 +63,11 @@ if (process.argv.length !== 3 || !['--live-contract', '--live-dialog', '--live-s
       let failure: string | null = null;
       for (const [index, url] of urls.entries()) {
         try {
-          const result = catalogDialogPost ? await capture.post(url, historicalCatalogDialogPostBody) : await capture.get(url);
+          const result = catalogDialogPost ? await capture.post(url, postBody) : await capture.get(url);
           const entity = `${index}.txt`;
           await writeFile(join(root, entity), result.bytes, { flag: 'wx', mode: 0o600 });
            if (catalogDialogPost) {
-             const manifest = projectCatalogDialogPost(result.bytes, createHash('sha256').update(result.bytes).digest('hex'), historicalCatalogDialogPostUpdateId);
+             const manifest = projectCatalogDialogPost(result.bytes, createHash('sha256').update(result.bytes).digest('hex'), postUpdateId);
              const manifestEntity = 'manifest.json';
              await writeFile(join(root, manifestEntity), JSON.stringify(manifest, null, 2), { flag: 'wx', mode: 0o600 });
              manifestReceipt = { entity: manifestEntity, sourceEntity: entity, sourceSha256: manifest.sourceSha256, files: manifest.files.length,

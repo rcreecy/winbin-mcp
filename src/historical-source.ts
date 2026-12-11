@@ -81,7 +81,12 @@ export const historicalCatalogCandidateDetailBudget = Object.freeze({ maxRequest
   maxBytes: 2 * 1024 * 1024, maxMilliseconds: 30_000, requestMilliseconds: 30_000 });
 export const historicalCatalogDialogPostUrl = 'https://www.catalog.update.microsoft.com/DownloadDialog.aspx';
 export const historicalCatalogDialogPostUpdateId = 'a21d8d4b-3c11-479b-922d-2f50fc9098bd';
-export const historicalCatalogDialogPostBody = `updateIDs=${encodeURIComponent(JSON.stringify([{ size: 0, updateID: historicalCatalogDialogPostUpdateId, uidInfo: historicalCatalogDialogPostUpdateId }]))}`;
+export const historicalCatalogServerBaselineUpdateId = '936e11a3-ab06-481f-83e2-a1a5cfdd5bab';
+function catalogDialogBody(updateId: string): string {
+  return `updateIDs=${encodeURIComponent(JSON.stringify([{ size: 0, updateID: updateId, uidInfo: updateId }]))}`;
+}
+export const historicalCatalogDialogPostBody = catalogDialogBody(historicalCatalogDialogPostUpdateId);
+export const historicalCatalogServerBaselinePostBody = catalogDialogBody(historicalCatalogServerBaselineUpdateId);
 export const historicalCatalogDialogPostBudget = Object.freeze({ maxRequests: 1, maxResponseBytes: 2 * 1024 * 1024,
   maxBytes: 2 * 1024 * 1024, maxMilliseconds: 30_000, requestMilliseconds: 30_000 });
 
@@ -111,10 +116,14 @@ export function createHistoricalCatalogCandidateDetailCapture() {
 }
 /** One credential-free form POST for the previously evidenced candidate; response remains inert private HTML. */
 export function createHistoricalCatalogDialogPostCapture() {
-  return createCapture([historicalCatalogDialogPostUrl], historicalCatalogDialogPostBudget, [], true, true);
+  return createCapture([historicalCatalogDialogPostUrl], historicalCatalogDialogPostBudget, [], true, true, historicalCatalogDialogPostBody);
+}
+/** Separate Server predecessor declaration. No locator dereference or package acquisition. */
+export function createHistoricalCatalogServerBaselineCapture() {
+  return createCapture([historicalCatalogDialogPostUrl], historicalCatalogDialogPostBudget, [], true, true, historicalCatalogServerBaselinePostBody);
 }
 type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
-function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrls: readonly string[] = [], statusEvidence = false, research = false) {
+function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrls: readonly string[] = [], statusEvidence = false, research = false, postBody?: string) {
   const started = performance.now();
   const attempted = new Set<string>();
   let requests = 0;
@@ -124,6 +133,9 @@ function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrl
   const summary = () => ({ requests, receivedBytes, stopped, elapsedMs: Math.ceil(performance.now() - started) });
   async function requestCapture(value: string, method: 'GET' | 'POST', body?: string): Promise<{ bytes: Buffer; contentType: string; retrievedAt: string }> {
     if (!urls.includes(value)) throw new WinbinError('INVALID_INPUT', 'Location is outside the frozen metadata plan.');
+    if (method !== (postBody === undefined ? 'GET' : 'POST') || body !== postBody) {
+      throw new WinbinError('INVALID_INPUT', 'Method or body is outside the frozen metadata plan.');
+    }
     if (stopped || attempted.has(value) || requests >= budget.maxRequests || receivedBytes >= budget.maxBytes ||
         performance.now() - started >= budget.maxMilliseconds) {
       throw new WinbinError('RESOURCE_LIMIT', 'Metadata capture stopped or request budget exhausted.');
