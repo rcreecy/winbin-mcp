@@ -96,10 +96,15 @@ function validateBase(value: Omit<HistoricalRelationshipManifest, 'manifestSha25
       throw new Error('Historical applicability metadata does not bind to its comparison observation.');
     }
   }
-  if (parsed.supersedence.status === 'declared' &&
-      (parsed.supersedence.predecessor?.packageSha256 !== left.packageSha256 ||
-       parsed.supersedence.successor?.packageSha256 !== right.packageSha256)) {
-    throw new Error('Declared supersedence endpoints do not bind to the comparison pair.');
+  if (parsed.supersedence.status === 'declared') {
+    const { predecessor, successor, evidenceSha256 } = parsed.supersedence;
+    for (const [endpoint, observation] of [[predecessor, left], [successor, right]] as const) {
+      if (!endpoint || endpoint.packageSha256 !== observation.packageSha256 ||
+          endpoint.updateId !== observation.updateId || endpoint.kb !== observation.kb) {
+        throw new Error('Declared supersedence endpoints do not bind to the comparison pair.');
+      }
+    }
+    if (evidenceSha256 === null) throw new Error('Declared supersedence requires source evidence.');
   }
   for (const side of ['left', 'right'] as const) {
     const observation = parsed.pair[side];
@@ -140,9 +145,6 @@ function validateBase(value: Omit<HistoricalRelationshipManifest, 'manifestSha25
   if (claims.some(claim => claim.status !== 'unresolved' && claim.evidenceSha256 === null)) throw new Error('Applicability claims require source evidence.');
   const versions = [parsed.versions.left, parsed.versions.right];
   if (versions.some(version => version.status !== 'unresolved' && version.evidenceSha256 === null)) throw new Error('Version claims require source evidence.');
-  if (parsed.supersedence.status === 'declared' && (!parsed.supersedence.predecessor || !parsed.supersedence.successor || parsed.supersedence.evidenceSha256 === null)) {
-    throw new Error('Declared supersedence requires both package references and source evidence.');
-  }
   if (parsed.continuity.status === 'qualified' && (parsed.continuity.basis === null || parsed.continuity.evidenceSha256 === null)) throw new Error('Qualified continuity requires source evidence.');
   if (parsed.continuity.status === 'conflicting' && parsed.continuity.evidenceSha256 === null) throw new Error('Conflicting continuity requires source evidence.');
   return parsed;
