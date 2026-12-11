@@ -38,6 +38,10 @@ After build, run the offline developer command with the existing admitted source
 
     node dist/scripts/persist-b1-ssu-prerequisite.js <ledger.sqlite> <source-manifest.json> <ssu-manifest.json> <retained-member-root>
 
+The same command with `--inspect-layout` opens the ledger read-only and requires one corroborated edge matching both package endpoints, the KB declaration and the servicing scope. On the verified KB5049685 CAB, it validated the compressed-block layout and reported 267 file entries, LZX compression code 5379 and a declared 149,507-byte `_manifest_.cix.xml` entry. The exact repeat returned the same receipt and left the ledger and CAB digests unchanged. Wrong build, altered container provenance and an alternate declared KB were refused before a receipt. [Retained layout receipt](evidence/historical-b1-retained-ssu-layout-2026-12-10.json)
+
+The inventory-only path retains the existing file, folder, block, checksum and expansion checks. LZX artifact extraction still returns `UNSUPPORTED`. The declared manifest belongs to KB5049685 and its contents remain unread. The separate KB5048667 LCU index and reconstruction mapping remain open.
+
 ### Retained PSF and inner WIM identities
 
 At `8e14388eb054965df21a3f92b8519048ccd91440`, Node 24.24.0 read the two retained KB5043080 and KB5048667 MSUs in place. The driver rehashed each exact outer file through the same open handle used for member reads and checked file identity and timestamps before and after. Both outer files are uncompressed, single-part, single-image WIM containers. The driver matched prior native inventory names and byte counts against root directory metadata and the blob table. All four member ranges matched the WIM-recorded SHA-1 and produced SHA-256 digests. A deliberately out-of-range read was refused. [Prior native inventory](evidence/historical-b1-checkpoint-screening-2026-12-08.json) · [Retained-range receipt](evidence/historical-b1-retained-member-ranges-2026-12-10.json)
