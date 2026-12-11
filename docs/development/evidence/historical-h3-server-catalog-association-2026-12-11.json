@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "c094df2e8091076f2f1a62654f65b18a2bca723d",
+  "runtime": "Node 24.24.0",
+  "evidenceClass": "retained Microsoft declarations and prior verified reconstruction copied into disposable ledger trials",
+  "driverSha256": "2628247e890deae2f84f625971c55c5a689d0b1bd04a8d1f6f38bde571741992",
+  "trialReceiptSha256": [
+    "600688ca79a3b0f8f4318796461ef839e73b6e3cbde713d9905c1c4ff7ec4250",
+    "600688ca79a3b0f8f4318796461ef839e73b6e3cbde713d9905c1c4ff7ec4250"
+  ],
+  "pairedCatalogAssociation": {
+    "pairId": "a0fb5b20b198c02064e44d0397551d39bcbf6261bbcdbcebb3ef5eba60bcaef0",
+    "catalogAssociationId": "38f2c161f51ca3d0689555e6c6c9e0bd0e14490e998bdbb9b54df0baf8329d68"
+  },
+  "sourceLedgerSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "admittedLedgerSha256": "fd55f4c8be6a78519bbc4ce1f5caf7c8bc49bf4e5fa064c772a11399e6aa222a",
+  "reviewedAssociationSha256": "29d28c7aca04328895f7e3a6db5bee7d7f54397cbc2481d825067eefc48e5048",
+  "declarationEvidenceSha256": "7ab51c115ac37b4e06495203899975eabc71c6cdf657b5431d0abb050840d109",
+  "schemaBefore": 6,
+  "schemaAfter": 8,
+  "wrongInputAndSwappedManifestsRefused": true,
+  "readOnlyLegacyBytesUnchanged": true,
+  "priorManifestSha256": "9364d96a3c329732c102679b7ba465d4a7f73b218daa8159fb28727fbbdde43c",
+  "scopedManifestSha256": "26af1b36764834994165be3a9b74504b23ab5d9030c74860d0ee6658fcd7aa86",
+  "scopedSnapshotId": "historical-catalog-reconstruction:1b9941a4e02384bfe48f802d499e098dd36394351f7f9b9b9b707b11b0992a08",
+  "cliMcpParity": true,
+  "replayBytesStable": true,
+  "sqlite": "3.54.1",
+  "retainedEvidenceOnly": true,
+  "scope": "Declared Microsoft Catalog association for the retained Windows Server 24H2 x64 package bytes. Installed state and new binary reconstruction remain separate."
+}
