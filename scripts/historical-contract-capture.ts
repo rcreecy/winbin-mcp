@@ -24,7 +24,7 @@ import { projectCatalogDialogPost } from '../src/catalog-dialog-post.js';
 const profiles = ['--live-contract', '--live-dialog', '--live-script-contract', '--live-research', '--live-research-tail', '--live-wua-research',
   '--live-catalog-detail-research', '--live-catalog-candidate-detail', '--live-catalog-dialog-post', '--live-catalog-server-baseline'];
 if (process.argv.length !== 3 || !profiles.includes(process.argv[2]!)) {
-  console.error(`Opt-in required: historical-contract-capture.js ${profiles.join(' | ')}. Separate authorization required for each fixed profile.`);
+  console.error(`Opt-in required: historical-contract-capture.js ${profiles.join(' | ')} with separate authorization required for each fixed profile.`);
   process.exitCode = 2;
 } else {
   try {
