@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "6d245a667f3ff58126bfee498acb6811f4dc5535",
+  "node": "v24.24.0",
+  "sqlite": "3.54.1",
+  "code": {
+    "dist/src/historical-html.js": "2d468020170a7137fdb210c5bff454dba66333f8225f417779748d03f1402dcc",
+    "dist/src/catalog-dialog-post.js": "606a774b4f6290a0cacdaeb53567bc5e203c926325da54edf58f2ef2a49ae5bd",
+    "dist/src/historical-input.js": "d94f3d0bb3b5f3682117ec8e7dd17181aa91f5258bfc2a0c0d96ab6e172fd5e3",
+    "dist/src/historical-ledger.js": "a5dbb157a04af123251695f19fc9c46444407561be6d6968d3ea765b85418048",
+    "dist/src/historical-structural.js": "6be43e76e8cff7c1da313e887bb707298a535aa9670da5b44edcf6f1f8445d53",
+    "dist/src/historical-comparison.js": "49f7ffaa26563a0fcc78bb25c03eedd30e3cf035262bdf67107b01bd4d8f5923",
+    "dist/src/core.js": "2409dab9548b5a0fa4519b3506f6927c25ea076b7b17c66053068b8aafffb361",
+    "package-lock.json": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d"
+  },
+  "scriptSha256": "c3da6c8784351ac2fdd6944ab6e22e5808a502744256d5bc1b115946dd7bab15",
+  "sourceDbSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "schemaAfterMigration": 7,
+  "configuration": {
+    "schemaVersion": 1,
+    "product": "Windows Server",
+    "branch": "24H2",
+    "architecture": "x64",
+    "applicability": "Catalog update-title and exact file declaration",
+    "operation": "retained structural receipt replay into private H3 copy"
+  },
+  "configurationSha256": "8703e983f5cabcc94c3d2b024cb94e633970cc1cefe6c2619164d6555bf06f42",
+  "sourceBinding": {
+    "updateId": "a21d8d4b-3c11-479b-922d-2f50fc9098bd",
+    "kb": "KB5046339",
+    "product": "Windows Server",
+    "branch": "24H2",
+    "architecture": "x64",
+    "detailSha256": "b98e772486dfa14dde7bf58d8069672a42864a245e2fd2a34382e4897fb4d3d1",
+    "declarationSha256": "1081fa873316bdca7da4559fba3b1da17693a4dd18ecc9797ac9adcebc10bdf6",
+    "reportSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff",
+    "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+    "packageSize": 9336913
+  },
+  "boundSourceEvidenceSha256": "10ab40d53b1c89350c07b1ec1596a6ca6323b7eb81b20a8efb274bbfcfb84e11",
+  "previousProcessingRevision": "f6e400b7b151addfcd1d65df414a3e2c7ad2c1f1",
+  "extractorSha256": "d6e88cd314b3f38ae4f18ed8d3f92f7020d5203948033698ebe9c582a706164f",
+  "previousProfileSha256": "df92c58b55bf6a232a313541962ddb32aeddc3f7c87a0c8ac1242e6e21a5d77c",
+  "verifiedRaw": true,
+  "wrongUpdateRefused": true,
+  "admittedObservations": 11,
+  "newDistinctArtifacts": 0,
+  "server": {
+    "observationId": "5168cde43970035c8c462c7cd8582f0d3cf6085dc1d1bd3a9c1f3edec2a1e312",
+    "packageId": "38d325348dd1440968d457db9601992c897c06f8ff0ac13fa6a1627424420726",
+    "artifactSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+    "artifactBytes": 198048
+  },
+  "outcomes": {
+    "observedMembers": 11,
+    "unsupportedMembers": 0,
+    "malformedMembers": 0,
+    "coverage": "partial"
+  },
+  "existingWindows11PairPreserved": true,
+  "existingClientSnapshotBefore": "historical:22752204df608957b5528d1871f22f34d6255c1b0eab9d01028e1416a12d5c25",
+  "currentClientSnapshot": "historical:3e187946d47e2e461494f5bd6a65f59586809b6adf205d43c9cf0a60c5421d63",
+  "serverSnapshot": "historical:acb13cb55d37e2d7eb21b842b0a5713b9f0eb88f156d1bba44ece126c0ebb301",
+  "serverManifestSha256": "57cc77f4413ae83b0ff40fd6bab162748056c2b6bf6630c93e80e7bcff9b0657",
+  "serverPairs": 0,
+  "cliParity": true,
+  "cliSha256": "074e2de3169a04c4b5d42bd14d19d391276dcf8a3b9310e8d66271a9bb6dc2e0",
+  "storedDbSha256": "704b45799887847e67e591be5c9366f2f3d08a3a228ecd3fd6c5d7076bf0f66e",
+  "sidecars": 0,
+  "firstTrialReceiptSha256": "c7acfb315f8ef43492731ea6619e0f606d13e618116cb04645372dfe90509133",
+  "cliTrialReceiptSha256": "bb3235b75e8f2ed6476cddec3548b7de14d996365b7a523b37b73935f0ebbc5e",
+  "evidenceClass": "retained upstream",
+  "bounds": {
+    "detailBytesMax": 65536,
+    "declarationBytesMax": 65536,
+    "structuralReceiptBytesMax": 1048576,
+    "sourceDatabaseBytesMax": 4194304,
+    "cliMillisecondsMax": 12000,
+    "cliOutputBytesMax": 65536
+  },
+  "limits": [
+    "One retained package and no additional artifact identities",
+    "No Server installed-image prerequisite decision",
+    "No Server pair, acquisition, native parser rerun or acquired code execution"
+  ]
+}
