@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "f7b8dbe211c12198696ba3d4da0a51fa857a5c69",
+  "evidenceClass": "retained upstream bytes, isolated Windows handle contention and local copy restoration",
+  "sourceSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+  "packageBytes": 9333093,
+  "inputClaimSha256": "9f76c3b67dd7db6c543035df9d4df583ae308352d384a92e3c1b23a814bac8ab",
+  "exactDatabaseSha256": "b98175c4e1dca860817129843e3b143ea0b66caf82e3e1f165f1b9e254572c46",
+  "deleteWhileOpenHResult": "0x80070020",
+  "readWithHandleOpen": true,
+  "missingReplayExit": 1,
+  "exactRestoredReplay": true,
+  "unchangedOriginal": true,
+  "unchangedLedger": true,
+  "releasedStagingBytes": 9333093,
+  "limitation": "The deliberately opened Windows file-sharing handle is a candidate protection mechanism. This experiment does not establish production cleanup leases or remote reacquisition.",
+  "workerSha256": "e2684e8383295c5a7b2f938eef0d34c04cb16d492a7a57dc7227ef6f8ba673bd",
+  "admissionSha256": "3844860971fb30f71d222b2ab4962910c4cca587fddc0537e5d9ca627cff50d0",
+  "privateRawReceiptSha256": "2c4befc228c73e133dcdda6c53a7eba0b4a698424353359ccfdd0700f88283ec"
+}
