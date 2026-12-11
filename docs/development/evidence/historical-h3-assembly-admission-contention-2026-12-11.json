@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "revision": "f7b8dbe211c12198696ba3d4da0a51fa857a5c69",
+  "evidenceClass": "retained upstream work and authored conflicting projection on a disposable copy",
+  "node": "24.24.0",
+  "sqlite": "3.54.1",
+  "sourceDatabaseSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "migratedDatabaseSha256": "671a272aab645aa1854588d32685a230d52137982a2bd73af6268361705c2113",
+  "driverSha256": "ad1ad43a071b97ccef723423c42aaba160d40d05fe7fd4d037d87a3c2cba72b9",
+  "entryPointSha256": "3844860971fb30f71d222b2ab4962910c4cca587fddc0537e5d9ca627cff50d0",
+  "verifierSha256": "e2684e8383295c5a7b2f938eef0d34c04cb16d492a7a57dc7227ef6f8ba673bd",
+  "exactInputClaims": [
+    "9f76c3b67dd7db6c543035df9d4df583ae308352d384a92e3c1b23a814bac8ab",
+    "18a2798a7c46cd73d274ac69629e30c10728fb375af3d2fe1bdd38894f58e92e"
+  ],
+  "negativeClaim": "2de83d6ab88ac04118304ae6183e5498a3abe00d87630af35b32f380e55f894e",
+  "controlledLock": {
+    "disposition": "busy",
+    "wallMs": 447.76050000000004,
+    "migratedBytesUnchanged": true
+  },
+  "winner": {
+    "disposition": "admitted",
+    "result": {
+      "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+      "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+      "reusedProjection": false
+    },
+    "wallMs": 440.84810000000004
+  },
+  "afterWinner": "60baf62d838e8d1da8aa234ef28542c023220c15c79427cbdd216c5514e9cc76",
+  "pair": [
+    {
+      "disposition": "admitted",
+      "result": {
+        "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+        "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+        "reusedProjection": true
+      },
+      "wallMs": 462.14729999999986
+    },
+    {
+      "disposition": "busy",
+      "wallMs": 437.79420000000005
+    }
+  ],
+  "replay": {
+    "disposition": "admitted",
+    "result": {
+      "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+      "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+      "reusedProjection": true
+    },
+    "wallMs": 432.8931
+  },
+  "refused": {
+    "disposition": "projection-conflict",
+    "wallMs": 449.09990000000016
+  },
+  "secondReplay": {
+    "disposition": "admitted",
+    "result": {
+      "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+      "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+      "reusedProjection": true
+    },
+    "wallMs": 443.24299999999994
+  },
+  "afterReplay": "b98175c4e1dca860817129843e3b143ea0b66caf82e3e1f165f1b9e254572c46",
+  "finalState": {
+    "work": 1,
+    "memberships": 2,
+    "oldObservations": 70
+  },
+  "limits": {
+    "concurrentWorkers": 2,
+    "hostDeadlineMs": 20000,
+    "childOutputBytes": 16384,
+    "automaticRetries": 0,
+    "productionStateTouched": false
+  },
+  "notes": [
+    "One retained content identity has independent memberships in two verified packages. The mismatched projection was authored for this negative check.",
+    "The held-lock phase deterministically forced writer contention. The overlapping subprocess phase measures admission and conflict outcomes, not scheduler timing or sustained throughput.",
+    "After the deliberately held writer released its lock, the test issued one explicit corrected replay."
+  ],
+  "privateRawReceiptSha256": "b84ed1c1f4d4dd65887aae445bd975458c779c7e2371a59ab5d643dcbc45a596"
+}
