@@ -37,6 +37,7 @@ try {
       name === 'historical_compare' ? historicalCompareQuery :
       name === 'historical_reconstruction' ? z.object({
         pairId: z.unknown().optional().describe('Exact admitted reconstruction pair ID, 64 lowercase hex digits.'),
+        catalogAssociationId: z.unknown().optional().describe('Optional exact Catalog association ID, 64 lowercase hex digits.'),
       }).passthrough() :
       name === 'acquire_artifact' ? z.object({ candidateId: z.unknown().optional().describe('Required sha256:<64 lowercase hex> identity.'),
         snapshot: z.unknown().optional().describe('Optional exact local snapshot ID.') }).passthrough() : z.object({}).passthrough();
