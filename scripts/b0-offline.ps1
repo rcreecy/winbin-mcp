@@ -51,10 +51,26 @@ $plan = {
 }
 if ($SelfTestResourcePlan) { & $plan; exit 0 }
 if (-not $IsWindows -or -not [Environment]::Is64BitProcess) { throw 'B0 requires 64-bit Windows PowerShell 7.' }
+function Resolve-B0DrivePath([string]$Path) {
+    if ($Path -match '^[\\/]{2}') { throw 'B0 requires a drive-qualified Windows path.' }
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    if ($fullPath -notmatch '^[A-Za-z]:\\') { throw 'B0 requires a drive-qualified Windows path.' }
+    return $fullPath
+}
 function Read-B0ResourceManifest([string]$Path) {
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'Resource execution manifest must be an existing regular file.' }
-    $raw = [IO.File]::ReadAllBytes([IO.Path]::GetFullPath($Path))
-    if ($raw.Length -gt 65536) { throw 'Resource execution manifest exceeds its 64 KiB bound.' }
+    $manifestPath = Resolve-B0DrivePath $Path
+    $item = Get-Item -LiteralPath $manifestPath -ErrorAction SilentlyContinue
+    if ($item -isnot [IO.FileInfo] -or ($item.Attributes -band ([IO.FileAttributes]::ReparsePoint -bor [IO.FileAttributes]::Device))) {
+        throw 'Resource execution manifest must be an existing regular file.'
+    }
+    $manifestStream = [IO.File]::Open($manifestPath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        $manifestLength = $manifestStream.Length
+        if ($manifestLength -gt 64KB) { throw 'Resource execution manifest exceeds its 64 KiB bound.' }
+        $raw = [byte[]]::new([int]$manifestLength)
+        $manifestStream.ReadExactly($raw, 0, $raw.Length)
+        if ($manifestStream.ReadByte() -ne -1) { throw 'Resource execution manifest length changed during read.' }
+    } finally { $manifestStream.Dispose() }
     try { $json = [Text.UTF8Encoding]::new($false, $true).GetString($raw) } catch { throw 'Resource execution manifest must be strict UTF-8.' }
     try { $manifest = $json | ConvertFrom-Json -AsHashtable } catch { throw 'Resource execution manifest is not valid JSON.' }
     $topLevel = @('manifestVersion','experiment','sourceRevision','supervisor','supervisorSha256','manifestSha256','execution','reviewStatus','worker','productionLimits','testCaps','hostAdmission','strategy','stopConditions','evidencePredicate','limitations')
@@ -501,12 +517,12 @@ if ($SelfTestAssignmentFailure -or $SelfTestTimeoutRecovery) {
     exit 0
 }
 $worker = Join-Path $repo 'dist/scripts/b0-offline.js'
+$workspacePath = Resolve-B0DrivePath $Workspace
+$packagePath = Resolve-B0DrivePath $PackageRoot
+$reportPath = Resolve-B0DrivePath $Report
+$manifestPath = if ($Manifest) { Resolve-B0DrivePath $Manifest } else { $null }
 if (-not (Test-Path -LiteralPath $worker -PathType Leaf)) { throw 'Build B0 before running.' }
-if (Test-Path -LiteralPath $Report) { throw 'B0 report already exists; preserve prior evidence.' }
-$workspacePath = [IO.Path]::GetFullPath($Workspace)
-$packagePath = [IO.Path]::GetFullPath($PackageRoot)
-$reportPath = [IO.Path]::GetFullPath($Report)
-$manifestPath = if ($Manifest) { [IO.Path]::GetFullPath($Manifest) } else { $null }
+if (Test-Path -LiteralPath $reportPath) { throw 'B0 report already exists; preserve prior evidence.' }
 if ($manifestPath -and -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'B1 package manifest must be an existing regular file.' }
 if ($manifestPath -and -not ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'A B1 package manifest requires a structural profile.' }
 # Admission is refreshed for each actual run; prior snapshots do not supply capacity credits.

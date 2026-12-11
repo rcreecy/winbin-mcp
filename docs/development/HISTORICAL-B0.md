@@ -18,6 +18,8 @@ One writer reserves 2 GiB memory and 2 GiB transient credits transactionally bef
 
 Existing ledgers must carry SQLite's rollback-journal read and write format versions. The constructor checks the fixed header before handing the path to SQLite. A WAL-mode file is refused through both read-only and writer paths, including when its sidecars are absent. Supported rollback-journal recovery, schema validation and migrations still use SQLite. [SQLite database header format](https://sqlite.org/fileformat2.html#file_format_version_numbers)
 
+The Windows supervisor resolves operator paths to drive-qualified paths before probing the report or manifest. It refuses direct UNC and device-namespace paths. The operator must supply managed local directories on local volumes, since a drive letter can represent a mapped share. For the separately reviewed resource self-test, the supervisor checks the open manifest stream's length before allocating a buffer and reads at most 64 KiB plus one trailing-byte check. Manifest identity, digest and host admission still govern execution.
+
 A disposable copy of the retained schema-6 construction database (`942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236`) admitted all four comparison and reconstruction scopes through Core. After migration to schema 7, both sets of 16 queries preserved their original snapshot and manifest digests and left their respective database bytes unchanged. Neither set created an SQLite sidecar. The original database was preserved and the disposable copies were removed. [Expected query scopes](evidence/historical-h3-four-scope-query-2026-12-11.json)
 
 ### Interrupted reservation recovery
