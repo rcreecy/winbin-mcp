@@ -8,7 +8,7 @@ PR #68 and PR #72 are integrated at source `0f57d3c74784b481df49acbe82836e1866af
 
 PR #75 clears the inherited `ProcessStartInfo.Environment` for B0 resource-test, assignment/timeout-test and normal-worker launches, then restores only the explicit worker allowlist. The Windows inert sentinel test passed. This source change does not provide OS-enforced containment; that profile and its operational validation remain open under SEC-005.
 
-The B0 stdout/stderr collection bound and timeout kill-before-drain ordering were integrated by PR #77 and passed post-merge CI `47713872188` on Windows, Ubuntu and Intel macOS. B0 self-test modes remain subject to their exact reviewed manifest, host admission and operational gates; this source change alone does not authorize a native run. SEC-006/#65 remains open for the separate WUA supervisor collection bound in `scripts/historical-wua-offline.ps1`.
+The B0 stdout/stderr collection bound and timeout kill-before-drain ordering were integrated by PR #77 and passed post-merge CI `47713872188` on Windows, Ubuntu and Intel macOS. The SEC-006 issue was later closed on the bounded inert B0 and WUA collector evidence. Guest execution still needs its exact manifest, host admission and operational authorization. [SEC-006 disposition](https://github.com/rcreecy/winbin-mcp/issues/65#issuecomment-7602995973)
 
 ## Containment options
 
@@ -34,6 +34,12 @@ The eventual reviewed `.wsb` must use these fixed values; it is intentionally no
 
 Windows Sandbox's memory ceiling is a guest-wide cap, not a replacement for the existing per-job memory/process/deadline checks. Node permissions, environment allowlisting, and Job Objects remain defense in depth; none alone satisfies SEC-005's OS-enforced network and filesystem isolation requirement.
 
+## Offline profile verification
+
+The reviewed plan is a bounded canonical JSON file with the keys `schemaVersion`, `sourceRevision`, `nodeSha256`, and `workspaceRoot` in that order. Use schema version 1 and compact UTF-8 JSON with no trailing newline. The profile maps exactly the dedicated local workspace's `input`, `runtime`, and `output` children into the guest. The first two are read-only. The preview has no automatic logon command. Keep it private and use a non-launchable extension during review.
+
+`node dist/scripts/verify-windows-sandbox-profile.js <review-plan.json> <review-plan-sha256> <candidate-preview>` compares the candidate with the canonical profile for that exact reviewed plan and prints only digests, bounded settings and `operationallyVerified: false`. It rejects changed limits, extra mappings and commands. This check covers configuration bytes. The operator still verifies actual host paths and junctions, the mapped bundle, the empty output directory, and the host feature state before a separately authorized launch.
+
 ## Inert validation handoff
 
 The following evidence is required before operational acceptance. Each run must be authorized separately against an exact source revision and a verified Node 24.24.0 executable hash. No test below has been run in Windows Sandbox.
@@ -45,7 +51,7 @@ The following evidence is required before operational acceptance. Each run must 
 5. **Process/resource/cleanup:** only after the SEC-006 B0 streaming-output fix is reviewed and integrated, run the inert `scripts/b0-offline.ps1 -SelfTestAssignmentFailure` and `-SelfTestTimeoutRecovery` modes. Preserve the fixed job process/memory limits, 1,000 ms test timeout and 5,000 ms cleanup bound. Require child exit, job disposal, no surviving process, and fresh-job recovery. Enforce 64 KiB per stream and 128 KiB aggregate during collection; stop on excess, unexpected child count, failed cleanup, or any package/network activity.
 6. **Evidence:** retain only sanitized booleans, counters, exact source/config/runtime digests, timestamps and bounded test result codes. Keep private host paths, raw diagnostics, credentials, package data and raw captures out of public artifacts.
 
-Before the Sandbox handoff is executable, the B0 `ProcessStartInfo` launch gap above must be repaired and independently verified so the guest does not receive arbitrary parent environment variables, and the SEC-006 B0 collection-time output cap must be integrated. The exact source SHA, runtime binary SHA and absolute host paths are intentionally unset in this design document. A concrete operator request must freeze them after those repairs and this document's review, plus the exact command, environment, caps and stop conditions above. A documentation merge or green CI is design evidence only; it is not Sandbox activation, native validation or SEC-005 closure.
+The source-level `ProcessStartInfo` allowlist and B0 streaming cap are integrated. A concrete operator request must still freeze an eligible host, exact source and runtime digests, reviewed host paths, guest commands, environment, limits and stop conditions. Offline profile validation leaves Sandbox activation, guest denial, cleanup and SEC-005 acceptance open.
 
 ## Authorization boundary
 
