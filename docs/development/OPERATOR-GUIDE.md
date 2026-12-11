@@ -48,3 +48,4 @@ For malformed or mismatched local SQLite state, preserve the directory for inspe
 | `get_index_status` | No input | Snapshot, counts, sync unsupported, and coverage gaps |
 | `get_index_coverage` | No input | Partial local scope and unknown denominator |
 | `historical_compare` | Exact filename/product/architecture and explicit branch | Partial unresolved comparison only when a local historical ledger exists; otherwise `UNSUPPORTED` |
+| `historical_reconstruction` | Exact admitted `pairId` from the offline ledger receipt | One baseline-to-descendant component record with a versioned snapshot, digest and citation. Unknown IDs return `NO_MATCH`. |

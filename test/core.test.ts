@@ -37,9 +37,9 @@ test('shared-content aliases retain the supported source filename for acquisitio
   if (!result.ok) assert.equal(result.error.code, 'UPSTREAM_UNAVAILABLE');
 });
 
-test('five supported core tools expose empty local scope and unknown denominator', { timeout: 5000 }, async t => {
+test('supported core tools expose empty local scope and unknown denominator', { timeout: 5000 }, async t => {
   const { core } = await prepared(t);
-  assert.deepEqual(toolNames, ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare']);
+  assert.deepEqual(toolNames, ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare', 'historical_reconstruction']);
   const search = await core.execute('search_artifacts');
   assert.equal(search.ok, true);
   assert.deepEqual(search, { ok: true, result: core.index.search() });
@@ -150,6 +150,7 @@ test('unknown tools and filters are explicit, safe, bounded errors', { timeout: 
     ['search_artifacts', { limit: 0 }, 'INVALID_INPUT'],
     ['search_artifacts', { limit: 101 }, 'INVALID_INPUT'],
     ['historical_compare', { filename: 'compatctrl.dll', product: 'Windows 11', architecture: 'x64' }, 'INVALID_INPUT'],
+    ['historical_reconstruction', { pairId: 'incomplete' }, 'INVALID_INPUT'],
   ] as const) {
     const result = await core.execute(tool, input);
     assert.equal(result.ok, false);

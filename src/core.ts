@@ -8,9 +8,9 @@ import type { SearchQuery } from './index.js';
 import { knownCandidate, knownSource, packageIdentity } from './package-source.js';
 import { researchContext } from './research.js';
 import { HistoricalLedger } from './historical-ledger.js';
-import { buildPortableHistoricalComparisonManifest, debugComparisonImplementation, historicalComparisonImplementation } from './historical-comparison.js';
+import { buildHistoricalReconstructionManifest, buildPortableHistoricalComparisonManifest, debugComparisonImplementation, historicalComparisonImplementation } from './historical-comparison.js';
 
-export const toolNames = ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare'] as const;
+export const toolNames = ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare', 'historical_reconstruction'] as const;
 export type ToolName = typeof toolNames[number];
 
 export class Core {
@@ -42,6 +42,17 @@ export class Core {
           if (Object.keys(args).length) throw new WinbinError('INVALID_INPUT', 'This tool takes no arguments');
           result = tool === 'get_index_status' ? this.index.status() : this.index.coverage();
           break;
+        case 'historical_reconstruction': {
+          if (Object.keys(args).length !== 1 || typeof args.pairId !== 'string' || !/^[a-f0-9]{64}$/.test(args.pairId)) {
+            throw new WinbinError('INVALID_INPUT', 'Expected one exact reconstruction pair ID.');
+          }
+          if (!this.historical) throw new WinbinError('UNSUPPORTED', 'No local historical corpus is available.');
+          const pair = this.historical.reconstructionPair(args.pairId);
+          if (!pair) throw new WinbinError('NO_MATCH', 'No admitted reconstruction has that pair ID.');
+          const manifest = buildHistoricalReconstructionManifest(args.pairId, pair);
+          result = { snapshotId: manifest.snapshotId, manifest };
+          break;
+        }
         case 'historical_compare': {
           if (!Object.hasOwn(args, 'branch') || Object.keys(args).some(key => !['filename', 'product', 'architecture', 'branch', 'limit'].includes(key)) ||
               typeof args.filename !== 'string' || typeof args.product !== 'string' || typeof args.architecture !== 'string' ||

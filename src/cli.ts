@@ -24,7 +24,7 @@ try {
       console.log(JSON.stringify(result));
       if (!result.ok) process.exitCode = 1;
     }
-  } finally { core.index.close(); }
+  } finally { core.close(); }
 } catch (error) {
   const safe = error instanceof WinbinError ? error : new WinbinError('INTERNAL', 'Local command failed');
   console.log(JSON.stringify({ ok: false, error: safe.toJSON() }));

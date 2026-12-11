@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { buildHistoricalComparisonManifest, verifyHistoricalComparisonManifest } from '../src/historical-comparison.js';
-import type { HistoricalComparisonPair } from '../src/historical-ledger.js';
+import { buildHistoricalComparisonManifest, buildHistoricalReconstructionManifest, verifyHistoricalComparisonManifest, verifyHistoricalReconstructionManifest } from '../src/historical-comparison.js';
+import { historicalReconstructionPairId } from '../src/historical-ledger.js';
+import type { HistoricalComparisonPair, HistoricalReconstructionPair } from '../src/historical-ledger.js';
 
 const observation = (id: string, artifact: string) => ({ observationId: id, packageId: id.padStart(64, '0'), packageSha256: id.padStart(64, '0'), packageSize: 1000,
   upstreamPackageId: null, updateId: '12345678-1234-4234-8234-123456789abc', upstreamRevision: null, sourceUrl: `https://example.test/${id}.cab`, sourceEvidenceSha256: 'e'.repeat(64), artifactSha256: artifact.padStart(64, '0'), artifactSize: 100,
@@ -73,4 +74,29 @@ test('portable provenance permits only bounded public Catalog query citations', 
   ]) {
     assert.throws(() => buildHistoricalComparisonManifest('a'.repeat(40), 'b'.repeat(64), query, [withSourceUrl(sourceUrl)]), /approved|HTTPS|Invalid input/);
   }
+});
+
+test('portable reconstruction binds exact versions, qualified continuity and citation', () => {
+  const pair: HistoricalReconstructionPair = {
+    profile: 'pa31-reverse-forward-v1', component: 'Microsoft-Windows-Test', filename: 'test.dll',
+    architecture: 'amd64', language: 'neutral', publicKeyToken: '31bf3856ad364e35',
+    baseline: { closureId: '1'.repeat(64), outerSha256: '2'.repeat(64), version: '10.0.26100.1',
+      bytes: 100, digest: '3'.repeat(64), expectedDigest: '3'.repeat(64), manifestReceiptSha256: '4'.repeat(64) },
+    descendant: { closureId: '5'.repeat(64), outerSha256: '6'.repeat(64), version: '10.0.26100.2',
+      bytes: 200, digest: '7'.repeat(64), expectedDigest: '7'.repeat(64), manifestReceiptSha256: '8'.repeat(64) },
+    reconstructionReceiptSha256: 'a'.repeat(64), configurationSha256: 'b'.repeat(64), implementationSha256: 'c'.repeat(64),
+  };
+  const id = historicalReconstructionPairId(pair);
+  const manifest = buildHistoricalReconstructionManifest(id, pair);
+  assert.equal(manifest.relationship, 'reconstructed-from');
+  assert.equal(manifest.content, 'different');
+  assert.deepEqual(verifyHistoricalReconstructionManifest(JSON.parse(JSON.stringify(manifest))), manifest);
+  assert.throws(() => buildHistoricalReconstructionManifest('d'.repeat(64), pair), /identity or content mismatch/);
+  assert.throws(() => verifyHistoricalReconstructionManifest({ ...manifest, snapshotId: 'historical-reconstruction:' + 'd'.repeat(64) }), /snapshot or manifest digest mismatch/);
+  assert.throws(() => verifyHistoricalReconstructionManifest({ ...manifest, content: 'same' }), /identity or content mismatch/);
+  const cite = { ...manifest.citation, software: { ...manifest.citation.software, version: 'different' } };
+  assert.throws(() => verifyHistoricalReconstructionManifest({ ...manifest, citation: cite }), /manifest digest mismatch/);
+  assert.throws(() => buildHistoricalReconstructionManifest(id, {
+    ...pair, descendant: { ...pair.descendant, expectedDigest: 'f'.repeat(64) },
+  }), /matching independent digests/);
 });
