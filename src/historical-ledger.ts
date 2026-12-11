@@ -681,7 +681,8 @@ export class HistoricalLedger {
     const branchClause = value.branch === null ? '' : ' AND o1.branch=? AND o2.branch=?';
     const parameters: Array<string | number> = [value.filename, value.product, value.architecture, value.filename, value.product, value.architecture];
     if (value.branch !== null) parameters.push(value.branch, value.branch);
-    parameters.push(value.limit ?? 16);
+    // The greatest package cannot occur on the left. Compute the bound in the join's snapshot.
+    parameters.push(...scopeParameters, value.limit ?? 16);
     const rows = this.db.prepare(`SELECT
       o1.id AS left_observation_id, o1.package_id AS left_package_id, p1.sha256 AS left_package_sha256, p1.size AS left_package_size,
       p1.upstream_id AS left_upstream_package_id, p1.update_id AS left_update_id, p1.revision AS left_upstream_revision,
@@ -697,6 +698,7 @@ export class HistoricalLedger {
       JOIN packages p2 ON p2.id=o2.package_id JOIN artifacts a2 ON a2.sha256=o2.artifact_sha256
       WHERE o1.filename=? AND o1.product=? AND o1.architecture=?
         AND o2.filename=? AND o2.product=? AND o2.architecture=?${branchClause}
+        AND o1.package_id < (SELECT max(package_id) FROM observations WHERE ${scope})
       ORDER BY o1.id, o2.id LIMIT ?`).all(...parameters) as Array<Record<string, unknown>>;
     const project = (row: Record<string, unknown>, side: 'left' | 'right'): HistoricalComparisonObservation => ({
       observationId: String(row[`${side}_observation_id`]), packageId: String(row[`${side}_package_id`]),
