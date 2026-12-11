@@ -141,6 +141,11 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     assert.equal(observed, 1); assert.deepEqual(ledger.summary(), { packages: 1, artifacts: 1, observations: 1, extractions: 0, attempts: 1 });
     assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_imports: 1, structural_delay_imports: 0, structural_exports: 2, structural_debug: 0, structural_versions: 0, structural_load_configuration: 0, structural_certificates: 0, structural_similarity: 0, structural_checksums: 0, structural_extractions: 2 });
     assert.equal(ledger.hasStructuralExtraction(context), true);
+    assert.deepEqual(ledger.reusableStructuralOutcomes(context), {
+      observedMembers: 1, unsupportedMembers: 1, malformedMembers: 0, coverage: 'partial',
+    });
+    assert.equal(ledger.reusableStructuralOutcomes({ ...context, extractorSha256: '3'.repeat(64) }), null);
+    assert.equal(ledger.reusableStructuralOutcomes({ ...context, configurationSha256: '4'.repeat(64) }), null);
     assert.equal(ledger.hasStructuralExtraction({ ...context, container: { ...context.container!, outerSha256: '3'.repeat(64) } }), false);
     const wrongDescriptor = structuredClone(result) as HistoricalStructuralResult;
     if (wrongDescriptor.input.descriptor.sourceUrl !== input.sourceUrl) throw new Error('descriptor fixture source changed');
@@ -160,7 +165,7 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     assert.equal(ledger.hasStructuralExtraction({ ...context, sourceEvidenceSha256: 'f'.repeat(64) }), false);
     for (const changed of [
       { product: 'Other product' }, { branch: 'other-branch' }, { architecture: 'arm64' }, { build: '2' }, { kb: 'KB9999999' },
-    ]) assert.equal(ledger.hasStructuralExtraction({ ...context, ...changed }), false);
+    ]) assert.equal(ledger.reusableStructuralOutcomes({ ...context, ...changed }), null);
     const conflicting = { ...result, members: [{ ...result.members[0]!, pe: { ...result.members[0]!.pe!, sections: [{ ...result.members[0]!.pe!.sections[0]!, rawSha256: 'a'.repeat(64) }] } }, result.members[1]!] };
     const retry = ledger.reserve(input.packageSha256);
     assert.throws(() => ledger.commitStructural(retry, context, conflicting), { code: 'INTEGRITY_FAILURE' });

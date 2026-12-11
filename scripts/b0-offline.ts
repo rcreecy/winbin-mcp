@@ -78,7 +78,8 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
       artifactSha256, artifactSize: 198088, machine: 34404, timestamp: 3755329859, sizeOfImage: 188416, format: 'PE32+', extractorSha256, configurationSha256 };
     const databasePath = join(root, 'construction.sqlite');
     const dbStart = performance.now(); ledger = new HistoricalLedger(databasePath);
-    const reused = structural ? ledger.hasStructuralExtraction(structuralContext) : expectedObservation ? ledger.canReuse(expectedObservation) : false;
+    const reusedStructuralOutcomes = structural ? ledger.reusableStructuralOutcomes(structuralContext) : null;
+    const reused = structural ? reusedStructuralOutcomes !== null : expectedObservation ? ledger.canReuse(expectedObservation) : false;
     let result: HistoricalPackageResult | null = null;
     let structuralResult: HistoricalStructuralResult | null = null;
     let baseline: unknown = null;
@@ -119,6 +120,13 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
       databaseMs += performance.now() - persist;
     }
     const summary = ledger.summary(); const structuralSummary = structural ? ledger.structuralSummary() : undefined; ledger.close(); ledger = undefined;
+    const inventory = structuralResult?.inventory;
+    const structuralOutcomes = inventory ? {
+      observedMembers: inventory.eligibleMembers - inventory.unsupportedMembers - inventory.malformedMembers,
+      unsupportedMembers: inventory.unsupportedMembers,
+      malformedMembers: inventory.malformedMembers,
+      coverage: inventory.coverage,
+    } : reusedStructuralOutcomes ?? undefined;
     const databaseBytes = (await lstat(databasePath)).size;
     const usage = process.cpuUsage(cpu);
     const limitations = [...(manifest ? ['manifest_source_evidence_is_a_bound_declaration_not_upstream_authentication', 'historical_pair_requires_an_independent_second_observation'] : ['one-small-Setup-DU-not-historical-pair']),
@@ -128,7 +136,7 @@ if (args.length >= 3 && args.length <= 6 && args[0] === '--offline') {
       packageSha256: descriptor.sha256, artifactSha256: structural ? null : artifactSha256, sourceRevision: process.env.B0_SOURCE_REVISION ?? null,
       manifest: manifest ? { schemaVersion: manifest.schemaVersion, packageFile: manifest.packageFile, descriptor: manifest.descriptor, context: manifest.context, prerequisites: manifest.prerequisites, ...(manifest.schemaVersion === 2 ? { container: manifest.container } : {}) } : null,
       extractorSha256, implementation, reused, workerRuns: reused ? 0 : structural ? 1 : 2, mode: checksum ? 'structural-checksum' : similarity ? 'structural-similarity' : signedEnvelope ? 'structural-signed-envelope' : loadConfiguration ? 'structural-load-configuration' : version ? 'structural-version' : debug ? 'structural-debug' : intelligence ? 'structural-intelligence' : structural ? 'structural' : 'selected-pe', summary,
-      structuralSummary, databaseBytes, databaseMs,
+      structuralSummary, structuralOutcomes, databaseBytes, databaseMs,
       packageVerificationMs: verificationMs, wallMs: performance.now() - started,
       coordinatorCpuMicros: usage.user + usage.system, result: structural ? structuralResult : result, baseline,
       limitations }));
