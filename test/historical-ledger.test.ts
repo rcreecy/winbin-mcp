@@ -136,7 +136,7 @@ test('historical pair candidates require distinct packages in the exact query sc
   } finally { ledger.close(); }
 });
 
-test('historical comparison preserves the first ordered pair when the greatest package has early aliases', async t => {
+test('historical comparison orders joinable pairs despite early greatest-package and dangling aliases', async t => {
   const path = await fixture(t);
   const ledger = new HistoricalLedger(path);
   try {
@@ -144,12 +144,16 @@ test('historical comparison preserves the first ordered pair when the greatest p
     ledger.commit(ledger.reserve(input.packageSha256), input);
     ledger.commit(ledger.reserve(second.packageSha256), second);
   } finally { ledger.close(); }
-  const sqlite = new DatabaseSync(path);
+  const sqlite = new DatabaseSync(path, { enableForeignKeyConstraints: false });
+  const danglingId = '0'.repeat(64);
   const firstId = '0'.repeat(63) + '1';
   try {
     sqlite.prepare(`INSERT INTO observations
       SELECT ?,package_id,artifact_sha256,filename,product,branch,architecture,build,kb,association
       FROM observations WHERE package_id=(SELECT max(package_id) FROM observations)`).run(firstId);
+    sqlite.prepare(`INSERT INTO observations
+      SELECT ?,package_id,?,filename,product,branch,architecture,build,kb,association
+      FROM observations WHERE package_id=(SELECT min(package_id) FROM observations)`).run(danglingId, '9'.repeat(64));
   } finally { sqlite.close(); }
   const reader = new HistoricalLedger(path, { readOnly: true });
   try {
