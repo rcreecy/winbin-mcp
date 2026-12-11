@@ -40,6 +40,30 @@ test('historical reservation survives interruption and requires explicit stopped
     assert.equal(second.summary().attempts, 2); assert.equal(second.summary().observations, 1);
   } finally { second.close(); }
 });
+test('historical ledger refuses unsupported WAL files without changing them and reopens rollback files', async t => {
+  const path = await fixture(t), ledger = new HistoricalLedger(path);
+  const id = ledger.commit(ledger.reserve(input.packageSha256), input);
+  ledger.close();
+  const sqlite = new DatabaseSync(path);
+  try { assert.equal(sqlite.prepare('PRAGMA journal_mode=WAL').get()?.journal_mode, 'wal'); }
+  finally { sqlite.close(); }
+  const walBytes = await readFile(path);
+  assert.equal(walBytes.readUInt16BE(18), 0x0202);
+  for (const readOnly of [true, false]) {
+    assert.throws(() => {
+      const unexpected = new HistoricalLedger(path, { readOnly });
+      unexpected.close();
+    }, { code: 'INCOMPATIBLE_SCHEMA' });
+    assert.deepEqual(await readFile(path), walBytes);
+    assert.deepEqual(await readdir(join(path, '..')), ['construction.sqlite']);
+  }
+  const recovery = new DatabaseSync(path);
+  try { assert.equal(recovery.prepare('PRAGMA journal_mode=DELETE').get()?.journal_mode, 'delete'); }
+  finally { recovery.close(); }
+  const reopened = new HistoricalLedger(path, { readOnly: true });
+  try { assert.equal(reopened.find(input.filename, input.branch, input.architecture)[0]?.id, id); }
+  finally { reopened.close(); }
+});
 test('historical deduplication preserves independent package assertions and build observations', async t => {
   const ledger = new HistoricalLedger(await fixture(t));
   try {

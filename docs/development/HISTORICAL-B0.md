@@ -16,6 +16,10 @@ Current B0 receipts report the ordered compiled module digests, Node version and
 
 One writer reserves 2 GiB memory and 2 GiB transient credits transactionally before parsing. A retained running attempt blocks admission. Explicit interrupt requires confirmation that its worker family ended; there is no TTL/takeover. Successful content/context/extraction/outcome reduction is one FULL-synchronous transaction with DELETE journaling. Database pages cap at 4096 (16 MiB at the accepted 4096-byte page size), attempts/observations at128. Completed reuse requires the exact package/source evidence/context and implementation/configuration match. It rechecks the existing package digest, launches zero workers and does not create a new attempt. The constructor is for private managed local state under the caller's exclusive lock, never arbitrary downloaded SQLite.
 
+Existing ledgers must carry SQLite's rollback-journal read and write format versions. The constructor checks the fixed header before handing the path to SQLite. A WAL-mode file is refused through both read-only and writer paths, including when its sidecars are absent. Supported rollback-journal recovery, schema validation and migrations still use SQLite. [SQLite database header format](https://sqlite.org/fileformat2.html#file_format_version_numbers)
+
+A disposable copy of the retained schema-6 construction database (`942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236`) admitted all four comparison and reconstruction scopes through Core. After migration to schema 7, both sets of 16 queries preserved their original snapshot and manifest digests and left their respective database bytes unchanged. Neither set created an SQLite sidecar. The original database was preserved and the disposable copies were removed. [Expected query scopes](evidence/historical-h3-four-scope-query-2026-12-11.json)
+
 ## Native execution and measurement
 
 After build, run from the checkout with existing local inputs only:
