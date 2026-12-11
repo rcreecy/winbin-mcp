@@ -32,10 +32,10 @@ function text(html: string): string {
     return String.fromCodePoint(code);
   }).replace(/\s+/g, ' ').trim();
 }
-function elements(html: string, tag: 'table' | 'tr' | 'td' | 'span' | 'a' | 'details') {
+function elements(html: string, tag: 'table' | 'tr' | 'td' | 'th' | 'span' | 'a' | 'details' | 'h2' | 'strong') {
   const matches = [...html.matchAll(new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)<\\/${tag}\\s*>`, 'gi'))];
   if (matches.length > 2000) return unsupported();
-  return matches.map(match => ({ attributes: match[1]!, html: match[2]! }));
+  return matches.map(match => ({ attributes: match[1]!, html: match[2]!, index: match.index! }));
 }
 function oneById(html: string, tag: 'table' | 'td' | 'span' | 'a' | 'div', id: string): string {
   // Scan opening tags independently: matching outer closing spans can hide nested IDs.
@@ -88,6 +88,37 @@ function visibleMarkup(html: string): string {
     output.push(token[0].replace(/"[^"]*"|'[^']*'/g, value => value.replaceAll('<', '&lt;').replaceAll('>', '&gt;')));
   }
   return output.join('');
+}
+
+function heldOutWindows10Release(html: string, evidenceId: string): HistoricalRelease | null {
+  const headings = elements(html, 'h2');
+  const selected = headings.filter(heading => attribute(heading.attributes, 'id') === 'windows-10-release-history');
+  if (selected.length === 0) return null;
+  if (selected.length !== 1 || text(selected[0]!.html) !== 'Windows 10 release history') return unsupported();
+  const heading = selected[0]!;
+  const next = headings.find(candidate => candidate.index > heading.index);
+  const section = html.slice(heading.index, next?.index);
+  const firstTable = elements(section, 'table')[0];
+  if (!firstTable || attribute(firstTable.attributes, 'id') !== 'historyTable_0') return unsupported();
+  const version = elements(section.slice(0, firstTable.index), 'strong');
+  if (version.length !== 1 || text(version[0]!.html) !== 'Version 22H2 (OS build 19045)') return unsupported();
+  const [header, ...rows] = elements(oneById(section, 'table', 'historyTable_0'), 'tr');
+  const names = header ? elements(header.html, 'th').map(cell => text(cell.html)) : [];
+  const expected = ['Servicing option', 'Update type', 'Availability date', 'Build', 'KB article'];
+  if (names.length !== expected.length || expected.some((name, index) => name !== names[index])) return unsupported();
+  const releaseDate = '2024-08-13';
+  const selectedRows = rows.map(row => elements(row.html, 'td')).filter(cells => {
+    if (cells.length !== expected.length) return unsupported();
+    return text(cells[0]!.html) === 'General Availability Channel' &&
+      text(cells[1]!.html) === '2024-08 B' && text(cells[2]!.html) === releaseDate;
+  });
+  if (selectedRows.length !== 1) return unsupported();
+  const cells = selectedRows[0]!;
+  const build = text(cells[3]!.html), kb = text(cells[4]!.html);
+  const link = elements(cells[4]!.html, 'a');
+  if (!/^19045\.\d+$/.test(build) || !/^KB\d{4,10}$/.test(kb) || link.length !== 1 ||
+      attribute(link[0]!.attributes, 'href') !== `https://support.microsoft.com/help/${kb.slice(2)}`) return unsupported();
+  return { evidenceId, recordId: `release:22H2:${build}:${kb}`, product: 'Windows 10', branch: '22H2', build, kb, releaseDate };
 }
 
 export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sha256: string; retrievedAt: string }, parserRevision: string) {
@@ -217,7 +248,14 @@ export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sh
       evidence.extraction = 'parsed';
       diagnostics.state = 'selected-standard-history-rows'; diagnostics.returnedRows = releases.length;
     } else if (source.url === h0HeldOutUrls[1]) {
-      diagnostics.state = 'windows10-release-layout-unverified';
+      const release = heldOutWindows10Release(html, source.id);
+      if (release) {
+        releases = [release];
+        evidence.extraction = 'parsed';
+        diagnostics = { ...diagnostics, state: 'selected-windows10-22h2-release-row', returnedRows: 1 };
+      } else {
+        diagnostics.state = 'windows10-release-layout-unverified';
+      }
     } else {
       // The fixed checkpoint article is context evidence; no schema for dependency edges is claimed.
       diagnostics.state = 'dependency-semantics-not-extracted';

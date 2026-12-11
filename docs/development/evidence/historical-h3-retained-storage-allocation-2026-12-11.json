@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "retained-upstream-offline",
+  "sourceRevision": "9b9774415297732eceb2711856ac52646c730ac9",
+  "runtime": {
+    "node": "v24.24.0",
+    "npm": "11.21.3",
+    "platform": "win32",
+    "libuv": "1.52.1",
+    "sqlite": "3.54.1"
+  },
+  "referenceCorpus": "historical-h3-integrated-corpus-2026-12-11.json",
+  "driverSha256": "75bcd0e93df32ddeeac35dfa24d56cd7f324cf673f3cde778aa1cb1d44d7e1d4",
+  "queryDriverSha256": "9a5de5cf4fd564dcaa94bddf7888a36c6f1fdc6f1257bb00950c904f90aad7ed",
+  "codeSha256": {
+    "dist/src/historical-package.js": "37557f951587924b040931f3de4a16bc04f2e7028834babd9858e48dc0bcadaa",
+    "dist/src/historical-input.js": "d94f3d0bb3b5f3682117ec8e7dd17181aa91f5258bfc2a0c0d96ab6e172fd5e3",
+    "dist/src/cab.js": "5a00bec4ff5d032e383301924a2851eb6302353207393e50dfd43bb0a6025ad0",
+    "dist/src/pe.js": "03663365387849224972f158daa8740ed111088c4cc975cdcc7daf3177f31fd1",
+    "dist/src/historical-html.js": "2d468020170a7137fdb210c5bff454dba66333f8225f417779748d03f1402dcc",
+    "dist/src/catalog-dialog-post.js": "fc6ea5d73570eca09b9375e094b2a3352b09e44e9b97dc3cabd16312616d8c90",
+    "dist/src/historical-structural.js": "6be43e76e8cff7c1da313e887bb707298a535aa9670da5b44edcf6f1f8445d53",
+    "dist/src/historical-ledger.js": "315dbe083cef9b30a2b036767658f1b8a40522dab3f9ed9f34fd884d16a1f4aa",
+    "dist/src/historical-relationship.js": "7a7b031eb666484d75342c2880031bcbd86dd27947256972f610b57f54938b75",
+    "dist/src/core.js": "2409dab9548b5a0fa4519b3506f6927c25ea076b7b17c66053068b8aafffb361",
+    "dist/src/historical-comparison.js": "49f7ffaa26563a0fcc78bb25c03eedd30e3cf035262bdf67107b01bd4d8f5923",
+    "package-lock.json": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d"
+  },
+  "retainedBindings": [
+    {
+      "updateId": "936e11a3-ab06-481f-83e2-a1a5cfdd5bab",
+      "kb": "KB5045520",
+      "detailSha256": "defa55383921a2cbc3b422c77274babe7f43c9efaa2bc2914e00a6fa0781b77e",
+      "declarationSha256": "4bf380840dbbce9bb6e45a3e6b9d79ede68bff756b052c1c8be98401161760ac",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "packageBytes": 9333093,
+      "independentPriorVersionReportSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47"
+    },
+    {
+      "updateId": "a21d8d4b-3c11-479b-922d-2f50fc9098bd",
+      "kb": "KB5046339",
+      "detailSha256": "b98e772486dfa14dde7bf58d8069672a42864a245e2fd2a34382e4897fb4d3d1",
+      "declarationSha256": "1081fa873316bdca7da4559fba3b1da17693a4dd18ecc9797ac9adcebc10bdf6",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "packageBytes": 9336913,
+      "independentPriorVersionReportSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff"
+    }
+  ],
+  "inputDatabaseSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "countsBefore": {
+    "packages": 8,
+    "artifacts": 70,
+    "observations": 70,
+    "extractions": 0,
+    "attempts": 6
+  },
+  "countsAfter": {
+    "packages": 10,
+    "artifacts": 70,
+    "observations": 72,
+    "extractions": 2,
+    "attempts": 8
+  },
+  "trialReceipts": [
+    {
+      "receiptSha256": "6a321bff53524906cd34571dbf309c3642ae4e6dd056f5dfb8d2ce2a49a9f8ac",
+      "databaseSha256": "427cb8a202001a1acf623372bd3e943732e809fe800a24ea47c10ef6f68a39fd",
+      "elapsedMs": 8733.5663,
+      "processCpuMicroseconds": {
+        "user": 1610000,
+        "system": 844000
+      },
+      "processPeakRssKiB": 197048
+    },
+    {
+      "receiptSha256": "e7adb54b84d43367163bf426721b950067b200b79055288f002e305695ef4e65",
+      "databaseSha256": "46cbd298de63708b1cd688f9dfa57133334ebfc81f667c82d797f90634ca547a",
+      "elapsedMs": 7123.4459,
+      "processCpuMicroseconds": {
+        "user": 1313000,
+        "system": 547000
+      },
+      "processPeakRssKiB": 190616
+    }
+  ],
+  "allocation": {
+    "method": "win32/libuv-v1.52.1 lstat(size, blocks*512)",
+    "control": {
+      "logicalBytes": 4097,
+      "allocatedBytes": 8192,
+      "allocated512ByteBlocks": 16
+    },
+    "originalFiles": {
+      "database": {
+        "logicalBytes": 3252224,
+        "allocatedBytes": 3252224,
+        "allocated512ByteBlocks": 6352
+      },
+      "firstCab": {
+        "logicalBytes": 9333093,
+        "allocatedBytes": 9334784,
+        "allocated512ByteBlocks": 18232
+      },
+      "secondCab": {
+        "logicalBytes": 9336913,
+        "allocatedBytes": 9338880,
+        "allocated512ByteBlocks": 18240
+      }
+    },
+    "phases": [
+      {
+        "phase": "empty-before-copy",
+        "files": {},
+        "totalAllocatedBytes": 0
+      },
+      {
+        "phase": "copied-before-open",
+        "files": {
+          "historical.sqlite": {
+            "logicalBytes": 3252224,
+            "allocatedBytes": 3252224,
+            "allocated512ByteBlocks": 6352
+          }
+        },
+        "totalAllocatedBytes": 3252224
+      },
+      {
+        "phase": "after-migration-close",
+        "files": {
+          "historical.sqlite": {
+            "logicalBytes": 3268608,
+            "allocatedBytes": 3268608,
+            "allocated512ByteBlocks": 6384
+          }
+        },
+        "totalAllocatedBytes": 3268608
+      },
+      {
+        "phase": "KB5045520-reserved",
+        "files": {
+          "historical.sqlite": {
+            "logicalBytes": 3268608,
+            "allocatedBytes": 3268608,
+            "allocated512ByteBlocks": 6384
+          },
+          "index.sqlite": {
+            "logicalBytes": 20480,
+            "allocatedBytes": 20480,
+            "allocated512ByteBlocks": 40
+          }
+        },
+        "totalAllocatedBytes": 3289088
+      },
+      {
+        "phase": "KB5045520-after-mismatched-commit-refusal",
+        "files": {
+          "historical.sqlite": {
+            "logicalBytes": 3268608,
+            "allocatedBytes": 3268608,
+            "allocated512ByteBlocks": 6384
+          },
+          "index.sqlite": {
+            "logicalBytes": 20480,
+            "allocatedBytes": 20480,
+            "allocated512ByteBlocks": 40
+          }
+        },
+        "totalAllocatedBytes": 3289088
+      },
+      {
+        "phase": "KB5045520-after-commit",
+        "files": {
+          "historical.sqlite": {
+            "logicalBytes": 3268608,
+            "allocatedBytes": 3268608,
+            "allocated512ByteBlocks": 6384
+          },
+          "index.sqlite": {
+            "logicalBytes": 20480,
+            "allocatedBytes": 20480,
+            "allocated512ByteBlocks": 40
+          }
+        },
+        "totalAllocatedBytes": 3289088
+      },
+      {
+        "phase": "KB5046339-reserved",
+        "files": {
+          "historical.sqlite": {
+            "logicalBytes": 3268608,
+            "allocatedBytes": 3268608,
+            "allocated512ByteBlocks": 6384
+          },
+          "index.sqlite": {
+            "logicalBytes": 20480,
+            "allocatedBytes": 20480,
+            "allocated512ByteBlocks": 40
+          }
+        },
+        "totalAllocatedBytes": 3289088
+      },
+      {
+        "phase": "KB5046339-after-mismatched-commit-refusal",
+        "files": {
+          "historical.sqlite": {
+            "logicalBytes": 3268608,
+            "allocatedBytes": 3268608,
+            "allocated512ByteBlocks": 6384
+          },
+          "index.sqlite": {
+            "logicalBytes": 20480,
+            "allocatedBytes": 20480,
+            "allocated512ByteBlocks": 40
+          }
+        },
+        "totalAllocatedBytes": 3289088
+      },
+      {
+        "phase": "KB5046339-after-commit",
+        "files": {
+          "historical.sqlite": {
+            "logicalBytes": 3272704,
+            "allocatedBytes": 3272704,
+            "allocated512ByteBlocks": 6392
+          },
+          "index.sqlite": {
+            "logicalBytes": 20480,
+            "allocatedBytes": 20480,
+            "allocated512ByteBlocks": 40
+          }
+        },
+        "totalAllocatedBytes": 3293184
+      },
+      {
+        "phase": "after-writer-close",
+        "files": {
+          "historical.sqlite": {
+            "logicalBytes": 3272704,
+            "allocatedBytes": 3272704,
+            "allocated512ByteBlocks": 6392
+          },
+          "index.sqlite": {
+            "logicalBytes": 20480,
+            "allocatedBytes": 20480,
+            "allocated512ByteBlocks": 40
+          }
+        },
+        "totalAllocatedBytes": 3293184
+      },
+      {
+        "phase": "after-queries-and-reuse",
+        "files": {
+          "historical.sqlite": {
+            "logicalBytes": 3272704,
+            "allocatedBytes": 3272704,
+            "allocated512ByteBlocks": 6392
+          },
+          "index.sqlite": {
+            "logicalBytes": 20480,
+            "allocatedBytes": 20480,
+            "allocated512ByteBlocks": 40
+          }
+        },
+        "totalAllocatedBytes": 3293184
+      },
+      {
+        "phase": "after-file-cleanup",
+        "files": {},
+        "totalAllocatedBytes": 0
+      }
+    ],
+    "trialRootRemoved": true,
+    "actualPeakMeasured": false,
+    "physicalIoMeasured": false
+  },
+  "boundedQueriesPerTrial": [
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "compatctrl.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "expected": "positive",
+      "calls": 64,
+      "outputSha256": "9dcdea919ba677c22490081e3c7f8cb6cf616a6b8f5b3651fac1ac8e93ec0619"
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "expected": "positive",
+      "calls": 64,
+      "outputSha256": "1e2c105acf0d727c191abda3fc7f295bbf41bc12fbcb04e186f82723b52a5a57"
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x86",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "expected": "positive",
+      "calls": 64,
+      "outputSha256": "9e50cd7b7899ef9e00f4452d2360f29f87d0e4f5dd9b04175c3e50bb225c862c"
+    },
+    {
+      "tool": "historical_reconstruction",
+      "query": {
+        "pairId": "a0fb5b20b198c02064e44d0397551d39bcbf6261bbcdbcebb3ef5eba60bcaef0"
+      },
+      "expected": "positive",
+      "calls": 64,
+      "outputSha256": "50f18eac91b0af344541b10f80b4cc6ccf7499dcb31144bd210afa49f109ff4a"
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "product": "Windows Server",
+        "branch": "24H2",
+        "architecture": "x64",
+        "filename": "compatctrl.dll",
+        "limit": 1
+      },
+      "expected": "positive",
+      "calls": 64,
+      "outputSha256": "bf1a1011482edf775c0a1e2dc25de26b6af6acc1807a634ce1237dcae3cdff49"
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "product": "Windows Server",
+        "branch": "24H2",
+        "architecture": "arm64",
+        "filename": "compatctrl.dll",
+        "limit": 1
+      },
+      "expected": "empty",
+      "calls": 64,
+      "outputSha256": "311e57b43f9e45b954d5f5c2889c7c11683283fcfea29b8ab9b0fb7d6f09fcd2"
+    }
+  ],
+  "outcomes": {
+    "allocationSamplesIdenticalAcrossTrials": true,
+    "outputDigestsIdenticalAcrossTrials": true,
+    "wrongUpdateAndWrongObservationRefused": true,
+    "changedExtractorAndConfigurationRefusedOnReuse": true,
+    "exactRetainedCabBytesReverifiedOnReuse": true,
+    "cliAndMcpParity": true,
+    "existingWindows11PairUnchanged": true,
+    "retainedDatabaseDigestUnchanged": true,
+    "serverX64Continuity": "unresolved",
+    "sidecarsAtSampledPhases": 0
+  },
+  "limits": {
+    "newAcquisition": 0,
+    "liveRequests": 0,
+    "nativeWorkerRuns": 0,
+    "transactionTransientFileAllocation": "unmeasured between phase samples",
+    "physicalDeviceIo": "unmeasured",
+    "coldOsCache": "unmeasured",
+    "processFamilyCommittedMemory": "unmeasured",
+    "denominator": null,
+    "vHist01": "open"
+  }
+}
