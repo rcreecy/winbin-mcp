@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "actual bounded offline PA31 component reconstruction",
+  "date": "2026-12-11",
+  "revision": "e446f6a8b7ac3050b19b25043b022ee6b319d8cb",
+  "independentManifestEvidence": "historical-b1-dcm-component-pair-2026-12-11.json",
+  "component": {
+    "name": "Microsoft-OneCore-UnifiedUpdatePlatform-UpdateAgent",
+    "filename": "UpdateAgent.dll",
+    "architecture": "amd64",
+    "language": "neutral",
+    "publicKeyToken": "31bf3856ad364e35"
+  },
+  "code": {
+    "decoderSha256": "13d32046ca829738a9ea1d6c3b45763d1b87a3458fdbbfa4fb43525ff4781fc5",
+    "supervisorSha256": "a5a9c8d7cab9c50052bce201cdb003e2615fd675742838ba32005a285715b614",
+    "workerSha256": "fc9ee5c9697963b63c51a294a4733a8cf72c1257e045709c383f321c580a57ea",
+    "jobWrapperSha256": "67d64df418fd92744cfca7e4acd7a70d51311cd41a128cb8536ed1cbbc8182cd",
+    "providerSha256": "f3c2f543ba7416ac49cb196002fff2752bc50887efbf89f43ff0a4b80743acf6"
+  },
+  "receipt": {
+    "dispatchSha256": "62ad8d71865cc836c383cdcf3e78103fe89c488c786ee7826a31b92ca5991fe5",
+    "resultSha256": "b3860bb9e13f8358c1156d161c7d324bc31c4d63af558f12880c14defe814f91",
+    "reverseHeaderReceiptSha256": "3c4def34d0cc265e3528fb7df9e80c438f60106ef7e57e696fd81e4d12afaac4",
+    "reverseHeaderDispatchSha256": "3771bcf6ff589ec7dbf7ee6b7d63a7ce11d763bc379b9df5be2ad5f82c74d99d",
+    "inputWrongSizeRefused": true,
+    "alteredExpectationRejectedBeforeApply": true
+  },
+  "reverse": {
+    "sourceKind": "installed Windows component store",
+    "sourceAssemblyVersion": "10.0.26100.10248",
+    "sourceBytes": 4238712,
+    "sourceSha256": "275024776b192328e172f57c9b34c8967909f85260cd94974c63be16ae60d480",
+    "deltaBytes": 1083616,
+    "deltaSha256": "6432c6d83ada4310a2bb9fa13acda83bc16101987f36c64f5d9d3dc884d1321c",
+    "matchingInstalledHeaderCandidates": 3
+  },
+  "forward": {
+    "kb": "KB5048667",
+    "sourceKind": "retained original MSU PSF byte range",
+    "outerBytes": 533699199,
+    "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+    "psfOffset": 32613106,
+    "psfBytes": 394292083,
+    "psfSha256": "fc54961545559c5e89a5957579691a8842e8e8338b728cf1523c0a229e7f4502",
+    "deltaOffsetWithinPsf": 34524180,
+    "deltaBytes": 206292,
+    "deltaSha256": "93fed3962f62805bc440bf8f5456d69abff940f63b520e59a9d1e29ba54205dc"
+  },
+  "outputs": {
+    "baseline": {
+      "kb": "KB5043080",
+      "componentVersion": "10.0.26100.1591",
+      "bytes": 3810720,
+      "sha256": "629ff6a5a09de95ec31bdb9e0d0e63d51d324449281f06d3b53388ed353a9a9e",
+      "architecture": "amd64",
+      "manifestDigestMatch": true
+    },
+    "descendant": {
+      "kb": "KB5048667",
+      "componentVersion": "10.0.26100.2454",
+      "bytes": 3884488,
+      "sha256": "d0cdf50190174927612447e4eee8819d1973c177d36fe4218e170c4730732f81",
+      "architecture": "amd64",
+      "manifestDigestMatch": true
+    }
+  },
+  "caps": {
+    "jobCommitMaxBytes": 2147483648,
+    "activeProcessesMax": 2,
+    "deadlineMs": 60000,
+    "cleanupMs": 5000,
+    "maximumOutputBytesPerTransform": 8388608,
+    "maximumDiagnosticBytes": 131072
+  },
+  "actual": {
+    "sourceRevision": "e446f6a8b7ac3050b19b25043b022ee6b319d8cb",
+    "elapsedMs": 4661.987,
+    "processCount": 1,
+    "userCpu100ns": 40625000,
+    "systemCpu100ns": 8593750,
+    "logicalReadBytes": 960789791,
+    "logicalWriteBytes": 237056,
+    "peakJobCommitBytes": 101183488,
+    "appliedTransforms": 2,
+    "materializedBinaryBytes": 0,
+    "payloadExecution": false,
+    "physicalDiskPeakMeasured": false
+  },
+  "disposition": {
+    "scope": "one real amd64 checkpoint component pair",
+    "exactBinaryContinuity": "verified in one bounded offline chain",
+    "durableLedger": "open",
+    "integratedVHist01": "partial",
+    "liveAcquisition": false
+  }
+}

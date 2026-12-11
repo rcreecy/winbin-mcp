@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "Retained structural report and ledger with project-authored capacity rows",
+  "before": {
+    "schemaVersion": 1,
+    "phase": "before",
+    "baseSourceRevision": "402423f65eece432947007cd291805762935acfb",
+    "runtime": "v24.24.0",
+    "driverSha256": "c86a459ca1746b448328e1b84a69bfdc2937063b9268a2d1e3b0a056d8c2450b",
+    "ledgerCodeSha256": "8339d6cc1b279a101c9609b5a55415f271a5a78521c01d19b0ed874af8dac890",
+    "sourceLedgerSha256": "264de53c1456dd6b0e1f433a66f003d868b32a2005682ab20b9d94e99616d96a",
+    "retainedWorkerReportSha256": "d5fe24dcc2ee085489821773f09204535d77d08278bfb7c2eab283c061a194ad",
+    "packageSha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594",
+    "profile": "cab-structural-v2",
+    "initial": {
+      "packages": 5,
+      "artifacts": 122,
+      "observations": 122,
+      "extractions": 96,
+      "attempts": 99
+    },
+    "proof": {
+      "boundaryExceeded": true,
+      "afterUnboundedBatch": {
+        "packages": 6,
+        "artifacts": 133,
+        "observations": 133,
+        "extractions": 96,
+        "attempts": 99
+      }
+    },
+    "originalPreserved": true,
+    "disposableStoresRemoved": true
+  },
+  "after": {
+    "schemaVersion": 1,
+    "phase": "after",
+    "baseSourceRevision": "402423f65eece432947007cd291805762935acfb",
+    "runtime": "v24.24.0",
+    "driverSha256": "c86a459ca1746b448328e1b84a69bfdc2937063b9268a2d1e3b0a056d8c2450b",
+    "ledgerCodeSha256": "5de50baa7b656ede871967c26d6374d5a84d7d2874067f1242fe12a679fe1f65",
+    "sourceLedgerSha256": "264de53c1456dd6b0e1f433a66f003d868b32a2005682ab20b9d94e99616d96a",
+    "retainedWorkerReportSha256": "d5fe24dcc2ee085489821773f09204535d77d08278bfb7c2eab283c061a194ad",
+    "packageSha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594",
+    "profile": "cab-structural-v2",
+    "initial": {
+      "packages": 5,
+      "artifacts": 122,
+      "observations": 122,
+      "extractions": 96,
+      "attempts": 99
+    },
+    "proof": {
+      "overflowRefused": true,
+      "batchRolledBack": true,
+      "reservedAttemptBlockedNewWork": true,
+      "afterExplicitRecovery": {
+        "packages": 5,
+        "artifacts": 128,
+        "observations": 128,
+        "extractions": 102,
+        "attempts": 105
+      },
+      "existingSingleObservationReplayKeptAt128": true,
+      "exactRetainedStructuralReplayKeptAt128": true
+    },
+    "originalPreserved": true,
+    "disposableStoresRemoved": true
+  },
+  "limitations": [
+    "Offline SQLite reduction on disposable copies only. No package read, extraction, native worker, network or payload execution.",
+    "New rows used to reach capacity are project-authored. The eleven structural observations came from the digest-verified retained upstream report.",
+    "No continuity, reconstruction or integrated V-HIST-01 claim."
+  ]
+}

@@ -7,7 +7,7 @@ import { mkdtemp, readdir, readFile, rmdir, unlink, writeFile } from 'node:fs/pr
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { HistoricalLedger } from '../src/historical-ledger.js';
-import type { HistoricalObservation, HistoricalStructuralContext } from '../src/historical-ledger.js';
+import type { HistoricalDependencyEdge, HistoricalObservation, HistoricalStructuralContext } from '../src/historical-ledger.js';
 import type { HistoricalStructuralResult } from '../src/historical-package.js';
 
 const input: HistoricalObservation = { packageSha256: 'a'.repeat(64), packageSize: 1000, upstreamPackageId: null,
@@ -94,6 +94,24 @@ test('bounded component comparison preserves package context and leaves continui
     assert.equal(ledger.compareComponent({ filename: input.filename, product: input.product, architecture: input.architecture, branch: input.branch, limit: 2 }).length, 2);
   } finally { ledger.close(); }
 });
+test('historical pair candidates require distinct packages in the exact query scope', async t => {
+  const ledger = new HistoricalLedger(await fixture(t));
+  try {
+    const query = { filename: input.filename, product: input.product, architecture: input.architecture, branch: input.branch, limit: 1 };
+    for (const member of [input, { ...input, artifactSha256: '1'.repeat(64) }]) {
+      ledger.commit(ledger.reserve(input.packageSha256), member);
+    }
+    assert.deepEqual(ledger.compareComponent(query), []);
+    const outsideBranch = { ...input, packageSha256: 'f'.repeat(64), branch: 'different' };
+    ledger.commit(ledger.reserve(outsideBranch.packageSha256), outsideBranch);
+    assert.deepEqual(ledger.compareComponent(query), []);
+    const [pair] = ledger.compareComponent({ ...query, branch: null });
+    assert.ok(pair);
+    assert.deepEqual([pair.left.packageSha256, pair.right.packageSha256].sort(), [input.packageSha256, outsideBranch.packageSha256]);
+    assert.equal(pair.relationship, 'unresolved');
+  } finally { ledger.close(); }
+});
+
 test('historical reduction rejects conflicting content fields atomically and retains reservation', async t => {
   const ledger = new HistoricalLedger(await fixture(t));
   try {
@@ -141,6 +159,11 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     assert.equal(observed, 1); assert.deepEqual(ledger.summary(), { packages: 1, artifacts: 1, observations: 1, extractions: 0, attempts: 1 });
     assert.deepEqual(ledger.structuralSummary(), { structural_members: 2, structural_sections: 1, structural_imports: 1, structural_delay_imports: 0, structural_exports: 2, structural_debug: 0, structural_versions: 0, structural_load_configuration: 0, structural_certificates: 0, structural_similarity: 0, structural_checksums: 0, structural_extractions: 2 });
     assert.equal(ledger.hasStructuralExtraction(context), true);
+    assert.deepEqual(ledger.reusableStructuralOutcomes(context), {
+      observedMembers: 1, unsupportedMembers: 1, malformedMembers: 0, coverage: 'partial',
+    });
+    assert.equal(ledger.reusableStructuralOutcomes({ ...context, extractorSha256: '3'.repeat(64) }), null);
+    assert.equal(ledger.reusableStructuralOutcomes({ ...context, configurationSha256: '4'.repeat(64) }), null);
     assert.equal(ledger.hasStructuralExtraction({ ...context, container: { ...context.container!, outerSha256: '3'.repeat(64) } }), false);
     const wrongDescriptor = structuredClone(result) as HistoricalStructuralResult;
     if (wrongDescriptor.input.descriptor.sourceUrl !== input.sourceUrl) throw new Error('descriptor fixture source changed');
@@ -160,12 +183,33 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     assert.equal(ledger.hasStructuralExtraction({ ...context, sourceEvidenceSha256: 'f'.repeat(64) }), false);
     for (const changed of [
       { product: 'Other product' }, { branch: 'other-branch' }, { architecture: 'arm64' }, { build: '2' }, { kb: 'KB9999999' },
-    ]) assert.equal(ledger.hasStructuralExtraction({ ...context, ...changed }), false);
+    ]) assert.equal(ledger.reusableStructuralOutcomes({ ...context, ...changed }), null);
     const conflicting = { ...result, members: [{ ...result.members[0]!, pe: { ...result.members[0]!.pe!, sections: [{ ...result.members[0]!.pe!.sections[0]!, rawSha256: 'a'.repeat(64) }] } }, result.members[1]!] };
     const retry = ledger.reserve(input.packageSha256);
     assert.throws(() => ledger.commitStructural(retry, context, conflicting), { code: 'INTEGRITY_FAILURE' });
     ledger.interrupt(retry);
   } finally { ledger.close(); }
+
+  const capped = new HistoricalLedger(await fixture(t));
+  try {
+    for (let index = 0; index < 127; index++) {
+      const candidate = { ...input, filename: `cap-${index}.dll` };
+      capped.commit(capped.reserve(candidate.packageSha256), candidate);
+    }
+    const first = result.members[0]!;
+    const batch: HistoricalStructuralResult = {
+      ...result,
+      inventory: { ...result.inventory, files: 3, eligibleMembers: 3, declaredExpandedBytes: 300 },
+      members: [...result.members, { ...first, filename: 'capacity-copy.dll', inventoryName: 'capacity-copy.dll', duplicateOf: first.inventoryName }],
+    };
+    const attempt = capped.reserve(input.packageSha256);
+    const summary = capped.summary();
+    const structural = capped.structuralSummary();
+    assert.throws(() => capped.commitStructural(attempt, context, batch), { code: 'RESOURCE_LIMIT' });
+    assert.deepEqual(capped.summary(), summary);
+    assert.deepEqual(capped.structuralSummary(), structural);
+    assert.equal(capped.reusableStructuralOutcomes(context), null);
+  } finally { capped.close(); }
 });
 
 test('historical ledger migrates and persists nested container columns without changing the v1 reduction shape', async t => {
@@ -209,6 +253,57 @@ test('dependency graph preserves edge semantics and unresolved target identity',
   } finally { ledger.close(); }
 });
 
+test('dependency replay ignores field order and preserves an existing legacy ID', async t => {
+  const path = await fixture(t);
+  const ledger = new HistoricalLedger(path);
+  const legacy: HistoricalDependencyEdge = {
+    evidenceSha256: '4'.repeat(64), reason: 'Transform index is unbound.', branch: 'test', language: null,
+    build: null, architecture: 'x64', targetSourceEvidenceSha256: null, targetPackageSha256: null,
+    status: 'blocked', type: 'reconstruction',
+  };
+  const reordered: HistoricalDependencyEdge = {
+    type: legacy.type, status: legacy.status, targetPackageSha256: null, targetSourceEvidenceSha256: null,
+    architecture: 'x64', build: null, language: null, branch: 'test', reason: legacy.reason, evidenceSha256: legacy.evidenceSha256,
+  };
+  const record = (store: HistoricalLedger, edge: HistoricalDependencyEdge) =>
+    store.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, edge);
+  let packageId: string;
+  try {
+    ledger.commit(ledger.reserve(input.packageSha256), input);
+    const fresh = record(ledger, { ...legacy, reason: 'Separate evidence.' });
+    assert.deepEqual(record(ledger, { ...reordered, reason: 'Separate evidence.' }), fresh);
+    packageId = fresh.fromPackageId;
+  } finally { ledger.close(); }
+
+  // Older writers hashed the caller's serialization, so an existing row may have either ID.
+  const legacyId = createHash('sha256').update(JSON.stringify([packageId, legacy])).digest('hex');
+  const canonicalId = createHash('sha256').update(JSON.stringify([packageId, reordered])).digest('hex');
+  assert.notEqual(legacyId, canonicalId);
+  const seedLegacyEdge = (id: string) => {
+    const db = new DatabaseSync(path);
+    try {
+      db.prepare('INSERT INTO historical_dependencies VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+        id, packageId, null, legacy.type, legacy.status, null, null, legacy.architecture, legacy.build,
+        legacy.language, legacy.branch, legacy.reason, legacy.evidenceSha256);
+    } finally { db.close(); }
+  };
+  seedLegacyEdge(legacyId);
+  const before = await readFile(path);
+  const reopened = new HistoricalLedger(path);
+  try {
+    assert.equal(record(reopened, reordered).id, legacyId);
+    assert.equal(reopened.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).length, 2);
+  } finally { reopened.close(); }
+  assert.deepEqual(await readFile(path), before);
+
+  seedLegacyEdge(canonicalId);
+  const ambiguous = new HistoricalLedger(path);
+  try {
+    assert.throws(() => record(ambiguous, legacy), { code: 'INTEGRITY_FAILURE' });
+    assert.equal(ambiguous.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).length, 3);
+  } finally { ambiguous.close(); }
+});
+
 test('container closure is durable, queryable, replay-safe and records profile-change reacquisition', async t => {
   const path = await fixture(t), seed = new HistoricalLedger(path); seed.close();
   const db = new DatabaseSync(path);
@@ -228,13 +323,89 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     const replay = ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: false });
     assert.equal(replay.closureId, first.closureId);
     assert.equal(ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: false }).closureId, first.closureId);
-    const changedProfile = ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true });
+    const nextProfile = { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true } as const;
+    const conflicting = { ...closure, members: [{ ...closure.members[0]!, sha256: 'f'.repeat(64) }, closure.members[1]!] };
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, nextProfile), { code: 'INTEGRITY_FAILURE' });
+    const changedProfile = ledger.commitContainerClosure(input.packageSha256, closure, nextProfile);
     assert.equal(changedProfile.profileVersion, '2');
     assert.equal(ledger.containerMembersNeedingReacquisition().length, 2);
-    const conflicting = { ...closure, members: [{ name: 'test.cab', bytes: 1000, disposition: 'extracted' as const, sha256: 'f'.repeat(64), reason: null }, { name: 'payload.psf', bytes: 1000, disposition: 'deferred' as const, sha256: null, reason: 'PSF semantics are not implemented.' }] };
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true }), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: true }), { code: 'INTEGRITY_FAILURE' });
     assert.equal(ledger.incompleteContainerClosures()[0]?.reuseState, 'fresh');
+    ledger.commitContainerClosure(input.packageSha256, closure, {
+      adapterId: 'wim-inventory-v3', profileVersion: '3', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: false,
+    });
+    assert.deepEqual(ledger.containerMembersByProfile('wim-inventory-v3', '3').map(row => row.reacquisitionRequired), [false, false]);
+    assert.deepEqual(ledger.containerMembersNeedingReacquisition().map(row => row.reacquisitionRequired), [true, true]);
+    assert.equal(ledger.containerMembersNeedingReacquisition(1).length, 1);
+    const deferred = { ...closure, members: [{
+      ...closure.members[0]!, disposition: 'deferred' as const, sha256: null, reason: 'This profile does not extract the member.',
+    }, closure.members[1]!] };
+    ledger.commitContainerClosure(input.packageSha256, deferred, { ...nextProfile, profileVersion: '4' });
+    const restoreProfile = { ...nextProfile, profileVersion: '5' };
+    const changedSize = { ...closure, members: [{ ...closure.members[0]!, bytes: 1001 }, closure.members[1]!] };
+    const before = await readFile(path);
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, restoreProfile), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, changedSize, restoreProfile), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(await readFile(path), before);
+    assert.equal(ledger.commitContainerClosure(input.packageSha256, closure, restoreProfile).closureId, first.closureId);
+    assert.equal(ledger.containerMembersByProfile(restoreProfile.adapterId, restoreProfile.profileVersion)
+      .find(member => member.name === 'test.cab')?.sha256, input.packageSha256);
+  } finally { ledger.close(); }
+});
+
+test('admits an exact retained servicing-stack member as metadata without artifact observations', async t => {
+  const path = await fixture(t), seed = new HistoricalLedger(path);
+  seed.close();
+  const url = 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/12345678-1234-4234-8234-123456789abc/public/test.msu';
+  const outerSha256 = '1'.repeat(64), outerEvidenceSha256 = '2'.repeat(64), targetEvidence = '3'.repeat(64);
+  const memberName = 'SSU-26100.2592-x64.cab', bytes = Buffer.concat([Buffer.from('MSCF'), Buffer.alloc(36)]);
+  const memberSha256 = createHash('sha256').update(bytes).digest('hex');
+  const db = new DatabaseSync(path);
+  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('p'.repeat(64), input.packageSha256, input.packageSize, null, null, null, url, input.sourceEvidenceSha256, outerSha256, 2000, url, outerEvidenceSha256, 'test.cab');
+  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('s'.repeat(64), input.packageSha256, input.packageSize, null, null, null, 'https://other.example/source.msu', input.sourceEvidenceSha256, '4'.repeat(64), 2000, 'https://other.example/source.msu', '5'.repeat(64), 'other.cab');
+  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('t'.repeat(64), memberSha256, bytes.length, null, null, null, 'https://other.example/target.cab', targetEvidence, null, null, null, null, null);
+  db.close();
+  const ledger = new HistoricalLedger(path);
+  const closure = { schemaVersion: 1 as const, outerSha256, outerSize: 2000, outerEvidenceSha256, members: [
+    { name: memberName, bytes: bytes.length, disposition: 'extracted' as const, sha256: memberSha256, reason: null },
+  ] };
+  const manifest = { schemaVersion: 2, packageFile: memberName,
+    descriptor: { schemaVersion: 1, packageId: null, updateId: null, revision: null, sourceUrl: url, sha256: memberSha256, size: bytes.length },
+    context: { sourceEvidenceSha256: targetEvidence, observedAt: '2026-12-10T20:00:00.000Z', product: 'Windows 11', branch: '24H2', architecture: 'x64', build: '26100.2592', kb: 'KB5049685' },
+    prerequisites: { status: 'unresolved', evidenceSha256: null, ids: [] },
+    container: { outerSha256, outerSize: 2000, outerSourceUrl: url, outerEvidenceSha256, memberName, memberBytes: bytes.length, memberSha256 },
+  };
+  const admit = (candidate: unknown = manifest, body = bytes) =>
+    ledger.admitRetainedServicingStack(input.packageSha256, input.sourceEvidenceSha256, candidate, body);
+  try {
+    assert.throws(() => ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, {
+      type: 'metadata', status: 'blocked', targetPackageSha256: null, targetSourceEvidenceSha256: null,
+      architecture: null, build: null, language: null, branch: null, reason: 'Ambiguity regression.', evidenceSha256: '6'.repeat(64),
+    }), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => admit(), { code: 'SNAPSHOT_UNAVAILABLE' });
+    ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: false });
+    assert.throws(() => admit(manifest, Buffer.alloc(bytes.length)), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => admit({ ...manifest, context: { ...manifest.context, build: '26100.2593' } }), { code: 'INVALID_INPUT' });
+    assert.throws(() => admit({ ...manifest, container: { ...manifest.container, outerEvidenceSha256: '4'.repeat(64) } }), { code: 'SNAPSHOT_UNAVAILABLE' });
+    assert.deepEqual(ledger.summary(), { packages: 3, artifacts: 0, observations: 0, extractions: 0, attempts: 0 });
+    const edge = admit();
+    assert.equal(edge.type, 'metadata');
+    assert.equal(edge.status, 'corroborated');
+    assert.equal(edge.targetPackageSha256, memberSha256);
+    assert.ok(edge.toPackageId);
+    assert.equal(edge.fromPackageId, 'p'.repeat(64));
+    assert.notEqual(edge.toPackageId, 't'.repeat(64));
+    const checkDb = new DatabaseSync(path);
+    const targetRow = checkDb.prepare('SELECT source_url FROM packages WHERE id=?').get(edge.toPackageId) as { source_url: string };
+    assert.equal(targetRow.source_url, url);
+    checkDb.close();
+    const firstDigest = createHash('sha256').update(await readFile(path)).digest('hex');
+    assert.deepEqual(admit(), edge);
+    assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'), firstDigest);
+    assert.throws(() => ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(ledger.summary(), { packages: 4, artifacts: 0, observations: 0, extractions: 0, attempts: 0 });
   } finally { ledger.close(); }
 });
 

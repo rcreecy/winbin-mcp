@@ -5,6 +5,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 
+test('WIM manifest preflight does not use an unbounded whole-file read', async () => {
+  const adapter = await readFile(resolve('scripts/extract-wim-members.ps1'), 'utf8');
+  assert.doesNotMatch(adapter, /\[IO\.File\]::ReadAllBytes\(\$manifestPath\)/);
+});
+
 test('WIM output collisions are rejected before native extraction or writes', { skip: process.platform !== 'win32' }, async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-wim-output-')));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -32,5 +37,13 @@ test('WIM output collisions are rejected before native extraction or writes', { 
   verifyRefusal(report, /WIM extraction report already exists/);
   assert.equal(await readFile(report, 'utf8'), 'retained report');
   verifyRefusal(destination, /WIM extraction report already exists/);
+  const freshReport = join(root, 'unused-report.json');
+  const manifestText = JSON.stringify({ schemaVersion: 1, members: [{ name: 'existing.cab', bytes: 1 }] });
+  await writeFile(manifest, manifestText.padEnd(64 * 1024, ' '));
+  verifyRefusal(freshReport, /WIM member destination already exists/);
+  await writeFile(manifest, manifestText.padEnd(64 * 1024 + 1, ' '));
+  verifyRefusal(freshReport, /Manifest exceeds the 64 KiB bound/);
+  await assert.rejects(readFile(freshReport), { code: 'ENOENT' });
+  assert.equal(await readFile(destination, 'utf8'), 'retained member');
   assert.deepEqual(await readdir(output), ['existing.cab']);
 });

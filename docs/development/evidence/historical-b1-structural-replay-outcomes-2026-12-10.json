@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "read-only retained upstream structural outcome replay",
+  "baseSource": "1f897a924c154cbf7dda56ca2104bc8cf4f46332",
+  "runtime": "v24.24.0",
+  "codeSha256": "c9ae83df9578f497cd7c248d16b7d33e9c06b9b6bc101a11b7de1d32775c2be5",
+  "driverSha256": "009c3c0c34bdc566a3feefe0025e49f508a745351d0a4a65e3d1670b6a7df4ad",
+  "databaseSha256": "7339b90677038b830c83b88e41e08b115ea82d6536f22b21c0fe9af3a57a6634",
+  "retainedFirstReportSha256": "8a56e4bf4f8e1dab1e8490ca204d07446e964ac0eb5ee4641e98df5debcab91b",
+  "retainedReuseReportSha256": "11985d4227d726138723376d9a6c783c572485d80ac86ee316952e8a95ea019d",
+  "extractorSha256": "5a60ad1c181274347f124e704fa710e2c9af1a11771f111b57b02246a6c4957c",
+  "configurationSha256": "9c68fb6ebb4b28dc3aa34fb14bc8ca13835a86b44da5c98be4ba6636d0e90add",
+  "kb": "KB5043080",
+  "architecture": "x64",
+  "profile": "cab-structural-v2",
+  "output": {
+    "result": {
+      "observedMembers": 11,
+      "unsupportedMembers": 0,
+      "malformedMembers": 2,
+      "coverage": "partial"
+    },
+    "refused": {
+      "wrongExtractor": null,
+      "wrongConfiguration": null,
+      "wrongBuild": null,
+      "wrongDigest": null
+    }
+  },
+  "reopenedIdentically": true,
+  "unchangedInputAndNoSidecars": true,
+  "limits": [
+    "Read-only ledger outcome replay from historical native receipts. No new B0 supervisor, parser or native execution.",
+    "Package-scope outcomes retain partial coverage. No cross-package extraction reuse, coverage expansion or continuity claim."
+  ]
+}

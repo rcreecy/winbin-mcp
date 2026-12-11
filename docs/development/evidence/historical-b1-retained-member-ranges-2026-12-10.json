@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "retained upstream uncompressed WIM member ranges",
+  "sourceCommit": "8e14388eb054965df21a3f92b8519048ccd91440",
+  "runtime": "v24.24.0",
+  "driverSha256": "b30e565137ba080d9b049f621d230e26fe38963b8c30142b01bdd5f1c630c787",
+  "outerRecheckDriverSha256": "ede534632dcdc5ec8db488ad83a3cd1aeeec735b01fe854f8d8a3b3e71427e97",
+  "inventorySha256": "0e14eb1c396533aab1c9bb0a42b51715bca6f5e8972cc1b5fdac9dcdba204900",
+  "sameHandleOuterRehash": true,
+  "metadataLimit": 65536,
+  "readBufferBytes": 1048576,
+  "negativeRangeRefused": true,
+  "packages": [
+    {
+      "kb": "KB5043080",
+      "outerSha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+      "lookupTableSha256": "e1b60f26b821e0ab5d17fc49910aec42bb88a7d6d46a249d66c5b273e79e3469",
+      "directoryMetadataSha256": "7039334c71649c155376661dc13ff9802f362996c84877295c3193c480ce8d3f",
+      "members": [
+        {
+          "name": "Windows11.0-KB5043080-x64.psf",
+          "bytes": 386541934,
+          "rawSha256": "c346fa2157661721c5308a4035b172bfa576c278dc06f8b78095b504faf86fcb",
+          "wimBlobSha1": "36352d466b1788a28d253f028ef4a0fd6a159ee0",
+          "offset": 33175040,
+          "wallMs": 1425.3934000000002,
+          "cpuMicros": {
+            "user": 1406000,
+            "system": 344000
+          },
+          "peakProcessRssKiBToDate": 89276,
+          "prefixHex": "5053545245414d00"
+        },
+        {
+          "name": "Windows11.0-KB5043080-x64.wim",
+          "bytes": 113666182,
+          "rawSha256": "43738faac82aafb3975ad81e82c3e738940236ebdc10d4d605c17aea08bccdbf",
+          "wimBlobSha1": "7241b57858f5f0a03099732cef35bf79f7c8e461",
+          "offset": 419716974,
+          "wallMs": 366.9504000000002,
+          "cpuMicros": {
+            "user": 391000,
+            "system": 15000
+          },
+          "peakProcessRssKiBToDate": 89276,
+          "innerHeader": {
+            "magic": "4d5357494d000000",
+            "version": 3584,
+            "flags": 524418,
+            "chunkBytes": 131072
+          }
+        }
+      ]
+    },
+    {
+      "kb": "KB5048667",
+      "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+      "lookupTableSha256": "1aca999ff104a32f1e5dfb7b196a621e2c6b0cc0963eecc541e2e5b5cab52b07",
+      "directoryMetadataSha256": "b4bd457016caf576a3446971f106846be371261af5d46f3db861debc3f467199",
+      "members": [
+        {
+          "name": "Windows11.0-KB5048667-x64.psf",
+          "bytes": 394292083,
+          "rawSha256": "fc54961545559c5e89a5957579691a8842e8e8338b728cf1523c0a229e7f4502",
+          "wimBlobSha1": "efed788a8db0b16e8c9e4e64f059610e102c47d0",
+          "offset": 32613106,
+          "wallMs": 1073.1816,
+          "cpuMicros": {
+            "user": 1094000,
+            "system": 125000
+          },
+          "peakProcessRssKiBToDate": 89852,
+          "prefixHex": "5053545245414d00"
+        },
+        {
+          "name": "Windows11.0-KB5048667-x64.wim",
+          "bytes": 106471798,
+          "rawSha256": "5eddc7db8d7e7eec1f5bd596749a4b6e8dfeaf4e1144fed3b7bbb6086005ccc9",
+          "wimBlobSha1": "c46e4e3d5101a6ae18619fac267828e6771b1f56",
+          "offset": 426905189,
+          "wallMs": 300.0762999999997,
+          "cpuMicros": {
+            "user": 343000,
+            "system": 78000
+          },
+          "peakProcessRssKiBToDate": 89868,
+          "innerHeader": {
+            "magic": "4d5357494d000000",
+            "version": 3584,
+            "flags": 524418,
+            "chunkBytes": 131072
+          }
+        }
+      ]
+    }
+  ],
+  "followUpInnerTableObservations": [
+    {
+      "kb": "KB5043080",
+      "lookupTableRelativeOffset": 108708794,
+      "lookupTableBytes": 4946700,
+      "lookupTableSha256": "9e72c32dfa33eac6032273dbae08651b5588f7068552545dc435a2bd21fd0abd",
+      "solidEntries": 98933,
+      "directoryMetadata": {
+        "flags": 6,
+        "relativeOffset": 104736880,
+        "storedBytes": 3971914,
+        "expandedBytesDeclared": 29996672,
+        "sha1Declared": "c44e1fc454b896397d41944f5186334f8ae375b2"
+      }
+    },
+    {
+      "kb": "KB5048667",
+      "lookupTableRelativeOffset": 102098228,
+      "lookupTableBytes": 4362750,
+      "lookupTableSha256": "eff0ba079527120e28cdd382ed360477f7438c3ed8f63cafda3a2a1c43b83ef9",
+      "solidEntries": 87254,
+      "directoryMetadata": {
+        "flags": 6,
+        "relativeOffset": 98603458,
+        "storedBytes": 3494770,
+        "expandedBytesDeclared": 26424608,
+        "sha1Declared": "d2fd4ea1fa90daacf70f99b8702c0473b43a7bbe"
+      }
+    }
+  ],
+  "limits": [
+    "Regular root files in the two exact uncompressed, single-part outer WIM containers.",
+    "Prior independent inventory names and sizes reconciled against directory metadata and the blob table.",
+    "Read-only range hashing. No member materialization or acquired execution.",
+    "PSF and inner-WIM semantics, target transformation and independently expected hydrated output remain unresolved.",
+    "CPU, wall and cumulative process peak RSS are scoped to the outer verification process with uncontrolled OS file cache.",
+    "A separate same-runtime read-only probe inspected inner table ranges with a 5 MiB per-read cap. Directory size and SHA-1 are declarations from those tables; directory metadata was not decompressed."
+  ]
+}

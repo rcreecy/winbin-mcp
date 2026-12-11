@@ -74,6 +74,14 @@ test('relationship manifest rejects version or supersedence provenance drift fro
     ...input,
     supersedence: { ...input.supersedence, successor: { ...input.supersedence.successor, packageSha256: leftPackage } },
   }), /supersedence endpoints do not bind/);
+  assert.throws(() => buildHistoricalRelationshipManifest('a'.repeat(40), {
+    ...input,
+    supersedence: { ...input.supersedence, predecessor: { ...input.supersedence.predecessor, kb: 'KB5046339' } },
+  }), /supersedence endpoints do not bind/);
+  assert.throws(() => buildHistoricalRelationshipManifest('a'.repeat(40), {
+    ...input,
+    supersedence: { ...input.supersedence, successor: { ...input.supersedence.successor, updateId: '7e7e5118-da98-4337-bd58-690d91d98c12' } },
+  }), /supersedence endpoints do not bind/);
   const verified = verifyHistoricalRelationshipManifest(buildHistoricalRelationshipManifest('a'.repeat(40), input));
   assert.equal(verified.applicability.left.build, pair.left.build);
   assert.equal(verified.applicability.right.build, pair.right.build);

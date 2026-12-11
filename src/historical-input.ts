@@ -4,7 +4,8 @@ import { WinbinError } from './errors.js';
 /** Caller validates managed ancestors. Never allocate from changing input size or follow a redirected leaf. */
 export function readHistoricalPackage(path: string, size: number, sha256: string): Buffer {
   if (!Number.isSafeInteger(size) || size < 1 || size > 64 * 1024 * 1024 || !/^[a-f0-9]{64}$/.test(sha256)) throw new WinbinError('INVALID_INPUT', 'Invalid bounded historical package identity.');
-  const before = lstatSync(path);
+  const before = lstatSync(path, { throwIfNoEntry: false });
+  if (!before) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Verified historical package is unavailable locally.');
   if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size !== size) throw new WinbinError('INTEGRITY_FAILURE', 'Historical input is not the expected safe regular file.');
   const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {

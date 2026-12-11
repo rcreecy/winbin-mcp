@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extractCabFile, extractCabFiles, inspectCab } from '../src/cab.js';
+import { extractCabFile, extractCabFiles, inspectCab, inspectCabLayout } from '../src/cab.js';
 import { deflateRawSync } from 'node:zlib';
 import { WinbinError } from '../src/errors.js';
 
@@ -74,6 +74,23 @@ test('rejects unsupported CAB flags, version, compression, and spanning', () => 
   const span = fixture();
   span.writeUInt16LE(0xfffd, 52);
   rejects(span, 'UNSUPPORTED');
+});
+
+test('opaque LZX layout validates metadata while extraction continues to refuse LZX', () => {
+  const buffer = fixture(['_manifest_.cix.xml'], 0x1503);
+  assert.deepEqual(inspectCabLayout(buffer), {
+    files: [{ name: '_manifest_.cix.xml', size: 16, folder: 0 }],
+    expandedBytes: 16,
+    folders: 1,
+    folderCompressionCodes: [0x1503],
+  });
+  rejects(buffer, 'UNSUPPORTED');
+  assert.throws(() => extractCabFile(buffer, '_manifest_.cix.xml'), { code: 'UNSUPPORTED' });
+  const invalidWindow = fixture(['_manifest_.cix.xml'], 0x1603);
+  assert.throws(() => inspectCabLayout(invalidWindow), { code: 'UNSUPPORTED' });
+  const truncatedBlock = buffer.subarray(0, buffer.length - 1);
+  truncatedBlock.writeUInt32LE(truncatedBlock.length, 8);
+  assert.throws(() => inspectCabLayout(truncatedBlock), { code: 'INTEGRITY_FAILURE' });
 });
 
 test('handles bounded header, folder and data reserves without trusting signatures', () => {

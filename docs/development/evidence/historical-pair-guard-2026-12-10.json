@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 1,
+  "baseSource": "7d7fac36933f867027178e8bca023cde3a453678",
+  "runtime": "v24.24.0",
+  "measurementDriverSha256": "287adccf13898384e0cd935a7dbddb0e1cfab337771f92f49ab805aab48aef39",
+  "verificationDriverSha256": "b55cddfcea459565728967bde9c1b7e18ceb093acc5dcf58e81ed626348ca196",
+  "originalLedgerCodeSha256": "c9ae83df9578f497cd7c248d16b7d33e9c06b9b6bc101a11b7de1d32775c2be5",
+  "patchedLedgerCodeSha256": "8339d6cc1b279a101c9609b5a55415f271a5a78521c01d19b0ed874af8dac890",
+  "databaseSha256s": [
+    "90d6b8ac4e351a17b396f4b56af4e8583e34ef9382cfde1b13038d1ba2067416",
+    "a398d36a7ded20d02be6ceca864063cd0f4cd5d3b93fa734ec3b9a82a4e9b933",
+    "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8"
+  ],
+  "databaseBytes": [
+    397312,
+    401408,
+    3239936
+  ],
+  "comparisons": [
+    {
+      "scenario": "one-package",
+      "evidenceKind": "project-authored fixture",
+      "pairCount": 0,
+      "samplesPerRevision": 64,
+      "bundleSha256": "b6b02132184bcaad02173ef184a9e8b7c4ab0845f17346be46872fd1ae54abe3",
+      "before": {
+        "pairJoinStatements": 64,
+        "p95Ms": 7.851599999999962,
+        "cpuMicros": {
+          "user": 360000,
+          "system": 47000
+        }
+      },
+      "after": {
+        "pairJoinStatements": 0,
+        "p95Ms": 0.3719999999999857,
+        "cpuMicros": {
+          "user": 16000,
+          "system": 0
+        }
+      }
+    },
+    {
+      "scenario": "one-package-scoped",
+      "evidenceKind": "project-authored fixture",
+      "pairCount": 0,
+      "samplesPerRevision": 64,
+      "bundleSha256": "306ad8474cd522cd54511cb792f9ae96961f1b2e1293c7309765c9e1c7ccb12e",
+      "before": {
+        "pairJoinStatements": 64,
+        "p95Ms": 8.70049999999992,
+        "cpuMicros": {
+          "user": 375000,
+          "system": 15000
+        }
+      },
+      "after": {
+        "pairJoinStatements": 0,
+        "p95Ms": 0.2751999999999839,
+        "cpuMicros": {
+          "user": 16000,
+          "system": 0
+        }
+      }
+    },
+    {
+      "scenario": "distinct-package-recovery",
+      "evidenceKind": "project-authored fixture",
+      "pairCount": 1,
+      "samplesPerRevision": 64,
+      "bundleSha256": "e6b10e1353ad0e65a680150adcbf9c3a3a64e9b1001729e8a8ae6d66ea824cf7",
+      "before": {
+        "pairJoinStatements": 64,
+        "p95Ms": 8.307299999999941,
+        "cpuMicros": {
+          "user": 360000,
+          "system": 31000
+        }
+      },
+      "after": {
+        "pairJoinStatements": 64,
+        "p95Ms": 8.41919999999999,
+        "cpuMicros": {
+          "user": 344000,
+          "system": 78000
+        }
+      }
+    },
+    {
+      "scenario": "retained-0",
+      "evidenceKind": "retained upstream",
+      "pairCount": 1,
+      "samplesPerRevision": 64,
+      "bundleSha256": "245441a16ff5ba917e714bbf85d2759b14fcfe47d4c9375afe23b2645cb53b1c",
+      "before": {
+        "pairJoinStatements": 64,
+        "p95Ms": 0.8542999999999665,
+        "cpuMicros": {
+          "user": 47000,
+          "system": 0
+        }
+      },
+      "after": {
+        "pairJoinStatements": 64,
+        "p95Ms": 0.5988999999999578,
+        "cpuMicros": {
+          "user": 16000,
+          "system": 16000
+        }
+      }
+    },
+    {
+      "scenario": "retained-1",
+      "evidenceKind": "retained upstream",
+      "pairCount": 1,
+      "samplesPerRevision": 64,
+      "bundleSha256": "fe7e5be4e8887d4e4a5168ff4bb44bea26ab36f0cbea9282d11507191350e607",
+      "before": {
+        "pairJoinStatements": 64,
+        "p95Ms": 1.2581999999997606,
+        "cpuMicros": {
+          "user": 63000,
+          "system": 0
+        }
+      },
+      "after": {
+        "pairJoinStatements": 64,
+        "p95Ms": 0.901299999999992,
+        "cpuMicros": {
+          "user": 31000,
+          "system": 16000
+        }
+      }
+    },
+    {
+      "scenario": "retained-2",
+      "evidenceKind": "retained upstream",
+      "pairCount": 1,
+      "samplesPerRevision": 64,
+      "bundleSha256": "b53993bf9d3cba3a933038015c809382cba97067011de81c55c1a17373d0bdf3",
+      "before": {
+        "pairJoinStatements": 64,
+        "p95Ms": 0.8917000000001281,
+        "cpuMicros": {
+          "user": 15000,
+          "system": 31000
+        }
+      },
+      "after": {
+        "pairJoinStatements": 64,
+        "p95Ms": 0.5857999999999493,
+        "cpuMicros": {
+          "user": 31000,
+          "system": 0
+        }
+      }
+    },
+    {
+      "scenario": "retained-branch-omitted",
+      "evidenceKind": "retained upstream",
+      "pairCount": 1,
+      "samplesPerRevision": 64,
+      "bundleSha256": "fe7e5be4e8887d4e4a5168ff4bb44bea26ab36f0cbea9282d11507191350e607",
+      "before": {
+        "pairJoinStatements": 64,
+        "p95Ms": 0.8065999999998894,
+        "cpuMicros": {
+          "user": 16000,
+          "system": 16000
+        }
+      },
+      "after": {
+        "pairJoinStatements": 64,
+        "p95Ms": 0.800899999999956,
+        "cpuMicros": {
+          "user": 32000,
+          "system": 0
+        }
+      }
+    },
+    {
+      "scenario": "retained-no-match",
+      "evidenceKind": "retained upstream",
+      "pairCount": 0,
+      "samplesPerRevision": 64,
+      "bundleSha256": "c8902d72aaa6596e26e3b711b9178ce2e80aa9a77b4a78a65bb3406c77e478ba",
+      "before": {
+        "pairJoinStatements": 64,
+        "p95Ms": 1.168199999999615,
+        "cpuMicros": {
+          "user": 62000,
+          "system": 16000
+        }
+      },
+      "after": {
+        "pairJoinStatements": 0,
+        "p95Ms": 0.13330000000007658,
+        "cpuMicros": {
+          "user": 0,
+          "system": 0
+        }
+      }
+    }
+  ],
+  "retainedCliMcpSnapshotIds": [
+    "historical:22752204df608957b5528d1871f22f34d6255c1b0eab9d01028e1416a12d5c25",
+    "historical:3e2cb568a0b566134d77c27323ba5cac4d5d503b5259032a437388965b1463f8",
+    "historical:62331a491a8188abce4a87aafc46e93f133ba944f71f0398387b8eccfe02eee3"
+  ],
+  "retainedNoMatchParity": true,
+  "originalInputsUnchanged": true,
+  "disposableDatabasesRemoved": true,
+  "limitations": [
+    "Prepared pair join statement counts and warm wall/CPU measurements only. No dynamic SQL rows, physical I/O, cold-cache or family resource counters.",
+    "Authored skew fixture uses 126 observations in one package and the second snapshot adds one other-branch package. Query results are read-only; no original source changes.",
+    "No production index or schema change, qualified continuity, reconstruction, new acquisition or overall V-HIST-01 acceptance."
+  ]
+}

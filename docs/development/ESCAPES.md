@@ -2,6 +2,52 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-035 — A new profile could overwrite exact extracted member identity
+
+Requirements: IDX-002–004, IDN-001, ADR-021, V-HIST-01. A profile change on unchanged retained KB5043080 container evidence admitted a substituted `DesktopDeployment.cab` digest. The existing same-profile checks did not constrain a new profile against earlier exact member bytes. The same substitution passed when the current profile deferred that member and its old extraction was visible only in history.
+
+The writer now checks incoming extracted sizes and digests against current and historical extracted evidence before any profile writes. Both substitutions failed without changing stored bytes. A profile may still defer a member, and the original matching identity can be restored and replayed. Exact retained comparisons, the original ledger and adapter receipts were preserved. [Retained profile transition proof](evidence/historical-closure-profile-identity-2026-12-10.json)
+
+## ESC-034 — Reacquisition query returned a false requirement flag
+
+Requirements: IDX-003, IDX-004, ADR-021, V-HIST-01. On `8f79402`, the aggregate query correctly selected members with an outstanding requirement from a prior profile, then projected the current profile's false flag. The earlier closure proof counted eligible rows without checking the history-only case.
+
+Every row in the aggregate reacquisition query now reports the outstanding requirement. The profile-specific view still reports the flag recorded for that profile. In a disposable copy using two exact retained checkpoint closure receipts, all seven history-only rows reported false before the fix and true afterward. The second closure, bounded row limit, unresolved artifact comparison and stored bytes were preserved. [Retained closure query proof](evidence/historical-closure-reacquisition-queue-2026-12-10.json)
+
+## ESC-033 — Missing staged historical input returned a raw filesystem error
+
+Requirements: IDX-003, SEC-001, API-001. On `6f38625`, the historical input reader let the initial missing-leaf error escape as `ENOENT` with the local path. The existing bounded input checks exercised present and unsafe files. The added cleanup regression failed on the missing input.
+
+Initial absence now returns a typed `SNAPSHOT_UNAVAILABLE` with a path-free message. The existing file identity, link, size and digest checks still apply. Three retained CAB staging cycles returned the typed absence after removing verified disposable copies and refused same-size substituted bytes before the exact retained copies were restored. [Retained local recovery proof](evidence/historical-retained-local-recovery-2026-12-10.json)
+
+## ESC-032 — Equivalent dependency replay could add a second edge
+
+Requirements: IDX-003–004, ADR-021, V-HIST-01. On `eba8964`, a disposable copy of the retained x64 checkpoint ledger accepted a blocked reconstruction edge and then stored a second row for the same fields in a different object-key order. The ID was derived from the caller's object serialization.
+
+The writer now matches stored identity fields before assigning a new ID and serializes new IDs in a fixed field order. Replay preserves a single legacy row's original ID. When multiple equivalent rows already exist, the writer returns `INTEGRITY_FAILURE` and preserves every row for explicit reconciliation. Focused tests exercised both cases. A real retained edge replayed byte-identically with reordered fields on a fresh copy and on two copies seeded through the previous writer. Prior edges and the unresolved artifact comparison remained unchanged. [Dependency replay proof](evidence/historical-dependency-order-replay-2026-12-10.json)
+
+## ESC-031 — Declared supersedence accepted a mismatched update identity
+
+Requirements: IDN-003, REP-001, ADR-021, V-REP-01. On `24c626e`, the portable relationship builder and verifier accepted independently substituted KB identifiers and Catalog update IDs on either end of a declared Setup Dynamic Update supersedence claim. The checks compared only the package digests. All four substitutions were accepted and given canonical digests when applied individually to the retained relationship input.
+
+Both entry points now bind the digest, KB and update ID of each declared endpoint to its comparison observation. The four mismatched fields were refused and the unchanged retained manifest kept its original canonical digest. Component continuity remains unresolved. [Retained relationship](evidence/historical-setup-du-relationship-2026-12-10.json)
+
+## ESC-030 — Structural reduction exceeded the observation budget
+
+Requirements: IDX-004, SEC-002, ADR-021, V-HIST-01. On `402423f`, a disposable copy of the retained ledger grew from 122 to 133 observations when the structural reducer applied an exact retained KB5048667 x86 result. The single-observation reducer enforced the documented limit of 128, and the structural reducer used a separate insert.
+
+Both reducers now check the same budget inside the write transaction. The over-limit batch returns `RESOURCE_LIMIT` and rolls back its writes while retaining the reservation for explicit stopped-worker recovery. Exact observation replay remains valid at capacity. The focused fixture and retained report confirmed these behaviors. No package was opened or worker invoked. [Observation budget proof](evidence/historical-observation-budget-2026-12-10.json)
+
+## ESC-029 — Exact structural replay omitted typed member outcomes
+
+Requirements: IDX-004, COV-001, ADR-021, V-HIST-01. The retained KB5043080 x64 cold report recorded two malformed members. Its exact zero-worker replay omitted the counts and exposed only table totals. B0 now reports the same profile-scoped member outcomes on fresh and reused structural runs. The retained ledger reproduced 11 observed, zero unsupported and two malformed members without opening a package or invoking a worker. Profile, extractor, build and digest mismatches did not reuse the record. Partial coverage remains explicit.
+
+## ESC-028 — WIM manifest allocated before its size check
+
+Requirements: IDX-004, SEC-001–002, V-HIST-01. On `b83549e`, the WIM adapter read the entire manifest into memory before checking the existing 64 KiB limit. The focused source guard failed on the inherited implementation. The existing preflight continued to refuse a manifest one byte over the limit after reading it.
+
+The adapter now checks the open stream's length before allocating, then reads exactly that length and checks EOF. A shortened or lengthened input fails before parsing. The Windows inert test accepts an exact-limit manifest through to the existing destination check and rejects a manifest one byte above the limit. Both paths preserve the existing member and emit no extraction report. This preflight proof did not invoke WIMGAPI or read a retained update.
+
 ## ESC-024 — WIM adapter promotion could replace retained evidence
 
 Requirements: IDX-002, ACQ-003, SEC-001 and VER-001. The reported create-new WIM receipt behavior was checked with fresh destinations only. The adapter used a forced member move and a report existence check followed by a replacing write. A pre-existing member or a late report collision could therefore replace evidence. This was confirmed by source inspection. No lost retained evidence was observed.

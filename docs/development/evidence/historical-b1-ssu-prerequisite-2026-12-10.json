@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "gate": "B1 / V-HIST-01",
+  "evidenceKind": "retained verified upstream and public source declaration",
+  "sourceRevision": "3500f764b8cacecb25ae00dfcdfd1f948da80bca",
+  "node": "v24.24.0",
+  "sqlite": "3.54.1",
+  "association": {
+    "schemaVersion": 1,
+    "profile": "support-build-and-retained-outer-inventory-v1",
+    "sourceUrl": "https://support.microsoft.com/en-us/servicing/os/windows-11/2024/12/december-10-2024-kb5048667-os-build-26100-2605",
+    "sourceDeclaration": {
+      "lcu": "KB5048667",
+      "ssu": "KB5049685",
+      "ssuBuild": "26100.2592",
+      "branch": "24H2"
+    },
+    "retainedMember": {
+      "name": "SSU-26100.2592-x64.cab",
+      "bytes": 19375445,
+      "sha256": "10e9f80d035daa48927aded636d82972614d05c83593f1d262d881d264de86e3",
+      "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+      "outerEvidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f"
+    }
+  },
+  "evidenceSha256": "3a118f426f81a2d44a51f26104706cb40b3436f66466b753e59e04b4b2842a0d",
+  "sourceManifestSha256": "3b3a9d7aed2186b7965d45971a496c1ced13d988c62ee32532809c5ba9efa2b0",
+  "sourceOriginalNativeReportSha256": "cb8f2eb497e515499f0b8fcedeb0efa12f2f15c3cfe5c9437d119e6b0d67ef23",
+  "inputs": {
+    "originalDbSha256": "3145231758543df9de436c86ac2beef52761bd985e119eabaa091f2ad6c95971",
+    "migratedDbSha256": "eec449c61b13f7a0ff1eb5a8bd36da87ee57baef7c26e35ef3e4918ae311ed4f",
+    "closureSha256": "e5269d55ab7b39a1585217e6795941c4b2fc887312bc214fdb9f6538f66d76fd",
+    "adapterSha256": "c595afda0bd85ebebc7854c61b407a18b241f2288fdfe412b6413c96ff03d4c5"
+  },
+  "capability": {
+    "memberName": "SSU-26100.2592-x64.cab",
+    "kind": "ssu-cab",
+    "inputSha256": "10e9f80d035daa48927aded636d82972614d05c83593f1d262d881d264de86e3",
+    "inputBytes": 19375445,
+    "profileId": "cab-semantic-ssu-v0",
+    "profileVersion": 0,
+    "observedFailure": "UNSUPPORTED:compression",
+    "disposition": "deferred",
+    "semanticExtraction": false,
+    "extractedFields": [],
+    "reacquisitionRequired": true,
+    "execution": "none"
+  },
+  "edge": {
+    "id": "7a56c197e3d76201c48b157546d56af6cde85288cbfff5a98019905f5b64d355",
+    "fromPackageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+    "toPackageId": "f580d0417d1c265b6c74c382b20eb29864aac137eb5a8fd86b229b21094dd9dc",
+    "type": "metadata",
+    "status": "corroborated",
+    "targetPackageSha256": "10e9f80d035daa48927aded636d82972614d05c83593f1d262d881d264de86e3",
+    "targetSourceEvidenceSha256": "3a118f426f81a2d44a51f26104706cb40b3436f66466b753e59e04b4b2842a0d",
+    "architecture": "x64",
+    "build": "26100.2592",
+    "language": null,
+    "branch": "24H2",
+    "reason": "Source declaration for KB5049685 corroborated by the exact retained servicing-stack container member.",
+    "evidenceSha256": "3a118f426f81a2d44a51f26104706cb40b3436f66466b753e59e04b4b2842a0d"
+  },
+  "before": {
+    "packages": 1,
+    "artifacts": 13,
+    "observations": 13,
+    "extractions": 0,
+    "attempts": 1
+  },
+  "after": {
+    "packages": 2,
+    "artifacts": 13,
+    "observations": 13,
+    "extractions": 0,
+    "attempts": 1
+  },
+  "replay": {
+    "firstDbSha256": "0cd9e99be5cd136171769d45391317beb1233dfffffc6eb083cf57b81d9324c3",
+    "productReadback": true,
+    "stableDbBytes": true,
+    "originalInputsPreserved": true,
+    "freshWallMs": 347.2274000000001,
+    "repeatWallMs": 305.7922000000001,
+    "missingClosureRefused": true,
+    "wrongBuildRefused": true
+  },
+  "limits": [
+    "metadata association only",
+    "independent Microsoft KB/build declaration and exact nested CAB identity",
+    "no SSU semantic parsing, component reconstruction, new package acquisition, acquired execution or publication",
+    "wall times include process startup and read/hash costs, not native parser-family measurements"
+  ]
+}

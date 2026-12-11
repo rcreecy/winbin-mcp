@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "f5827bb268c97f6a64be2c7d0bfc882007e3c391",
+  "runtime": "v24.24.0",
+  "ledgerSchema": 5,
+  "driverSha256": "584c860421d525fdb0eaa38323c27478da5c5a6d49462d9f680c6ae188def610",
+  "ledgerCodeSha256": "8339d6cc1b279a101c9609b5a55415f271a5a78521c01d19b0ed874af8dac890",
+  "inputLedgerSha256": "264de53c1456dd6b0e1f433a66f003d868b32a2005682ab20b9d94e99616d96a",
+  "workerReportSha256": "d5fe24dcc2ee085489821773f09204535d77d08278bfb7c2eab283c061a194ad",
+  "extractorSha256": "33c4c3118fb0636c5136db196bc1791905aa9348773ae1241d22e846bae4273e",
+  "configurationSha256": "9c68fb6ebb4b28dc3aa34fb14bc8ca13835a86b44da5c98be4ba6636d0e90add",
+  "packageSha256": "e53551f4f09c591c395ade3f842d75d69da02c4c2d0068779e4eced4a14ce594",
+  "evidenceKind": "authored abrupt exit at production commit with retained worker results",
+  "initial": {
+    "packages": 4,
+    "artifacts": 26,
+    "observations": 26,
+    "extractions": 0,
+    "attempts": 2
+  },
+  "cases": [
+    {
+      "stage": "exit-before",
+      "journalAtBoundaryBytes": 127736,
+      "journalAtExitBytes": 127736,
+      "rollbackHeaderAtBoundary": "0000000000000000",
+      "observationsInsideTransaction": 37,
+      "commitReturned": false,
+      "exitCode": 81,
+      "stoppedProcessVerified": true,
+      "afterExitJournalBytes": 127736,
+      "journalUponReopenBytes": 127736,
+      "databaseChangedBeforeReopen": false,
+      "reservationBytesRestored": true,
+      "journalRemovedAfterRecoveryOrCommit": true,
+      "uponReopen": {
+        "packages": 4,
+        "artifacts": 26,
+        "observations": 26,
+        "extractions": 0,
+        "attempts": 3
+      },
+      "durable": {
+        "packages": 5,
+        "artifacts": 37,
+        "observations": 37,
+        "extractions": 0,
+        "attempts": 4
+      },
+      "outcomes": {
+        "observedMembers": 11,
+        "unsupportedMembers": 0,
+        "malformedMembers": 2,
+        "coverage": "partial"
+      },
+      "bytesAfterRecovery": 929792,
+      "interruptedAttemptAdmissionRefused": true,
+      "explicitInterruptedRecovery": true,
+      "readOnlySecondReopenIdentical": true
+    },
+    {
+      "stage": "exit-before-spill",
+      "journalAtBoundaryBytes": 138760,
+      "journalAtExitBytes": 138760,
+      "rollbackHeaderAtBoundary": "d9d505f920a163d7",
+      "observationsInsideTransaction": 37,
+      "commitReturned": false,
+      "exitCode": 81,
+      "stoppedProcessVerified": true,
+      "afterExitJournalBytes": 138760,
+      "journalUponReopenBytes": 0,
+      "databaseChangedBeforeReopen": true,
+      "reservationBytesRestored": true,
+      "journalRemovedAfterRecoveryOrCommit": true,
+      "uponReopen": {
+        "packages": 4,
+        "artifacts": 26,
+        "observations": 26,
+        "extractions": 0,
+        "attempts": 3
+      },
+      "durable": {
+        "packages": 5,
+        "artifacts": 37,
+        "observations": 37,
+        "extractions": 0,
+        "attempts": 4
+      },
+      "outcomes": {
+        "observedMembers": 11,
+        "unsupportedMembers": 0,
+        "malformedMembers": 2,
+        "coverage": "partial"
+      },
+      "bytesAfterRecovery": 929792,
+      "interruptedAttemptAdmissionRefused": true,
+      "explicitInterruptedRecovery": true,
+      "readOnlySecondReopenIdentical": true
+    },
+    {
+      "stage": "exit-after",
+      "journalAtBoundaryBytes": 127736,
+      "journalAtExitBytes": 0,
+      "rollbackHeaderAtBoundary": "0000000000000000",
+      "observationsInsideTransaction": 37,
+      "commitReturned": true,
+      "exitCode": 82,
+      "stoppedProcessVerified": true,
+      "afterExitJournalBytes": 0,
+      "journalUponReopenBytes": 0,
+      "databaseChangedBeforeReopen": true,
+      "reservationBytesRestored": false,
+      "journalRemovedAfterRecoveryOrCommit": true,
+      "uponReopen": {
+        "packages": 5,
+        "artifacts": 37,
+        "observations": 37,
+        "extractions": 0,
+        "attempts": 3
+      },
+      "durable": {
+        "packages": 5,
+        "artifacts": 37,
+        "observations": 37,
+        "extractions": 0,
+        "attempts": 3
+      },
+      "outcomes": {
+        "observedMembers": 11,
+        "unsupportedMembers": 0,
+        "malformedMembers": 2,
+        "coverage": "partial"
+      },
+      "bytesAfterRecovery": 929792,
+      "interruptedAttemptAdmissionRefused": false,
+      "explicitInterruptedRecovery": false,
+      "readOnlySecondReopenIdentical": true
+    }
+  ],
+  "originalInputsUnchanged": true,
+  "disposableStoresRemoved": true,
+  "limits": [
+    "Injected immediate Node process exits around SQLite COMMIT. Default cache and one deliberate eight-page spill case. No Windows native worker, power-loss, package parsing, network or acquisition.",
+    "Journal byte snapshots at selected boundaries are not a transient high-water or physical-I/O measurement. No continuity, reconstruction or integrated gate claim."
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "source": "0bf08dec34e7c8da8ea5ba7d85f98b7d56f2bc2b",
+  "runtime": "v24.24.0",
+  "inputReceiptSha256": [
+    "0e14eb1c396533aab1c9bb0a42b51715bca6f5e8972cc1b5fdac9dcdba204900",
+    "68866af996de04ab4a53c2e52bca85bbdd3d930ed172bfb1b8f43cf5500c480b",
+    "6389ecc628b5e3aec643e9ba6c329143c0c2c0231e44a5c48e1d22cf13c711b9"
+  ],
+  "driverSha256": "d01d0cc356a45aca074c51f99b538f21b5a10ae90781f77ac2b95d4b210d6d1b",
+  "negativeOutOfRangeRefused": true,
+  "bufferLimit": 1048576,
+  "markerLimit": 65536,
+  "candidateLimit": 192,
+  "retainedPositiveControl": {
+    "kb": "KB5043080",
+    "artifactSha256": "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8",
+    "bytes": 4019616,
+    "pe32PlusX64Matched": true
+  },
+  "records": [
+    {
+      "kb": "KB5043080",
+      "outerSha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+      "memberSha256": "c346fa2157661721c5308a4035b172bfa576c278dc06f8b78095b504faf86fcb",
+      "memberBytes": 386541934,
+      "expectedArtifactSha256": "99387a0f32a866afa54029762532e3767ce02e7a266bb288f3ba7906ca5679b8",
+      "expectedArtifactBytes": 4019616,
+      "markerCount": 5643,
+      "x64Candidates": 0,
+      "exactRawMatches": [],
+      "atByteOffsetFrom": "start of PSF member"
+    },
+    {
+      "kb": "KB5048667",
+      "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+      "memberSha256": "fc54961545559c5e89a5957579691a8842e8e8338b728cf1523c0a229e7f4502",
+      "memberBytes": 394292083,
+      "expectedArtifactSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+      "expectedArtifactBytes": 4093344,
+      "markerCount": 5910,
+      "x64Candidates": 0,
+      "exactRawMatches": [],
+      "atByteOffsetFrom": "start of PSF member"
+    }
+  ],
+  "wallMs": 4176.0037999999995,
+  "cpuMicros": {
+    "user": 4422000,
+    "system": 765000
+  },
+  "peakProcessRssKiB": 94504,
+  "inputKind": "Retained upstream PSF members and independently observed x64 artifact digests from DesktopDeployment.cab.",
+  "limits": [
+    "Exact contiguous PE32+ byte-range identification only. Forward/reverse deltas, compressed bytes, transformed or different component variants are outside scope.",
+    "No CIX lookup, component mapping, permitted transform, continuity, or reconstruction is inferred.",
+    "No member materialization, native adapter, acquired-code execution, or network request."
+  ],
+  "childBounds": {
+    "timeoutMs": 45000,
+    "nodeHeapMiB": 96,
+    "outputBytes": 65536
+  }
+}

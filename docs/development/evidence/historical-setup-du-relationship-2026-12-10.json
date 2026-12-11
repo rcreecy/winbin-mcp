@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "Retained upstream worker reports, ledger readback and vendor update statement",
+  "sourceRevision": "39a2840a64c6664fb1164d6245252c80b488c030",
+  "runtime": "v24.24.0",
+  "driverSha256": "7fecd299d4095355a7d4f418c5808bdfe70bc6a362d3fe5a84185f03c4690e3c",
+  "ledgerSha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+  "observed": [
+    {
+      "kb": "KB5045520",
+      "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+      "resourceId": 0,
+      "resourceSha256": "a957f28eb9ac4fc9a308d3c4ef5ff11aafbbb22ce92a0e3e34dd577be2ebc7f3",
+      "resourceBytes": 972,
+      "observedFileVersion": "10.0.26100.2033",
+      "productVersion": "10.0.26100.2033",
+      "reportSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47"
+    },
+    {
+      "kb": "KB5046339",
+      "artifactSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+      "resourceId": 0,
+      "resourceSha256": "fb3d1b4a52583935b55a64116bf3fdf6bae99ab97d4517b92979da4f8ad3bc7b",
+      "resourceBytes": 972,
+      "observedFileVersion": "10.0.26100.2154",
+      "productVersion": "10.0.26100.2154",
+      "reportSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff"
+    }
+  ],
+  "earlierClaim": {
+    "kb": "KB5045520",
+    "reportedFileVersion": "10.0.26100.2005",
+    "mappingToObservedArtifact": "unresolved"
+  },
+  "checks": {
+    "reportsMatchLedger": true,
+    "portableRoundtrip": true,
+    "alteredVersionRefused": true,
+    "wrongArtifactRefused": true,
+    "wrongArchitectureEmpty": true,
+    "retainedEvidenceUnchanged": true
+  },
+  "manifest": {
+    "schemaVersion": 1,
+    "sourceRevision": "39a2840a64c6664fb1164d6245252c80b488c030",
+    "component": {
+      "filename": "compatctrl.dll",
+      "product": "Windows 11",
+      "branch": "24H2",
+      "architecture": "x64"
+    },
+    "pair": {
+      "left": {
+        "observationId": "6c82c93e61a7c10b88aaac076067122e7e559009f002767248a518c46d66bfb3",
+        "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+        "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+        "packageSize": 9333093,
+        "upstreamPackageId": null,
+        "updateId": "7e7e5118-da98-4337-bd58-690d91d98c12",
+        "upstreamRevision": null,
+        "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/6aa930cb-ce0c-43bb-883a-5fa908915b4e/public/windows11.0-kb5045520-x64_db1a7d422be91f48a2740158f0bfb18f1e26eacc.cab",
+        "sourceEvidenceSha256": "bfe6a8f83a2d70a7a086e808e3a13ec300286df105b7ccb2fa827ae54b32ad2e",
+        "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+        "artifactSize": 198088,
+        "product": "Windows 11",
+        "branch": "24H2",
+        "architecture": "x64",
+        "build": null,
+        "kb": "KB5045520"
+      },
+      "right": {
+        "observationId": "ebf7cdbe0dd51c8ddd45c339972e46f2c92df25b747a54ec869b9e1e68ca5e86",
+        "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+        "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+        "packageSize": 9336913,
+        "upstreamPackageId": null,
+        "updateId": "a21d8d4b-3c11-479b-922d-2f50fc9098bd",
+        "upstreamRevision": null,
+        "sourceUrl": "https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/4d532dde-d5f5-48dd-927c-f7e8241195a9/public/windows11.0-kb5046339-x64_3391cecb84e3e56f67aa139e2e66d9cec9d35a91.cab",
+        "sourceEvidenceSha256": "c88d10521d044f5d8e5bbbd9c8ae3d770ff07f147695bc7c3b48506f43efa79b",
+        "artifactSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+        "artifactSize": 198048,
+        "product": "Windows 11",
+        "branch": "24H2",
+        "architecture": "x64",
+        "build": null,
+        "kb": "KB5046339"
+      },
+      "content": "different",
+      "relationship": "unresolved"
+    },
+    "coverage": {
+      "left": {
+        "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+        "profile": "cab-structural-v8",
+        "files": 57,
+        "observedArtifacts": 11,
+        "eligibleMembers": 11,
+        "unsupportedMembers": 0,
+        "malformedMembers": 0,
+        "uniqueContent": 11,
+        "extractionReuse": 0,
+        "coverage": "partial",
+        "evidenceSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47"
+      },
+      "right": {
+        "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+        "profile": "cab-structural-v8",
+        "files": 57,
+        "observedArtifacts": 11,
+        "eligibleMembers": 11,
+        "unsupportedMembers": 0,
+        "malformedMembers": 0,
+        "uniqueContent": 11,
+        "extractionReuse": 0,
+        "coverage": "partial",
+        "evidenceSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff"
+      }
+    },
+    "artifactSizes": {
+      "left": {
+        "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+        "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+        "status": "unresolved",
+        "vendorDeclaredBytes": null,
+        "observedBytes": 198088,
+        "vendorEvidenceSha256": null,
+        "observedEvidenceSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47"
+      },
+      "right": {
+        "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+        "artifactSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+        "status": "unresolved",
+        "vendorDeclaredBytes": null,
+        "observedBytes": 198048,
+        "vendorEvidenceSha256": null,
+        "observedEvidenceSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff"
+      }
+    },
+    "supersedence": {
+      "source": "vendor",
+      "status": "declared",
+      "predecessor": {
+        "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+        "updateId": "7e7e5118-da98-4337-bd58-690d91d98c12",
+        "kb": "KB5045520"
+      },
+      "successor": {
+        "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+        "updateId": "a21d8d4b-3c11-479b-922d-2f50fc9098bd",
+        "kb": "KB5046339"
+      },
+      "evidenceSha256": "c9da5eb44f2b0edde32098bf06a51df502baab3e63a37156639b3a0d4ac37253"
+    },
+    "applicability": {
+      "left": {
+        "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+        "status": "observed",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "architecture": "x64",
+        "build": null,
+        "kb": "KB5045520",
+        "evidenceSha256": "bfe6a8f83a2d70a7a086e808e3a13ec300286df105b7ccb2fa827ae54b32ad2e"
+      },
+      "right": {
+        "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+        "status": "observed",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "architecture": "x64",
+        "build": null,
+        "kb": "KB5046339",
+        "evidenceSha256": "c88d10521d044f5d8e5bbbd9c8ae3d770ff07f147695bc7c3b48506f43efa79b"
+      }
+    },
+    "versions": {
+      "left": {
+        "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+        "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+        "status": "observed",
+        "declaredFileVersion": null,
+        "observedFileVersion": "10.0.26100.2033",
+        "productVersion": "10.0.26100.2033",
+        "machine": 34404,
+        "evidenceSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47"
+      },
+      "right": {
+        "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+        "artifactSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+        "status": "observed",
+        "declaredFileVersion": null,
+        "observedFileVersion": "10.0.26100.2154",
+        "productVersion": "10.0.26100.2154",
+        "machine": 34404,
+        "evidenceSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff"
+      }
+    },
+    "continuity": {
+      "status": "unresolved",
+      "basis": "Exact PE version resources and vendor-declared package supersedence do not establish component continuity.",
+      "evidenceSha256": null
+    },
+    "manifestSha256": "8347c024a829cf4ad52697b5f80c04332ec2356197cc94017a6e3eec802be9cb"
+  },
+  "limits": [
+    "Read-only retained reports and database. No package, native worker, live lookup or acquired execution.",
+    "The earlier declaration has no verified byte binding to this resource.",
+    "Vendor replacement applies to the update packages. Component continuity, installed state, reconstruction and V-HIST-01 acceptance remain unresolved."
+  ]
+}
