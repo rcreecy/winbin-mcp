@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-031 — Declared supersedence accepted a mismatched update identity
+
+Requirements: IDN-003, REP-001, ADR-021, V-REP-01. On `24c626e`, the portable relationship builder and verifier accepted independently substituted KB identifiers and Catalog update IDs on either end of a declared Setup Dynamic Update supersedence claim. The checks compared only the package digests. All four substitutions were accepted and given canonical digests when applied individually to the retained relationship input.
+
+Both entry points now bind the digest, KB and update ID of each declared endpoint to its comparison observation. The four mismatched fields were refused and the unchanged retained manifest kept its original canonical digest. Component continuity remains unresolved. [Retained relationship](evidence/historical-setup-du-relationship-2026-12-10.json)
+
 ## ESC-030 — Structural reduction exceeded the observation budget
 
 Requirements: IDX-004, SEC-002, ADR-021, V-HIST-01. On `402423f`, a disposable copy of the retained ledger grew from 122 to 133 observations when the structural reducer applied an exact retained KB5048667 x86 result. The single-observation reducer enforced the documented limit of 128, and the structural reducer used a separate insert.
