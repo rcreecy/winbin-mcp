@@ -25,8 +25,12 @@ function fail(code: 'INVALID_INPUT' | 'INTEGRITY_FAILURE' | 'RESOURCE_LIMIT' | '
 }
 
 function literal(source: string, fieldPattern: string): string {
-  const match = source.match(new RegExp(`\\b${fieldPattern}\\s*=\\s*'([^']*)'`));
-  if (!match || match[1]!.length > 4096 || [...match[1]!].some(char => char.charCodeAt(0) <= 32 || char === '\\')) fail('UNSUPPORTED', `Missing or unsafe declared field.`);
+  const pattern = new RegExp(`\\b${fieldPattern}\\s*=\\s*'([^']*)'`, 'g');
+  const match = pattern.exec(source);
+  if (!match || pattern.exec(source) || match[1]!.length > 4096 ||
+      [...match[1]!].some(char => char.charCodeAt(0) <= 32 || char === '\\')) {
+    fail('UNSUPPORTED', 'Missing, repeated or unsafe declared field.');
+  }
   return match[1]!;
 }
 
@@ -52,9 +56,12 @@ export function projectCatalogDialogPost(bytes: Buffer, expectedSha256: string, 
   if (updateId.toLowerCase() !== expectedUpdateId.toLowerCase()) fail('INTEGRITY_FAILURE', 'Dialog POST update identity mismatch.');
   const allowsMsu = Object.values(historicalServerLcuUpdateIds).some(id => id === expectedUpdateId.toLowerCase());
   const files: CatalogDialogPostManifest['files'] = [];
+  const indices = new Set<string>();
   for (const match of html.matchAll(/downloadInformation\[0\]\.files\[(0|[1-9][0-9]{0,2})\]\.url\s*=\s*'([^']*)'/g)) {
     if (files.length >= 16) fail('RESOURCE_LIMIT', 'Dialog POST file declaration limit exceeded.');
     const index = match[1]!;
+    if (indices.has(index)) fail('UNSUPPORTED', 'Duplicate declared package index.');
+    indices.add(index);
     const prefix = `downloadInformation\\[0\\]\\.files\\[${index}\\]`;
     const url = fileUrl(match[2]!, allowsMsu);
     const digest = literal(html, `${prefix}\\.digest`);

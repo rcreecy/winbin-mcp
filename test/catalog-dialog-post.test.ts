@@ -46,3 +46,15 @@ test('dialog projection admits declared MSU files only for the two exact Server 
   const legacyMsu = makeFixture(updateId, '.msu');
   assert.throws(() => projectCatalogDialogPost(legacyMsu, createHash('sha256').update(legacyMsu).digest('hex'), updateId), code('UNSUPPORTED'));
 });
+
+test('dialog projection refuses repeated declarations for a single update, file index or digest', () => {
+  const repeated = [
+    `downloadInformation[0].updateID = '${updateId}';`,
+    "downloadInformation[0].files[0].url = 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/4d532dde-d5f5-48dd-927c-f7e8241195a9/public/other.cab';",
+    "downloadInformation[0].files[0].sha256 = '6DSIp63CK0XhMKsjDIeP1FcRji4F6ZWl+PbX446N9hM=';",
+  ];
+  for (const collision of repeated) {
+    const bytes = Buffer.from(fixture.replace('</script>', `${collision}</script>`));
+    assert.throws(() => projectCatalogDialogPost(bytes, createHash('sha256').update(bytes).digest('hex'), updateId), code('UNSUPPORTED'));
+  }
+});
