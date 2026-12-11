@@ -7,7 +7,7 @@
   },
   "negativeFirstAttempt": {
     "outcome": "INTEGRITY_FAILURE",
-    "stage": "complete signed envelope presented to the CAB body parser",
+    "stage": "complete CAB envelope with trailing bytes presented to the CAB body parser",
     "recovery": "retain and hash the entire input, pass only the verified declared CAB body to the parser"
   },
   "limits": {
