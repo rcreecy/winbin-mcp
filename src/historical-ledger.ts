@@ -293,12 +293,21 @@ export class HistoricalLedger {
     const result = this.db.prepare("UPDATE attempts SET status='interrupted',memory_reserved=0,transient_reserved=0 WHERE id=? AND status='running'").run(id);
     if (result.changes !== 1) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical attempt is not an active reservation.');
   }
+  private storeObservation(packageId: string, value: HistoricalObservation): string {
+    const observationId = observationKey(value);
+    if (Number(this.db.prepare('SELECT count(*) AS n FROM observations').get()!.n) >= 128
+      && !this.db.prepare('SELECT id FROM observations WHERE id=?').get(observationId)) {
+      throw new WinbinError('RESOURCE_LIMIT', 'B0 observation budget exhausted.');
+    }
+    this.db.prepare('INSERT OR IGNORE INTO observations VALUES(?,?,?,?,?,?,?,?,?,?)').run(
+      observationId, packageId, value.artifactSha256, value.filename, value.product, value.branch, value.architecture, value.build, value.kb, 'package-membership');
+    return observationId;
+  }
   commit(id: string, input: HistoricalObservation): string {
     uuid.parse(id); const value = observation.parse(input);
     const packageId = packageKey(value);
     const packageRecord = [packageId, value.packageSha256, value.packageSize, value.upstreamPackageId, value.updateId, value.upstreamRevision, value.sourceUrl, value.sourceEvidenceSha256, null, null, null, null, null] as const;
     const artifactRecord = [value.artifactSha256, value.artifactSize, value.machine, value.timestamp, value.sizeOfImage, value.format] as const;
-    const observationId = observationKey(value);
     return this.transaction(() => {
       const attempt = this.db.prepare("SELECT input_sha256 FROM attempts WHERE id=? AND status='running'").get(id);
       if (attempt?.input_sha256 !== value.packageSha256) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical attempt input changed.');
@@ -307,8 +316,7 @@ export class HistoricalLedger {
         if (present && JSON.stringify(Object.values(present)) !== JSON.stringify(record)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting historical evidence requires explicit reconciliation.');
         if (!present) this.db.prepare(`INSERT INTO ${table} VALUES(${record.map(() => '?').join(',')})`).run(...record);
       }
-      if (Number(this.db.prepare('SELECT count(*) AS n FROM observations').get()!.n) >= 128 && !this.db.prepare('SELECT id FROM observations WHERE id=?').get(observationId)) throw new WinbinError('RESOURCE_LIMIT', 'B0 observation budget exhausted.');
-      this.db.prepare('INSERT OR IGNORE INTO observations VALUES(?,?,?,?,?,?,?,?,?,?)').run(observationId, packageId, value.artifactSha256, value.filename, value.product, value.branch, value.architecture, value.build, value.kb, 'package-membership');
+      const observationId = this.storeObservation(packageId, value);
       const extractionId = hash([value.artifactSha256, value.extractorSha256, value.configurationSha256]);
       this.db.prepare('INSERT OR IGNORE INTO extractions VALUES(?,?,?,?,?,?)').run(extractionId, value.artifactSha256, value.extractorSha256, value.configurationSha256, 'observed', 'version;sections;imports;exports;debug;signing;ETW;similarity;PDB;types');
       this.db.prepare("UPDATE attempts SET status='complete',observation_id=?,memory_reserved=0,transient_reserved=0 WHERE id=?").run(observationId, id);
@@ -358,8 +366,8 @@ export class HistoricalLedger {
             product: context.product, branch: context.branch, architecture: context.architecture, build: context.build, kb: context.kb, filename: member.filename,
             artifactSha256: member.rawSha256, artifactSize: member.rawBytes, machine: base.machine, timestamp: base.timestamp, sizeOfImage: base.sizeOfImage, format: base.format,
             extractorSha256: context.extractorSha256, configurationSha256: context.configurationSha256 };
-          const observationId = observationKey(observationValue);
-          this.db.prepare('INSERT OR IGNORE INTO observations VALUES(?,?,?,?,?,?,?,?,?,?)').run(observationId, packageId, member.rawSha256, member.filename, context.product, context.branch, context.architecture, context.build, context.kb, 'package-membership'); observed++;
+          this.storeObservation(packageId, observationValue);
+          observed++;
           const expectedSections = member.pe.sections.map(section => ({ member_id: memberId, ordinal: section.ordinal, name: section.name,
             virtual_size: section.virtualSize, virtual_address: section.virtualAddress, raw_size: section.rawSize, raw_offset: section.rawOffset,
             characteristics: section.characteristics, raw_sha256: section.rawSha256 }));

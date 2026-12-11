@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-030 — Structural reduction exceeded the observation budget
+
+Requirements: IDX-004, SEC-002, ADR-021, V-HIST-01. On `402423f`, a disposable copy of the retained ledger grew from 122 to 133 observations when the structural reducer applied an exact retained KB5048667 x86 result. The single-observation reducer enforced the documented limit of 128, and the structural reducer used a separate insert.
+
+Both reducers now check the same budget inside the write transaction. The over-limit batch returns `RESOURCE_LIMIT` and rolls back its writes while retaining the reservation for explicit stopped-worker recovery. Exact observation replay remains valid at capacity. The focused fixture and retained report confirmed these behaviors. No package was opened or worker invoked. [Observation budget proof](evidence/historical-observation-budget-2026-12-10.json)
+
 ## ESC-029 — Exact structural replay omitted typed member outcomes
 
 Requirements: IDX-004, COV-001, ADR-021, V-HIST-01. The retained KB5043080 x64 cold report recorded two malformed members. Its exact zero-worker replay omitted the counts and exposed only table totals. B0 now reports the same profile-scoped member outcomes on fresh and reused structural runs. The retained ledger reproduced 11 observed, zero unsupported and two malformed members without opening a package or invoking a worker. Profile, extractor, build and digest mismatches did not reuse the record. Partial coverage remains explicit.

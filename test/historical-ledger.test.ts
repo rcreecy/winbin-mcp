@@ -189,6 +189,27 @@ test('structural batch reduction preserves member outcomes, sections and reuse i
     assert.throws(() => ledger.commitStructural(retry, context, conflicting), { code: 'INTEGRITY_FAILURE' });
     ledger.interrupt(retry);
   } finally { ledger.close(); }
+
+  const capped = new HistoricalLedger(await fixture(t));
+  try {
+    for (let index = 0; index < 127; index++) {
+      const candidate = { ...input, filename: `cap-${index}.dll` };
+      capped.commit(capped.reserve(candidate.packageSha256), candidate);
+    }
+    const first = result.members[0]!;
+    const batch: HistoricalStructuralResult = {
+      ...result,
+      inventory: { ...result.inventory, files: 3, eligibleMembers: 3, declaredExpandedBytes: 300 },
+      members: [...result.members, { ...first, filename: 'capacity-copy.dll', inventoryName: 'capacity-copy.dll', duplicateOf: first.inventoryName }],
+    };
+    const attempt = capped.reserve(input.packageSha256);
+    const summary = capped.summary();
+    const structural = capped.structuralSummary();
+    assert.throws(() => capped.commitStructural(attempt, context, batch), { code: 'RESOURCE_LIMIT' });
+    assert.deepEqual(capped.summary(), summary);
+    assert.deepEqual(capped.structuralSummary(), structural);
+    assert.equal(capped.reusableStructuralOutcomes(context), null);
+  } finally { capped.close(); }
 });
 
 test('historical ledger migrates and persists nested container columns without changing the v1 reduction shape', async t => {
