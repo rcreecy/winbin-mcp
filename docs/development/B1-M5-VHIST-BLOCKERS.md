@@ -108,6 +108,16 @@ A separate disposable comparison stored the same 12,884 rows and 44 parent membe
 
 These figures provide a storage tradeoff for the measured projection. Choosing a production layout still requires compatible migration, representative query and write costs, journal peaks, and the remaining V-HIST-01 evidence. [Retained storage and layout receipt](evidence/historical-retained-storage-domains-2026-12-10.json)
 
+### Retained reduction interruption and recovery
+
+From `f5827bb268c97f6a64be2c7d0bfc882007e3c391`, three isolated Node processes reduced the exact retained KB5048667 x86 structural result into separate copies of the integrated x64 checkpoint. The driver injected process exits immediately before or after the production SQLite commit. It checked for process termination before writable reopen. No parser or package read ran. [Retained reduction recovery receipt](evidence/historical-retained-reduction-recovery-2026-12-10.json)
+
+- With default caching, the pre-commit exit left a 127,736-byte journal with an empty header. The reservation bytes stayed intact and reopening preserved the non-hot journal. New work was refused while the reservation remained active. Explicit interruption and retry completed the retained result and removed the journal.
+- With an eight-page cache in the test child, the main database bytes changed before commit and a 138,760-byte hot journal remained. Reopening rolled back to the exact reservation bytes and removed the journal. The same explicit recovery completed without a partial or duplicate observation.
+- After commit, the exit left no journal. Reopening retained 37 observations and the exact 11 observed, zero unsupported and two malformed outcomes for the x86 result. The completed reservation was reusable and the attempt count stayed at three.
+
+The four existing dependency records and the x64 comparison remained identical in all cases. A second read-only reopen preserved each completed result. The three completed test stores were removed after verification and the original evidence files kept their digests. These are authored process interruptions against real retained results. They do not establish power-loss or native-worker behavior, journal high-water marks, reacquisition, qualified continuity or integrated V-HIST-01 acceptance.
+
 ## Next bounded work
 
 1. Identify one exact component manifest and the matching delta entry in the retained servicing data. Record the transform kind, direction, offset and length. Keep `UpdateAgent.dll` continuity unresolved until the component identity binds both observations.
