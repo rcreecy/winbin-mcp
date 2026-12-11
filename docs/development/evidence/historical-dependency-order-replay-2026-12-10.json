@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "baseSourceRevision": "d436de78fbea806f5bdb2bf075f671824c88aefe",
+  "evidenceKind": "Retained checkpoint ledger with equivalent dependency serialization order",
+  "runtime": "v24.24.0",
+  "inputLedgerSha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+  "blockedEdgeEvidenceSha256": "27840a1409a1feca30948039703c47b6f7922ccae697604e6928675f17b97adb",
+  "driverSha256": "b84eaf5dfbcc60471caeb08b7aa88a035f4eab05ec9cfc8b2eb6d1f94a08f912",
+  "before": {
+    "sameFields": true,
+    "originalId": "79eab4ad0937340397118b076e715bd04d30a4a15a839c130f08563d844918f3",
+    "reorderedId": "9b5f5fbad276fbc46854a42adb33f119d1309858eb4e5d33f9c087d4bd296574",
+    "reconstructionRows": 2,
+    "sameDurableIdentity": false
+  },
+  "after": [
+    {
+      "mode": "fresh",
+      "edgeId": "ef990347ccc036e0d97def74aadcf6f96b4a589ce272f3cb8af003061f884baf",
+      "reconstructionDependencyRows": 1,
+      "replayBytesUnchanged": true,
+      "sourceAndInputsPreserved": true,
+      "previousEdgesPreserved": 4
+    },
+    {
+      "mode": "legacy-original",
+      "edgeId": "79eab4ad0937340397118b076e715bd04d30a4a15a839c130f08563d844918f3",
+      "reconstructionDependencyRows": 1,
+      "replayBytesUnchanged": true,
+      "sourceAndInputsPreserved": true,
+      "previousEdgesPreserved": 4
+    },
+    {
+      "mode": "legacy-sorted",
+      "edgeId": "9b5f5fbad276fbc46854a42adb33f119d1309858eb4e5d33f9c087d4bd296574",
+      "reconstructionDependencyRows": 1,
+      "replayBytesUnchanged": true,
+      "sourceAndInputsPreserved": true,
+      "previousEdgesPreserved": 4
+    }
+  ],
+  "limits": [
+    "Read/write on disposable ledger copies only. No package bytes read, worker run, acquisition or reconstruction.",
+    "Existing legacy IDs are preserved. Multiple equivalent stored rows require explicit reconciliation and are retained."
+  ]
+}

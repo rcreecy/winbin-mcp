@@ -726,9 +726,22 @@ export class HistoricalLedger {
       toPackageId = target?.id ?? null;
     }
     if ((edge.status === 'blocked' || edge.status === 'unresolved') && edge.targetPackageSha256 === null && !edge.reason) throw new WinbinError('INVALID_INPUT', 'Blocked dependency must retain a reason.');
-    const id = hash([from.id, edge]);
-    const row = [id, from.id, toPackageId, edge.type, edge.status, edge.targetPackageSha256, edge.targetSourceEvidenceSha256, edge.architecture, edge.build, edge.language, edge.branch, edge.reason, edge.evidenceSha256] as const;
-    const existing = this.db.prepare('SELECT * FROM historical_dependencies WHERE id=?').get(id);
+    const identity = {
+      type: edge.type, status: edge.status, targetPackageSha256: edge.targetPackageSha256,
+      targetSourceEvidenceSha256: edge.targetSourceEvidenceSha256, architecture: edge.architecture,
+      build: edge.build, language: edge.language, branch: edge.branch, reason: edge.reason, evidenceSha256: edge.evidenceSha256,
+    };
+    const fields = Object.values(identity);
+    // Look up the stored fields first because a legacy ID may reflect a different caller key order.
+    const matches = this.db.prepare(`SELECT * FROM historical_dependencies
+      WHERE from_package_id=? AND edge_type=? AND status=? AND target_package_sha256 IS ?
+        AND target_source_evidence_sha256 IS ? AND architecture IS ? AND build IS ? AND language IS ?
+        AND branch IS ? AND reason=? AND evidence_sha256=? LIMIT 2`).all(from.id, ...fields);
+    if (matches.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Duplicate historical dependency evidence requires explicit reconciliation.');
+    const [prior] = matches;
+    const id = prior ? String(prior.id) : hash([from.id, identity]);
+    const row = [id, from.id, toPackageId, ...fields];
+    const existing = prior ?? this.db.prepare('SELECT * FROM historical_dependencies WHERE id=?').get(id);
     if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(row)) throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting dependency evidence requires explicit reconciliation.');
     if (!existing) this.db.prepare('INSERT INTO historical_dependencies VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...row);
     return this.projectDependency(this.db.prepare('SELECT * FROM historical_dependencies WHERE id=?').get(id) as Record<string, unknown>);
