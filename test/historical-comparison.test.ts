@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { buildHistoricalComparisonManifest, buildHistoricalReconstructionManifest, verifyHistoricalComparisonManifest, verifyHistoricalReconstructionManifest } from '../src/historical-comparison.js';
+import { buildCatalogReconstructionManifest, buildHistoricalComparisonManifest, buildHistoricalReconstructionManifest,
+  verifyCatalogReconstructionManifest, verifyHistoricalComparisonManifest, verifyHistoricalReconstructionManifest } from '../src/historical-comparison.js';
 import { historicalReconstructionPairId } from '../src/historical-ledger.js';
+import { historicalCatalogAssociation, historicalCatalogAssociationId } from '../src/historical-catalog-association.js';
 import type { HistoricalComparisonPair, HistoricalReconstructionPair } from '../src/historical-ledger.js';
 
 const observation = (id: string, artifact: string) => ({ observationId: id, packageId: id.padStart(64, '0'), packageSha256: id.padStart(64, '0'), packageSize: 1000,
@@ -99,4 +101,23 @@ test('portable reconstruction binds exact versions, qualified continuity and cit
   assert.throws(() => buildHistoricalReconstructionManifest(id, {
     ...pair, descendant: { ...pair.descendant, expectedDigest: 'f'.repeat(64) },
   }), /matching independent digests/);
+  const association = historicalCatalogAssociation.parse({
+    schemaVersion: 1, pairId: id, product: 'Windows Server', branch: '24H2', architecture: 'x64', sourceRevision: 'a'.repeat(40),
+    baseline: { updateId: '11111111-1111-4111-8111-111111111111', outerSha256: pair.baseline.outerSha256,
+      captureSha256: 'b'.repeat(64), manifestSha256: 'c'.repeat(64) },
+    descendant: { updateId: '22222222-2222-4222-8222-222222222222', outerSha256: pair.descendant.outerSha256,
+      captureSha256: 'd'.repeat(64), manifestSha256: 'e'.repeat(64) },
+    detailSha256: 'f'.repeat(64), evidenceSha256: '9'.repeat(64),
+  });
+  const associationId = historicalCatalogAssociationId(association);
+  const scoped = buildCatalogReconstructionManifest(associationId, association, manifest);
+  assert.deepEqual(verifyCatalogReconstructionManifest(JSON.parse(JSON.stringify(scoped))), scoped);
+  assert.deepEqual(scoped.reconstruction, manifest);
+  assert.deepEqual(scoped.citation, manifest.citation);
+  assert.throws(() => verifyCatalogReconstructionManifest({
+    ...scoped, association: { ...association, evidenceSha256: '0'.repeat(64) },
+  }), /manifest digest mismatch/);
+  assert.throws(() => verifyCatalogReconstructionManifest({
+    ...scoped, association: { ...association, baseline: { ...association.baseline, outerSha256: '0'.repeat(64) } },
+  }), /identities do not match/);
 });
