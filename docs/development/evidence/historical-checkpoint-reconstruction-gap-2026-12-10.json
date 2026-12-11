@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "eba89640c358a27e74ed7f840c0772045332f0fe",
+  "runtime": "v24.24.0",
+  "driverSha256": "472ce058369fe787ddb24826de06b89b5699bd525d6f82dd0d2f685e895a93af",
+  "evidenceKind": "Retained checkpoint reconstruction gap replay",
+  "sourceLedgerSha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+  "evidence": {
+    "scope": "retained-checkpoint-reconstruction-gap",
+    "source": {
+      "packageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+      "kb": "KB5048667",
+      "build": "26100.2605",
+      "packageSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6"
+    },
+    "independentlyObservedArtifactSha256": "8a64f74e2d1335583745b99b56bdf9338caee454471536cb83055a89a4306212",
+    "verifiedMembers": {
+      "outerSha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+      "innerWimSha256": "5eddc7db8d7e7eec1f5bd596749a4b6e8dfeaf4e1144fed3b7bbb6086005ccc9",
+      "psfSha256": "fc54961545559c5e89a5957579691a8842e8e8338b728cf1523c0a229e7f4502",
+      "compressedDirectoryExpandedBytesDeclared": 26424608
+    },
+    "missing": [
+      "exact-component-manifest",
+      "exact-transform-index-entry",
+      "verified-reconstruction-input-binding"
+    ],
+    "inputs": [
+      {
+        "name": "historical-retained-three-strata-2026-12-10.json",
+        "sha256": "a1d9efc51bde76b578d3258187ae2c8fe8c01ab9c258915a5dc021b0010b3c4f"
+      },
+      {
+        "name": "historical-b1-prerequisite-replay-2026-12-10.json",
+        "sha256": "6389ecc628b5e3aec643e9ba6c329143c0c2c0231e44a5c48e1d22cf13c711b9"
+      },
+      {
+        "name": "historical-b1-retained-member-ranges-2026-12-10.json",
+        "sha256": "68866af996de04ab4a53c2e52bca85bbdd3d930ed172bfb1b8f43cf5500c480b"
+      },
+      {
+        "name": "historical-b1-retained-psf-raw-target-2026-12-10.json",
+        "sha256": "bb9a5f7d6a019d9153c64bd05b23f0c4a404e0426fe6b25dd2244d958c145e60"
+      }
+    ]
+  },
+  "proof": {
+    "beforeReconstructionEdges": 0,
+    "afterReconstructionEdges": 1,
+    "existingEdgesPreserved": 4,
+    "evidenceSha256": "27840a1409a1feca30948039703c47b6f7922ccae697604e6928675f17b97adb",
+    "recordedEdge": {
+      "id": "79eab4ad0937340397118b076e715bd04d30a4a15a839c130f08563d844918f3",
+      "fromPackageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+      "toPackageId": null,
+      "type": "reconstruction",
+      "status": "blocked",
+      "targetPackageSha256": null,
+      "targetSourceEvidenceSha256": null,
+      "architecture": "x64",
+      "build": "26100.2605",
+      "language": null,
+      "branch": "24H2",
+      "reason": "Exact servicing component and transform entry for x64 UpdateAgent.dll are unbound.",
+      "evidenceSha256": "27840a1409a1feca30948039703c47b6f7922ccae697604e6928675f17b97adb"
+    },
+    "readiness": {
+      "schemaVersion": 1,
+      "packageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+      "scope": "supplied-dependency-rows",
+      "dependencyCoverage": "unproven",
+      "continuity": "unqualified",
+      "gaps": [
+        "continuity-unqualified",
+        "dependency-coverage-unproven"
+      ],
+      "dependencies": [
+        {
+          "evidence": {
+            "id": "4c80da65c82687ccd4cb6f2e3db488d887d7b92ace35b471b749263c901fe523",
+            "fromPackageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+            "toPackageId": "269510f3937f883aa8da6dd1ee3a8270cee87240057008af608dcb0c294ffe2a",
+            "type": "installation",
+            "status": "declared",
+            "targetPackageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+            "targetSourceEvidenceSha256": "215e4f6b56fb0b7ef0ed32677eb8f50a05649bcec8c6f0ad6778ede70e0c8f39",
+            "architecture": "x64",
+            "build": "26100.1742",
+            "language": null,
+            "branch": "24H2",
+            "reason": "KB5048667 declares KB5043080 as preceding checkpoint. Endpoint is the retained deployment member with outer provenance.",
+            "evidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f"
+          },
+          "gaps": [
+            "declaration-only"
+          ]
+        },
+        {
+          "evidence": {
+            "id": "79eab4ad0937340397118b076e715bd04d30a4a15a839c130f08563d844918f3",
+            "fromPackageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+            "toPackageId": null,
+            "type": "reconstruction",
+            "status": "blocked",
+            "targetPackageSha256": null,
+            "targetSourceEvidenceSha256": null,
+            "architecture": "x64",
+            "build": "26100.2605",
+            "language": null,
+            "branch": "24H2",
+            "reason": "Exact servicing component and transform entry for x64 UpdateAgent.dll are unbound.",
+            "evidenceSha256": "27840a1409a1feca30948039703c47b6f7922ccae697604e6928675f17b97adb"
+          },
+          "gaps": [
+            "dependency-blocked",
+            "target-identity-missing",
+            "target-not-admitted"
+          ]
+        },
+        {
+          "evidence": {
+            "id": "7a56c197e3d76201c48b157546d56af6cde85288cbfff5a98019905f5b64d355",
+            "fromPackageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+            "toPackageId": "f580d0417d1c265b6c74c382b20eb29864aac137eb5a8fd86b229b21094dd9dc",
+            "type": "metadata",
+            "status": "corroborated",
+            "targetPackageSha256": "10e9f80d035daa48927aded636d82972614d05c83593f1d262d881d264de86e3",
+            "targetSourceEvidenceSha256": "3a118f426f81a2d44a51f26104706cb40b3436f66466b753e59e04b4b2842a0d",
+            "architecture": "x64",
+            "build": "26100.2592",
+            "language": null,
+            "branch": "24H2",
+            "reason": "Source declaration for KB5049685 corroborated by the exact retained servicing-stack container member.",
+            "evidenceSha256": "3a118f426f81a2d44a51f26104706cb40b3436f66466b753e59e04b4b2842a0d"
+          },
+          "gaps": []
+        },
+        {
+          "evidence": {
+            "id": "ed6484f53c586927acc2f4932c2b3e7c02aa555da6721bc2a49a79141165f25e",
+            "fromPackageId": "0b1c2c8b408436e6808a580969672040a5bd20dc5e9e794732e4fea5e8602306",
+            "toPackageId": null,
+            "type": "installation",
+            "status": "unresolved",
+            "targetPackageSha256": null,
+            "targetSourceEvidenceSha256": null,
+            "architecture": "x64",
+            "build": null,
+            "language": null,
+            "branch": "24H2",
+            "reason": "KB5049685 is declared as a combined servicing stack update. Its exact prerequisite package identity is unverified.",
+            "evidenceSha256": "46154ee0d6dd33581bb9c8e5d2b13b8a97ee15a374f98c4f0de308b6d2161c1f"
+          },
+          "gaps": [
+            "dependency-unresolved",
+            "target-identity-missing",
+            "target-not-admitted"
+          ]
+        }
+      ]
+    },
+    "wrongSourceAndUnboundCorroborationRefused": true,
+    "failedWritesLeftBytesUnchanged": true,
+    "replayBytesUnchanged": true,
+    "comparisonUnchanged": true,
+    "scratchLedgerSha256": "f151ce32d363628ee280694189dfb203b8a1a4f69199cb5882a1c784ce119731"
+  },
+  "originalPreserved": true,
+  "scratchRemoved": true,
+  "limits": [
+    "One retained descendant package and x64 comparison. No package opened, native worker, network or acquired execution.",
+    "This is a blocked edge about missing exact evidence. It does not establish artifact absence, transform capability, continuity or V-HIST-01 acceptance."
+  ]
+}
