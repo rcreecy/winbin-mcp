@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WinbinError } from '../src/errors.js';
 import { contractFailureObservation } from '../src/historical-contract-report.js';
-import { historicalContractUrls, historicalScriptUrls, h0HeldOutUrls } from '../src/historical-source.js';
+import { historicalContractUrls, historicalScriptUrls, h0HeldOutUrls, historicalWindows10SearchUrls } from '../src/historical-source.js';
 
 test('contract failure receipt retains only numeric observed status and local typed code', () => {
   const value = contractFailureObservation(new WinbinError('UPSTREAM_UNAVAILABLE', 'private upstream body/path/token', {
@@ -39,4 +39,16 @@ test('held-out metadata failures retain redirect status only for the frozen loca
     assert.doesNotMatch(JSON.stringify(value), /foreign|private/);
     assert.throws(() => contractFailureObservation(error, url + '#changed'), { code: 'INVALID_INPUT' });
   }
+});
+
+test('Windows 10 historical-search failures retain only bounded typed fields', () => {
+  const url = historicalWindows10SearchUrls[0]!;
+  const value = contractFailureObservation(new WinbinError('UPSTREAM_UNAVAILABLE', 'private upstream body/path/token', {
+    httpStatus: 503, cookie: 'private-secret', location: 'https://foreign.invalid/private', body: 'private-data',
+  }), url);
+  assert.equal(value.url, url); assert.equal(value.code, 'UPSTREAM_UNAVAILABLE'); assert.equal(value.httpStatus, 503);
+  assert.equal(Number.isFinite(Date.parse(value.observedAt)), true);
+  assert.deepEqual(Object.keys(value).sort(), ['code', 'httpStatus', 'observedAt', 'url']);
+  assert.doesNotMatch(JSON.stringify(value), /private|cookie|location|body|secret/);
+  assert.throws(() => contractFailureObservation(new Error('private'), `${url}&changed=1`), { code: 'INVALID_INPUT' });
 });

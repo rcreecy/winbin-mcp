@@ -32,7 +32,7 @@ test('observed Catalog layout preserves declared update identity with unknown fi
   assert.equal(reconcileHistoricalInventory(result.inventory).coverage.historicalPackageDenominator, null);
 });
 
-test('held-out Catalog query binds its KB and Windows 10 HTML stays context', () => {
+test('held-out Catalog query binds its KB and unrecognized Windows 10 HTML stays context', () => {
   const result = parse(catalog(row('Synthetic Windows 11 23H2 x64 (KB5041585)'), undefined, 'KB5041585'), h0HeldOutUrls[0]!);
   assert.deepEqual(result.inventory.updates[0]!.kbs, ['KB5041585']);
   assert.equal(result.inventory.updates[0]!.architecture, 'x64');
@@ -215,4 +215,40 @@ test('cross-source KB links remain candidate sets after combining captured decla
   const result = reconcileHistoricalInventory(combineH0Inventory([first, second]));
   assert.equal(result.links.find(link => link.kb === 'KB5132057')!.updateIdentities.length, 1);
   assert.equal(result.coverage.historicalPackageDenominator, null);
+});
+
+test('Windows 10 held-out Catalog search records matching rows without assuming applicability', () => {
+  const url = 'https://www.catalog.update.microsoft.com/Search.aspx?q=KB5041580';
+  const html = catalog(row('Synthetic Windows 10 22H2 x64 (KB5041580)'), '1 - 1 of 1 (page 1 of 1)', 'KB5041580');
+  const result = parse(html, url);
+  assert.equal(result.inventory.evidence[0]!.pagination, 'terminal');
+  assert.equal(result.inventory.updates.length, 1);
+  assert.equal(result.inventory.updates[0]!.packageFiles, null);
+  assert.equal(result.inventory.releases.length, 0);
+  assert.equal(parse(html.replace('(KB5041580)', '(KB5041585)'), url).inventory.evidence[0]!.extraction, 'unsupported');
+});
+
+test('held-out Windows 10 history selects one dated 22H2 release assertion', () => {
+  const heading = '<h2 id="windows-10-release-history">Windows 10 release history</h2>';
+  const version = '<strong>Version 22H2 (OS build 19045)</strong>';
+  const header = '<tr><th>Servicing option</th><th>Update type</th><th>Availability date</th><th>Build</th><th>KB article</th></tr>';
+  const row = '<tr><td>General Availability Channel</td><td>2024-08 B</td><td>2024-08-13</td><td>19045.4780</td><td><a href="https://support.microsoft.com/help/5041580">KB5041580</a></td></tr>';
+  const later = row.replace('2024-08 B', '2024-08 D').replace('2024-08-13', '2024-08-27');
+  const table = `<table id="historyTable_0"><tbody>${header}${later}${row}</tbody></table>`;
+  const html = `${heading}${version}${table}`;
+  const result = parse(html, h0HeldOutUrls[1]!);
+  assert.equal(result.diagnostics.state, 'selected-windows10-22h2-release-row');
+  assert.equal(result.inventory.evidence[0]!.pagination, 'unknown');
+  assert.equal(result.inventory.updates.length, 0);
+  assert.deepEqual(result.inventory.releases.map(({ product, branch, build, releaseDate, kb }) =>
+    ({ product, branch, build, releaseDate, kb })), [
+    { product: 'Windows 10', branch: '22H2', build: '19045.4780', releaseDate: '2024-08-13', kb: 'KB5041580' },
+  ]);
+  for (const ambiguous of [html.replace(row, row + row), html.replace('OS build 19045', 'OS build 19044'),
+    html.replace('Availability date', 'Date'), html.replace(row, row.replace('/help/5041580', '/help/5041581')),
+    html.replace(row, row.replace('19045.4780', '19044.4780')), `${heading}${version}<h2>Another section</h2>${table}`]) {
+    const rejected = parse(ambiguous, h0HeldOutUrls[1]!);
+    assert.equal(rejected.inventory.evidence[0]!.extraction, 'unsupported');
+    assert.equal(rejected.inventory.releases.length, 0);
+  }
 });
