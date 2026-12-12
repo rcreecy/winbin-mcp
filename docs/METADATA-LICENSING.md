@@ -27,6 +27,8 @@ The matrix below specifies the review path. “Candidate” means potentially el
 
 The current extractor is `scripts/parse-package.ts` plus `src/cab.ts` and `src/pe.ts`. It handles the one declared package subset, does not execute acquired content, does not parse manifest semantics, does not extract version resources/debug identities, and does not check embedded signatures. Preserve these limitations in released evidence. See [STATE](development/STATE.md) for actual validated scope rather than treating the planned [methodology](METHODOLOGY.md) as implemented.
 
+Reuse a current field and source decision for materially equivalent releases within its reviewed extraction method, output scope and terms. Bind every release to its actual schema, reviewed fields and source references. The [Research Charter](../RESEARCH-CHARTER.md) distinguishes independently obtainable facts from underlying proprietary inputs and original research expression. The U.S. Copyright Office distinguishes facts from protectable expression. Acquisition, custody and publication decisions remain distinct. [Copyright Office guidance](https://www.copyright.gov/help/faq/faq-protect.html)
+
 ## Database license application
 
 `ODC-By-1.0` is the accepted target for database rights that the project is authorized to license. Its [legal text](https://opendatacommons.org/licenses/by/1-0/) distinguishes database rights from separate rights in individual contents (sections 2.2–2.4). A database grant does not necessarily extend to individual contents or independently obtainable facts. Content-specific licenses/exclusions must accompany the database and stay available to consumers. No additional commercial-use or proprietary-software disclosure condition is permitted.

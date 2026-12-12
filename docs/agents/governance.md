@@ -2,6 +2,12 @@
 
 Consolidates the watchdog/context and mission-gap proposals in drafts #18 and #23 with the actual five-role workflow. Applies prospectively upon ordinary reviewed acceptance. No new product requirements, operational grants, role identities, privileged workflow, scheduler, external harness or database. Existing WINBIN-AGENT v1, exact-pair review, three-platform CI, merge guards, rights and security requirements remain authoritative. DCO trailers are optional under current CONTRIBUTING; factual rights obligations remain. Never fabricate certification or use a PR/comment to enlarge authority.
 
+## Standing maintainer risk decision
+
+The December 12, 2026 Final Maintainer Steering Directive adopts the [Research Charter](../../RESEARCH-CHARTER.md) and accepts residual uncertainty in the metadata-only operating model. Use a documented good-faith basis and existing standing operational scope for materially equivalent activities. Reopen the decision only for a material change, a confirmed restriction, a missing necessary permission, or an unsupported basis. A scoped gap stops the affected operation. Continue independent eligible work. A passing check, registration digest or internal risk acceptance supplies no external permission and closes no verification gate.
+
+Track the affected operation and acceptance condition, gap category, available evidence and standing decision, owner, exact unblock condition, and independent work in the existing [historical blocker ledger](../development/B1-M5-VHIST-BLOCKERS.md) and private mission register. Preserve private sources and supporting agreements outside the repository.
+
 ## 1. Mission is not a task
 
 Maintain one private watchdog-owned mission-gap registry derived from accepted ROADMAP, VERIFICATION, ADRs, STATE, actual evidence, open findings and the maintainer's current bounded authorization. Seed from the current historical M3/M5 and V-HIST-01 mission; M4 remains deferred. Do not copy stale task limits into a new grant or infer authorization from the roadmap.

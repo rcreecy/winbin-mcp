@@ -22,6 +22,8 @@ The core engine is independent of transports. Start with a cohesive TypeScript p
 
 Separate mutable local acquisition records from read-only published databases. Use explicit transactions for normalized ingestion and snapshot activation. Index workers emit independent results; one trusted reducer merges and publishes. Use a persistent queue/ledger rather than CI caches as authority.
 
+The [Research Charter](../RESEARCH-CHARTER.md) governs the complete lifecycle. Keep source handling isolated and private through verified identity, approved factual inspection and source disposition. Only reviewed metadata and permitted provenance can enter release generation. GitHub Actions is preferred for eligible orchestration and publication. Verify the provider, terms, isolation, retention guarantees and resource envelope of an exact runner before exposing it to proprietary inputs. Prefer documented Microsoft-owned ephemeral infrastructure when those conditions are met, or use an authorized local worker. GitHub documents eligible Linux jobs that may use either Azure or AWS. Treat deletion as a logical disposition unless provider evidence establishes more. [GitHub-hosted runner providers](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners#cloud-hosts-used-by-github-hosted-runners)
+
 ## Implementation organization
 Suggested modules: contracts, core, providers, indexer, servicing, storage, acquisition, verification, distribution, mcp, cli. Tests and docs adjacent at repository root. Exact package layout is delegated to implementation. Do not invent abstractions for unsupported providers.
 

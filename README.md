@@ -6,6 +6,8 @@ winbin-mcp is a local-first research infrastructure project for discovering, res
 
 > Status: M0–M2 and bounded M3 hosted maintenance validated for one Windows 11 24H2 package and one selected PE. The CLI and MCP expose explicitly partial historical comparisons. The `historical_reconstruction` tool reads an exact reconstructed component pair when its receipt has been admitted to the local ledger. Broader capabilities below remain design objectives. No published metadata catalog/shard release exists.
 
+The [Research Charter](RESEARCH-CHARTER.md) defines Winbin-MCP’s mission for independent defensive research, its evidence commitments, and its metadata-only distribution boundary.
+
 ## Design objectives
 
 | Capability | Intended behavior |
