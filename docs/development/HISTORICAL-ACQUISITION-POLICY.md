@@ -2,6 +2,25 @@
 
 ACQ-001–002, SEC-001–002, IDX-004 and V-HIST-01 apply. The planner validates an exact private batch against the current maintainer-selected policy. It runs offline and emits a plan suitable for later budget reservation. The existing one-shot operations and publication controls retain their own authority.
 
+## Rights and operational decisions
+
+The project acquires through authorized sources, holds lawfully acquired artifacts in private custody, and extracts approved factual metadata read-only. Public distribution is limited to approved metadata and provenance. Public redistribution of Microsoft payloads, execution of acquired binaries during ingestion, and circumvention of access or licensing restrictions are outside project scope.
+
+| Decision | Required evidence or approval |
+| --- | --- |
+| External rights basis | Identify the actual applicable terms, rights holder or legal basis, licensee and allowed uses. Record terms revision, evidence reference and reviewer disposition. Internal approval does not supply third-party rights. |
+| Maintainer operational authorization | Approve a specific dispatch or standing class with current policy identity, operator, deadline, scope and limits. Revocation, expiry or unavailable authority prevents new dispatch. |
+| Artifact eligibility | Independently bind source, product, architecture, update and file identity, prerequisites, expected length and digest, and processing capability. The acquisition receipt must verify the actual bytes before identity is promoted. |
+| Retention authorization | Approve private custodian, storage location or environment, access, purpose, duration and disposition within the external rights basis. A local decision does not cover hosted custody by default. |
+| Processing authorization | Approve the actual methods and outputs, exact input, worker isolation and resource bounds. Static factual extraction and reverse engineering require distinct scope decisions. |
+| Publication authorization | Decide the permitted fields and provenance with source rights, notices and release approval. Raw Microsoft payloads remain excluded. [Metadata licensing](../METADATA-LICENSING.md) |
+
+A reviewed rights determination can cover materially equivalent artifacts. Record the applicable terms/version, licensee and licensing program, jurisdiction where material, source and product scope, custody and duration, processing methods, output limits, reviewer, review conditions and decision. Compare every new artifact against that record as part of eligibility. A change in applicable terms, licensee, product coverage, custody environment, method or intended use requires re-evaluation before relying on the determination. A matching determination does not consume or replenish an operational budget.
+
+A standing policy can reference the separate decisions in one approval record. For an eligible artifact within every current scope and the remaining budget, those decisions can be reused without a new package-specific maintainer approval. Review a material change or an out-of-scope operation before dispatch.
+
+Store private supporting documents outside the repository. The policy digest reference pins a reviewed determination. The offline planner and reservation journal do not resolve the terms, issue worker grants or authorize publication. A future dispatch must verify the applicable rights disposition and the separate operational, retention and processing approvals before starting the corresponding stage.
+
 ## Trust and limits
 
 Run `node dist/scripts/plan-historical-acquisition.js --offline <policy.json> <batch.json>` with `WINBIN_HISTORICAL_ACTIVE_POLICY_SHA256` set by the trusted operator. The candidate document has no authority field. The environment value is the SHA-256 of the approved policy bytes, supplied separately from candidate discovery and writable only by the operator or a future protected control job. No default policy exists. Removing the digest revokes planning under that policy. Rotating it rejects prior policy bytes, and expiry limits new work. The CLI itself is a local planner and does not authenticate a maintainer or provide revocation across independent processes.
@@ -28,4 +47,4 @@ The future dispatcher must check the current policy before handing out a worker 
 
 ## ARM64 KB5045520
 
-The file-header observation identifies the exact advertised length, and Microsoft declares no update prerequisites. The retained Catalog declaration and HEAD receipt do not establish a right to retain or analyze the CAB. Microsoft’s Catalog FAQ points to the license terms that accompany each update. The reviewed one-shot GET remains conditional on an applicable grant or an authoritative rights determination covering the operator’s private retention and intended processing. [Header evidence](evidence/historical-h3-arm64-kb5045520-file-header-2026-12-12.json) · [Microsoft Catalog FAQ](https://catalog.update.microsoft.com/faq.aspx/home.aspx)
+The reviewed one-shot GET is already authorized subject to a documented, applicable rights basis for private retention and intended processing. The exact unresolved decision, source review and acceptable ways to resolve it are in the [maintainer decision record](KB5045520-ACQUISITION-RIGHTS.md).
