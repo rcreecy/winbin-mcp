@@ -108,7 +108,7 @@ export function planHistoricalAcquisition(policyBytes: Buffer, activePolicySha25
   }
   const plan = {
     schemaVersion: 1, mode: 'planning-only', policyId: policy.id, policySha256,
-    expiresAt: policy.expiresAt, retention: policy.retention, attemptsPerFile: policy.limits.attemptsPerFile,
+    expiresAt: policy.expiresAt, retention: policy.retention, limits: policy.limits, attemptsPerFile: policy.limits.attemptsPerFile,
     reservation, items,
   } as const;
   return { ...plan, planSha256: digest(JSON.stringify(plan)) };

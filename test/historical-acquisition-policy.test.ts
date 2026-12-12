@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { planHistoricalAcquisition } from '../src/historical-acquisition-policy.js';
 
 const bytes = (value: unknown) => Buffer.from(JSON.stringify(value));
@@ -80,6 +81,52 @@ test('compiled offline planner reads authority separately and emits redacted out
     assert.equal(invoke(sha(approved)).status, 1);
   } finally {
     for (const path of [approvedPath, batchPath]) await unlink(path).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    await rmdir(root);
+  }
+});
+
+test('compiled reservation reopens exact work and enforces a cumulative budget across batches', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'winbin-reserve-'));
+  const approvedPath = join(root, 'approved.json');
+  const batchPath = join(root, 'batch.json');
+  const journalPath = join(root, 'historical-acquisition-budget.sqlite');
+  const now = Date.now();
+  const grant = { ...policy, notBefore: new Date(now - 10_000).toISOString(),
+    expiresAt: new Date(now + 90_000).toISOString(), limits: { ...policy.limits, transferBytes: 30 } };
+  const entry = fileURLToPath(new URL('../scripts/plan-historical-acquisition.js', import.meta.url));
+  const invoke = (approval: Buffer) => spawnSync(process.execPath, [entry, '--reserve-offline', approvedPath, batchPath, root], {
+    env: { ...process.env, WINBIN_HISTORICAL_ACTIVE_POLICY_SHA256: sha(approval) }, encoding: 'utf8', timeout: 10_000,
+  });
+  try {
+    const approval = bytes(grant);
+    await writeFile(approvedPath, approval);
+    await writeFile(batchPath, bytes({ schemaVersion: 1, items: [cab] }));
+    const run = promisify(execFile);
+    const parallel = () => run(process.execPath, [entry, '--reserve-offline', approvedPath, batchPath, root], {
+      env: { ...process.env, WINBIN_HISTORICAL_ACTIVE_POLICY_SHA256: sha(approval) }, encoding: 'utf8', timeout: 10_000,
+    });
+    const receipts = (await Promise.all([parallel(), parallel()])).map(({ stdout }) => JSON.parse(stdout));
+    const initial = receipts.find(receipt => receipt.reused === false);
+    assert.ok(initial);
+    assert.deepEqual(receipts.find(receipt => receipt.reused === true), { ...initial, reused: true });
+    const replay = invoke(approval);
+    assert.equal(replay.status, 0, replay.stderr);
+    assert.deepEqual(JSON.parse(replay.stdout), { ...initial, reused: true });
+    // A different plan for the same bytes cannot reserve them under a new locator.
+    const alternate = { ...cab, privateLocator: cab.privateLocator.replace('sample.cab', 'alternate.cab') };
+    await writeFile(batchPath, bytes({ schemaVersion: 1, items: [alternate] }));
+    assert.equal(JSON.parse(invoke(approval).stderr).code, 'INTEGRITY_FAILURE');
+    const another = { ...alternate, expectedSha256: 'f'.repeat(64) };
+    await writeFile(batchPath, bytes({ schemaVersion: 1, items: [another] }));
+    const revision = bytes({ ...grant, expiresAt: new Date(now + 120_000).toISOString() });
+    await writeFile(approvedPath, revision);
+    const rejected = invoke(revision);
+    assert.equal(rejected.status, 1);
+    assert.equal(JSON.parse(rejected.stderr).code, 'RESOURCE_LIMIT');
+  } finally {
+    for (const path of [approvedPath, batchPath, journalPath]) await unlink(path).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
     });
     await rmdir(root);
