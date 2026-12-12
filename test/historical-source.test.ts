@@ -18,7 +18,7 @@ import { createH0Capture, createH0FollowupCapture, createHistoricalContractCaptu
   createHistoricalCatalogCandidateDetailCapture, historicalCatalogCandidateDetailUrls, historicalCatalogCandidateDetailBudget,
   createHistoricalCatalogDialogPostCapture, historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody, historicalCatalogDialogPostUpdateId, historicalCatalogDialogPostBudget,
   createHistoricalCatalogServerBaselineCapture, historicalCatalogServerBaselinePostBody, historicalCatalogServerBaselineUpdateId,
-  historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost, historicalCatalogArm64SetupDuPost, historicalCatalogClient23h2LcuPost,
+  historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost, historicalCatalogArm64SetupDuPost, historicalCatalogClient23h2LcuPost, historicalCatalogWindows10PreviewPost,
   historicalWindows10SearchUrls, historicalWindows10SearchBudget, createHistoricalWindows10SearchCapture,
   h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget, h0HeldOutUrls, h0HeldOutBudget, createH0HeldOutCapture } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
@@ -576,4 +576,22 @@ test('held-out follow-up profiles bind one declaration POST and one independent 
   assert.equal(network.body(), undefined);
   await assert.rejects(search.get(url), code('RESOURCE_LIMIT'));
   assert.equal(network.calls(), 2);
+});
+
+
+test('Windows 10 preview declaration profile allows only its exact bounded metadata POST', async t => {
+  const network = transport(t);
+  const profile = historicalCatalogWindows10PreviewPost;
+  const updateId = '1ae3eee4-d212-455d-9371-e56f0e5c405b';
+  assert.equal(profile.updateId, updateId);
+  assert.deepEqual(JSON.parse(new URLSearchParams(profile.body).get('updateIDs')!),
+    [{ size: 0, updateID: updateId, uidInfo: updateId }]);
+  const capture = profile.create();
+  await assert.rejects(capture.get(historicalCatalogDialogPostUrl), code('INVALID_INPUT'));
+  await assert.rejects(capture.post(historicalCatalogDialogPostUrl, historicalCatalogClient23h2LcuPost.body), code('INVALID_INPUT'));
+  assert.equal(network.calls(), 0);
+  await capture.post(historicalCatalogDialogPostUrl, profile.body);
+  assert.equal(network.body()?.toString(), profile.body);
+  await assert.rejects(capture.post(historicalCatalogDialogPostUrl, profile.body), code('RESOURCE_LIMIT'));
+  assert.equal(network.calls(), 1);
 });

@@ -1,7 +1,7 @@
 // Developer-only H0 metadata capture. Deliberately separate from product providers.
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
-import { historicalClient23h2LcuUpdateId, historicalServerLcuUpdateIds } from './catalog-dialog-post.js';
+import { historicalClient23h2LcuUpdateId, historicalServerLcuUpdateIds, historicalWindows10PreviewUpdateId } from './catalog-dialog-post.js';
 import { publicIPv4 } from './download.js';
 import { WinbinError } from './errors.js';
 
@@ -110,6 +110,7 @@ export const historicalCatalogServerCheckpointPost = catalogPostProfile(historic
 export const historicalCatalogServerSuccessorPost = catalogPostProfile(historicalServerLcuUpdateIds.successor);
 export const historicalCatalogArm64SetupDuPost = catalogPostProfile('dd8a6bc2-a4b4-477e-8b8f-4a7f0c547fd1');
 export const historicalCatalogClient23h2LcuPost = catalogPostProfile(historicalClient23h2LcuUpdateId);
+export const historicalCatalogWindows10PreviewPost = catalogPostProfile(historicalWindows10PreviewUpdateId);
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }
