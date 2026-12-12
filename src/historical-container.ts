@@ -1,4 +1,8 @@
+import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
+import type { BigIntStats } from 'node:fs';
 import { WinbinError } from './errors.js';
+
+export const historicalContainerReceiptMaxBytes = 128 * 1024;
 
 const SHA256 = /^[a-f0-9]{64}$/;
 const MEMBER_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
@@ -69,6 +73,51 @@ function boundedReason(value: unknown): string {
   return value;
 }
 
+function readContainerReceipt(path: string): unknown {
+  let bytes: Buffer;
+  try {
+    const before = lstatSync(path, { bigint: true });
+    if (!before.isFile() || before.nlink !== 1n) integrity('Historical container receipt must be a single-link regular file.');
+    if (before.size > BigInt(historicalContainerReceiptMaxBytes)) {
+      throw new WinbinError('RESOURCE_LIMIT', 'Historical container receipt exceeds its byte limit.');
+    }
+    const matches = (current: BigIntStats) =>
+      current.isFile() && current.nlink === 1n && current.dev === before.dev &&
+      current.ino === before.ino && current.size === before.size &&
+      current.mtimeNs === before.mtimeNs && current.ctimeNs === before.ctimeNs;
+    const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+    try {
+      if (!matches(fstatSync(fd, { bigint: true }))) integrity('Historical container receipt changed while opening.');
+      const size = Number(before.size);
+      const buffer = Buffer.alloc(size + 1);
+      let length = 0;
+      while (length < buffer.length) {
+        const count = readSync(fd, buffer, length, buffer.length - length, length);
+        if (count === 0) break;
+        length += count;
+      }
+      if (length !== size || !matches(fstatSync(fd, { bigint: true })) ||
+          !matches(lstatSync(path, { bigint: true }))) integrity('Historical container receipt changed while reading.');
+      bytes = buffer.subarray(0, length);
+    } finally { closeSync(fd); }
+  } catch (error) {
+    if (error instanceof WinbinError) throw error;
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical container receipt is unavailable locally.');
+    }
+    integrity('Historical container receipt could not be read safely.');
+  }
+  try { return JSON.parse(bytes.toString('utf8')); }
+  catch { return invalid('Historical container receipt is not valid JSON.'); }
+}
+
+export function reconcileHistoricalContainerReceiptFiles(closurePath: string, adapterPath: string): HistoricalContainerClosureSummary {
+  const closure = readContainerReceipt(closurePath);
+  const { packageSha256, packageBytes, memberCount, aggregateMemberBytes, members } = record(readContainerReceipt(adapterPath));
+  return reconcileHistoricalContainerClosure(closure, { packageSha256, packageBytes, memberCount, aggregateMemberBytes, members });
+}
+
 /** Validate a complete bounded inventory/disposition receipt against one WIM adapter receipt. */
 export function reconcileHistoricalContainerClosure(input: unknown, adapter: unknown): HistoricalContainerClosureSummary {
   const root = record(input);
@@ -99,7 +148,7 @@ export function reconcileHistoricalContainerClosure(input: unknown, adapter: unk
 
   const receipt = record(adapter);
   exact(receipt, ['packageSha256', 'packageBytes', 'memberCount', 'aggregateMemberBytes', 'members']);
-  if (typeof receipt.packageSha256 !== 'string' || !SHA256.test(receipt.packageSha256) || boundedBytes(receipt.packageBytes, 'Adapter package size') !== outerSize ||
+  if (receipt.packageSha256 !== root.outerSha256 || boundedBytes(receipt.packageBytes, 'Adapter package size') !== outerSize ||
       typeof receipt.memberCount !== 'number' || !Number.isSafeInteger(receipt.memberCount) || !Array.isArray(receipt.members) || receipt.memberCount !== receipt.members.length || receipt.members.length > MAX_MEMBERS) {
     integrity('WIM adapter receipt does not bind the expected outer container.');
   }

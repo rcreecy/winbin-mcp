@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "retained upstream receipt metadata and disposable SQLite",
+  "sourceBase": "985c5b87ef49efbce935450922147b6a9daa5ee0",
+  "runtime": "Node 24.24.0",
+  "privateDriverSha256": "d9f75bb6a60384799be4ed73abc613c7e9c616b88c3b46f10d093342696e4d6e",
+  "scope": "Exact retained KB5043080. After admitting two explicit versions of the closure profile, try to reactivate the earlier identity with a different parser result. The valid earlier profile remains replayable.",
+  "red": {
+    "phase": "red",
+    "inputDigests": [
+      "ee45c5feb96ca6393e6e66ac64a6de63c60b0e31129fb8e8d3645746b61987df",
+      "236f0feeb4003c33113161b08c6e74ddfcf9a7f15df39dfb3baf67719980a944",
+      "8641594c4ae4648e698b1efb2dab062d9b151dd06a094a35995036ba1b0c9720"
+    ],
+    "conflictExit": 0,
+    "unchanged": false,
+    "exactReplay": null,
+    "originalInputsUnchanged": true
+  },
+  "green": {
+    "phase": "green",
+    "inputDigests": [
+      "ee45c5feb96ca6393e6e66ac64a6de63c60b0e31129fb8e8d3645746b61987df",
+      "236f0feeb4003c33113161b08c6e74ddfcf9a7f15df39dfb3baf67719980a944",
+      "8641594c4ae4648e698b1efb2dab062d9b151dd06a094a35995036ba1b0c9720"
+    ],
+    "conflictExit": 1,
+    "unchanged": true,
+    "exactReplay": {
+      "restored": "bf2f6556e33401903a7a1d8d829554ea1fc83432a541332f09f6bc95a80a25e2",
+      "byteStable": true
+    },
+    "originalInputsUnchanged": true
+  }
+}
