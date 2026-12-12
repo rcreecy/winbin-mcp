@@ -177,6 +177,19 @@ export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sh
         supersedenceNotNormalized: /\bid=["']supersed(?:es|edby)Info["']/.test(html) };
       evidence.extraction = 'parsed';
       diagnostics.state = 'observed-detail-update-fields'; diagnostics.returnedRows = 1;
+    } else if (source.url === historicalWindows10SearchUrls[0] && /\bid\s*=\s*["']ctl00_catalogBody_noResultText["']/i.test(html)) {
+      stage = 'catalog-no-results';
+      const header = oneById(html, 'table', 'ctl00_catalogBody_ResultsHeaderTable');
+      if (text(oneById(header, 'span', 'ctl00_catalogBody_noResultText')) !== 'We did not find any results for' ||
+          text(oneById(html, 'span', 'ctl00_catalogBody_noResultText')) !== 'We did not find any results for' ||
+          text(oneById(header, 'span', 'ctl00_catalogBody_searchString')) !== '"KB5041580"' ||
+          text(oneById(html, 'span', 'ctl00_catalogBody_searchString')) !== '"KB5041580"' ||
+          oneById(html, 'div', 'tableContainer').trim() !== '' ||
+          /\bid\s*=\s*["']ctl00_catalogBody_(?:searchDuration|updateMatches)["']/i.test(html)) return unsupported();
+      evidence.extraction = 'parsed';
+      evidence.pagination = 'terminal';
+      diagnostics = { state: 'declared-query-no-results', returnedRows: 0, declaredMatches: 0,
+        page: null, pages: null, driverRows: 0, requestedKbPresent: false };
     } else if (source.url.startsWith('https://www.catalog.update.microsoft.com/')) {
       stage = 'catalog-summary';
       const summary = text(oneById(html, 'span', 'ctl00_catalogBody_searchDuration'));
