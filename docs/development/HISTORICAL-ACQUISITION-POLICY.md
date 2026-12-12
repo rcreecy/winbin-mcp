@@ -8,7 +8,7 @@ The December 12, 2026 maintainer decision confirms internal authorization and ri
 
 | Decision | Required evidence or approval |
 | --- | --- |
-| External rights basis | Identify the actual applicable terms, rights holder or legal basis, licensee and allowed uses. Record terms revision, evidence reference and reviewer disposition. Internal approval does not supply third-party rights. |
+| External rights basis | For a covered public Microsoft source, use the standing decision below and its source-class references. For exceptions, identify the applicable terms or other basis, allowed uses and reviewer disposition. Internal approval supplies no third-party rights. |
 | Maintainer operational authorization | Approve a specific dispatch or standing class with current policy identity, operator, deadline, scope and limits. Revocation, expiry or unavailable authority prevents new dispatch. |
 | Artifact eligibility | Independently bind source, product, architecture, update and file identity, prerequisites, expected length and digest, and processing capability. The acquisition receipt must verify the actual bytes before identity is promoted. |
 | Retention authorization | Approve private custodian, storage location or environment, access, purpose, duration and disposition within the external rights basis. A local decision does not cover hosted custody by default. |
@@ -19,7 +19,15 @@ A reviewed rights determination can cover materially equivalent artifacts. Recor
 
 A standing policy can reference the separate decisions in one approval record. For an eligible artifact within every current scope and the remaining budget, those decisions can be reused without a new package-specific maintainer approval. Review a material change or an out-of-scope operation before dispatch.
 
-Store private supporting documents outside the repository. The policy digest reference pins a reviewed determination. The offline planner and reservation journal do not resolve the terms, issue worker grants or authorize publication. A future dispatch must verify the applicable rights disposition and the separate operational, retention and processing approvals before starting the corresponding stage.
+Store private supporting documents outside the repository. The policy digest reference pins a reviewed determination. The digest may reference the standing source-class decision for eligible inputs. The offline planner and reservation journal issue no worker grants or publication authority. A future dispatch must verify the applicable rights disposition and the separate operational, retention and processing approvals before starting the corresponding stage.
+
+## Standing policy for public Microsoft sources
+
+The maintainer directs the project to stop requiring separate license clearance for every file within this class. Apply one standing project decision to files Microsoft makes openly available through its own official public distribution sources. Use this route only for Winbin-MCP's core indexing functions: integrity and provenance verification and bounded, read-only extraction of factual technical metadata from temporary private custody. Record the official source, applicable class decision, verified input identity, processing profile and custody disposition in the existing evidence. Existing class-level source terms and references can be reused across equivalent files without asking the maintainer again for routine license clearance.
+
+Continue to honor known applicable source and product terms. Escalate a concrete conflict, a changed term that affects the use, or evidence that the file or operation falls outside the class. Examples include authentication or acceptance gates, third-party terms, research that requires disassembly or reconstruction, a new hosted custodian or long-term corpus retention. Public download availability establishes source eligibility. Microsoft explains that Catalog updates may still be governed by accompanying or underlying terms. [Microsoft Update Catalog FAQ](https://www.catalog.update.microsoft.com/Faq.aspx)
+
+Keep the existing dispatch, artifact eligibility, access, integrity, provenance, processing and resource controls. This decision is a standing rule for routine source-rights review. It grants no acquisition request budget or native worker access. The [metadata-only distribution boundary](../DATA-DISTRIBUTION.md#metadata-only-distribution-boundary) and review of published metadata and provenance still apply. Never redistribute source bytes or execute acquired code.
 
 ## Trust and limits
 
