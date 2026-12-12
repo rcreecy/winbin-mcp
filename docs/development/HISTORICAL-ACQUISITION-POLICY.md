@@ -47,4 +47,4 @@ The future dispatcher must check the current policy before handing out a worker 
 
 ## ARM64 KB5045520
 
-The reviewed one-shot GET is already authorized subject to a documented, applicable rights basis for private retention and intended processing. The exact unresolved decision, source review and acceptable ways to resolve it are in the [maintainer decision record](KB5045520-ACQUISITION-RIGHTS.md).
+The maintainer's one-time direction applied only to the exact ARM64 GET, which completed and consumed the grant. The CAB stays in private acquisition staging. The [maintainer decision record](KB5045520-ACQUISITION-RIGHTS.md) records the receipt and checks pending for processing and any continued retention.
