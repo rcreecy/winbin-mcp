@@ -20,6 +20,7 @@ Normative. MUST applies to implemented scope; roadmap gates determine when a cap
 | DAT-001 | Distribute independently versioned immutable metadata shards, not proprietary binaries; use GitHub Releases and a trusted catalog. |
 | DAT-002 | Use GitHub Actions for bounded maintenance, targeting zero recurring hosted cost; allow local workers when required. |
 | DAT-003 | Publish evidence of generator revision, coverage, digests, schema compatibility and verifiable publication provenance. |
+| DAT-004 | Routine repository and approved metadata freshness must operate deterministically under protected, versioned, revocable standing policies without continuous maintainer intervention, a development agent, Codex or a specific workstation. Separate policy, bounded execution claims and reservations, and publication authority. Measure freshness independently of historical completeness. Escalate scoped exceptions with evidence and an actionable owner. See [production acceptance](development/AUTONOMOUS-MAINTENANCE.md). |
 | SYN-001 | Automatically check compatible metadata by default; verify and atomically activate coherent generations. |
 | SYN-002 | Retain last known-good generation; support lazy, selective, full, pinned and offline modes; handle concurrent readers/writers. |
 | SYN-003 | Software updates are separate and notify-only by default; installation is explicit or opt-in. |

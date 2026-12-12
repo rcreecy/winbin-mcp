@@ -7,10 +7,12 @@ Milestones are gates, not time estimates. Start with M0 then M1; no unrestricted
 | M0 Foundation | Git, tooling, CI baseline, contracts review, threat model, licensing review initiation | Reproducible local build/test; remote verified; no unsupported claims; STATE updated. |
 | M1 Feasibility | One bounded Microsoft servicing package, independent metadata extraction, exact artifact resolution/acquisition | V-IDX-01 and V-ACQ-01 on real upstream evidence; resource benchmark; no Winbindex/VT. If blocked, record exact gap and next viable experiment. |
 | M2 Local product | SQLite, CAS, search/resolve/acquire, CLI/MCP, errors and coverage | V-IDN-01, V-ACQ-02, V-API-01, V-COV-01; real MCP call yields verified local artifact. |
-| M3 Maintenance | Release registry, durable ledger, bounded CI, manual backfill | Idempotent discovery/processing; measured resource bounds; workflow validation and authorized live run before claiming remote success. |
-| M4 Distribution | Immutable shards, trusted catalog, attestations, synchronization | V-DAT-01, V-SYN-01/02; clean client uses actual published data after approval. |
+| M3 Maintenance | Autonomous discovery and approved processing, release registry, durable ledger, bounded CI | V-OPS-01 maintenance proof, idempotent processing and measured resource limits on authorized hosted runs. |
+| M4 Distribution | Approved recurring metadata releases, immutable shards, trusted catalog, attestations, synchronization | V-DAT-01, V-SYN-01/02 and V-OPS-01 publication proof; clean client uses actual published data after approval. |
 | M5 Research expansion | PDBs, history, comparison, portable manifests, validated reconstruction | V-SYM-01, V-REP-01 and representative cross-build workflow; explicit unsupported formats. |
-| M6 Release | Cross-platform clean install, security/dependency/licensing audits, docs | V-SEC-01, V-DOC-01 and all applicable earlier gates; maintainer release approval. |
+| M6 Release | Cross-platform clean install, security/dependency/licensing audits, documented autonomous operation | V-SEC-01, V-DOC-01 and V-OPS-01 operational acceptance, all applicable earlier gates and maintainer release approval. |
+
+The [autonomous maintenance transition](development/AUTONOMOUS-MAINTENANCE.md) defines production exit evidence for DAT-004 across M3, M4 and M6. The current M4 deferral, KB5041585 one-shot experiment and V-HIST-01 requirements remain in effect.
 
 Historical expansion after M1: Windows 11 x64 branch first, then earlier Windows 11, Windows 10, Server and ARM64/x86 as supported. Legacy/Insider scope deferred. Sequence may change on evidence; record in STATE and superseding ADR when architecture changes. No claims of full coverage.
 
