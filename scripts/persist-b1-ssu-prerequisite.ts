@@ -28,6 +28,11 @@ if (source.schemaVersion !== 2 || target.schemaVersion !== 2 ||
   throw new Error('A reviewed source manifest must declare the retained servicing-stack update in the same product scope.');
 }
 const bytes = readHistoricalPackage(join(await safeRoot(packageRoot), target.packageFile), target.descriptor.size, target.descriptor.sha256);
+if (mode === undefined) {
+  const reader = new HistoricalLedger(ledgerPath, { readOnly: true });
+  try { reader.checkRetainedServicingStackAdmission(source.descriptor.sha256, source.context.sourceEvidenceSha256, target); }
+  finally { reader.close(); }
+}
 const ledger = new HistoricalLedger(ledgerPath, { readOnly: mode === '--inspect-layout' });
 try {
   if (mode === '--inspect-layout') {

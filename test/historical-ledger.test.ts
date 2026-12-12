@@ -569,7 +569,17 @@ test('admits an exact retained servicing-stack member as metadata without artifa
     }), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => admit(), { code: 'SNAPSHOT_UNAVAILABLE' });
+    const readOnly = new HistoricalLedger(path, { readOnly: true });
+    try {
+      const check = () => readOnly.checkRetainedServicingStackAdmission(input.packageSha256, input.sourceEvidenceSha256, manifest);
+      const before = await readFile(path);
+      assert.throws(check, { code: 'SNAPSHOT_UNAVAILABLE' });
+      assert.throws(() => readOnly.checkRetainedServicingStackAdmission(input.packageSha256, input.sourceEvidenceSha256,
+        { ...manifest, context: { ...manifest.context, build: '26100.2593' } }), { code: 'INVALID_INPUT' });
+      assert.deepEqual(await readFile(path), before);
+    } finally { readOnly.close(); }
     ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: false });
+    ledger.checkRetainedServicingStackAdmission(input.packageSha256, input.sourceEvidenceSha256, manifest);
     assert.throws(() => admit(manifest, Buffer.alloc(bytes.length)), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => admit({ ...manifest, context: { ...manifest.context, build: '26100.2593' } }), { code: 'INVALID_INPUT' });
     assert.throws(() => admit({ ...manifest, container: { ...manifest.container, outerEvidenceSha256: '4'.repeat(64) } }), { code: 'SNAPSHOT_UNAVAILABLE' });
