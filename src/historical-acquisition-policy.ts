@@ -53,7 +53,7 @@ function scopeKey(value: z.infer<typeof scope>): string {
   return JSON.stringify([value.source, value.format, value.product, value.branch, value.architecture]);
 }
 
-function matchesProvider(locator: string, format: z.infer<typeof scope>['format']): boolean {
+export function matchesHistoricalAcquisitionProvider(locator: string, format: z.infer<typeof scope>['format']): boolean {
   try {
     const url = new URL(locator);
     return url.href === locator && url.origin === 'https://catalog.sf.dl.delivery.mp.microsoft.com' &&
@@ -84,7 +84,7 @@ export function planHistoricalAcquisition(policyBytes: Buffer, activePolicySha25
   const items = batch.items.map(({ privateLocator, ...item }) => {
     const rightsEvidenceSha256 = approvals.get(scopeKey(item));
     if (!rightsEvidenceSha256) throw new WinbinError('UNSUPPORTED', 'Historical acquisition requires approval for this product scope.');
-    if (!matchesProvider(privateLocator, item.format)) throw new WinbinError('INVALID_INPUT', 'Unapproved historical acquisition locator.');
+    if (!matchesHistoricalAcquisitionProvider(privateLocator, item.format)) throw new WinbinError('INVALID_INPUT', 'Unapproved historical acquisition locator.');
     const locatorSha256 = digest(privateLocator);
     if (seen.has(item.expectedSha256) || locators.has(locatorSha256)) {
       throw new WinbinError('INVALID_INPUT', 'Historical acquisition batch contains duplicate or conflicting input.');
