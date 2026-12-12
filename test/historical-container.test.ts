@@ -17,5 +17,6 @@ test('container closure rejects omissions, digest drift and undeclared adapter m
   assert.throws(() => reconcileHistoricalContainerClosure({ ...base, members: [{ ...base.members[0], sha256: second }, base.members[1]] }, adapter), { code: 'INTEGRITY_FAILURE' });
   const requiredSecond = { ...base, members: [{ ...base.members[0] }, { name: 'payload.psf', bytes: 900, disposition: 'extracted' as const, sha256: second, reason: null }] };
   assert.throws(() => reconcileHistoricalContainerClosure(requiredSecond, adapter), { code: 'INTEGRITY_FAILURE' });
+  assert.throws(() => reconcileHistoricalContainerClosure(base, { ...adapter, packageSha256: second }), { code: 'INTEGRITY_FAILURE' });
   assert.throws(() => reconcileHistoricalContainerClosure(base, { ...adapter, members: [{ ...adapter.members[0], name: 'foreign.cab' }] }), { code: 'INTEGRITY_FAILURE' });
 });

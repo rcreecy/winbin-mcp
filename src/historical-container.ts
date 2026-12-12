@@ -148,7 +148,7 @@ export function reconcileHistoricalContainerClosure(input: unknown, adapter: unk
 
   const receipt = record(adapter);
   exact(receipt, ['packageSha256', 'packageBytes', 'memberCount', 'aggregateMemberBytes', 'members']);
-  if (typeof receipt.packageSha256 !== 'string' || !SHA256.test(receipt.packageSha256) || boundedBytes(receipt.packageBytes, 'Adapter package size') !== outerSize ||
+  if (receipt.packageSha256 !== root.outerSha256 || boundedBytes(receipt.packageBytes, 'Adapter package size') !== outerSize ||
       typeof receipt.memberCount !== 'number' || !Number.isSafeInteger(receipt.memberCount) || !Array.isArray(receipt.members) || receipt.memberCount !== receipt.members.length || receipt.members.length > MAX_MEMBERS) {
     integrity('WIM adapter receipt does not bind the expected outer container.');
   }

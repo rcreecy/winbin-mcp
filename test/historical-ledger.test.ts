@@ -545,6 +545,21 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     assert.equal(ledger.commitContainerClosure(input.packageSha256, closure, restoreProfile).closureId, first.closureId);
     assert.equal(ledger.containerMembersByProfile(restoreProfile.adapterId, restoreProfile.profileVersion)
       .find(member => member.name === 'test.cab')?.sha256, input.packageSha256);
+
+    const alias = new DatabaseSync(path);
+    try {
+      alias.prepare(`
+        INSERT INTO packages SELECT ?,sha256,size,upstream_id,update_id,revision,source_url,?,container_sha256,
+          container_size,container_source_url,container_evidence_sha256,container_member FROM packages WHERE id=?
+      `).run('q'.repeat(64), '5'.repeat(64), first.packageId);
+    } finally { alias.close(); }
+    const ambiguousBytes = await readFile(path);
+    const reader = new HistoricalLedger(path, { readOnly: true });
+    try {
+      assert.throws(() => reader.checkContainerClosurePackage(input.packageSha256, closure), { code: 'INTEGRITY_FAILURE' });
+    } finally { reader.close(); }
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, closure, restoreProfile), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(await readFile(path), ambiguousBytes);
   } finally { ledger.close(); }
 });
 
