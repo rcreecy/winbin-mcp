@@ -1,5 +1,6 @@
 import { constants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
+import { reserveHistoricalAcquisition } from '../src/historical-acquisition-budget.js';
 import { WinbinError } from '../src/errors.js';
 import { planHistoricalAcquisition } from '../src/historical-acquisition-policy.js';
 
@@ -27,15 +28,17 @@ async function readPlanInput(path: string): Promise<Buffer> {
   } finally { await file.close(); }
 }
 
-const [mode, policy, batch, ...extra] = process.argv.slice(2);
+const [mode, policy, batch, workspace, ...extra] = process.argv.slice(2);
 try {
-  if (mode !== '--offline' || !policy || !batch || extra.length) {
-    throw new WinbinError('INVALID_INPUT', 'Usage: plan-historical-acquisition --offline <approved-policy.json> <candidate-batch.json>');
+  const reservation = mode === '--reserve-offline';
+  if ((mode !== '--offline' && !reservation) || !policy || !batch || Boolean(workspace) !== reservation || extra.length) {
+    throw new WinbinError('INVALID_INPUT', 'Usage: plan-historical-acquisition --offline <policy.json> <batch.json> | --reserve-offline <policy.json> <batch.json> <workspace>');
   }
   const active = process.env.WINBIN_HISTORICAL_ACTIVE_POLICY_SHA256 ?? null;
   if (!active) throw new WinbinError('OFFLINE', 'No active authorization for historical acquisition planning.');
   const [policyBytes, batchBytes] = await Promise.all([readPlanInput(policy), readPlanInput(batch)]);
-  console.log(JSON.stringify(planHistoricalAcquisition(policyBytes, active, batchBytes, new Date().toISOString())));
+  const plan = planHistoricalAcquisition(policyBytes, active, batchBytes, new Date().toISOString());
+  console.log(JSON.stringify(reservation ? await reserveHistoricalAcquisition(workspace!, plan) : plan));
 } catch (error) {
   const failure = error instanceof WinbinError ? error : new WinbinError('INVALID_INPUT', 'Unable to read acquisition planner inputs.');
   console.error(JSON.stringify({ code: failure.code, message: failure.message }));
