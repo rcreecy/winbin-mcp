@@ -5,7 +5,7 @@ import test from 'node:test';
 import { encodeCatalog } from '../src/catalog.js';
 import type { Catalog } from '../src/catalog.js';
 import { WinbinError } from '../src/errors.js';
-import { decodePublicationManifest, encodePublicationManifest, publicationManifestDigest, validatePublicationCandidate } from '../src/publication-manifest.js';
+import { decodePublicationManifest, encodePublicationManifest, publicationManifestDigest, validatePublicationCandidate, validateStagingInputs } from '../src/publication-manifest.js';
 import type { PublicationManifest, RightsReview } from '../src/publication-manifest.js';
 
 const NOW = '2026-12-03T12:00:00.000Z';
@@ -253,7 +253,7 @@ test('bound CFF JSON must agree with software identity and cannot assert unverif
   const original = JSON.parse((await canonicalFixture()).documents.get('CITATION.cff')!.toString('utf8')) as Record<string, unknown>;
   for (const replacement of [{ 'repository-code': 'https://github.com/foreign/repo' }, { license: 'ODC-By-1.0' },
     { version: '1.0.0' }, { doi: '10.synthetic/unverified' }, { identifiers: [] }, { 'date-released': '2026-12-03' },
-    { title: '' }, { authors: [] }, { authors: [{ 'family-names': 'Missing given name' }] }, { 'cff-version': '1.1.0' }, { type: 'dataset' }]) {
+    { title: '' }, { payload: 'synthetic' }, { authors: [{ 'family-names': 'Synthetic', 'given-names': 'Fixture', payload: 'synthetic' }] }, { authors: [] }, { authors: [{ 'family-names': 'Missing given name' }] }, { 'cff-version': '1.1.0' }, { type: 'dataset' }]) {
     const f = await canonicalFixture();
     const bytes = Buffer.from(JSON.stringify({ ...original, ...replacement }) + '\n');
     f.documents.set('CITATION.cff', bytes);
@@ -265,4 +265,21 @@ test('bound CFF JSON must agree with software identity and cannot assert unverif
   yaml.documents.set('CITATION.cff', bytes);
   yaml.manifest.documents[3] = { role: 'citation', file: 'CITATION.cff', sha256: digest(bytes), size: bytes.length };
   assert.throws(() => candidate(yaml), code('UNSUPPORTED', 'JSON CFF subset'));
+});
+
+
+test('publication and staging reject a binary notice even when its identity and review agree', async () => {
+  const fixture = await canonicalFixture();
+  const notice = Buffer.from([0x4d, 0x5a, 0, 0x80]);
+  fixture.documents.set('NOTICE.txt', notice);
+  Object.assign(fixture.manifest.documents[2]!, { size: notice.length, sha256: digest(notice) });
+  for (const field of fixture.review.fields) field.noticesSha256 = digest(notice);
+  withReview(fixture, fixture.review);
+  const draft: Catalog = { ...fixture.manifest.dataset, generation: 1, publication: {
+    state: 'unpublished', repository: 'rcreecy/winbin-mcp', repositoryId: '1480954989',
+    release: null, workflow: null, assetId: null,
+  } };
+  const expected = code('INTEGRITY_FAILURE', 'text document');
+  assert.throws(() => candidate(fixture), expected);
+  assert.throws(() => validateStagingInputs(encodeCatalog(draft), fixture.documents, fixture.approvalDigest, NOW), expected);
 });

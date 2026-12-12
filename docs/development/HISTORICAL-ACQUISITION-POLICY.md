@@ -4,7 +4,7 @@ ACQ-001–002, SEC-001–002, IDX-004 and V-HIST-01 apply. The planner validates
 
 ## Rights and operational decisions
 
-The project acquires through authorized sources, holds lawfully acquired artifacts in private custody, and extracts approved factual metadata read-only. Public distribution is limited to approved metadata and provenance. Public redistribution of Microsoft payloads, execution of acquired binaries during ingestion, and circumvention of access or licensing restrictions are outside project scope.
+The December 12, 2026 maintainer decision confirms internal authorization and risk acceptance for the operating model, subject to applicable external rights and existing dispatch controls. Acquire only through authoritative Microsoft sources, keep source custody private, and verify integrity and provenance. Prefer transient custody. Justify any longer retention against a documented verification requirement and record its expiration or disposition. Use bounded, read-only processing and approved automation. Never execute acquired binaries or circumvent access or licensing restrictions. Public distribution follows the [metadata-only boundary](../DATA-DISTRIBUTION.md#metadata-only-distribution-boundary) for every supported surface. The maintainer decision supplies no external grant, license interpretation or Microsoft endorsement.
 
 | Decision | Required evidence or approval |
 | --- | --- |

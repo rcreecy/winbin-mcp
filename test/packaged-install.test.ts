@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { Client } from '@modelcontextprotocol/client';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { requireReleaseText } from '../scripts/release-evidence.js';
 import { assertPackedArtifactDigest, inspectPackedArtifact, packedArtifactReleaseFiles, type PackedArtifactRecord } from '../scripts/packed-artifact.js';
 
 const execFile = promisify(execFileCallback);
@@ -67,6 +68,11 @@ test('packed artifact installs offline and exposes CLI/MCP entry points', { time
   await runNpm(['install', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--no-save', '--no-package-lock', archive], project, { npm_config_cache: emptyCache });
 
   const installed = join(project, 'node_modules', 'winbin-mcp');
+  for (const path of evidence.paths) {
+    const bytes = await readFile(join(installed, path));
+    requireReleaseText(path, bytes);
+    assert.deepEqual(bytes, await readFile(join(repository, path)), `Installed release file differs: ${path}`);
+  }
   const verifiedFiles = await Promise.all(packedArtifactReleaseFiles.map(async path => {
     const [expected, actual] = await Promise.all([readFile(join(repository, path)), readFile(join(installed, path))]);
     assert.deepEqual(actual, expected, `Installed release file differs: ${path}`);
