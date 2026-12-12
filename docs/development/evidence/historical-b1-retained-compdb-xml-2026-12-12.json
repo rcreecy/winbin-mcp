@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "authorized retained-upstream in-memory native CAB decode and bounded CompDB XML projection",
+  "sourceRevision": "8da12bfafdacc06f0fc69183369243272f361dcd",
+  "dispatchSha256": "0903e6e6f6ca3441388b9e523d3310d3d4ba2cfdf06188b89e6d9e085470abdb",
+  "priorSuccessfulDispatchSha256": "75c01004bcf8474ff2b287aa1423b84c8c52f766a8b770c8649d376bda5fd79a",
+  "code": [
+    {
+      "file": "inspect.ps1",
+      "sha256": "c31d93426b5dd4bf7d4bc547b6ade65ee16175ba937433cd34d6041b0f8bc1e4"
+    },
+    {
+      "file": "worker.ps1",
+      "sha256": "916eb2d3b08243f0f8dd673d65540d60bddf848250cce66b671ea438ff847c02"
+    },
+    {
+      "file": "RetainedCompDbCab.cs",
+      "sha256": "d08f300c0d43f146be0299b9760d41ddb241c705d615eaf99f6ee3ceb7b8d5e0"
+    }
+  ],
+  "supervisorHelperSha256": "67d64df418fd92744cfca7e4acd7a70d51311cd41a128cb8536ed1cbbc8182cd",
+  "runtime": {
+    "version": "7.7.0",
+    "sha256": "f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336"
+  },
+  "provider": {
+    "name": "cabinet.dll",
+    "sha256": "5640d5979392b4dc98db44c2728f8bc80f07df0f22910982731d8e0ccb4179ae"
+  },
+  "limits": {
+    "jobMemoryBytes": 2147483648,
+    "decoderHeapBytes": 16777216,
+    "processes": 2,
+    "deadlineMs": 30000,
+    "cleanupMs": 5000,
+    "maximumCombinedOutputBytes": 131072,
+    "networkRequests": 0,
+    "retry": 0,
+    "filesMaterialized": 0
+  },
+  "xmlBounds": {
+    "maximumBytes": 262144,
+    "maximumDepth": 32,
+    "maximumElements": 8192,
+    "memberCount": 1,
+    "maxBlocks": 16,
+    "DTD": "prohibited",
+    "resolver": null
+  },
+  "operation": {
+    "operationCount": 1,
+    "exitCode": 0,
+    "attemptSha256": "2ed01a8baeaaef00dad00f7a0cd4593d74cef05fac376181dbe33b4c0d13bdf3",
+    "stdoutSha256": "45f9dbde3b8c9e0bc28a07840b9d7838689c150cb1d08ab1d6e316a96a72888a",
+    "stderrBytes": 0,
+    "inputHashesUnchanged": true,
+    "elapsedMs": 1290.2941,
+    "processCount": 1,
+    "userCpu100ns": 10781250,
+    "systemCpu100ns": 3437500,
+    "logicalReadBytes": 27092219,
+    "logicalWriteBytes": 259185,
+    "peakJobCommitBytes": 76394496
+  },
+  "members": [
+    {
+      "profile": "KB5043080",
+      "sourceSha256": "f61d2eee9aeac282abe4f6679752d18e560db9b854c173e5368892955a3e4226",
+      "sourceBytes": 21410,
+      "bodyBytes": 11610,
+      "trailerBytes": 9800,
+      "member": "SSUCompDB_KB5043113.xml.cab",
+      "memberBytes": 10651,
+      "memberSha256": "588895499f983cf4a6c0b0dc2263fd7ed750461875be7a02335d43aed252e5ad",
+      "providerSha256": "5640d5979392b4dc98db44c2728f8bc80f07df0f22910982731d8e0ccb4179ae",
+      "materializedBytes": 0,
+      "compDb": {
+        "xmlName": "SSUCompDB_KB5043113.xml",
+        "xmlBytes": 1621,
+        "xmlSha256": "831542fe5e810e0a5849d71e66f678d8d08287b4b118d4d27ef69d62d1d2b094",
+        "nestedBodyBytes": 811,
+        "nestedTrailerBytes": 9840,
+        "compressionCode": 1,
+        "dataBlocks": 1,
+        "projection": {
+          "schemaVersion": "1.2",
+          "osVersion": "10.0.26100.1",
+          "architecture": "amd64",
+          "osVersionMatchesReviewedSsuBuild": false,
+          "packageElements": 1,
+          "elements": 14
+        }
+      }
+    },
+    {
+      "profile": "KB5048667",
+      "sourceSha256": "81342642e83fa86356ec9f92d634a2fae88dfe6376b03480de7b1f7a72f2018c",
+      "sourceBytes": 21454,
+      "bodyBytes": 11614,
+      "trailerBytes": 9840,
+      "member": "SSUCompDB_KB5049685.xml.cab",
+      "memberBytes": 10630,
+      "memberSha256": "72d2345008a588c4e3bb85b55b192519b5177e64314b9c7cf3e086a55cdb135a",
+      "providerSha256": "5640d5979392b4dc98db44c2728f8bc80f07df0f22910982731d8e0ccb4179ae",
+      "materializedBytes": 0,
+      "compDb": {
+        "xmlName": "SSUCompDB_KB5049685.xml",
+        "xmlBytes": 1622,
+        "xmlSha256": "482f54041b7d64c425313cca0ebbcc7545510b148da8ee8478f3ccb78ca1d91d",
+        "nestedBodyBytes": 814,
+        "nestedTrailerBytes": 9816,
+        "compressionCode": 1,
+        "dataBlocks": 1,
+        "projection": {
+          "schemaVersion": "1.2",
+          "osVersion": "10.0.26100.1",
+          "architecture": "amd64",
+          "osVersionMatchesReviewedSsuBuild": false,
+          "packageElements": 1,
+          "elements": 14
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Each nested CAB was checked against the digest measured in the preceding retained run before decoding its XML. The XML hashes identify the bytes observed in this run.",
+    "The embedded OSVersion is 10.0.26100.1 in both XML documents and differs from each reviewed SSU build. It supplies no installation, applicability, or servicing-dependency proof.",
+    "Only bounded XML metadata was projected. No raw XML, member files, or acquired executable bytes were written or executed.",
+    "Logical I/O includes runtime and compiler activity and does not measure physical disk I/O."
+  ]
+}
