@@ -24,6 +24,14 @@ Control commits append to the observed state head using that exact single parent
 
 Job outputs carry bounded JSON through environment variables; no expression is interpolated into executable shell text. All jobs check out source at `github.sha`, never the state branch. External actions remain pinned to reviewed SHAs. Token-created control pushes do not need to trigger another workflow because reduction validation occurs before persistence.
 
+### Exact restore-only dispatch
+
+The same manual workflow provides a `restore-only` mode for a separately authorized hosted check of an existing completed checkpoint. Supply the reviewed main commit as `expected_source`, the observed control commit as `expected_checkpoint_head` and the SHA-256 of its canonical checkpoint as `expected_checkpoint_digest`. The default `maintenance` mode still uses the claim, worker and finalize sequence.
+
+The restore-only job has contents-read permission and performs unauthenticated GETs against the public control store. It validates the workflow source, repository and observed control head, including the checkpoint's immediate predecessor. Missing, incomplete or different state fails before creating the local restore directory. The job restores the exact validated record into fresh runner-local SQLite and emits the restored snapshot, control commit and checkpoint digest. There is no fallback to package processing, claim creation or finalization. A later advance of the control ref cannot change the checkpoint already selected for restore.
+
+Review and source CI cover this dispatch path. A successful hosted receipt on the reviewed revision requires separate authorization and the actual job run. The original successful maintenance and reuse runs keep their own evidence scope.
+
 ## Bounds and measurements
 
 The worker retains M1's fixed 10,000,000-byte download limit, 60-second transfer deadline, 64 MiB CAB expansion bound, 32 MiB selected-file bound, file/folder/block limits, 15-second parser deadline and 96 MiB V8 old-space limit. The processing subprocess has a 110-second deadline and 32 KiB output budget. The controlled workspace is sampled every 50 ms with nonoverlapping scans: at most 32 MiB logical bytes, 16 MiB per file, 128 files, 32 directories and depth four. Symlinks and special objects are rejected; transient removals are handled explicitly. Sampling failure kills the active processing subprocess; parser children remain independently bounded.

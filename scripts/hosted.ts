@@ -1,20 +1,20 @@
 import { execFile } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
-import { appendFile, readFile, stat } from 'node:fs/promises';
+import { appendFile, mkdtemp, readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { decodeCheckpoint, encodeCheckpoint, initialCheckpoint } from '../src/checkpoint.js';
 import type { Checkpoint, CheckpointOutcome } from '../src/checkpoint.js';
-import { claimHosted, finalizeHosted, restoreHosted } from '../src/hosted-maintenance.js';
-import { HostedStore } from '../src/hosted-store.js';
+import { claimHosted, finalizeHosted, readExactCompletedCheckpoint, restoreHosted } from '../src/hosted-maintenance.js';
+import { githubControlRequest, HostedStore } from '../src/hosted-store.js';
 import { openCore } from '../src/core.js';
 import { safeRoot } from '../src/acquisition.js';
 import { sampleWorkspace } from '../src/resource-sample.js';
 import { WinbinError } from '../src/errors.js';
 
 const phase = process.argv[2];
-const allowed = ['claim', 'worker', 'finalize'];
+const allowed = ['claim', 'worker', 'finalize', 'restore-only'];
 const utc = () => new Date().toISOString();
 const errorResult = (error: unknown) => error instanceof WinbinError ? error : new WinbinError('INTERNAL', 'Hosted operation failed');
 
@@ -122,7 +122,23 @@ try {
   if (!/^[1-9][0-9]{0,19}$/.test(owner.runId)) throw new WinbinError('INVALID_INPUT', 'Invalid workflow owner');
   const context = { sourceRevision: process.env.GITHUB_SHA ?? '', owner };
   initialCheckpoint(context.sourceRevision, owner);
-  if (phase === 'worker') {
+  if (phase === 'restore-only') {
+    if (process.env.GH_TOKEN || context.sourceRevision !== process.env.EXPECTED_SOURCE) {
+      throw new WinbinError('INVALID_INPUT', 'Restore-only requires the exact reviewed workflow revision and no control credential');
+    }
+    const store = new HostedStore((method, path) => {
+      if (method !== 'GET') throw new WinbinError('INVALID_INPUT', 'Restore-only control reads require GET');
+      return githubControlRequest('GET', path);
+    });
+    const digest = process.env.EXPECTED_CHECKPOINT_DIGEST ?? '';
+    const stored = await readExactCompletedCheckpoint(store, process.env.EXPECTED_CHECKPOINT_HEAD ?? '', digest);
+    const parent = await safeRoot(resolve('.local'));
+    const root = await mkdtemp(join(parent, 'hosted-restore-'));
+    const restored = await restoreHosted(stored.checkpoint, root);
+    console.log(JSON.stringify({ phase, sourceRevision: context.sourceRevision, head: stored.commit,
+      checkpointDigest: digest, checkpointSourceRevision: stored.checkpoint.sourceRevision,
+      generation: stored.checkpoint.generation, ...restored, processingSkipped: true, packageDownloadBytes: 0 }));
+  } else if (phase === 'worker') {
     if (process.env.GH_TOKEN) throw new WinbinError('INVALID_INPUT', 'Worker must not receive a write credential');
     const checkpoint = suppliedCheckpoint();
     if (checkpoint.processing.state !== 'processed_partial' && (checkpoint.processing.state !== 'processing' ||
