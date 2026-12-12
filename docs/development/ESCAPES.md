@@ -58,6 +58,12 @@ Requirements: IDX-003–004, ADR-021, V-HIST-01. On `eba8964`, a disposable copy
 
 The writer now matches stored identity fields before assigning a new ID and serializes new IDs in a fixed field order. Replay preserves a single legacy row's original ID. When multiple equivalent rows already exist, the writer returns `INTEGRITY_FAILURE` and preserves every row for explicit reconciliation. Focused tests exercised both cases. A real retained edge replayed byte-identically with reordered fields on a fresh copy and on two copies seeded through the previous writer. Prior edges and the unresolved artifact comparison remained unchanged. [Dependency replay proof](evidence/historical-dependency-order-replay-2026-12-10.json)
 
+## ESC-045 — Rejected reconstruction admission migrated a legacy ledger
+
+Requirements: IDX-003, REP-001, V-HIST-01. On cbfede7, absent and switched closure IDs in the supported reconstruction command returned SNAPSHOT_UNAVAILABLE after migrating disposable copies of the exact prior schema-5 construction ledger to schema 8.
+
+The command now validates closure identity and any existing reconstruction row with a read-only ledger before opening a writer. The write transaction repeats the same validation. The two refusals preserved the original schema and bytes. Exact admission still migrated successfully, reproduced the prior PA31 pair identity, and replayed without changing the admitted ledger. No reconstruction transform ran. [Retained reconstruction preflight receipt](evidence/historical-b1-reconstruction-admission-preflight-2026-12-11.json)
+
 ## ESC-031 — Declared supersedence accepted a mismatched update identity
 
 Requirements: IDN-003, REP-001, ADR-021, V-REP-01. On `24c626e`, the portable relationship builder and verifier accepted independently substituted KB identifiers and Catalog update IDs on either end of a declared Setup Dynamic Update supersedence claim. The checks compared only the package digests. All four substitutions were accepted and given canonical digests when applied individually to the retained relationship input.

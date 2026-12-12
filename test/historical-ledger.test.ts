@@ -421,6 +421,15 @@ test('reconstructed component continuity is atomic, separate, and byte-stable on
   assert.throws(() => ledger.commitReconstructionPair({ ...pair, descendant: { ...pair.descendant, expectedDigest: '9'.repeat(64) } }), { code: 'INTEGRITY_FAILURE' });
   assert.throws(() => ledger.commitReconstructionPair({ ...pair, descendant: { ...pair.descendant, closureId: '9'.repeat(64) } }), { code: 'SNAPSHOT_UNAVAILABLE' });
   assert.deepEqual(await readFile(path), before);
+  const preflight = new HistoricalLedger(path, { readOnly: true });
+  try {
+    const mismatchedClosures = { ...pair, baseline: { ...pair.baseline, closureId: pair.descendant.closureId },
+      descendant: { ...pair.descendant, closureId: pair.baseline.closureId } };
+    assert.throws(() => preflight.checkReconstructionPairAdmission(mismatchedClosures),
+      { code: 'SNAPSHOT_UNAVAILABLE' });
+    preflight.checkReconstructionPairAdmission(pair);
+    assert.deepEqual(await readFile(path), before);
+  } finally { preflight.close(); }
   const id = ledger.commitReconstructionPair(pair);
   assert.deepEqual(ledger.summary(), { packages: 2, artifacts: 0, observations: 0, extractions: 0, attempts: 0 });
   ledger.close();
@@ -430,6 +439,7 @@ test('reconstructed component continuity is atomic, separate, and byte-stable on
   try {
     assert.deepEqual(reopened.reconstructionPair(id), pair);
     assert.equal(reopened.commitReconstructionPair(pair), id);
+    assert.throws(() => reopened.checkReconstructionPairAdmission({ ...pair, implementationSha256: 'f'.repeat(64) }), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => reopened.commitReconstructionPair({ ...pair, implementationSha256: 'f'.repeat(64) }), { code: 'INTEGRITY_FAILURE' });
   } finally { reopened.close(); }
   assert.deepEqual(await readFile(path), committed);

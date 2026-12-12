@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "cbfede7200a2e6032e11b1e3223ce65b63f08d8e",
+  "evidenceClass": "retained prior reconstruction inputs on disposable copies of the exact schema-5 ledger",
+  "runtime": "Node 24.24.0",
+  "before": {
+    "phase": "red",
+    "sourceLedgerSha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+    "failures": [
+      {
+        "code": "SNAPSHOT_UNAVAILABLE",
+        "before": 5,
+        "after": 8,
+        "unchanged": false
+      },
+      {
+        "code": "SNAPSHOT_UNAVAILABLE",
+        "before": 5,
+        "after": 8,
+        "unchanged": false
+      }
+    ],
+    "admitted": null,
+    "retainedInputsUnchanged": true
+  },
+  "after": {
+    "phase": "green",
+    "sourceLedgerSha256": "45621de47fe540e6f6688f2a71aa6bb20f007b13b51d92df4fcc8e1f4f3746e8",
+    "failures": [
+      {
+        "code": "SNAPSHOT_UNAVAILABLE",
+        "before": 5,
+        "after": 5,
+        "unchanged": true
+      },
+      {
+        "code": "SNAPSHOT_UNAVAILABLE",
+        "before": 5,
+        "after": 5,
+        "unchanged": true
+      }
+    ],
+    "admitted": {
+      "pairId": "a0fb5b20b198c02064e44d0397551d39bcbf6261bbcdbcebb3ef5eba60bcaef0",
+      "databaseSha256": "62527382eb8b662d7c69ed0f8099aa27556390b4f26d974f2ab2eb73898845b8",
+      "exactReplay": true
+    },
+    "retainedInputsUnchanged": true
+  },
+  "trialDriverSha256": "ffff3a169d5196d566923576c3f27cf42350d891d4b4fb3f90adfef4b5bcf5f1"
+}
