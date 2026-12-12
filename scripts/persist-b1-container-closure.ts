@@ -7,6 +7,9 @@ function usage(): never {
 const [ledgerPath, packageSha256, closurePath, adapterPath, adapterId, profileVersion, parserResult, reuseState = 'fresh', reacquisition = 'false'] = process.argv.slice(2);
 if (!ledgerPath || !packageSha256 || !closurePath || !adapterPath || !adapterId || !profileVersion || !parserResult || !['fresh', 'reused', 'replayed'].includes(reuseState) || !['true', 'false'].includes(reacquisition)) usage();
 const { closure } = reconcileHistoricalContainerReceiptFiles(closurePath, adapterPath);
+const reader = new HistoricalLedger(ledgerPath, { readOnly: true });
+try { reader.checkContainerClosurePackage(packageSha256, closure); }
+finally { reader.close(); }
 const ledger = new HistoricalLedger(ledgerPath);
 try {
   const result = ledger.commitContainerClosure(packageSha256, closure, { adapterId, profileVersion, parserResult, reuseState: reuseState as 'fresh' | 'reused' | 'replayed', reacquisitionRequired: reacquisition === 'true' });

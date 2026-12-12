@@ -82,9 +82,23 @@ Requirements: IDX-004, SEC-002, ADR-021, V-HIST-01. On `402423f`, a disposable c
 
 Both reducers now check the same budget inside the write transaction. The over-limit batch returns `RESOURCE_LIMIT` and rolls back its writes while retaining the reservation for explicit stopped-worker recovery. Exact observation replay remains valid at capacity. The focused fixture and retained report confirmed these behaviors. No package was opened or worker invoked. [Observation budget proof](evidence/historical-observation-budget-2026-12-10.json)
 
+## ESC-047 — Container closure accepted an unrelated adapter digest
+
+- Scope: IDX-004 and V-HIST-01, retained KB5043080 member-closure admission and replay.
+- A KB5043080 adapter receipt with its outer digest replaced by the retained KB5048667 digest passed both compiled closure commands. An unrelated package identity failed only after the durable command migrated its disposable schema-3 input. The ledger also selected one row silently when the admitted outer identity had multiple package aliases.
+- Require adapter and closure outer SHA-256 equality. Require a unique admitted package on a read-only ledger before opening the writer, and repeat the identity check in the write transaction. Authored fixtures cover ambiguous aliases. Retained evidence covers refusal with identical schema-3 file bytes, valid recovery and byte-stable replay.
+- Evidence: [retained red/green receipt](evidence/historical-b1-container-outer-binding-2026-12-11.json). Scope is closure admission. It supplies no new extraction or historical continuity proof.
+
+
 ## ESC-029 — Exact structural replay omitted typed member outcomes
 
 Requirements: IDX-004, COV-001, ADR-021, V-HIST-01. The retained KB5043080 x64 cold report recorded two malformed members. Its exact zero-worker replay omitted the counts and exposed only table totals. B0 now reports the same profile-scoped member outcomes on fresh and reused structural runs. The retained ledger reproduced 11 observed, zero unsupported and two malformed members without opening a package or invoking a worker. Profile, extractor, build and digest mismatches did not reuse the record. Partial coverage remains explicit.
+
+## ESC-048 — Reactivating a container profile skipped its archived evidence
+
+A retired profile could return with the same adapter and version but a different parser result or different non-extracted member evidence. The current profile check did not compare against archived rows. On a disposable copy using the exact retained KB5043080 closure, the supported command accepted the conflicting result and changed the ledger.
+
+Reactivation now checks the complete archived member identity and parser result before writing. Reuse state and the historical reacquisition marker track lifecycle state. The conflict leaves the current ledger unchanged. An exact reactivation preserves the closure identity, and repeating it preserves the ledger bytes. This evidence covers retained metadata replay. [Retained red/green receipt](evidence/historical-b1-archived-profile-replay-2026-12-11.json)
 
 ## ESC-028 — WIM manifest allocated before its size check
 

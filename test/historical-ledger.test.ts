@@ -522,6 +522,17 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, nextProfile), { code: 'INTEGRITY_FAILURE' });
     const changedProfile = ledger.commitContainerClosure(input.packageSha256, closure, nextProfile);
     assert.equal(changedProfile.profileVersion, '2');
+    const archived = { ...nextProfile, adapterId: 'wim-inventory-v1', profileVersion: '1', reacquisitionRequired: false };
+    const currentBytes = await readFile(path);
+    const reasonConflict = { ...closure, members: [closure.members[0]!, { ...closure.members[1]!, reason: 'Contradictory reason.' }] };
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, reasonConflict, archived), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, closure, { ...archived, parserResult: 'changed' }), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(await readFile(path), currentBytes);
+    assert.equal(ledger.commitContainerClosure(input.packageSha256, closure, archived).closureId, first.closureId);
+    const reactivated = await readFile(path);
+    ledger.commitContainerClosure(input.packageSha256, closure, archived);
+    assert.deepEqual(await readFile(path), reactivated);
+    ledger.commitContainerClosure(input.packageSha256, closure, nextProfile);
     assert.equal(ledger.containerMembersNeedingReacquisition().length, 2);
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true }), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'replayed', reacquisitionRequired: true }), { code: 'INTEGRITY_FAILURE' });
@@ -545,6 +556,21 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     assert.equal(ledger.commitContainerClosure(input.packageSha256, closure, restoreProfile).closureId, first.closureId);
     assert.equal(ledger.containerMembersByProfile(restoreProfile.adapterId, restoreProfile.profileVersion)
       .find(member => member.name === 'test.cab')?.sha256, input.packageSha256);
+
+    const alias = new DatabaseSync(path);
+    try {
+      alias.prepare(`
+        INSERT INTO packages SELECT ?,sha256,size,upstream_id,update_id,revision,source_url,?,container_sha256,
+          container_size,container_source_url,container_evidence_sha256,container_member FROM packages WHERE id=?
+      `).run('q'.repeat(64), '5'.repeat(64), first.packageId);
+    } finally { alias.close(); }
+    const ambiguousBytes = await readFile(path);
+    const reader = new HistoricalLedger(path, { readOnly: true });
+    try {
+      assert.throws(() => reader.checkContainerClosurePackage(input.packageSha256, closure), { code: 'INTEGRITY_FAILURE' });
+    } finally { reader.close(); }
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, closure, restoreProfile), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(await readFile(path), ambiguousBytes);
   } finally { ledger.close(); }
 });
 

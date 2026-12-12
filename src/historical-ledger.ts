@@ -866,6 +866,24 @@ export class HistoricalLedger {
   structuralSummary(): Record<string, number> {
     return Object.fromEntries(['structural_members', 'structural_sections', 'structural_imports', 'structural_delay_imports', 'structural_exports', 'structural_debug', 'structural_versions', 'structural_load_configuration', 'structural_certificates', 'structural_similarity', 'structural_checksums', 'structural_extractions'].map(table => [table, Number(this.db.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n)]));
   }
+  /** Require one matching admitted outer/container identity before opening a writer. */
+  checkContainerClosurePackage(packageSha256: string, closure: HistoricalContainerClosure): void {
+    this.containerClosurePackage(packageSha256, closure);
+  }
+
+  private containerClosurePackage(packageSha256: string, closure: HistoricalContainerClosure): string {
+    sha.parse(packageSha256);
+    if (Number(this.db.prepare('PRAGMA user_version').get()?.user_version) < 3) {
+      throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Container closure has no exact admitted package identity.');
+    }
+    const matches = this.db.prepare(`
+      SELECT id FROM packages WHERE sha256=? AND container_sha256=? AND container_size=? AND container_evidence_sha256=?
+      LIMIT 2`).all(packageSha256, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256);
+    if (matches.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Container closure package identity is ambiguous.');
+    if (!matches.length) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Container closure has no exact admitted package identity.');
+    return String(matches[0]!.id);
+  }
+
   /** Persist a validated member-level container closure without replacing a different package identity. */
   commitContainerClosure(packageSha256: string, closure: HistoricalContainerClosure, profile: HistoricalContainerClosureProfile): HistoricalContainerClosureRow {
     sha.parse(packageSha256); sha.parse(closure.outerSha256); sha.parse(closure.outerEvidenceSha256);
@@ -887,16 +905,24 @@ export class HistoricalLedger {
     if (declaredBytes > 2 * 1024 * 1024 * 1024 || extractedBytes > declaredBytes) throw new WinbinError('INTEGRITY_FAILURE', 'Historical container closure aggregate exceeds its bounds.');
     const completeness = deferredMembers || unsupportedMembers || rejectedMembers ? 'incomplete' : 'complete';
     return this.transaction(() => {
-      const packageRow = this.db.prepare('SELECT id, container_sha256, container_size, container_evidence_sha256 FROM packages WHERE sha256=? AND container_sha256=? AND container_size=? AND container_evidence_sha256=?').get(packageSha256, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256) as { id: string; container_sha256: string; container_size: number; container_evidence_sha256: string } | undefined;
-      if (!packageRow) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Container closure has no exact admitted package identity.');
-      const closureId = hash([packageRow.id, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256]);
+      const packageId = this.containerClosurePackage(packageSha256, closure);
+      const closureId = hash([packageId, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256]);
       const existing = this.db.prepare('SELECT * FROM container_closures WHERE id=?').get(closureId) as Record<string, unknown> | undefined;
-      const closureRecord = [closureId, packageRow.id, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256, closure.members.length, extractedMembers, deferredMembers, unsupportedMembers, rejectedMembers, extractedBytes, declaredBytes, completeness, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState] as const;
+      const closureRecord = [closureId, packageId, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256, closure.members.length, extractedMembers, deferredMembers, unsupportedMembers, rejectedMembers, extractedBytes, declaredBytes, completeness, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState] as const;
       if (existing) {
         const currentMembers = this.db.prepare('SELECT name,bytes,disposition,sha256,reason,adapter_id,profile_version,parser_result,reuse_state,reacquisition_required FROM container_members WHERE closure_id=? ORDER BY name').all(closureId) as Array<Record<string, unknown>>;
         const incomingMembers = [...closure.members].sort((left, right) => left.name < right.name ? -1 : 1);
         if (JSON.stringify(incomingMembers.map(member => member.name)) !== JSON.stringify(currentMembers.map(row => row.name))) {
           throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting container member inventory requires explicit reconciliation.');
+        }
+        const archived = this.db.prepare(`
+          SELECT name,bytes,disposition,sha256,reason,parser_result
+          FROM container_member_profiles WHERE closure_id=? AND adapter_id=? AND profile_version=?
+          ORDER BY name LIMIT 17`).all(closureId, profile.adapterId, profile.profileVersion);
+        const archivedIdentity = incomingMembers.map(member =>
+          [member.name, member.bytes, member.disposition, member.sha256, member.reason, profile.parserResult]);
+        if (archived.length && JSON.stringify(archived.map(row => Object.values(row))) !== JSON.stringify(archivedIdentity)) {
+          throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting archived container profile requires explicit reconciliation.');
         }
         if (existing.adapter_id === profile.adapterId && existing.profile_version === profile.profileVersion) {
           const stored = currentMembers.map(row => [row.name, row.bytes, row.disposition, row.sha256, row.reason, row.adapter_id, row.profile_version, row.parser_result, row.reacquisition_required]);
