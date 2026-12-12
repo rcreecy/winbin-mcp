@@ -26,6 +26,12 @@ Requirements: IDX-003, SEC-001, API-001. On `6f38625`, the historical input read
 
 Initial absence now returns a typed `SNAPSHOT_UNAVAILABLE` with a path-free message. The existing file identity, link, size and digest checks still apply. Three retained CAB staging cycles returned the typed absence after removing verified disposable copies and refused same-size substituted bytes before the exact retained copies were restored. [Retained local recovery proof](evidence/historical-retained-local-recovery-2026-12-10.json)
 
+## ESC-044 — Rejected servicing-stack admission migrated a legacy ledger
+
+Requirements: IDX-003, IDX-004, V-HIST-01. On 5049a59, the baseline KB5043113 admission command opened a writable ledger before checking the reviewed target build and retained source closure. On two disposable copies of the original schema-3 ledger, the command reported the expected refusals only after migrating both copies to schema 8.
+
+The command now checks the build and exact source closure read-only before opening a writer. Admission rechecks the closure inside the write transaction. Both refusals preserved the original schema-3 copy bytes. After an explicit closure admission, the exact target reproduced the prior corroborated edge and byte-stable replay. Baseline layout still returned RESOURCE_LIMIT under the existing inventory cap. [Retained admission preflight](evidence/historical-b1-ssu-admission-preflight-2026-12-11.json)
+
 ## ESC-032 — Equivalent dependency replay could add a second edge
 
 Requirements: IDX-003–004, ADR-021, V-HIST-01. On `eba8964`, a disposable copy of the retained x64 checkpoint ledger accepted a blocked reconstruction edge and then stored a second row for the same fields in a different object-key order. The ID was derived from the caller's object serialization.

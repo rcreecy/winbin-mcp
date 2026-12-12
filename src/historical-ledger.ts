@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { historicalAssemblyManifestResult } from './historical-assembly-manifest.js';
 import { admitHistoricalStructuralResult } from './historical-structural.js';
 import { validateHistoricalPackageManifest } from './historical-manifest.js';
-import type { HistoricalContainerProvenance } from './historical-manifest.js';
+import type { HistoricalContainerProvenance, HistoricalPackageManifestV2 } from './historical-manifest.js';
 import type { HistoricalContainerClosure, HistoricalContainerClosureMember, HistoricalContainerMemberDisposition } from './historical-container.js';
 import type { HistoricalPackageDescriptor, HistoricalStructuralResult } from './historical-package.js';
 
@@ -938,37 +938,28 @@ export class HistoricalLedger {
     return packageId;
   }
 
+  /** Validate the retained target and source closure on the caller's read-only preflight connection. */
+  checkRetainedServicingStackAdmission(fromPackageSha256: string, fromSourceEvidenceSha256: string, input: unknown): void {
+    sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256);
+    const { manifest } = this.retainedServicingStackTarget(input);
+    if (!this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='container_closures'").get()) {
+      throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Servicing-stack member has no unique exact retained closure.');
+    }
+    this.retainedServicingStackSource(fromPackageSha256, fromSourceEvidenceSha256, manifest);
+  }
+
   /** Admit a retained SSU CAB and its metadata edge without parsing it for artifacts. */
   admitRetainedServicingStack(fromPackageSha256: string, fromSourceEvidenceSha256: string,
     input: unknown, bytes: Buffer): HistoricalDependencyRow {
     sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256);
-    const manifest = validateHistoricalPackageManifest(input);
-    const { descriptor, context } = manifest;
-    if (manifest.schemaVersion !== 2 || descriptor.sourceUrl !== manifest.container.outerSourceUrl ||
-        descriptor.packageId !== null || descriptor.updateId !== null || descriptor.revision !== null ||
-        context.kb === null || context.build === null || !/^\d{5}\.\d{1,6}$/.test(context.build) ||
-        !['x64', 'arm64'].includes(context.architecture) ||
-        manifest.packageFile.toLowerCase() !== `ssu-${context.build}-${context.architecture}.cab`) {
-      throw new WinbinError('INVALID_INPUT', 'Servicing-stack admission needs exact nested CAB and version identities.');
-    }
+    const { manifest, reason } = this.retainedServicingStackTarget(input);
+    const { descriptor, context, container } = manifest;
     if (!Buffer.isBuffer(bytes) || bytes.length !== descriptor.size ||
         bytes.subarray(0, 4).toString('ascii') !== 'MSCF' || createHash('sha256').update(bytes).digest('hex') !== descriptor.sha256) {
       throw new WinbinError('INTEGRITY_FAILURE', 'Retained servicing-stack bytes do not match the verified manifest.');
     }
-    const container = manifest.container;
-    const reason = retainedServicingStackReason(context.kb);
     return this.transaction(() => {
-      const closures = this.db.prepare(`
-        SELECT p.id AS package_id, c.id AS closure_id FROM packages p JOIN container_closures c ON c.package_id=p.id
-          JOIN container_members m ON m.closure_id=c.id
-        WHERE p.sha256=? AND p.evidence_sha256=? AND p.container_source_url=?
-          AND c.outer_sha256=? AND c.outer_size=? AND c.outer_evidence_sha256=?
-          AND m.name=? AND m.bytes=? AND m.sha256=? AND m.disposition='extracted'
-        LIMIT 2`).all(fromPackageSha256, fromSourceEvidenceSha256, container.outerSourceUrl,
-        container.outerSha256, container.outerSize, container.outerEvidenceSha256,
-        container.memberName, descriptor.size, descriptor.sha256);
-      if (closures.length !== 1) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Servicing-stack member has no unique exact retained closure.');
-      const closure = closures[0] as { package_id: string; closure_id: string };
+      const fromPackageId = this.retainedServicingStackSource(fromPackageSha256, fromSourceEvidenceSha256, manifest);
       const targetPackageId = this.storeStructuralPackage({
         packageSha256: descriptor.sha256, packageSize: descriptor.size, upstreamPackageId: null, updateId: null,
         upstreamRevision: null, sourceUrl: descriptor.sourceUrl, sourceEvidenceSha256: context.sourceEvidenceSha256,
@@ -979,8 +970,36 @@ export class HistoricalLedger {
         language: null, branch: context.branch,
         reason,
         evidenceSha256: context.sourceEvidenceSha256,
-      }, { fromPackageId: closure.package_id, targetPackageId });
+      }, { fromPackageId, targetPackageId });
     });
+  }
+
+  private retainedServicingStackTarget(input: unknown) {
+    const manifest = validateHistoricalPackageManifest(input);
+    const { descriptor, context } = manifest;
+    if (manifest.schemaVersion !== 2 || descriptor.sourceUrl !== manifest.container.outerSourceUrl ||
+        descriptor.packageId !== null || descriptor.updateId !== null || descriptor.revision !== null ||
+        context.kb === null || context.build === null || !/^\d{5}\.\d{1,6}$/.test(context.build) ||
+        !['x64', 'arm64'].includes(context.architecture) ||
+        manifest.packageFile.toLowerCase() !== 'ssu-' + context.build + '-' + context.architecture + '.cab') {
+      throw new WinbinError('INVALID_INPUT', 'Servicing-stack admission needs exact nested CAB and version identities.');
+    }
+    return { manifest, reason: retainedServicingStackReason(context.kb) };
+  }
+
+  private retainedServicingStackSource(fromPackageSha256: string, fromSourceEvidenceSha256: string,
+    { descriptor, container }: HistoricalPackageManifestV2): string {
+    const rows = this.db.prepare(`
+      SELECT p.id AS package_id FROM packages p JOIN container_closures c ON c.package_id=p.id
+        JOIN container_members m ON m.closure_id=c.id
+      WHERE p.sha256=? AND p.evidence_sha256=? AND p.container_source_url=?
+        AND c.outer_sha256=? AND c.outer_size=? AND c.outer_evidence_sha256=?
+        AND m.name=? AND m.bytes=? AND m.sha256=? AND m.disposition='extracted'
+      LIMIT 2`).all(fromPackageSha256, fromSourceEvidenceSha256, container.outerSourceUrl,
+      container.outerSha256, container.outerSize, container.outerEvidenceSha256,
+      container.memberName, descriptor.size, descriptor.sha256) as Array<{ package_id: string }>;
+    if (rows.length !== 1) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Servicing-stack member has no unique exact retained closure.');
+    return rows[0]!.package_id;
   }
 
   /** Record one typed package edge; absent targets remain explicit blocked/unresolved nodes. */
