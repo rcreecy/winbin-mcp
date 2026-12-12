@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "authorized retained-upstream native refusal and offline CAB structure",
+  "dispatchSha256": "3971fb556fe760931c7691dae2e43e9b8ff0c4b24cc3ff01de3f90db4a5bc31f",
+  "sourceRevision": "8da12bfafdacc06f0fc69183369243272f361dcd",
+  "code": [
+    {
+      "file": "inspect.ps1",
+      "sha256": "6effa4f4f683611c1972f41266fed25b43acd39d75f2c96e930cc366bf3db85f"
+    },
+    {
+      "file": "worker.ps1",
+      "sha256": "916eb2d3b08243f0f8dd673d65540d60bddf848250cce66b671ea438ff847c02"
+    },
+    {
+      "file": "RetainedCompDbCab.cs",
+      "sha256": "e5c5f028dc8a49233e71cacbab49065642506a272c77be66aacc1ebbe99f1c64"
+    }
+  ],
+  "supervisorHelperSha256": "67d64df418fd92744cfca7e4acd7a70d51311cd41a128cb8536ed1cbbc8182cd",
+  "runtime": {
+    "version": "7.7.0",
+    "sha256": "f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336"
+  },
+  "provider": {
+    "name": "cabinet.dll",
+    "sha256": "5640d5979392b4dc98db44c2728f8bc80f07df0f22910982731d8e0ccb4179ae"
+  },
+  "limits": {
+    "jobMemoryBytes": 2147483648,
+    "decoderHeapBytes": 16777216,
+    "processes": 2,
+    "deadlineMs": 30000,
+    "cleanupMs": 5000,
+    "maximumCombinedOutputBytes": 131072,
+    "networkRequests": 0,
+    "retry": 0,
+    "filesMaterialized": 0
+  },
+  "inputs": [
+    {
+      "kb": "KB5043080",
+      "inputSha256": "f61d2eee9aeac282abe4f6679752d18e560db9b854c173e5368892955a3e4226",
+      "cabinetBodyBytes": 11610,
+      "trailerBytes": 9800,
+      "headerReserveBytes": 20,
+      "setId": 31219,
+      "cabinetIndex": 0,
+      "compressionCode": 5379,
+      "compressedBytes": 11446,
+      "declaredExpandedBytes": 21416,
+      "blockChecksumMatches": true,
+      "selectedMember": "SSUCompDB_KB5043113.xml.cab",
+      "selectedMemberBytes": 10651,
+      "selectedOffset": 0
+    },
+    {
+      "kb": "KB5048667",
+      "inputSha256": "81342642e83fa86356ec9f92d634a2fae88dfe6376b03480de7b1f7a72f2018c",
+      "cabinetBodyBytes": 11614,
+      "trailerBytes": 9840,
+      "headerReserveBytes": 20,
+      "setId": 17203,
+      "cabinetIndex": 0,
+      "compressionCode": 5379,
+      "compressedBytes": 11450,
+      "declaredExpandedBytes": 21420,
+      "blockChecksumMatches": true,
+      "selectedMember": "SSUCompDB_KB5049685.xml.cab",
+      "selectedMemberBytes": 10630,
+      "selectedOffset": 0
+    }
+  ],
+  "result": {
+    "operationCount": 1,
+    "startedAt": "2026-12-12T04:40:44.1749029+00:00",
+    "exitCode": 1,
+    "failureStage": "baseline FDI member decode",
+    "failureMessage": "Exact CompDB member decode refused.",
+    "descendantAttempted": false,
+    "stdoutBytes": 0,
+    "stderrSha256": "8938de1d589b301c8239d37bf3ee696553aed4e720802cce1cc77ea326286704",
+    "inputHashesUnchanged": true,
+    "nestedMemberResults": [],
+    "resourceCounters": null,
+    "staticReceiptSha256": "3127adb0b692071bff6688542eb56c0edaaf20c1555cc0335c24381854aed113"
+  },
+  "limitations": [
+    "The aggregate CAB checksum confirms the compressed block bytes. It does not verify decompression or nested member identity.",
+    "The probe did not report the FDI error detail or callback that caused the refusal.",
+    "No CompDB XML, installation semantics or historical coverage was established."
+  ]
+}
