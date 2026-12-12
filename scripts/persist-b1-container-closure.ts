@@ -15,6 +15,9 @@ const rawAdapter = JSON.parse(readFileSync(adapterPath, 'utf8')) as Record<strin
 const adapter = { packageSha256: rawAdapter.packageSha256, packageBytes: rawAdapter.packageBytes, memberCount: rawAdapter.memberCount,
   aggregateMemberBytes: rawAdapter.aggregateMemberBytes, members: rawAdapter.members };
 const closure = reconcileHistoricalContainerClosure(JSON.parse(readFileSync(closurePath, 'utf8')), adapter).closure;
+const reader = new HistoricalLedger(ledgerPath, { readOnly: true });
+try { reader.checkContainerClosurePackage(packageSha256, closure); }
+finally { reader.close(); }
 const ledger = new HistoricalLedger(ledgerPath);
 try {
   const result = ledger.commitContainerClosure(packageSha256, closure, { adapterId, profileVersion, parserResult, reuseState: reuseState as 'fresh' | 'reused' | 'replayed', reacquisitionRequired: reacquisition === 'true' });
