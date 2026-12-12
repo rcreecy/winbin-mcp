@@ -95,12 +95,27 @@ function canonicalizeDebugIdentities(identities: readonly HistoricalComparisonDe
   return sorted;
 }
 
+function assertComparisonConsistency(query: HistoricalComparisonManifestQuery, pairs: readonly HistoricalComparisonPair[]): void {
+  if (pairs.length > query.limit) throw new Error('Comparison manifest exceeds the query limit.');
+  const inScope = (side: HistoricalComparisonPair['left']) => side.product === query.product &&
+    side.architecture === query.architecture && (query.branch === null || side.branch === query.branch);
+  for (const { left, right, content } of pairs) {
+    if (!inScope(left) || !inScope(right)) throw new Error('Comparison manifest observations fall outside the comparison scope.');
+    if (left.packageId === right.packageId) throw new Error('Comparison manifest pairs require distinct packages.');
+    const same = left.artifactSha256 === right.artifactSha256;
+    if (content !== (same ? 'same' : 'different') || (same && left.artifactSize !== right.artifactSize)) {
+      throw new Error('Comparison manifest byte identity is inconsistent.');
+    }
+  }
+}
 function comparisonFields(snapshot: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[]) {
   const snapshotSha256 = sha256.parse(snapshot);
   const parsedQuery = querySchema.parse(query);
   if (pairs.length > 16) throw new Error('Comparison manifest pair limit exceeded.');
   const normalizedPairs = canonicalizePairs(pairs);
-  return { snapshotSha256, query: { ...parsedQuery, limit: parsedQuery.limit ?? 16 }, pairCount: normalizedPairs.length, pairs: normalizedPairs };
+  const boundedQuery = { ...parsedQuery, limit: parsedQuery.limit ?? 16 };
+  assertComparisonConsistency(boundedQuery, normalizedPairs);
+  return { snapshotSha256, query: boundedQuery, pairCount: normalizedPairs.length, pairs: normalizedPairs };
 }
 
 /** Build the existing schema 2 receipt when an operator supplies a source revision. */
@@ -139,6 +154,7 @@ export function verifyHistoricalComparisonManifest(value: unknown): HistoricalCo
   }
   const verified = withDigest(base);
   if (verified.manifestSha256 !== manifestSha256) throw new Error('Comparison manifest digest mismatch.');
+  assertComparisonConsistency(base.query, canonicalPairs);
   return verified;
 }
 
@@ -200,7 +216,7 @@ const catalogReconstructionManifest = z.object({
   manifestSha256: sha256,
 }).strict();
 
-export function buildCatalogReconstructionManifest(associationId: string, associationInput: unknown, reconstructionInput: unknown) {
+function catalogReconstructionProjection(associationId: string, associationInput: unknown, reconstructionInput: unknown) {
   const association = historicalCatalogAssociation.parse(associationInput);
   const reconstruction = verifyHistoricalReconstructionManifest(reconstructionInput);
   if (historicalCatalogAssociationId(association) !== associationId || association.pairId !== reconstruction.pairId ||
@@ -208,19 +224,28 @@ export function buildCatalogReconstructionManifest(associationId: string, associ
       association.descendant.outerSha256 !== reconstruction.pair.descendant.outerSha256) {
     throw new Error('Catalog association and reconstruction identities do not match.');
   }
-  const projection = { kind: 'historical-catalog-reconstruction' as const, schemaVersion: 1 as const,
+  return { kind: 'historical-catalog-reconstruction' as const, schemaVersion: 1 as const,
     associationId, association, reconstruction };
+}
+
+function catalogReconstructionEnvelope(
+  projection: ReturnType<typeof catalogReconstructionProjection>, citation?: z.infer<typeof portableCitation>,
+) {
   const snapshotId = 'historical-catalog-reconstruction:' + portableDigest(projection);
-  const envelope = { ...projection, snapshotId, citation: buildPortableCitation(snapshotId) };
+  const envelope = { ...projection, snapshotId, citation: citation ?? buildPortableCitation(snapshotId) };
   return { ...envelope, manifestSha256: portableDigest(envelope) };
+}
+
+export function buildCatalogReconstructionManifest(associationId: string, associationInput: unknown, reconstructionInput: unknown) {
+  return catalogReconstructionEnvelope(catalogReconstructionProjection(associationId, associationInput, reconstructionInput));
 }
 
 export function verifyCatalogReconstructionManifest(value: unknown) {
   const parsed = catalogReconstructionManifest.parse(value);
-  const expected = buildCatalogReconstructionManifest(parsed.associationId, parsed.association, parsed.reconstruction);
-  if (expected.snapshotId !== parsed.snapshotId || expected.manifestSha256 !== parsed.manifestSha256 ||
-      portableDigest(parsed.citation) !== portableDigest(expected.citation)) {
+  const projection = catalogReconstructionProjection(parsed.associationId, parsed.association, parsed.reconstruction);
+  const verified = catalogReconstructionEnvelope(projection, parsed.citation);
+  if (verified.snapshotId !== parsed.snapshotId || verified.manifestSha256 !== parsed.manifestSha256) {
     throw new Error('Catalog reconstruction snapshot or manifest digest mismatch.');
   }
-  return expected;
+  return verified;
 }
