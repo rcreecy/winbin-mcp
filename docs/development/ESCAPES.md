@@ -2,6 +2,12 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-041 — Container closure commands reopened bounded receipts by path
+
+Requirements: IDX-003, SEC-001, V-HIST-01. On ba87ca3, both closure commands emitted a raw filesystem error containing the private input path when an adapter receipt was missing. Both checked the 128 KiB limit before reopening the receipt by path. The earlier entry-point proof supplied only present receipts.
+
+Both commands now validate and read bounded receipt bytes through the same descriptor before producing output or opening a ledger. Missing receipts return a path-free SNAPSHOT_UNAVAILABLE. Oversize, malformed and linked receipts are refused. Two retained checkpoint cases reproduced the original portable summaries and durable replay digests after exact receipt restoration. [Retained closure receipt proof](evidence/historical-b1-bounded-container-receipts-2026-12-11.json)
+
 ## ESC-040 — Historical metadata transport did not enforce the frozen method and body
 
 Requirements: SEC-001, DAT-002, VER-001. On `9955cbf`, the compiled capture helper let a substituted POST body, a GET on a POST profile, and a POST on a GET profile reach mocked DNS and HTTPS. The earlier tests checked URL admission and the expected CLI body. The direct transport boundary checked only the URL. The reproduction made zero network requests.
@@ -25,6 +31,8 @@ Every row in the aggregate reacquisition query now reports the outstanding requi
 Requirements: IDX-003, SEC-001, API-001. On `6f38625`, the historical input reader let the initial missing-leaf error escape as `ENOENT` with the local path. The existing bounded input checks exercised present and unsafe files. The added cleanup regression failed on the missing input.
 
 Initial absence now returns a typed `SNAPSHOT_UNAVAILABLE` with a path-free message. The existing file identity, link, size and digest checks still apply. Three retained CAB staging cycles returned the typed absence after removing verified disposable copies and refused same-size substituted bytes before the exact retained copies were restored. [Retained local recovery proof](evidence/historical-retained-local-recovery-2026-12-10.json)
+
+The assembly CLI used a separate retained-evidence reader on `c75993a`. A missing reviewed receipt or an absent local CAB leaf produced a raw path-bearing filesystem error. The reader now reports these absences as path-free `SNAPSHOT_UNAVAILABLE`. The retained KB5045520 trial refused both missing inputs before creating a stage. Restoring the exact local CAB then allowed the existing managed admission and cleanup, preserving the original CAB, receipt and ledger.
 
 ## ESC-032 — Equivalent dependency replay could add a second edge
 
