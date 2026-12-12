@@ -714,4 +714,17 @@ test('assembly-manifest projection reuses content while preserving exact package
     assert.notEqual(next.workId, shared.workId);
     assert.equal(next.reusedProjection, false);
   } finally { changed.close(); }
+
+  const legacySchema = new DatabaseSync(path);
+  try {
+    legacySchema.exec(`DROP TABLE historical_catalog_associations;
+      DROP TABLE historical_assembly_manifest_members;
+      DROP TABLE historical_assembly_manifest_work;
+      PRAGMA user_version=6;`);
+  } finally { legacySchema.close(); }
+  const legacyBytes = await readFile(path);
+  const legacy = new HistoricalLedger(path, { readOnly: true });
+  try { assert.equal(legacy.hasAssemblyManifest(first), false); }
+  finally { legacy.close(); }
+  assert.deepEqual(await readFile(path), legacyBytes);
 });
