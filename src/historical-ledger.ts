@@ -398,33 +398,46 @@ export class HistoricalLedger {
         projection.maximumDepth, projection.identityDeclarations, projection.providerElements));
   }
 
+  /** Validate the source membership and retained projection before starting a writer. */
+  checkAssemblyManifestAdmission(input: unknown): void {
+    this.prepareAssemblyManifestAdmission(input);
+  }
+
   /** Store a validated projection with its exact source membership, independently of the PE corpus. */
   commitAssemblyManifest(input: unknown) {
-    const value = historicalAssemblyManifestResult.parse(input);
-    const { memberName, memberSha256, memberBytes, extractorSha256, configurationSha256, projection } = value;
-    const workId = hash(['assembly-manifest-v1', memberSha256, extractorSha256, configurationSha256]);
-    const record = [workId, memberSha256, memberBytes, extractorSha256, configurationSha256, projection.namespace,
-      projection.elementCount, projection.maximumDepth, projection.identityDeclarations, projection.providerElements] as const;
     return this.transaction(() => {
-      const packages = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=? AND size=? LIMIT 2')
-        .all(value.packageSha256, value.sourceEvidenceSha256, value.packageBytes);
-      if (packages.length !== 1) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Assembly manifest has no unique exact admitted package.');
-      const packageId = String(packages[0]!.id);
-      const conflict = this.db.prepare(`
-        SELECT 1 FROM historical_assembly_manifest_members m JOIN historical_assembly_manifest_work w ON w.id=m.work_id
-        WHERE m.package_id=? AND m.member_name=? AND (w.member_sha256<>? OR w.member_bytes<>?) LIMIT 1`)
-        .get(packageId, memberName, memberSha256, memberBytes);
-      if (conflict) throw new WinbinError('INTEGRITY_FAILURE', 'Assembly manifest package member identity changed.');
-      const existing = this.db.prepare('SELECT * FROM historical_assembly_manifest_work WHERE id=?').get(workId);
-      if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(record)) {
-        throw new WinbinError('INTEGRITY_FAILURE', 'Assembly manifest projection conflicts with existing work.');
-      }
+      const { packageId, workId, memberName, record, existing } = this.prepareAssemblyManifestAdmission(input);
       if (!existing) this.db.prepare('INSERT INTO historical_assembly_manifest_work VALUES(?,?,?,?,?,?,?,?,?,?)').run(...record);
       const membership = this.db.prepare('SELECT 1 FROM historical_assembly_manifest_members WHERE package_id=? AND member_name=? AND work_id=?')
         .get(packageId, memberName, workId);
       if (!membership) this.db.prepare('INSERT INTO historical_assembly_manifest_members VALUES(?,?,?)').run(packageId, memberName, workId);
       return { packageId, workId, reusedProjection: Boolean(existing) };
     });
+  }
+
+  private prepareAssemblyManifestAdmission(input: unknown) {
+    const value = historicalAssemblyManifestResult.parse(input);
+    const { memberName, memberSha256, memberBytes, extractorSha256, configurationSha256, projection } = value;
+    const workId = hash(['assembly-manifest-v1', memberSha256, extractorSha256, configurationSha256]);
+    const record = [workId, memberSha256, memberBytes, extractorSha256, configurationSha256, projection.namespace,
+      projection.elementCount, projection.maximumDepth, projection.identityDeclarations, projection.providerElements] as const;
+    const packages = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=? AND size=? LIMIT 2')
+      .all(value.packageSha256, value.sourceEvidenceSha256, value.packageBytes);
+    if (packages.length !== 1) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Assembly manifest has no unique exact admitted package.');
+    const packageId = String(packages[0]!.id);
+    if (Number(this.db.prepare('PRAGMA user_version').get()?.user_version) < 7) {
+      return { packageId, workId, memberName, record, existing: undefined };
+    }
+    const conflict = this.db.prepare(`
+      SELECT 1 FROM historical_assembly_manifest_members m JOIN historical_assembly_manifest_work w ON w.id=m.work_id
+      WHERE m.package_id=? AND m.member_name=? AND (w.member_sha256<>? OR w.member_bytes<>?) LIMIT 1`)
+      .get(packageId, memberName, memberSha256, memberBytes);
+    if (conflict) throw new WinbinError('INTEGRITY_FAILURE', 'Assembly manifest package member identity changed.');
+    const existing = this.db.prepare('SELECT * FROM historical_assembly_manifest_work WHERE id=?').get(workId);
+    if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(record)) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Assembly manifest projection conflicts with existing work.');
+    }
+    return { packageId, workId, memberName, record, existing };
   }
 
   /** Validate reviewed reconstruction evidence on a read-only ledger before opening a writer. */

@@ -51,6 +51,9 @@ async function reduce(ledgerPath: string, packagePath: string) {
   } catch {
     throw new Error('Retained CAB identity or size could not be verified by the isolated parser.');
   }
+  const reader = new HistoricalLedger(ledgerPath, { readOnly: true });
+  try { reader.checkAssemblyManifestAdmission(result); }
+  finally { reader.close(); }
   const ledger = new HistoricalLedger(ledgerPath);
   try { return ledger.commitAssemblyManifest(result); }
   finally { ledger.close(); }
