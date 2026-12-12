@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtemp, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, realpath, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -88,7 +88,7 @@ test('compiled offline planner reads authority separately and emits redacted out
 });
 
 test('compiled reservation reopens exact work and enforces a cumulative budget across batches', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'winbin-reserve-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-reserve-')));
   const approvedPath = join(root, 'approved.json');
   const batchPath = join(root, 'batch.json');
   const journalPath = join(root, 'historical-acquisition-budget.sqlite');
