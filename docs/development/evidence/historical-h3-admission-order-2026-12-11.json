@@ -1,0 +1,209 @@
+{
+  "sourceRevision": "7f2407ea55453f5caeb95b0c14ac889b21121052",
+  "runtime": "v24.24.0",
+  "sqlite": "3.54.1",
+  "code": {
+    "dist/src/historical-package.js": "37557f951587924b040931f3de4a16bc04f2e7028834babd9858e48dc0bcadaa",
+    "dist/src/historical-input.js": "d94f3d0bb3b5f3682117ec8e7dd17181aa91f5258bfc2a0c0d96ab6e172fd5e3",
+    "dist/src/cab.js": "5a00bec4ff5d032e383301924a2851eb6302353207393e50dfd43bb0a6025ad0",
+    "dist/src/pe.js": "03663365387849224972f158daa8740ed111088c4cc975cdcc7daf3177f31fd1",
+    "dist/src/historical-html.js": "529608090093c3c383bd1f0b41bbdc2f9310bf08de427b76d8379aa88f803b8e",
+    "dist/src/catalog-dialog-post.js": "fc6ea5d73570eca09b9375e094b2a3352b09e44e9b97dc3cabd16312616d8c90",
+    "dist/src/historical-structural.js": "6be43e76e8cff7c1da313e887bb707298a535aa9670da5b44edcf6f1f8445d53",
+    "dist/src/historical-ledger.js": "44542f3e64761fecdedf29067c2ebfd41de2b1dff6c72b79f5beb29165570c2d",
+    "dist/src/historical-relationship.js": "7a7b031eb666484d75342c2880031bcbd86dd27947256972f610b57f54938b75",
+    "dist/src/core.js": "f5541b03c3a81ab613673c28eb12c6fd529814a2394550b9b44ee48106e692f5",
+    "dist/src/historical-comparison.js": "321a7d6da278b87acc35c20b59b85a08dbe73cba4ce90b93ebaf1db8f96dff7b",
+    "package-lock.json": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d"
+  },
+  "originalDigest": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "countsBefore": {
+    "packages": 8,
+    "artifacts": 70,
+    "observations": 70,
+    "extractions": 0,
+    "attempts": 6
+  },
+  "countsAfter": {
+    "packages": 10,
+    "artifacts": 70,
+    "observations": 72,
+    "extractions": 2,
+    "attempts": 8
+  },
+  "retainedSourceBindings": [
+    {
+      "updateId": "936e11a3-ab06-481f-83e2-a1a5cfdd5bab",
+      "kb": "KB5045520",
+      "detailSha256": "defa55383921a2cbc3b422c77274babe7f43c9efaa2bc2914e00a6fa0781b77e",
+      "declarationSha256": "4bf380840dbbce9bb6e45a3e6b9d79ede68bff756b052c1c8be98401161760ac",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "packageBytes": 9333093,
+      "independentPriorVersionReportSha256": "dd72947f4a91bf2d9a9e8e9515ca2fbc5ddf39a0546b0c937df693f113ffac47"
+    },
+    {
+      "updateId": "a21d8d4b-3c11-479b-922d-2f50fc9098bd",
+      "kb": "KB5046339",
+      "detailSha256": "b98e772486dfa14dde7bf58d8069672a42864a245e2fd2a34382e4897fb4d3d1",
+      "declarationSha256": "1081fa873316bdca7da4559fba3b1da17693a4dd18ecc9797ac9adcebc10bdf6",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "packageBytes": 9336913,
+      "independentPriorVersionReportSha256": "c95649fb476f5480bdcfbf2cba4b679ea44843649954beefb51427db4f19dbff"
+    }
+  ],
+  "schemaVersion": 1,
+  "evidenceClass": "retained upstream offline admission and portable query replay",
+  "driverSha256": "fbf5e47370a14ce1aace9042e50004a91078ee01206fdd95a36293ace94715b0",
+  "queryDriverSha256": "9a5de5cf4fd564dcaa94bddf7888a36c6f1fdc6f1257bb00950c904f90aad7ed",
+  "catalogRelationshipManifestSha256": "cd8245e006978754e96eded6b649b1548b999f9b7964defa1eb85f9099add996",
+  "serverManifestSha256": "1c38bbfedea9f08035833b09a32385c9a8c5bdbea8f0726f4e1bcf28dca8dcfb",
+  "forwardAndReverseTrials": [
+    {
+      "order": "forward",
+      "disposableDbSha256": "60364cb1bcac3604565a459adcc36cfa5e38ac56becd942dcb9d94139161cefc",
+      "privateReceiptSha256": "c922789f3c05a8b1077e64727fef0d08dface7996ec4eeb57b0bba5848afb141",
+      "admissionKbs": [
+        "KB5045520",
+        "KB5046339"
+      ],
+      "elapsedMs": 11923.143,
+      "cpu": {
+        "user": 1672000,
+        "system": 703000
+      },
+      "processPeakRssKiB": 196540
+    },
+    {
+      "order": "reverse",
+      "disposableDbSha256": "31d64183939d6b22a96c4bde15c654d8915d7720e9e2720d6faf5690fdefbd9b",
+      "privateReceiptSha256": "adc5e05a63ad1a66cbd60553b2e639f1fde753fbfea6c4f35b0b5eae3d6c7a60",
+      "admissionKbs": [
+        "KB5046339",
+        "KB5045520"
+      ],
+      "elapsedMs": 9175.531299999999,
+      "cpu": {
+        "user": 1641000,
+        "system": 516000
+      },
+      "processPeakRssKiB": 197648
+    }
+  ],
+  "queries": [
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "compatctrl.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "expected": "positive",
+      "pairs": 1,
+      "outputSha256": "9dcdea919ba677c22490081e3c7f8cb6cf616a6b8f5b3651fac1ac8e93ec0619",
+      "snapshotId": "historical:9950bff4f7e4dfaee29b220ed0c56acf756b30b274bfbd67a85432d52d20be3f",
+      "calls": 64
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "expected": "positive",
+      "pairs": 1,
+      "outputSha256": "1e2c105acf0d727c191abda3fc7f295bbf41bc12fbcb04e186f82723b52a5a57",
+      "snapshotId": "historical:df0bc1577df3194d094f3e34fa9f20a20d4d0a7d5298deab61b7116d77b85dc4",
+      "calls": 64
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x86",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "expected": "positive",
+      "pairs": 1,
+      "outputSha256": "9e50cd7b7899ef9e00f4452d2360f29f87d0e4f5dd9b04175c3e50bb225c862c",
+      "snapshotId": "historical:3ef99aec975cdbc3904a73d021e0e74e7acc59cd58835d3636d10f97d19071f5",
+      "calls": 64
+    },
+    {
+      "tool": "historical_reconstruction",
+      "query": {
+        "pairId": "a0fb5b20b198c02064e44d0397551d39bcbf6261bbcdbcebb3ef5eba60bcaef0"
+      },
+      "expected": "positive",
+      "pairs": null,
+      "outputSha256": "50f18eac91b0af344541b10f80b4cc6ccf7499dcb31144bd210afa49f109ff4a",
+      "snapshotId": "historical-reconstruction:edfa5c76a36edcf929fa23ee5c30d83b709568cde105d658de902f2360326ff1",
+      "calls": 64
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "product": "Windows Server",
+        "branch": "24H2",
+        "architecture": "x64",
+        "filename": "compatctrl.dll",
+        "limit": 1
+      },
+      "expected": "positive",
+      "pairs": 1,
+      "outputSha256": "bf1a1011482edf775c0a1e2dc25de26b6af6acc1807a634ce1237dcae3cdff49",
+      "snapshotId": "historical:6636a46b187e49bdb7dca968ec4753ee385d409e7e6c8ed8bc6046ce5725eea8",
+      "calls": 64
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "product": "Windows Server",
+        "branch": "24H2",
+        "architecture": "arm64",
+        "filename": "compatctrl.dll",
+        "limit": 1
+      },
+      "expected": "empty",
+      "pairs": 0,
+      "outputSha256": "311e57b43f9e45b954d5f5c2889c7c11683283fcfea29b8ab9b0fb7d6f09fcd2",
+      "snapshotId": "historical:7d3b09190fa901e41234145ac980faeb8b55f41ce9eb21b1e4414d833105a3de",
+      "calls": 64
+    }
+  ],
+  "checks": {
+    "identicalPortableOutputsAndSnapshots": true,
+    "distinctPackageAndObservationIdsAcrossProducts": true,
+    "sameUnderlyingArtifactPerVersionAcrossProducts": true,
+    "originalClientPairUnchanged": true,
+    "cliMcpAndCoreServerPairParity": true,
+    "wrongUpdateAndLedgerInputRefused": true,
+    "changedExtractorAndConfigurationRefused": true,
+    "retainedDatabaseUnchanged": true,
+    "disposableRootsRemoved": true,
+    "postReadbackSidecars": 0
+  },
+  "limits": "Two isolated admission orders with retained bytes. Different database digests are preserved. Server component continuity, installed applicability, broader strata, physical I/O and V-HIST-01 remain open.",
+  "scopedIdentities": [
+    {
+      "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+      "serverPackageId": "0fe956399dfeaecc409947ee3f386a3ec2dd98d6be3e434aa28d7dbf7c4018bf",
+      "serverObservationId": "8aa4784b9c1355917d305634fe71d97f2dc759bcb2cb0461d2609c1242c4e52c",
+      "clientPackageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+      "clientObservationId": "6c82c93e61a7c10b88aaac076067122e7e559009f002767248a518c46d66bfb3"
+    },
+    {
+      "artifactSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+      "serverPackageId": "7516a4e1cf28e879e830bbf88655424f3b4f89a854e726f66d92eb5d90d863f7",
+      "serverObservationId": "5b9fd5788827dfd43659d408908bf11c4003c6ab31854b3ddeb4ceebce80d16e",
+      "clientPackageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+      "clientObservationId": "ebf7cdbe0dd51c8ddd45c339972e46f2c92df25b747a54ec869b9e1e68ca5e86"
+    }
+  ]
+}
