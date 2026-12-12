@@ -1,0 +1,28 @@
+{
+  "revisionBaseline": "ba87ca33214b5d6a515505522ee5d0a38092247c",
+  "sourceDatabaseSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "evidence": [
+    {
+      "kb": "KB5043080",
+      "identity": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+      "closureHash": "236f0feeb4003c33113161b08c6e74ddfcf9a7f15df39dfb3baf67719980a944",
+      "adapterHash": "8641594c4ae4648e698b1efb2dab062d9b151dd06a094a35995036ba1b0c9720",
+      "summarySha256": "402e6f63df8853378d282cb37fea3d22e93f22bbf4b784ea75d127630653f613",
+      "databaseSha256": "62527382eb8b662d7c69ed0f8099aa27556390b4f26d974f2ab2eb73898845b8",
+      "missingBothRefusedBeforeWrites": true,
+      "exactReadback": true
+    },
+    {
+      "kb": "KB5048667",
+      "identity": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+      "closureHash": "e5269d55ab7b39a1585217e6795941c4b2fc887312bc214fdb9f6538f66d76fd",
+      "adapterHash": "c595afda0bd85ebebc7854c61b407a18b241f2288fdfe412b6413c96ff03d4c5",
+      "summarySha256": "ebc5f976e38c715f7484a037a552930d7c87f04e2abafec5dec424c2ed2278c6",
+      "databaseSha256": "62527382eb8b662d7c69ed0f8099aa27556390b4f26d974f2ab2eb73898845b8",
+      "missingBothRefusedBeforeWrites": true,
+      "exactReadback": true
+    }
+  ],
+  "originalInputsUnchanged": true,
+  "disposableCopiesRemoved": true
+}

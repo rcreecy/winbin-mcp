@@ -135,6 +135,10 @@ export interface HistoricalDependencyRow extends HistoricalDependencyEdge {
   fromPackageId: string;
   toPackageId: string | null;
 }
+type HistoricalDependencyMatch = Pick<HistoricalDependencyRow,
+  'fromPackageId' | 'toPackageId' | 'type' | 'status' | 'targetPackageSha256' |
+  'targetSourceEvidenceSha256' | 'architecture' | 'build' | 'branch' | 'reason'>;
+
 export interface HistoricalSearchRow {
   observationId: string; packageSha256: string; packageSize: number; upstreamPackageId: string | null; updateId: string | null;
   upstreamRevision: string | null; sourceUrl: string; sourceEvidenceSha256: string; artifactSha256: string; artifactSize: number;
@@ -224,6 +228,8 @@ export class HistoricalLedger {
           if (Number(version) < 7) this.migrateAssemblyManifestSchema();
           this.migrateCatalogAssociationSchema();
         }
+        // The initial database reads allow hot-journal recovery before subsequent statements are restricted.
+        if (recoverJournalOnly) this.db.exec('PRAGMA query_only=ON;');
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
           CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL,
@@ -378,6 +384,7 @@ export class HistoricalLedger {
   /** Check the exact committed projection and package membership without opening a writer. */
   hasAssemblyManifest(input: unknown): boolean {
     const value = historicalAssemblyManifestResult.parse(input);
+    if (Number(this.db.prepare('PRAGMA user_version').get()?.user_version) < 7) return false;
     const { memberSha256, memberBytes, extractorSha256, configurationSha256, projection } = value;
     return Boolean(this.db.prepare(`
       SELECT 1 FROM historical_assembly_manifest_members m JOIN historical_assembly_manifest_work w ON w.id=m.work_id
@@ -496,13 +503,17 @@ export class HistoricalLedger {
       digest: row[`${side}_sha256`], expectedDigest: row[`${side}_sha256`],
       manifestReceiptSha256: row[`${side}_manifest_sha256`],
     });
-    return historicalReconstructionPairSchema.parse({
+    const parsed = historicalReconstructionPairSchema.safeParse({
       profile: row.profile, component: row.component, filename: row.filename,
       architecture: row.architecture, language: row.language, publicKeyToken: row.public_key_token,
       baseline: endpoint('baseline'), descendant: endpoint('descendant'),
       reconstructionReceiptSha256: row.reconstruction_receipt_sha256,
       configurationSha256: row.configuration_sha256, implementationSha256: row.implementation_sha256,
     });
+    if (!parsed.success || historicalReconstructionPairId(parsed.data) !== id) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Stored reconstruction pair identity mismatch.');
+    }
+    return parsed.data;
   }
   private transaction<T>(work: () => T): T {
     this.db.exec('BEGIN IMMEDIATE');
@@ -1054,13 +1065,35 @@ export class HistoricalLedger {
     return this.projectDependency(this.db.prepare('SELECT * FROM historical_dependencies WHERE id=?').get(id) as Record<string, unknown>);
   }
   dependenciesForPackage(fromPackageSha256: string, fromSourceEvidenceSha256: string, limit = 16): Array<HistoricalDependencyRow> {
-    sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256); if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical dependency query limit.');
-    const fromRows = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=? LIMIT 2').all(fromPackageSha256, fromSourceEvidenceSha256);
-    if (fromRows.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Dependency query source identity is ambiguous; exact package provenance is required.');
-    const from = fromRows[0] as { id: string } | undefined;
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical dependency query limit.');
+    const from = this.dependencySource(fromPackageSha256, fromSourceEvidenceSha256);
     if (!from) return [];
     return (this.db.prepare('SELECT * FROM historical_dependencies WHERE from_package_id=? ORDER BY id LIMIT ?').all(from.id, limit) as Array<Record<string, unknown>>).map(row => this.projectDependency(row));
   }
+  /** Read one exact dependency independently of the bounded listing window. */
+  readExactDependency(fromPackageSha256: string, fromSourceEvidenceSha256: string,
+    match: HistoricalDependencyMatch): HistoricalDependencyRow | null {
+    const from = this.dependencySource(fromPackageSha256, fromSourceEvidenceSha256);
+    if (!from || from.id !== match.fromPackageId ||
+        !this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='historical_dependencies'").get()) return null;
+    const rows = this.db.prepare(`
+      SELECT * FROM historical_dependencies
+      WHERE from_package_id=? AND to_package_id IS ? AND edge_type=? AND status=?
+        AND target_package_sha256 IS ? AND target_source_evidence_sha256 IS ?
+        AND architecture IS ? AND build IS ? AND branch IS ? AND reason=?
+      LIMIT 2`).all(from.id, match.toPackageId, match.type, match.status, match.targetPackageSha256,
+        match.targetSourceEvidenceSha256, match.architecture, match.build, match.branch, match.reason) as Array<Record<string, unknown>>;
+    if (rows.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Exact historical dependency is ambiguous.');
+    return rows[0] ? this.projectDependency(rows[0]) : null;
+  }
+  private dependencySource(fromPackageSha256: string, fromSourceEvidenceSha256: string): { id: string } | undefined {
+    sha.parse(fromPackageSha256);
+    sha.parse(fromSourceEvidenceSha256);
+    const rows = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=? LIMIT 2').all(fromPackageSha256, fromSourceEvidenceSha256);
+    if (rows.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Dependency query source identity is ambiguous; exact package provenance is required.');
+    return rows[0] as { id: string } | undefined;
+  }
+
   private projectDependency(row: Record<string, unknown>): HistoricalDependencyRow {
     return { id: String(row.id), fromPackageId: String(row.from_package_id), toPackageId: row.to_package_id as string | null, type: row.edge_type as HistoricalDependencyEdgeType, status: row.status as HistoricalDependencyStatus, targetPackageSha256: row.target_package_sha256 as string | null, targetSourceEvidenceSha256: row.target_source_evidence_sha256 as string | null, architecture: row.architecture as string | null, build: row.build as string | null, language: row.language as string | null, branch: row.branch as string | null, reason: String(row.reason), evidenceSha256: String(row.evidence_sha256) };
   }
