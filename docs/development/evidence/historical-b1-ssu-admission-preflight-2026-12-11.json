@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "5049a590e0bf4f618b12de1c05c40bb3fa0ab47b",
+  "evidenceClass": "verified retained Microsoft inputs on disposable original schema-3 ledger copies",
+  "runtime": "Node 24.24.0",
+  "before": {
+    "phase": "red",
+    "checks": [
+      {
+        "code": "SNAPSHOT_UNAVAILABLE",
+        "before": 3,
+        "after": 8,
+        "unchanged": false
+      },
+      {
+        "code": "INVALID_INPUT",
+        "before": 3,
+        "after": 8,
+        "unchanged": false
+      }
+    ],
+    "recovered": null,
+    "exactOriginalLedgerSha256": "ee45c5feb96ca6393e6e66ac64a6de63c60b0e31129fb8e8d3645746b61987df",
+    "originalsUnchanged": true
+  },
+  "after": {
+    "phase": "green",
+    "checks": [
+      {
+        "code": "SNAPSHOT_UNAVAILABLE",
+        "before": 3,
+        "after": 3,
+        "unchanged": true
+      },
+      {
+        "code": "INVALID_INPUT",
+        "before": 3,
+        "after": 3,
+        "unchanged": true
+      }
+    ],
+    "recovered": {
+      "edgeId": "589125fc9404533ddec8aa615ade00bf499ccbc6f399f51a0b988faabc32405c",
+      "committedLedgerSha256": "231d06e25cafaacc51b454221b1e5f1bb67754d8cf7641850b275f1a6c1a8a25",
+      "reusedBytesStable": true,
+      "layoutLimitPreserved": true
+    },
+    "exactOriginalLedgerSha256": "ee45c5feb96ca6393e6e66ac64a6de63c60b0e31129fb8e8d3645746b61987df",
+    "originalsUnchanged": true
+  },
+  "trialDriverSha256": "773eb29c179ba547b8695a9776904d92ddd3201cfb2f7ed34c9345ddf955f506"
+}
