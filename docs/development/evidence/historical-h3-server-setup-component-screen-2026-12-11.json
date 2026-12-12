@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "146b7179b3df03a73e248b470a1adeb740e8647b",
+  "runtime": "v24.24.0",
+  "referenceSha256": "0650654313b9a6ae6952a473a7b1f76dacbbb89b5f7156a1614c67afb7132d42",
+  "driverSha256": "10a3205c0c433da7faebe33f6b65df1834b73fcaf0df33e18a1c5d3088271d40",
+  "code": {
+    "cab": "5a00bec4ff5d032e383301924a2851eb6302353207393e50dfd43bb0a6025ad0",
+    "historical-input": "d94f3d0bb3b5f3682117ec8e7dd17181aa91f5258bfc2a0c0d96ab6e172fd5e3",
+    "errors": "4a41cc2240fb3cc052d3c2788a97100b34a59a7e62051ace23cd7172f31bb48c"
+  },
+  "limits": {
+    "cabinetBytes": 10000000,
+    "members": 64,
+    "metadataPerMember": 262144,
+    "metadataBytes": 524288,
+    "childMs": 12000,
+    "childOutputBytes": 4096,
+    "heapMiB": 160
+  },
+  "fixtureControls": {
+    "literalAndEncoding": true,
+    "suffixAliasRejected": true,
+    "invalidEncodingTyped": true
+  },
+  "controls": {
+    "wrongArtifactRefused": true,
+    "metadataScreens": 0
+  },
+  "subjects": [
+    {
+      "kb": "KB5045520",
+      "updateId": "936e11a3-ab06-481f-83e2-a1a5cfdd5bab",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "packageBytes": 9333093,
+      "artifactSha256": "53395103ac4eccd6174c371d8d397233a7fbf1f440cd206807271703bd1f4160",
+      "artifactBytes": 198088,
+      "fileVersion": "10.0.26100.2033",
+      "memberCount": 57,
+      "catalogMembers": 0,
+      "selectedMetadata": [
+        {
+          "extension": "man",
+          "bytes": 2481,
+          "sha256": "324a7868f10604d49262a0adcc6d5317d5d9271578c4ece52a7f06cae9c109a0",
+          "state": "screened",
+          "reference": false
+        },
+        {
+          "extension": "man",
+          "bytes": 1935,
+          "sha256": "3fc6c87d3d8e54c99a139152dc464bb853245ee0bbdc8f0177e66acbb9c3cd51",
+          "state": "screened",
+          "reference": false
+        }
+      ],
+      "trials": [
+        {
+          "wallMilliseconds": 162.7131,
+          "cpuMicroseconds": 172000,
+          "processPeakRssKiB": 96624
+        },
+        {
+          "wallMilliseconds": 165.4959,
+          "cpuMicroseconds": 188000,
+          "processPeakRssKiB": 126240
+        }
+      ]
+    },
+    {
+      "kb": "KB5046339",
+      "updateId": "a21d8d4b-3c11-479b-922d-2f50fc9098bd",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "packageBytes": 9336913,
+      "artifactSha256": "e6e4dfeb25cbd1e2cb0d3c4ec665536e97573902ee4ca066f95b2d740f17d583",
+      "artifactBytes": 198048,
+      "fileVersion": "10.0.26100.2154",
+      "memberCount": 57,
+      "catalogMembers": 0,
+      "selectedMetadata": [
+        {
+          "extension": "man",
+          "bytes": 1935,
+          "sha256": "3fc6c87d3d8e54c99a139152dc464bb853245ee0bbdc8f0177e66acbb9c3cd51",
+          "state": "screened",
+          "reference": false
+        },
+        {
+          "extension": "man",
+          "bytes": 2481,
+          "sha256": "324a7868f10604d49262a0adcc6d5317d5d9271578c4ece52a7f06cae9c109a0",
+          "state": "screened",
+          "reference": false
+        }
+      ],
+      "trials": [
+        {
+          "wallMilliseconds": 152.6277,
+          "cpuMicroseconds": 220000,
+          "processPeakRssKiB": 115300
+        },
+        {
+          "wallMilliseconds": 154.4383,
+          "cpuMicroseconds": 171000,
+          "processPeakRssKiB": 120900
+        }
+      ]
+    }
+  ],
+  "networkRequests": 0,
+  "materializedMembers": 0
+}
