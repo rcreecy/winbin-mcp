@@ -378,6 +378,7 @@ export class HistoricalLedger {
   /** Check the exact committed projection and package membership without opening a writer. */
   hasAssemblyManifest(input: unknown): boolean {
     const value = historicalAssemblyManifestResult.parse(input);
+    if (Number(this.db.prepare('PRAGMA user_version').get()?.user_version) < 7) return false;
     const { memberSha256, memberBytes, extractorSha256, configurationSha256, projection } = value;
     return Boolean(this.db.prepare(`
       SELECT 1 FROM historical_assembly_manifest_members m JOIN historical_assembly_manifest_work w ON w.id=m.work_id
