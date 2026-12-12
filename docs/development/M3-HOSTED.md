@@ -32,6 +32,12 @@ Benchmarks report maximum **sampled logical file bytes**, sample count and per-p
 
 GitHub API traffic uses only fixed HTTPS routes, validated/pinned public IPv4 addresses, no redirects, a 15-second deadline, 64 KiB streamed response limit and 32 KiB write-body limit. The selected 2026-03-10 API version was confirmed by an actual read-only response header. Error bodies and credentials are not logged.
 
+## Readback with the patched runtime
+
+The read-only collector on main revision ba87ca33214b5d6a515505522ee5d0a38092247c rechecked the original hosted processing run and its fresh-run reuse. Live state still matched the committed evidence byte for byte, including the exact durable head, generation, attempt count and snapshot. The original hosted jobs ran on Node 24.15.0. The current maintenance workflow pins Node 24.24.0.
+
+Two fresh local restores on Node 24.24.0 reconstructed that same one-observation snapshot from the validated hosted checkpoint. Both produced the same 20,480-byte database digest. Repeating the restore preserved the database bytes, and a substituted snapshot was refused before SQLite opened. Both scratch copies were removed. The local restore exercises the same restore function as the hosted worker. A hosted run on the patched workflow, broader historical maintenance, and M4 release and clean-client acceptance remain separate. [Readback and restore receipt](evidence/m3-hosted-checkpoint-readback-2026-12-11.json)
+
 ## Recovery and deferred work
 
 Retry by a new manual dispatch or rerun of the whole workflow, so a fresh claim is obtained. Rerunning an isolated worker/reducer with an old owner fails closed. If finalization cannot complete, the durable processing claim remains visible and recovery requires a verified terminal owner. Local user maintenance keeps its explicit stale-file-lock inspection policy.

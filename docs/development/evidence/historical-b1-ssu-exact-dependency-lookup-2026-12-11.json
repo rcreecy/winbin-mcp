@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "5049a590e0bf4f618b12de1c05c40bb3fa0ab47b",
+  "evidenceClass": "retained upstream with authored unrelated-edge and duplicate controls",
+  "runtime": "Node 24.24.0",
+  "red": {
+    "baselineReceiptSha256": "2aedf159b8d88a1b2a1c81adc6f0bf64acfe1d597f1311997a88abe05fbbf877",
+    "unrelatedEdges": 16,
+    "existingEdgeHidden": true,
+    "ledgerUnchanged": true
+  },
+  "green": {
+    "baselineReceiptSha256": "2aedf159b8d88a1b2a1c81adc6f0bf64acfe1d597f1311997a88abe05fbbf877",
+    "unrelatedEdges": 16,
+    "matchedEdge": "7a56c197e3d76201c48b157546d56af6cde85288cbfff5a98019905f5b64d355",
+    "baselineLedgerSha256": "0cd9e99be5cd136171769d45391317beb1233dfffffc6eb083cf57b81d9324c3",
+    "sourceManifestSha256": "3b3a9d7aed2186b7965d45971a496c1ced13d988c62ee32532809c5ba9efa2b0",
+    "targetManifestSha256": "4ef1c410d3c1a0714475599cd54926f0bf9b5bcd9d31c47b3cc9a002087cefd9",
+    "retainedCabSha256": "10e9f80d035daa48927aded636d82972614d05c83593f1d262d881d264de86e3",
+    "decoyLedgerUnchanged": true,
+    "duplicateRefused": true,
+    "duplicateLedgerUnchanged": true,
+    "exactReplay": true,
+    "layoutFiles": 267
+  },
+  "trialDriverSha256": "0999501e8b4c6681724d01ba53439ae1611b0d72c8576e92fa29ae112ad6f9e8"
+}

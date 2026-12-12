@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "retained upstream, owned process observations",
+  "revision": "f79a9ad34b249b23c08e7e34948a4f1ab10e53bc",
+  "node": "v24.24.0",
+  "sourceDatabaseSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "entrySha256": "c22277a1969c54a2f351c43fbac9ee7e3dfe57f3644fd806288a8c468a486e00",
+  "verifierSha256": "e2684e8383295c5a7b2f938eef0d34c04cb16d492a7a57dc7227ef6f8ba673bd",
+  "samplerSha256": "d7291d1c70610d715b7317ffa85ce2281baf4ed5052aa3e7b343d61c4eef51a1",
+  "inputs": [
+    {
+      "kb": "KB5045520",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "receiptSha256": "9f76c3b67dd7db6c543035df9d4df583ae308352d384a92e3c1b23a814bac8ab",
+      "controlDbSha256": "ef23152a6663849149ae2ae983381059acd508a5f21fe4d23517c3afceaa7c39"
+    },
+    {
+      "kb": "KB5046339",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "receiptSha256": "18a2798a7c46cd73d274ac69629e30c10728fb375af3d2fe1bdd38894f58e92e",
+      "controlDbSha256": "dcaa7da12021177b00425f93e244cbced83ba2359075ab3486204d3404e19c95"
+    }
+  ],
+  "results": [
+    {
+      "trial": 1,
+      "observation": {
+        "verifiedOverlap": true,
+        "sampleElapsedMs": 607.923,
+        "privateBytes": [
+          29839360,
+          18989056
+        ],
+        "workingSetBytes": [
+          50839552,
+          40112128
+        ]
+      },
+      "admissionReceipts": [
+        {
+          "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": false
+        },
+        {
+          "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": false
+        }
+      ],
+      "batchWallMs": 907.2061
+    },
+    {
+      "trial": 2,
+      "observation": {
+        "verifiedOverlap": true,
+        "sampleElapsedMs": 472.7826,
+        "privateBytes": [
+          14127104,
+          11350016
+        ],
+        "workingSetBytes": [
+          34824192,
+          32460800
+        ]
+      },
+      "admissionReceipts": [
+        {
+          "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": false
+        },
+        {
+          "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": false
+        }
+      ],
+      "batchWallMs": 891.3106
+    },
+    {
+      "trial": 3,
+      "observation": {
+        "verifiedOverlap": true,
+        "sampleElapsedMs": 497.7528,
+        "privateBytes": [
+          2859008,
+          7892992
+        ],
+        "workingSetBytes": [
+          28061696,
+          29540352
+        ]
+      },
+      "admissionReceipts": [
+        {
+          "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": false
+        },
+        {
+          "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": false
+        }
+      ],
+      "batchWallMs": 951.0589
+    },
+    {
+      "trial": 4,
+      "observation": {
+        "verifiedOverlap": true,
+        "sampleElapsedMs": 495.7749,
+        "privateBytes": [
+          12582912,
+          9150464
+        ],
+        "workingSetBytes": [
+          33488896,
+          31625216
+        ]
+      },
+      "admissionReceipts": [
+        {
+          "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": false
+        },
+        {
+          "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": false
+        }
+      ],
+      "batchWallMs": 891.8486
+    }
+  ],
+  "unchangedInputs": true,
+  "copiesRemoved": true
+}
