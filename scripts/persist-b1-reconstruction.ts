@@ -88,13 +88,17 @@ const descendant = endpoint(descendantClosureId, result.outputs.descendant);
 if (result.forward.outerSha256 !== descendant.outerSha256 || baseline.digest !== baseline.expectedDigest ||
     descendant.digest !== descendant.expectedDigest) throw new Error('Reconstruction outer container or independent digest changed.');
 
+const pair = {
+  profile: 'pa31-reverse-forward-v1', component: resultComponent.name, filename,
+  architecture: resultComponent.architecture, language: resultComponent.language, publicKeyToken: resultComponent.publicKeyToken,
+  baseline, descendant, reconstructionReceiptSha256: result.receipt.resultSha256,
+  configurationSha256: result.receipt.dispatchSha256, implementationSha256: result.code.workerSha256,
+};
+const reader = new HistoricalLedger(ledgerPath, { readOnly: true });
+try { reader.checkReconstructionPairAdmission(pair); }
+finally { reader.close(); }
 const ledger = new HistoricalLedger(ledgerPath);
 try {
-  const id = ledger.commitReconstructionPair({
-    profile: 'pa31-reverse-forward-v1', component: resultComponent.name, filename,
-    architecture: resultComponent.architecture, language: resultComponent.language, publicKeyToken: resultComponent.publicKeyToken,
-    baseline, descendant, reconstructionReceiptSha256: result.receipt.resultSha256,
-    configurationSha256: result.receipt.dispatchSha256, implementationSha256: result.code.workerSha256,
-  });
+  const id = ledger.commitReconstructionPair(pair);
   process.stdout.write(`${JSON.stringify({ id, pair: ledger.reconstructionPair(id) })}\n`);
 } finally { ledger.close(); }

@@ -421,31 +421,45 @@ export class HistoricalLedger {
     });
   }
 
+  /** Validate reviewed reconstruction evidence on a read-only ledger before opening a writer. */
+  checkReconstructionPairAdmission(input: unknown): void {
+    this.prepareReconstructionPairAdmission(input);
+  }
+
   /** Admit reconstructed identities from a reviewed offline result and separate manifest evidence. */
   commitReconstructionPair(input: unknown): string {
+    return this.transaction(() => {
+      const { id, record, existing } = this.prepareReconstructionPairAdmission(input);
+      if (!existing) this.db.prepare(`INSERT INTO historical_reconstruction_pairs VALUES(${record.map(() => '?').join(',')})`).run(...record);
+      return id;
+    });
+  }
+
+  private prepareReconstructionPairAdmission(input: unknown) {
     const parsed = historicalReconstructionPairSchema.safeParse(input);
     if (!parsed.success) throw new WinbinError('INTEGRITY_FAILURE', 'Reconstruction requires distinct component versions and matching independent digests.');
     const value = parsed.data;
     const { baseline, descendant } = value;
+    if (!this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='container_closures'").get()) {
+      throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Reconstruction has no matching admitted retained container closure.');
+    }
+    const closure = this.db.prepare('SELECT id FROM container_closures WHERE id=? AND outer_sha256=?');
+    for (const endpoint of [baseline, descendant]) {
+      if (!closure.get(endpoint.closureId, endpoint.outerSha256)) {
+        throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Reconstruction has no matching admitted retained container closure.');
+      }
+    }
     const identity = [value.profile, value.component, value.filename, value.architecture, value.language, value.publicKeyToken] as const;
     const id = historicalReconstructionPairId(value);
     const record = [id, ...identity, baseline.closureId, baseline.version, baseline.bytes, baseline.digest, baseline.manifestReceiptSha256,
       descendant.closureId, descendant.version, descendant.bytes, descendant.digest, descendant.manifestReceiptSha256,
       value.reconstructionReceiptSha256, value.configurationSha256, value.implementationSha256] as const;
-    return this.transaction(() => {
-      const closure = this.db.prepare('SELECT id FROM container_closures WHERE id=? AND outer_sha256=?');
-      for (const endpoint of [baseline, descendant]) {
-        if (!closure.get(endpoint.closureId, endpoint.outerSha256)) {
-          throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Reconstruction has no matching admitted retained container closure.');
-        }
-      }
-      const existing = this.db.prepare('SELECT * FROM historical_reconstruction_pairs WHERE id=?').get(id);
-      if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(record)) {
-        throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting reconstruction evidence requires explicit reconciliation.');
-      }
-      if (!existing) this.db.prepare(`INSERT INTO historical_reconstruction_pairs VALUES(${record.map(() => '?').join(',')})`).run(...record);
-      return id;
-    });
+    const existing = this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='historical_reconstruction_pairs'").get()
+      ? this.db.prepare('SELECT * FROM historical_reconstruction_pairs WHERE id=?').get(id) : undefined;
+    if (existing && JSON.stringify(Object.values(existing)) !== JSON.stringify(record)) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting reconstruction evidence requires explicit reconciliation.');
+    }
+    return { id, record, existing };
   }
 
   /** Bind independently reviewed Catalog declarations to the existing closure identities. */
