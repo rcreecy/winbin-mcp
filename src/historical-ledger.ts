@@ -499,13 +499,17 @@ export class HistoricalLedger {
       digest: row[`${side}_sha256`], expectedDigest: row[`${side}_sha256`],
       manifestReceiptSha256: row[`${side}_manifest_sha256`],
     });
-    return historicalReconstructionPairSchema.parse({
+    const parsed = historicalReconstructionPairSchema.safeParse({
       profile: row.profile, component: row.component, filename: row.filename,
       architecture: row.architecture, language: row.language, publicKeyToken: row.public_key_token,
       baseline: endpoint('baseline'), descendant: endpoint('descendant'),
       reconstructionReceiptSha256: row.reconstruction_receipt_sha256,
       configurationSha256: row.configuration_sha256, implementationSha256: row.implementation_sha256,
     });
+    if (!parsed.success || historicalReconstructionPairId(parsed.data) !== id) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Stored reconstruction pair identity mismatch.');
+    }
+    return parsed.data;
   }
   private transaction<T>(work: () => T): T {
     this.db.exec('BEGIN IMMEDIATE');
