@@ -13,9 +13,13 @@ test('assembly cleanup waits for the active lease, durable result and an exact r
   await writeFile(source, bytes);
   const identity = { resultSha256: '1'.repeat(64), packageBytes: bytes.length,
     packageSha256: createHash('sha256').update(bytes).digest('hex') };
+  const absent = join(parent, 'private-absent.cab');
+  const absence = { code: 'SNAPSHOT_UNAVAILABLE', message: 'Retained evidence input is unavailable locally.' };
+  await assert.rejects(stageHistoricalAssemblyInput(parent, absent, identity), absence);
   const stage = await stageHistoricalAssemblyInput(parent, source, identity);
   const payload = join(stage, 'package.cab');
   const clean = (committed: boolean, original = source) => cleanHistoricalAssemblyStage(stage, original, identity, () => committed);
+  await assert.rejects(clean(true, absent), absence);
   await assert.rejects(clean(false), { code: 'SNAPSHOT_UNAVAILABLE' });
   await assert.rejects(clean(true, payload), { code: 'INVALID_INPUT' });
   await withHistoricalAssemblyStage(stage, identity, async path => {
