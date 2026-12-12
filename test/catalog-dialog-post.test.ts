@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { historicalServerLcuUpdateIds, projectCatalogDialogPost } from '../src/catalog-dialog-post.js';
+import { historicalServerLcuUpdateIds, historicalWindows10PreviewUpdateId, projectCatalogDialogPost } from '../src/catalog-dialog-post.js';
 import { WinbinError } from '../src/errors.js';
 
 const updateId = 'a21d8d4b-3c11-479b-922d-2f50fc9098bd';
@@ -33,7 +33,7 @@ test('dialog POST projection binds response bytes and fixed delivery shape', () 
 test('dialog projection admits declared MSU files only for the exact selected LCU IDs', () => {
   const makeFixture = (id: string, extension: string, host = 'catalog.sf.dl.delivery.mp.microsoft.com') =>
     Buffer.from(fixture.replace(updateId, id).replace('.cab', extension).replace('catalog.sf.dl.delivery.mp.microsoft.com', host));
-  for (const id of [...Object.values(historicalServerLcuUpdateIds), '303d0d14-506a-4edb-8462-71ef4eb747ca']) {
+  for (const id of [...Object.values(historicalServerLcuUpdateIds), '303d0d14-506a-4edb-8462-71ef4eb747ca', historicalWindows10PreviewUpdateId]) {
     const msu = makeFixture(id, '.msu');
     const digest = createHash('sha256').update(msu).digest('hex');
     const result = projectCatalogDialogPost(msu, digest, id);
