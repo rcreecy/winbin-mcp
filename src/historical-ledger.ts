@@ -224,6 +224,8 @@ export class HistoricalLedger {
           if (Number(version) < 7) this.migrateAssemblyManifestSchema();
           this.migrateCatalogAssociationSchema();
         }
+        // The initial database reads allow hot-journal recovery before subsequent statements are restricted.
+        if (recoverJournalOnly) this.db.exec('PRAGMA query_only=ON;');
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
           CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL,
