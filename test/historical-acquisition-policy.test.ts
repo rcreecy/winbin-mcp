@@ -56,6 +56,24 @@ test('rejects duplicate work and charges the worst-case attempt budget', () => {
   assert.throws(() => plan([cab, other], sha(bytes(tighter)), time, tighter), { code: 'RESOURCE_LIMIT' });
 });
 
+test('large MSU planning reserves exact bytes and rejects insufficient scratch or prerequisites', () => {
+  const size = 768_099_976;
+  const msu = { ...cab, size, format: 'msu', branch: '23H2', architecture: 'x64',
+    privateLocator: cab.privateLocator.replace('sample.cab', 'earlier-servicing.msu') };
+  const grant = { ...policy,
+    scopes: [{ source: msu.source, format: msu.format, product: msu.product, branch: msu.branch, architecture: msu.architecture,
+      rightsEvidenceSha256: 'a'.repeat(64) }],
+    limits: { ...policy.limits, fileBytes: size, transferBytes: size * 2, retainedBytes: size, scratchBytes: size },
+  };
+  const accepted = plan([msu], sha(bytes(grant)), time, grant);
+  assert.equal(accepted.mode, 'planning-only');
+  assert.deepEqual(accepted.reservation, { packages: 1, requests: 2, transferBytes: size * 2, retainedBytes: size,
+    scratchBytes: size, wallMs: 1000 });
+  const tighter = { ...grant, limits: { ...grant.limits, scratchBytes: size - 1 } };
+  assert.throws(() => plan([msu], sha(bytes(tighter)), time, tighter), { code: 'RESOURCE_LIMIT' });
+  assert.throws(() => plan([{ ...msu, prerequisiteEvidenceSha256: null }], sha(bytes(grant)), time, grant), { code: 'INVALID_INPUT' });
+});
+
 test('compiled offline planner reads authority separately and emits redacted output', async () => {
   const root = await mkdtemp(join(tmpdir(), 'winbin-policy-'));
   const approvedPath = join(root, 'approved.json');

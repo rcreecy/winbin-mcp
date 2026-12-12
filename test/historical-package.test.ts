@@ -11,6 +11,7 @@ import { inspectHistoricalPackage, inspectHistoricalPackageMembers, validateHist
 import type { HistoricalPackageDescriptor } from '../src/historical-package.js';
 import { inspectCab } from '../src/cab.js';
 import { admitHistoricalStructuralResult } from '../src/historical-structural.js';
+import { reconcileHistoricalMemberSize } from '../src/historical-member-reconciliation.js';
 import { WinbinError } from '../src/errors.js';
 
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
@@ -277,4 +278,83 @@ test('retained manifest CAB verifier requires isolation and emits only exact ver
   const mismatch = spawnSync(process.execPath, [...permissions, ...args], options);
   assert.notEqual(mismatch.status, 0);
   assert.equal(mismatch.stdout, '');
+});
+
+
+test('retained member reconciliation preserves observed sizes and fails closed on context and relationships', () => {
+  const artifact = pe();
+  const entries = [{ name: 'one/selected.dll', bytes: artifact }];
+  const context = { product: 'Windows 11', branch: '24H2', architecture: 'x64', kb: 'KB1234567' };
+  const from = (contents: Buffer) => ({
+    schemaVersion: 1, packageFile: 'synthetic.cab', descriptor: descriptor(contents),
+    context: { ...context, sourceEvidenceSha256: 'b'.repeat(64), observedAt: '2026-12-12T00:00:00.000Z', build: null },
+    prerequisites: { status: 'unresolved', evidenceSha256: null, ids: [] },
+  });
+  const bytes = cab(entries), manifest = from(bytes), report = inspectHistoricalPackageMembers(bytes, manifest.descriptor);
+  const declared = { schemaVersion: 1, evidenceSha256: 'c'.repeat(64), context, filename: 'selected.dll',
+    packageSha256: manifest.descriptor.sha256, representation: 'cab-member', bytes: 384 };
+  const compare = (vendor: unknown) => reconcileHistoricalMemberSize(vendor, manifest, report, 'd'.repeat(64));
+
+  const conflict = compare(declared);
+  assert.equal(conflict.reconciliation, 'conflicting');
+  assert.equal(conflict.comparison, 'different');
+  assert.equal(conflict.deltaBytes, 128);
+  assert.equal(conflict.declared.bytes, 384);
+  assert.equal(conflict.observed.members[0]!.bytes, 512);
+  assert.equal(conflict.observed.members[0]!.sha256, digest(artifact));
+  assert.deepEqual(conflict.relationships, { contentIdentity: 'unestablished', installedApplicability: 'unestablished', continuity: 'unestablished' });
+
+  const equal = compare({ ...declared, bytes: 512 });
+  assert.equal(equal.reconciliation, 'consistent');
+  assert.deepEqual(equal.relationships, conflict.relationships);
+  assert.equal(compare({ ...declared, bytes: null }).reconciliation, 'missing-attribute');
+  assert.equal(compare({ ...declared, filename: 'absent.dll' }).reconciliation, 'missing-attribute');
+  assert.equal(compare({ ...declared, packageSha256: null, representation: 'installed-file' }).reconciliation, 'different-representation');
+  assert.equal(compare({ ...declared, packageSha256: null, representation: 'unspecified' }).reconciliation, 'ambiguous-context');
+  assert.equal(compare({ ...declared, context: { ...context, architecture: 'arm64' } }).deltaBytes, null);
+  assert.throws(() => compare({ ...declared, relationship: 'same' }), /Unrecognized key/);
+  assert.throws(() => reconcileHistoricalMemberSize(declared, { ...manifest, descriptor: { ...manifest.descriptor,
+    sha256: 'e'.repeat(64) } }, report, 'd'.repeat(64)), code('INTEGRITY_FAILURE'));
+
+  const multiple = cab([...entries, { name: 'two/selected.dll', bytes: pe(false) }]), multipleManifest = from(multiple);
+  const ambiguous = reconcileHistoricalMemberSize({ ...declared, packageSha256: multipleManifest.descriptor.sha256 },
+    multipleManifest, inspectHistoricalPackageMembers(multiple, multipleManifest.descriptor), 'd'.repeat(64));
+  assert.equal(ambiguous.reconciliation, 'ambiguous-context');
+  assert.equal(ambiguous.deltaBytes, null);
+  assert.equal(ambiguous.observed.members.length, 2);
+});
+
+
+test('offline member reconciliation CLI binds both evidence files and emits no paths', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'winbin-size-reconciliation-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const packageBytes = cab();
+  const expected = descriptor(packageBytes);
+  const context = { product: 'Windows 11', branch: '24H2', architecture: 'x64', kb: 'KB1234567' };
+  const manifest = { schemaVersion: 1, packageFile: 'synthetic.cab', descriptor: expected,
+    context: { ...context, observedAt: '2026-12-12T00:00:00.000Z', sourceEvidenceSha256: 'a'.repeat(64), build: null },
+    prerequisites: { status: 'none', evidenceSha256: 'b'.repeat(64), ids: [] } };
+  const report = Buffer.from(JSON.stringify({ experiment: 'B0-NATIVE-JOB', result: {
+    experiment: 'B0-OFFLINE', schemaVersion: 1, mode: 'structural', workerRuns: 1, reused: false,
+    manifest, result: inspectHistoricalPackageMembers(packageBytes, expected),
+  } }));
+  const declaration = Buffer.from(JSON.stringify({ schemaVersion: 1, evidenceSha256: 'c'.repeat(64), context,
+    packageSha256: null, filename: 'selected.dll', bytes: 384, representation: 'unspecified' }));
+  const reportPath = join(root, 'report.json'), declarationPath = join(root, 'declared.json');
+  await writeFile(reportPath, report);
+  await writeFile(declarationPath, declaration);
+  const script = fileURLToPath(new URL('../scripts/reconcile-historical-member-size.js', import.meta.url));
+  const run = (reportDigest: string, declarationDigest: string) =>
+    spawnSync(process.execPath, [script, reportPath, reportDigest, declarationPath, declarationDigest], {
+      encoding: 'utf8', timeout: 5000, maxBuffer: 65536, windowsHide: true,
+    });
+  const valid = run(digest(report), digest(declaration));
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal(JSON.parse(valid.stdout).reconciliation, 'ambiguous-context');
+  assert.equal(valid.stdout.includes(root), false);
+  for (const invalid of [run('0'.repeat(64), digest(declaration)), run(digest(report), '0'.repeat(64))]) {
+    assert.equal(invalid.status, 1);
+    assert.equal(invalid.stdout, '');
+    assert.equal(invalid.stderr.includes(root), false);
+  }
 });
