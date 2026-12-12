@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "authorized live metadata with independent offline replay",
+  "kb5041585Head": {
+    "sourceRevision": "2e76fbb06f730c0a49a4e7845c92ddef375a08e3",
+    "dispatchSha256": "8b05a16b232736620c06deba8517489c3e021cb8c063aa7c8afef1137e653efb",
+    "sourceSha256": "96911f5b6904d858fcc513138fd02d3822286d23a186635383e366750c6987ed",
+    "privateReceiptSha256": "0f9a1bda3f7901fdfd1dcec59460d18ce04be6bc96dff9c34a406fb6720dac62",
+    "method": "HEAD",
+    "status": 200,
+    "maximumHeaderBytes": 16384,
+    "deadlineMs": 30000,
+    "elapsedMs": 779,
+    "requests": 1,
+    "bodyBytesRead": 0,
+    "contentLength": 768099976,
+    "declaredUpdateSizeBytes": 768099976,
+    "manifestSha256": "3e312f170d7e1a791c99b4ae26a7e82eadaff0cc1e84bbf3a9783d32d9c1c6bf",
+    "declaredFileSha256": "98468e49abc8be5413e304f08a21e26558d7dd5ecf56a3863f874dce62bca1a3"
+  },
+  "kb5045520Arm64": {
+    "sourceRevision": "1f8059a5116b5ec9b96c2e6a9ca31f287c636552",
+    "sourceCi": "48876351666",
+    "method": "POST",
+    "updateId": "dd8a6bc2-a4b4-477e-8b8f-4a7f0c547fd1",
+    "requestBodySha256": "53a84930015bc82adb9b4d759308e823c228338b40efed2a5f9aca38ff575c90",
+    "status": 200,
+    "requests": 1,
+    "maximumResponseBytes": 2097152,
+    "deadlineMs": 30000,
+    "elapsedMs": 579,
+    "responseBytes": 40831,
+    "responseSha256": "0c283bb88a5170b90fd523ac53f7c790d6c4058d1ee11c78aec96235ea9d5cde",
+    "declaration": {
+      "fileCount": 1,
+      "extension": "cab",
+      "architecture": "arm64",
+      "declaredBytes": null,
+      "sha1Base64": "dQTWwKZryTguN3BvN1NzyzQEtlQ=",
+      "sha256Base64": "YYAvPoT97Orrc15HZ7DwXooaJ0WCjwKHFaJEDqCTIDA="
+    },
+    "offlineReplay": {
+      "declaredSha256": "YYAvPoT97Orrc15HZ7DwXooaJ0WCjwKHFaJEDqCTIDA=",
+      "declaredSha1": "dQTWwKZryTguN3BvN1NzyzQEtlQ=",
+      "normalizedSha256": "8008f301307e8cdedcd508f32a7027b4c4ac15e2aac7e4d94beb1d274b059f8d",
+      "manifestSha256": "ebd0eae23aadba34229af0359548565711c28ad8dcbbabeb3c257f2ac69172f8",
+      "captureSha256": "70722177ccffbca428ad77584f0faa1bd4ee20604afcaeb77f561fa87914db27"
+    }
+  },
+  "kb5041580Search": {
+    "sourceRevision": "2e76fbb06f730c0a49a4e7845c92ddef375a08e3",
+    "sourceCi": "48894924503",
+    "method": "GET",
+    "requests": 1,
+    "maximumResponseBytes": 2097152,
+    "deadlineMs": 30000,
+    "elapsedMs": 259,
+    "responseBytes": 40777,
+    "responseSha256": "7a151633bc754dc910a143020147c6b1c90ad7b776e14357842bfac51909be22",
+    "priorParserOutcome": "unsupported-catalog-summary",
+    "replay": {
+      "captureReportSha256": "97915f7c8fc068243590a23fc9462119da319be2ba679eb0162158a353ab5d0d",
+      "parserBundleSha256": "ff5c0da5eaa1d61dd5d3ad6ffc77e96c611c1b486ae4f4765a6632e3da455dcd",
+      "normalizedSha256": "dd3d0511d137fc0656394696d2b4f38d5d6835c1497f686e2a24856c2287cc3b",
+      "normalizedBytes": 1475,
+      "coverage": {
+        "releaseAssertions": 0,
+        "updateIdentities": 0,
+        "packageFileAssertions": 0,
+        "packageFilesUnobservedUpdates": 0,
+        "historicalPackageDenominator": null,
+        "queries": [
+          {
+            "evidenceId": "h0-windows10-search-0",
+            "extraction": "parsed",
+            "pagination": "terminal"
+          }
+        ]
+      },
+      "diagnostics": [
+        {
+          "evidenceId": "h0-windows10-search-0",
+          "state": "declared-query-no-results",
+          "returnedRows": 0,
+          "declaredMatches": 0,
+          "page": null,
+          "pages": null,
+          "driverRows": 0,
+          "requestedKbPresent": false,
+          "detailFields": null
+        }
+      ],
+      "networkRequests": 0
+    }
+  },
+  "totalRequests": 3,
+  "redirects": 0,
+  "retries": 0,
+  "payloadDownloads": 0,
+  "limitations": [
+    "The HEAD Content-Length is a provider response claim for the exact file locator. No file bytes were retrieved or hashed.",
+    "The ARM64 file locator and package digests are declaration-only. Package availability and independent verification remain open.",
+    "The Windows 10 no-results outcome is confined to this exact Catalog query and response. It does not establish absence or historical availability.",
+    "Raw response bodies and package locators remain private. No admission, installed applicability, or V-HIST-01 acceptance is established."
+  ]
+}

@@ -228,6 +228,26 @@ test('Windows 10 held-out Catalog search records matching rows without assuming 
   assert.equal(parse(html.replace('(KB5041580)', '(KB5041585)'), url).inventory.evidence[0]!.extraction, 'unsupported');
 });
 
+test('Windows 10 Catalog explicitly declares no results for the exact query', () => {
+  const url = 'https://www.catalog.update.microsoft.com/Search.aspx?q=KB5041580';
+  const marker = '<span id="ctl00_catalogBody_noResultText">We did not find any results for </span>';
+  const html = '<table id="ctl00_catalogBody_ResultsHeaderTable"><tr><td>' + marker +
+    '<span id="ctl00_catalogBody_searchString">&quot;KB5041580&quot;</span></td></tr></table>' +
+    '<div id="tableContainer"> </div>';
+  const result = parse(html, url);
+  assert.equal(result.diagnostics.state, 'declared-query-no-results');
+  assert.equal(result.diagnostics.declaredMatches, 0);
+  assert.equal(result.inventory.evidence[0]!.extraction, 'parsed');
+  assert.equal(result.inventory.evidence[0]!.pagination, 'terminal');
+  assert.deepEqual(result.inventory.updates, []);
+  assert.equal(reconcileHistoricalInventory(result.inventory).coverage.historicalPackageDenominator, null);
+  for (const ambiguous of [html.replace('KB5041580', 'KB5041585'), html.replace(marker, marker + marker),
+    html.replace('> </div>', '>Unexpected content</div>'),
+    html + '<table id = "ctl00_catalogBody_updateMatches"></table>']) {
+    assert.equal(parse(ambiguous, url).inventory.evidence[0]!.extraction, 'unsupported');
+  }
+});
+
 test('held-out Windows 10 history selects one dated 22H2 release assertion', () => {
   const heading = '<h2 id="windows-10-release-history">Windows 10 release history</h2>';
   const version = '<strong>Version 22H2 (OS build 19045)</strong>';
