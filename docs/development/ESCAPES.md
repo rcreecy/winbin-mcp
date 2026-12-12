@@ -32,6 +32,8 @@ Requirements: IDX-003, SEC-001, API-001. On `6f38625`, the historical input read
 
 Initial absence now returns a typed `SNAPSHOT_UNAVAILABLE` with a path-free message. The existing file identity, link, size and digest checks still apply. Three retained CAB staging cycles returned the typed absence after removing verified disposable copies and refused same-size substituted bytes before the exact retained copies were restored. [Retained local recovery proof](evidence/historical-retained-local-recovery-2026-12-10.json)
 
+The assembly CLI used a separate retained-evidence reader on `c75993a`. A missing reviewed receipt or an absent local CAB leaf produced a raw path-bearing filesystem error. The reader now reports these absences as path-free `SNAPSHOT_UNAVAILABLE`. The retained KB5045520 trial refused both missing inputs before creating a stage. Restoring the exact local CAB then allowed the existing managed admission and cleanup, preserving the original CAB, receipt and ledger.
+
 ## ESC-032 — Equivalent dependency replay could add a second edge
 
 Requirements: IDX-003–004, ADR-021, V-HIST-01. On `eba8964`, a disposable copy of the retained x64 checkpoint ledger accepted a blocked reconstruction edge and then stored a second row for the same fields in a different object-key order. The ID was derived from the caller's object serialization.
