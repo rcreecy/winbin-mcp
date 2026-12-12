@@ -91,7 +91,7 @@ export async function observeSymbolRedirect(value: string, timeoutMs = 30_000) {
   });
 }
 
-async function resolveProviderAddress(url: URL, signal: AbortSignal): Promise<string> {
+export async function resolveProviderAddress(url: URL, signal: AbortSignal): Promise<string> {
   let abort: () => void = () => {};
   let address;
   try {
@@ -108,7 +108,7 @@ async function resolveProviderAddress(url: URL, signal: AbortSignal): Promise<st
   return address.address;
 }
 
-function transportOptions(signal: AbortSignal, address: string): import('node:https').RequestOptions {
+export function transportOptions(signal: AbortSignal, address: string): import('node:https').RequestOptions {
   return {
     signal, family: 4,
     headers: { 'User-Agent': 'winbin-mcp/0.0.0 bounded-research', 'Accept-Encoding': 'identity' },

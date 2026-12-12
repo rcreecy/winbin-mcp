@@ -58,3 +58,13 @@ The future dispatcher must check the current policy before handing out a worker 
 ## ARM64 KB5045520
 
 The maintainer's one-time direction applied only to the exact ARM64 GET, which completed and consumed the grant. The CAB stays in private acquisition staging. The [maintainer decision record](KB5045520-ACQUISITION-RIGHTS.md) records the receipt and checks pending for processing and any continued retention.
+
+## Exact KB5041585 transfer
+
+The developer-only `--transfer-kb5041585` mode accepts the fixed Windows 11 23H2 x64 Catalog MSU identity and one attempt. Use the normal offline planner and reservation first. The trusted operator binds the independently reviewed source revision and confined custody disposition in the campaign receipt. Alongside `WINBIN_HISTORICAL_ACTIVE_POLICY_SHA256`, the operator selects `WINBIN_HISTORICAL_ACTIVE_TRANSFER_SHA256` as the SHA-256 of the UTF-8 compact JSON object with these properties in order: `mode` equal to `transfer-kb5041585`, `planSha256` from the reserved plan, `reservationRoot` and `custodyRoot` from the exact canonical private directories checked by `safeRoot`. Use one authoritative reservation workspace for this candidate. Changing policy or custody does not reset an attempt in that workspace.
+
+```text
+node dist/scripts/plan-historical-acquisition.js --transfer-kb5041585 <policy.json> <batch.json> <reservation-workspace> <private-custody>
+```
+
+Before opening the network stream the command requires the exact reservation, passes the existing space and custody checks and exclusively creates and flushes the candidate's attempt record in the reservation workspace. An interrupted or failed attempt remains spent. Do not remove the record or switch reservation workspaces to retry. The transfer uses one IPv4-pinned HTTPS GET, a 16 KiB header cap, no redirect or retry, exact HTTP 200 length and unencoded body, and the reviewed attempt deadline. It verifies the full raw SHA-256 and publishes only to private content-addressed custody. An already verified private object can be read back with no transfer. The reviewed command does not inspect the MSU, approve retention beyond the campaign decision or authorize public output.
