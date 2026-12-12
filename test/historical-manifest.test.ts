@@ -106,6 +106,24 @@ test('historical package manifest reader uses one bounded safe file and preserve
   const read = readHistoricalPackageManifest(path);
   assert.deepEqual(JSON.parse((await readFile(path)).toString('utf8')), read);
 });
+test('ARM64 manifest rejects invalid UTF-8 instead of changing provenance text', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'winbin-manifest-utf8-'));
+  t.after(async () => { await rm(root, { recursive: true, force: true }); });
+  const valid = fixture();
+  valid.context.architecture = 'arm64';
+  valid.context.product = 'Windows 11 — ARM64';
+  const exact = Buffer.from(JSON.stringify(valid));
+  const exactPath = join(root, 'valid.json');
+  await writeFile(exactPath, exact, { flag: 'wx' });
+  assert.deepEqual(readHistoricalPackageManifest(exactPath), valid);
+  const corrupted = Buffer.from(exact);
+  const offset = exact.indexOf(Buffer.from('—'));
+  assert.ok(offset >= 0);
+  corrupted[offset] = 0xff;
+  const corruptPath = join(root, 'invalid.json');
+  await writeFile(corruptPath, corrupted, { flag: 'wx' });
+  assert.throws(() => readHistoricalPackageManifest(corruptPath), { code: 'INVALID_INPUT' });
+});
 test('historical package manifest reader refuses oversized and redirected leaves', async t => {
   const root = await mkdtemp(join(tmpdir(), 'winbin-manifest-bounds-'));
   t.after(async () => { await rm(root, { recursive: true, force: true }); });

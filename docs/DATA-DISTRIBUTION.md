@@ -19,6 +19,8 @@ The project must never publicly host, mirror, proxy or redistribute Microsoft ex
 
 These controls bind the supported routes. The byte checks reject binary data and unexpected structure. Encoded payloads hidden in otherwise valid text, intentional workflow bypasses and discretionary uploads still require source review and control of publishing credentials. Any new outbound route requires explicit review of its inputs, exact output format, resource limits and negative tests before activation.
 
+The [Research Charter](../RESEARCH-CHARTER.md) applies to all project-controlled channels, including workflow logs and summaries, external AI service inputs and container images. Keep private input handling separate from publication and authenticated client synchronization. See [architecture](ARCHITECTURE.md#data-flows) for hosted environment eligibility and [rights-holder concerns](../SECURITY.md#rights-holder-concerns) for the correction and restriction process.
+
 ## CI lifecycle
 Discover every 12 hours and manually; compare durable ledger; queue bounded batches. Start with four parallel workers max. Jobs process packages individually, persist permitted intermediate metadata and retry state; serialize reduction/publication with compare-and-swap against prior generation. Any future workflow artifacts or caches may contain only explicitly approved metadata and cannot serve as durable state. Design chaining around GitHub token-trigger restrictions. Validate current runner limits, schedule inactivity rules, release limits and acceptable-use policy. Backfill manual and bounded; local worker fallback. No paid runners. No release or large backfill without approval.
 
