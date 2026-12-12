@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "retained upstream exact raw identity verification",
+  "runtime": "v24.24.0",
+  "sourceBase": "ddc3b590047bb5dcbe891991222ee90fb5961d53",
+  "verifierSha256": "c90acba93d234471ac86dbda1571f6aea98401d766085363b64307b79234caa1",
+  "entryPointSha256": "38f65d79f7f9442c3850bd8d31f00717faae47c24fdac96a847c1b59e657efbd",
+  "reviewedExpectedRangeEvidenceSha256": "68866af996de04ab4a53c2e52bca85bbdd3d930ed172bfb1b8f43cf5500c480b",
+  "packages": [
+    {
+      "kb": "KB5043080",
+      "first": {
+        "schemaVersion": 1,
+        "bytes": 533761740,
+        "sha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+        "ranges": [
+          {
+            "offset": 33175040,
+            "bytes": 386541934,
+            "sha256": "c346fa2157661721c5308a4035b172bfa576c278dc06f8b78095b504faf86fcb"
+          },
+          {
+            "offset": 419716974,
+            "bytes": 113666182,
+            "sha256": "43738faac82aafb3975ad81e82c3e738940236ebdc10d4d605c17aea08bccdbf"
+          }
+        ],
+        "readBufferBytes": 1048576,
+        "elapsedMs": 2297.6476000000002,
+        "cpuMicros": {
+          "user": 2062000,
+          "system": 219000
+        },
+        "peakProcessRssKiB": 38580
+      },
+      "repeat": {
+        "schemaVersion": 1,
+        "bytes": 533761740,
+        "sha256": "819632610a101af11c72907fb13ff05b5fb4222c0e263ee9a03bcc1d1d5f26a4",
+        "ranges": [
+          {
+            "offset": 33175040,
+            "bytes": 386541934,
+            "sha256": "c346fa2157661721c5308a4035b172bfa576c278dc06f8b78095b504faf86fcb"
+          },
+          {
+            "offset": 419716974,
+            "bytes": 113666182,
+            "sha256": "43738faac82aafb3975ad81e82c3e738940236ebdc10d4d605c17aea08bccdbf"
+          }
+        ],
+        "readBufferBytes": 1048576,
+        "elapsedMs": 2106.7289,
+        "cpuMicros": {
+          "user": 1984000,
+          "system": 125000
+        },
+        "peakProcessRssKiB": 38680
+      }
+    },
+    {
+      "kb": "KB5048667",
+      "first": {
+        "schemaVersion": 1,
+        "bytes": 533699199,
+        "sha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+        "ranges": [
+          {
+            "offset": 32613106,
+            "bytes": 394292083,
+            "sha256": "fc54961545559c5e89a5957579691a8842e8e8338b728cf1523c0a229e7f4502"
+          },
+          {
+            "offset": 426905189,
+            "bytes": 106471798,
+            "sha256": "5eddc7db8d7e7eec1f5bd596749a4b6e8dfeaf4e1144fed3b7bbb6086005ccc9"
+          }
+        ],
+        "readBufferBytes": 1048576,
+        "elapsedMs": 2725.8055,
+        "cpuMicros": {
+          "user": 2375000,
+          "system": 328000
+        },
+        "peakProcessRssKiB": 38608
+      },
+      "repeat": {
+        "schemaVersion": 1,
+        "bytes": 533699199,
+        "sha256": "63a8c38fe98ad1516edc9a500c05d9023fe9a056f8e973a83c521cddf91feeeb",
+        "ranges": [
+          {
+            "offset": 32613106,
+            "bytes": 394292083,
+            "sha256": "fc54961545559c5e89a5957579691a8842e8e8338b728cf1523c0a229e7f4502"
+          },
+          {
+            "offset": 426905189,
+            "bytes": 106471798,
+            "sha256": "5eddc7db8d7e7eec1f5bd596749a4b6e8dfeaf4e1144fed3b7bbb6086005ccc9"
+          }
+        ],
+        "readBufferBytes": 1048576,
+        "elapsedMs": 2246.2599,
+        "cpuMicros": {
+          "user": 1969000,
+          "system": 282000
+        },
+        "peakProcessRssKiB": 38684
+      }
+    }
+  ],
+  "wrongRealRangeDigest": "INTEGRITY_FAILURE",
+  "networkRequests": 0,
+  "materializedMemberBytes": 0,
+  "limitations": [
+    "Outer identities and expected raw member ranges were established by a prior retained observation.",
+    "This verifies exact supplied bytes and ranges on one handle. It does not discover ranges, decode nested formats, acquire packages or establish broader historical coverage.",
+    "Wall and CPU values are read-only process observations. Filesystem cache state and physical disk I/O were not controlled."
+  ]
+}
