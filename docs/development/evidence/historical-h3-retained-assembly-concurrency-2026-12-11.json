@@ -1,0 +1,334 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "retained upstream CABs, supported local assembly admission",
+  "source": "675d3f9da6e902c924dd98a1f45a161487a5d871",
+  "runtime": "v24.24.0",
+  "sourceSchema": 6,
+  "admittedSchema": 8,
+  "sourceDatabaseSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+  "entrySha256": "c22277a1969c54a2f351c43fbac9ee7e3dfe57f3644fd806288a8c468a486e00",
+  "verifierSha256": "e2684e8383295c5a7b2f938eef0d34c04cb16d492a7a57dc7227ef6f8ba673bd",
+  "driverSha256": "a99c80115bdae2681c4ca54cdcd45ea90401cd494b9593159ada918a71c2f363",
+  "packageInputs": [
+    {
+      "kb": "KB5045520",
+      "packageSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+      "packageBytes": 9333093,
+      "receiptSha256": "9f76c3b67dd7db6c543035df9d4df583ae308352d384a92e3c1b23a814bac8ab"
+    },
+    {
+      "kb": "KB5046339",
+      "packageSha256": "e83488a7adc22b45e130ab230c878fd457118e2e05e995a5f8f6d7e38e8df613",
+      "packageBytes": 9336913,
+      "receiptSha256": "18a2798a7c46cd73d274ac69629e30c10728fb375af3d2fe1bdd38894f58e92e"
+    }
+  ],
+  "parserLimits": {
+    "timeoutMs": 15000,
+    "stdoutMaxBytes": 2048,
+    "heapMiB": 96,
+    "permission": "read-only Node worker"
+  },
+  "samples": [
+    {
+      "mode": "serial",
+      "attemptOrder": [
+        "KB5045520",
+        "KB5046339"
+      ],
+      "concurrent": false,
+      "first": [
+        {
+          "kb": "KB5045520",
+          "result": {
+            "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 610.8931
+        },
+        {
+          "kb": "KB5046339",
+          "result": {
+            "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 568.2050999999999
+        }
+      ],
+      "exactRetry": {
+        "kb": "KB5045520",
+        "result": {
+          "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": true
+        },
+        "wallMs": 518.2333999999998
+      },
+      "wallMs": 1739.8736000000001,
+      "disk": [
+        {
+          "bytes": 3276800,
+          "sha256": "ef23152a6663849149ae2ae983381059acd508a5f21fe4d23517c3afceaa7c39"
+        },
+        {
+          "bytes": 3276800,
+          "sha256": "dcaa7da12021177b00425f93e244cbced83ba2359075ab3486204d3404e19c95"
+        }
+      ]
+    },
+    {
+      "mode": "paired",
+      "attemptOrder": [
+        "KB5046339",
+        "KB5045520"
+      ],
+      "concurrent": true,
+      "first": [
+        {
+          "kb": "KB5046339",
+          "result": {
+            "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 586.4468999999997
+        },
+        {
+          "kb": "KB5045520",
+          "result": {
+            "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 589.1545000000001
+        }
+      ],
+      "exactRetry": {
+        "kb": "KB5046339",
+        "result": {
+          "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": true
+        },
+        "wallMs": 464.98849999999993
+      },
+      "wallMs": 1087.7811,
+      "disk": [
+        {
+          "bytes": 3276800,
+          "sha256": "ef23152a6663849149ae2ae983381059acd508a5f21fe4d23517c3afceaa7c39"
+        },
+        {
+          "bytes": 3276800,
+          "sha256": "dcaa7da12021177b00425f93e244cbced83ba2359075ab3486204d3404e19c95"
+        }
+      ]
+    },
+    {
+      "mode": "refusal",
+      "attemptOrder": [
+        "KB5045520",
+        "KB5046339"
+      ],
+      "concurrent": true,
+      "first": [
+        {
+          "kb": "KB5045520",
+          "result": {
+            "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 511.9079999999999
+        },
+        {
+          "kb": "KB5046339",
+          "refusal": "isolated-parser-identity",
+          "wallMs": 317.0061999999998
+        },
+        {
+          "kb": "KB5046339",
+          "result": {
+            "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 497.81219999999985
+        }
+      ],
+      "exactRetry": {
+        "kb": "KB5045520",
+        "result": {
+          "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": true
+        },
+        "wallMs": 459.77469999999994
+      },
+      "wallMs": 1508.098,
+      "disk": [
+        {
+          "bytes": 3276800,
+          "sha256": "ef23152a6663849149ae2ae983381059acd508a5f21fe4d23517c3afceaa7c39"
+        },
+        {
+          "bytes": 3276800,
+          "sha256": "dcaa7da12021177b00425f93e244cbced83ba2359075ab3486204d3404e19c95"
+        }
+      ]
+    },
+    {
+      "mode": "serial",
+      "attemptOrder": [
+        "KB5046339",
+        "KB5045520"
+      ],
+      "concurrent": false,
+      "first": [
+        {
+          "kb": "KB5046339",
+          "result": {
+            "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 518.3009999999995
+        },
+        {
+          "kb": "KB5045520",
+          "result": {
+            "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 551.9704999999994
+        }
+      ],
+      "exactRetry": {
+        "kb": "KB5046339",
+        "result": {
+          "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": true
+        },
+        "wallMs": 455.59590000000026
+      },
+      "wallMs": 1560.1756999999998,
+      "disk": [
+        {
+          "bytes": 3276800,
+          "sha256": "ef23152a6663849149ae2ae983381059acd508a5f21fe4d23517c3afceaa7c39"
+        },
+        {
+          "bytes": 3276800,
+          "sha256": "dcaa7da12021177b00425f93e244cbced83ba2359075ab3486204d3404e19c95"
+        }
+      ]
+    },
+    {
+      "mode": "paired",
+      "attemptOrder": [
+        "KB5045520",
+        "KB5046339"
+      ],
+      "concurrent": true,
+      "first": [
+        {
+          "kb": "KB5045520",
+          "result": {
+            "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 588.8759
+        },
+        {
+          "kb": "KB5046339",
+          "result": {
+            "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 582.8266000000003
+        }
+      ],
+      "exactRetry": {
+        "kb": "KB5045520",
+        "result": {
+          "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": true
+        },
+        "wallMs": 457.3788000000004
+      },
+      "wallMs": 1074.4152999999997,
+      "disk": [
+        {
+          "bytes": 3276800,
+          "sha256": "ef23152a6663849149ae2ae983381059acd508a5f21fe4d23517c3afceaa7c39"
+        },
+        {
+          "bytes": 3276800,
+          "sha256": "dcaa7da12021177b00425f93e244cbced83ba2359075ab3486204d3404e19c95"
+        }
+      ]
+    },
+    {
+      "mode": "refusal",
+      "attemptOrder": [
+        "KB5046339",
+        "KB5045520"
+      ],
+      "concurrent": true,
+      "first": [
+        {
+          "kb": "KB5046339",
+          "result": {
+            "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 529.1558000000005
+        },
+        {
+          "kb": "KB5045520",
+          "refusal": "isolated-parser-identity",
+          "wallMs": 333.8123999999998
+        },
+        {
+          "kb": "KB5045520",
+          "result": {
+            "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+            "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+            "reusedProjection": false
+          },
+          "wallMs": 494.78869999999915
+        }
+      ],
+      "exactRetry": {
+        "kb": "KB5046339",
+        "result": {
+          "packageId": "7420c1fc34cc4698d8b16b8030fab1d8560fd7f3cb1e69109cb11d75fc04f92f",
+          "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+          "reusedProjection": true
+        },
+        "wallMs": 445.7384000000002
+      },
+      "wallMs": 1504.7794999999996,
+      "disk": [
+        {
+          "bytes": 3276800,
+          "sha256": "ef23152a6663849149ae2ae983381059acd508a5f21fe4d23517c3afceaa7c39"
+        },
+        {
+          "bytes": 3276800,
+          "sha256": "dcaa7da12021177b00425f93e244cbced83ba2359075ab3486204d3404e19c95"
+        }
+      ]
+    }
+  ],
+  "originalInputsUnchanged": true,
+  "trialCopiesRemoved": true
+}

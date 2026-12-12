@@ -113,6 +113,12 @@ test('B0 hot-journal recovery verifies both digests and preserves the stopped re
   assert.equal(inspected.attempt.id, attempt);
   assert.equal(inspected.attempt.status, 'running');
   assert.equal(inspected.attempt.memoryReserved, 2 * 1024 ** 3);
+  const recoveryOnly = new HistoricalLedger(path, { recoverJournalOnly: true });
+  try {
+    assert.equal(recoveryOnly.attempt(attempt)?.status, 'running');
+    assert.throws(() => recoveryOnly.interrupt(attempt, 'a'.repeat(64)), /read.?only/i);
+  } finally { recoveryOnly.close(); }
+  assert.deepEqual(await readFile(path), clean);
   const inactive = Buffer.alloc(1024);
   await writeFile(journal, inactive);
   await assert.rejects(run('--recover-journal-stopped', root, hash(clean), hash(inactive)), /SNAPSHOT_UNAVAILABLE.*does not require/i);
