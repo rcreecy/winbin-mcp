@@ -42,7 +42,8 @@ for (const job of jobs) {
   assert.equal(job.head_sha, metadata.head_sha);
   assert.equal(job.status, 'completed');
   assert.equal(job.conclusion, 'success');
-  assert.ok(Number.isSafeInteger(job.run_attempt) && job.run_attempt > 0 && job.run_attempt <= metadata.run_attempt);
+  assert.ok(Number.isSafeInteger(job.run_attempt) && job.run_attempt > 0);
+  assert.equal(job.run_attempt, metadata.run_attempt, 'Job belongs to a different CI run attempt.');
   jobReceipts[name] = { jobId: job.id, attempt: job.run_attempt };
   const logs: string = (await run('gh', ['run', 'view', id, '--repo', 'https://github.com/' + repository, '--job', String(job.id), '--log'],
     { timeout: 30000, maxBuffer: 2 * 1024 * 1024, windowsHide: true })).stdout;
