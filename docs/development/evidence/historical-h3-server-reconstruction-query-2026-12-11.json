@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "985c5b87ef49efbce935450922147b6a9daa5ee0",
+  "node": "v24.24.0",
+  "sqlite": "3.54.1",
+  "bounds": {
+    "testsPerScope": 129,
+    "scopes": 4,
+    "childDeadlineMs": 5000,
+    "childOutputBytes": 131072,
+    "ledgerBytes": 4194304,
+    "responseBytes": 65536
+  },
+  "provenance": {
+    "baseLedgerSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+    "admittedLedgerSha256": "fd55f4c8be6a78519bbc4ce1f5caf7c8bc49bf4e5fa064c772a11399e6aa222a",
+    "reviewedAssociationSha256": "29d28c7aca04328895f7e3a6db5bee7d7f54397cbc2481d825067eefc48e5048",
+    "declarationsSha256": "7ab51c115ac37b4e06495203899975eabc71c6cdf657b5431d0abb050840d109",
+    "schemaSha256": "5fef600b2abd7edf0ad5fa658e40d031ee20632ca15ab918ded6060abd902238",
+    "coreSha256": "f5541b03c3a81ab613673c28eb12c6fd529814a2394550b9b44ee48106e692f5",
+    "ledgerCodeSha256": "0a8873c4759019d07d0051f872e76b38dfef34c9824624497e7268b026968af5",
+    "probeSha256": "77bcf65908900a0a32870bd72b571c89fbcb8ee89490b6a65809dbe1b937441c",
+    "driverSha256": "e3998f1f55a6e673ed9b78a3f224b199b42ca39b61cc6709e967f6c9aacb85df",
+    "configurationSha256": "6a63ab4b136a5d19e03dccbbc009351fa6fce1ca6ea372170c89866206442ef7"
+  },
+  "counts": {
+    "historical_reconstruction_pairs": 1,
+    "container_closures": 2,
+    "historical_catalog_associations": 1
+  },
+  "queryPlans": {
+    "pair": [
+      "SEARCH r USING INDEX sqlite_autoindex_historical_reconstruction_pairs_1 (id=?)",
+      "SEARCH b USING INDEX sqlite_autoindex_container_closures_1 (id=?)",
+      "SEARCH d USING INDEX sqlite_autoindex_container_closures_1 (id=?)"
+    ],
+    "association": [
+      "SEARCH historical_catalog_associations USING INDEX sqlite_autoindex_historical_catalog_associations_1 (id=?)"
+    ]
+  },
+  "scopedManifestSha256": "26af1b36764834994165be3a9b74504b23ab5d9030c74860d0ee6658fcd7aa86",
+  "scopedSnapshotId": "historical-catalog-reconstruction:1b9941a4e02384bfe48f802d499e098dd36394351f7f9b9b9b707b11b0992a08",
+  "cliMcpParity": true,
+  "unchanged": true,
+  "evidenceClass": "retained Microsoft declarations and exact prior offline reconstruction",
+  "trials": [
+    {
+      "open": {
+        "ms": 16.08789999999999,
+        "cpuUs": {
+          "user": 15000,
+          "system": 0
+        }
+      },
+      "groups": [
+        {
+          "name": "unscoped",
+          "queries": 129,
+          "expectedSha256": "50f18eac91b0af344541b10f80b4cc6ccf7499dcb31144bd210afa49f109ff4a",
+          "expectedCode": "ok",
+          "bytes": 2439,
+          "firstMs": 6.947000000000003,
+          "repeatP50Ms": 0.34799999999998477,
+          "repeatP95Ms": 0.5689000000000135,
+          "repeatMaxMs": 0.7325999999999908,
+          "cpuUs": {
+            "user": 63000,
+            "system": 31000
+          }
+        },
+        {
+          "name": "server-catalog",
+          "queries": 129,
+          "expectedSha256": "82c020c66a2db403a67bb24649090ebf20cc060c4323ba8aba3499b942530383",
+          "expectedCode": "ok",
+          "bytes": 4249,
+          "firstMs": 3.426599999999979,
+          "repeatP50Ms": 0.6091000000000122,
+          "repeatP95Ms": 1.0427999999999997,
+          "repeatMaxMs": 2.6029000000000053,
+          "cpuUs": {
+            "user": 78000,
+            "system": 16000
+          }
+        },
+        {
+          "name": "unadmitted-association",
+          "queries": 129,
+          "expectedSha256": "e39b98eb54aaa668a6ab82f878fe6ed56f844717194ac7a96904ecafe9d5d831",
+          "expectedCode": "NO_MATCH",
+          "bytes": 136,
+          "firstMs": 0.6224999999999454,
+          "repeatP50Ms": 0.44589999999999463,
+          "repeatP95Ms": 0.5656000000000176,
+          "repeatMaxMs": 0.72950000000003,
+          "cpuUs": {
+            "user": 47000,
+            "system": 15000
+          }
+        },
+        {
+          "name": "unadmitted-pair",
+          "queries": 129,
+          "expectedSha256": "4192f9bf98623af3594e555332c8a44a00a42174e254ce6d2b9d181aae4a97a7",
+          "expectedCode": "NO_MATCH",
+          "bytes": 115,
+          "firstMs": 0.2336999999999989,
+          "repeatP50Ms": 0.21110000000004447,
+          "repeatP95Ms": 0.27930000000003474,
+          "repeatMaxMs": 0.3824000000000183,
+          "cpuUs": {
+            "user": 16000,
+            "system": 16000
+          }
+        }
+      ],
+      "peakRssKiB": 80332
+    },
+    {
+      "open": {
+        "ms": 16.1738,
+        "cpuUs": {
+          "user": 16000,
+          "system": 0
+        }
+      },
+      "groups": [
+        {
+          "name": "unscoped",
+          "queries": 129,
+          "expectedSha256": "50f18eac91b0af344541b10f80b4cc6ccf7499dcb31144bd210afa49f109ff4a",
+          "expectedCode": "ok",
+          "bytes": 2439,
+          "firstMs": 6.101299999999981,
+          "repeatP50Ms": 0.33859999999998536,
+          "repeatP95Ms": 0.5738000000000056,
+          "repeatMaxMs": 0.7125999999999806,
+          "cpuUs": {
+            "user": 78000,
+            "system": 16000
+          }
+        },
+        {
+          "name": "server-catalog",
+          "queries": 129,
+          "expectedSha256": "82c020c66a2db403a67bb24649090ebf20cc060c4323ba8aba3499b942530383",
+          "expectedCode": "ok",
+          "bytes": 4249,
+          "firstMs": 3.3004999999999995,
+          "repeatP50Ms": 0.6196999999999946,
+          "repeatP95Ms": 0.8872000000000071,
+          "repeatMaxMs": 2.469999999999999,
+          "cpuUs": {
+            "user": 78000,
+            "system": 15000
+          }
+        },
+        {
+          "name": "unadmitted-association",
+          "queries": 129,
+          "expectedSha256": "e39b98eb54aaa668a6ab82f878fe6ed56f844717194ac7a96904ecafe9d5d831",
+          "expectedCode": "NO_MATCH",
+          "bytes": 136,
+          "firstMs": 0.9218999999999937,
+          "repeatP50Ms": 0.4510999999999967,
+          "repeatP95Ms": 0.584699999999998,
+          "repeatMaxMs": 0.7224999999999682,
+          "cpuUs": {
+            "user": 31000,
+            "system": 32000
+          }
+        },
+        {
+          "name": "unadmitted-pair",
+          "queries": 129,
+          "expectedSha256": "4192f9bf98623af3594e555332c8a44a00a42174e254ce6d2b9d181aae4a97a7",
+          "expectedCode": "NO_MATCH",
+          "bytes": 115,
+          "firstMs": 0.2645999999999731,
+          "repeatP50Ms": 0.21479999999996835,
+          "repeatP95Ms": 0.2699999999999818,
+          "repeatMaxMs": 0.41650000000004184,
+          "cpuUs": {
+            "user": 31000,
+            "system": 0
+          }
+        }
+      ],
+      "peakRssKiB": 80696
+    }
+  ],
+  "limits": [
+    "Ordinary OS cache. Fresh Core process per trial, with unscoped reconstruction queried first.",
+    "EXPLAIN QUERY PLAN is a plan. It provides no actual row visits, device I/O, or elapsed SQL-only time.",
+    "Whole-process peak RSS is in KiB. It does not measure private commitment or the full process family.",
+    "The retained Catalog declarations and original reconstruction remain private. Both disposable databases and indexes were removed.",
+    "No new native work, acquisition, package reconstruction, installed applicability, or representative scale result."
+  ]
+}
