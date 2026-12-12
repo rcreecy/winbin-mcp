@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "authorized live file-header observation",
+  "kb": "KB5045520",
+  "architecture": "arm64",
+  "sourceCiRun": "48876351666",
+  "dispatchSha256": "164a91d21eaaf0b4657ed19e7fb8401248feac3dde4cd915677fdeaa379fc55e",
+  "sourceSha256": "48a38c79185e17512438de713c34a6d80153c80377d6d0d1f634d05da52cc457",
+  "attemptDispatchSha256": "20c7c6d8ec721bd459767b2996b586a2864cc27c8d246f6af0db15e1927a6dc9",
+  "privateReceiptSha256": "792f5fd77b6550316866aed65e46b16de535d30d050691c0703b794382170d04",
+  "sourceRevision": "1f8059a5116b5ec9b96c2e6a9ca31f287c636552",
+  "updateId": "dd8a6bc2-a4b4-477e-8b8f-4a7f0c547fd1",
+  "manifestSha256": "ebd0eae23aadba34229af0359548565711c28ad8dcbbabeb3c257f2ac69172f8",
+  "declaredFileSha256": "61802f3e84fdeceaeb735e4767b0f05e8a1a2745828f028715a2440ea0932030",
+  "method": "HEAD",
+  "maximumHeaderBytes": 16384,
+  "deadlineMs": 30000,
+  "bodyBytesRead": 0,
+  "redirectsFollowed": 0,
+  "retries": 0,
+  "requestsStarted": 1,
+  "elapsedMs": 1117,
+  "statusCode": 200,
+  "contentLength": 8136443,
+  "declaredUpdateSizeBytes": 8136443,
+  "agreesWithUpdateSize": true,
+  "priorSearchObservation": {
+    "sourceRevision": "3e4d554a579e16d66ce24123e9444ed24cdfc032",
+    "updateId": "dd8a6bc2-a4b4-477e-8b8f-4a7f0c547fd1",
+    "responseSha256": "5ed40bce22c1f1cadd2dc0d2e3b75cef6d5f189c9f83dadf7a164b7dd22b9f8f",
+    "responseBytes": 57211,
+    "displaySize": "7.8 MB",
+    "updateRowOriginalSizeBytes": 8136443
+  },
+  "payloadDownloads": 0,
+  "limitations": [
+    "Content-Length is a provider declaration for the selected CAB. The response body was not read and the archive digest was not verified against payload bytes.",
+    "The retained Catalog search size applies at update level. Agreement does not establish acquisition, applicability, parser support or intake.",
+    "No redirects, retries, package downloads, execution, staging, or publication occurred."
+  ]
+}
