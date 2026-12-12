@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { claimHosted, finalizeHosted, restoreHosted } from '../src/hosted-maintenance.js';
+import { fileURLToPath } from 'node:url';
+import { claimHosted, finalizeHosted, readExactCompletedCheckpoint, restoreHosted } from '../src/hosted-maintenance.js';
 import { initialCheckpoint, claimCheckpoint, checkpointDigest, finalizeCheckpoint } from '../src/checkpoint.js';
 import { packageIdentity } from '../src/package-source.js';
 import type { StoredCheckpoint } from '../src/hosted-store.js';
@@ -80,8 +82,58 @@ test('validated JSON restores fresh SQLite without package bytes or a processing
   const initial = initialCheckpoint(context.sourceRevision, context.owner);
   const claimed = claimCheckpoint(initial, checkpointDigest(initial), context.sourceRevision, context.owner, now)!;
   const completed = finalizeCheckpoint(claimed, checkpointDigest(claimed), { state: 'processed_partial', observation }, now);
-  const restored = await restoreHosted(completed, root);
+  const commit = 'b'.repeat(40);
+  const digest = checkpointDigest(completed);
+  let policyChecked = false;
+  let readCount = 0;
+  let current: StoredCheckpoint | null = null;
+  const store = {
+    assertPublicRepository: async () => { policyChecked = true; },
+    read: async () => {
+      assert.ok(policyChecked);
+      readCount++;
+      return current;
+    },
+  };
+  const invalidInput = (error: unknown) => error instanceof WinbinError && error.code === 'INVALID_INPUT';
+  const unavailable = (error: unknown) => error instanceof WinbinError && error.code === 'SNAPSHOT_UNAVAILABLE';
+  await assert.rejects(readExactCompletedCheckpoint(store, 'main', digest), invalidInput);
+  await assert.rejects(readExactCompletedCheckpoint(store, commit, ''), invalidInput);
+  assert.equal(readCount, 0);
+  assert.equal(policyChecked, false);
+  await assert.rejects(readExactCompletedCheckpoint(store, commit, digest), unavailable);
+  current = { commit, checkpoint: claimed };
+  await assert.rejects(readExactCompletedCheckpoint(store, commit, checkpointDigest(claimed)), unavailable);
+  current = { commit: 'c'.repeat(40), checkpoint: completed };
+  await assert.rejects(readExactCompletedCheckpoint(store, commit, digest), unavailable);
+  current = { commit, checkpoint: completed };
+  await assert.rejects(readExactCompletedCheckpoint(store, commit, 'd'.repeat(64)), unavailable);
+  const exact = await readExactCompletedCheckpoint(store, commit, digest);
+  assert.deepEqual(exact, current);
+  const restored = await restoreHosted(exact.checkpoint, root);
   assert.equal(restored.observations, 1);
   assert.equal(restored.snapshotId, completed.processing.snapshotId);
   assert.deepEqual(await restoreHosted(completed, root), restored);
+});
+
+test('restore-only entrypoint rejects an unreviewed source or credential before touching the store', () => {
+  const script = fileURLToPath(new URL('../scripts/hosted.js', import.meta.url));
+  const env = {
+    ...process.env, GH_TOKEN: '', GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_REPOSITORY: 'rcreecy/winbin-mcp', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: context.sourceRevision,
+    GITHUB_RUN_ID: context.owner.runId, GITHUB_RUN_ATTEMPT: String(context.owner.attempt),
+  };
+  for (const input of [
+    { EXPECTED_SOURCE: 'b'.repeat(40), GH_TOKEN: '' },
+    { EXPECTED_SOURCE: context.sourceRevision, GH_TOKEN: 'inert-credential-sentinel' },
+  ]) {
+    const result = spawnSync(process.execPath, [script, 'restore-only', '--live'],
+      { env: { ...env, ...input }, encoding: 'utf8', timeout: 5000, maxBuffer: 16 * 1024 });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    const error: unknown = JSON.parse(result.stderr);
+    assert.deepEqual(error, { code: 'INVALID_INPUT',
+      message: 'Restore-only requires the exact reviewed workflow revision and no control credential', retryable: false });
+  }
 });

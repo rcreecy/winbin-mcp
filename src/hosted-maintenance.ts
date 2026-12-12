@@ -46,6 +46,21 @@ export async function finalizeHosted(store: Store, context: HostedContext, claim
   return store.append(current, next);
 }
 
+/** Select one reviewed completed checkpoint without entering the claim protocol. */
+export async function readExactCompletedCheckpoint(store: Pick<HostedStore, 'read' | 'assertPublicRepository'>,
+  commit: string, digest: string): Promise<StoredCheckpoint> {
+  if (!/^[a-f0-9]{40}$/.test(commit) || !/^[a-f0-9]{64}$/.test(digest)) {
+    throw new WinbinError('INVALID_INPUT', 'Exact checkpoint commit and digest are required');
+  }
+  await store.assertPublicRepository();
+  const stored = await store.read();
+  if (!stored || stored.commit !== commit || stored.checkpoint.processing.state !== 'processed_partial' ||
+      checkpointDigest(stored.checkpoint) !== digest) {
+    throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Current completed checkpoint differs from the reviewed checkpoint');
+  }
+  return stored;
+}
+
 /** Rebuild a fresh local database from validated control JSON, never from remote SQLite. */
 export async function restoreHosted(checkpointValue: Checkpoint, root: string) {
   const checkpoint = decodeCheckpoint(encodeCheckpoint(checkpointValue));

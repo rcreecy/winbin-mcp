@@ -1,13 +1,50 @@
 name: bounded feasibility maintenance
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Restore a reviewed checkpoint or run the bounded maintenance protocol
+        type: choice
+        options: [maintenance, restore-only]
+        default: maintenance
+      expected_source:
+        description: Exact reviewed workflow commit for restore-only
+        type: string
+      expected_checkpoint_head:
+        description: Exact reviewed maintenance-state commit for restore-only
+        type: string
+      expected_checkpoint_digest:
+        description: Canonical SHA-256 of the reviewed checkpoint for restore-only
+        type: string
 permissions:
   contents: read
 concurrency:
   group: bounded-feasibility-maintenance
   cancel-in-progress: false
 jobs:
+  restore-only:
+    if: inputs.mode == 'restore-only' && github.repository == 'rcreecy/winbin-mcp' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    permissions:
+      contents: read
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.24.0
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node dist/scripts/hosted.js restore-only --live
+        env:
+          EXPECTED_SOURCE: ${{ inputs.expected_source }}
+          EXPECTED_CHECKPOINT_HEAD: ${{ inputs.expected_checkpoint_head }}
+          EXPECTED_CHECKPOINT_DIGEST: ${{ inputs.expected_checkpoint_digest }}
   claim:
-    if: github.repository == 'rcreecy/winbin-mcp' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    if: inputs.mode == 'maintenance' && github.repository == 'rcreecy/winbin-mcp' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     permissions:
       contents: write
       actions: read
