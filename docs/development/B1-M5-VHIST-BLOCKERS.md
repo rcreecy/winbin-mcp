@@ -48,6 +48,8 @@ Microsoft identifies KB5043113 as the servicing stack for checkpoint KB5043080 a
 
 The baseline CAB declares 1,337 files and returns `RESOURCE_LIMIT` in the bounded layout mode, with the admitted metadata edge unchanged. The CompDB and baseline servicing-stack contents remain unread. This closes the missing baseline metadata dependency for this retained pair. Semantic extraction, component continuity and actual reconstruction remain open.
 
+A separately authorized, single native probe attempted to extract the baseline SSU CompDB member from the retained KB5043080 aggregate metadata CAB. The baseline FDI decode refused and the worker exited before the KB5048667 decode. The supervisor returned no result or resource counters. Both retained CAB hashes remained unchanged. Offline checks verified one bounded LZX block per aggregate CAB, each compressed-block checksum and the declared extent of each selected member. Neither nested member has a verified digest, and CompDB semantics remain open. The probe's generic refusal leaves the provider error and callback cause unresolved. [Retained CompDB refusal](evidence/historical-b1-retained-compdb-refusal-2026-12-12.json)
+
 ### Combined checkpoint replay
 
 Both corroborated SSU edges replayed together in a disposable copy of the exact retained KB5043080 and KB5048667 ledger. It grew from two to four package nodes and retained all 26 artifact observations and both prior installation-edge records. Reopen and repeat preserved the edge IDs and ledger bytes. The wrong parent rejected the target before mutation. [Combined replay and roundtrip receipt](evidence/historical-b1-checkpoint-integrated-ssu-2026-12-10.json)
