@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import { constants, closeSync, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { WinbinError } from './errors.js';
 import { parseHistoricalInventory } from './historical-inventory.js';
@@ -275,7 +276,9 @@ function readHistoricalManifestData(path: string): unknown {
         current.ino !== before.ino || current.dev !== before.dev || current.isSymbolicLink()) {
       throw new WinbinError('INTEGRITY_FAILURE', 'Historical package manifest changed or exceeds its bound.');
     }
-    try { return JSON.parse(buffer.subarray(0, length).toString('utf8')); }
+    const bytes = buffer.subarray(0, length);
+    if (!isUtf8(bytes)) return invalid('Historical package manifest must be strict UTF-8.');
+    try { return JSON.parse(bytes.toString('utf8')); }
     catch {
       throw new WinbinError('INVALID_INPUT', 'Historical package manifest is not valid JSON.');
     }
