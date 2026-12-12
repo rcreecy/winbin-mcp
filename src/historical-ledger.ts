@@ -915,6 +915,15 @@ export class HistoricalLedger {
         if (JSON.stringify(incomingMembers.map(member => member.name)) !== JSON.stringify(currentMembers.map(row => row.name))) {
           throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting container member inventory requires explicit reconciliation.');
         }
+        const archived = this.db.prepare(`
+          SELECT name,bytes,disposition,sha256,reason,parser_result
+          FROM container_member_profiles WHERE closure_id=? AND adapter_id=? AND profile_version=?
+          ORDER BY name LIMIT 17`).all(closureId, profile.adapterId, profile.profileVersion);
+        const archivedIdentity = incomingMembers.map(member =>
+          [member.name, member.bytes, member.disposition, member.sha256, member.reason, profile.parserResult]);
+        if (archived.length && JSON.stringify(archived.map(row => Object.values(row))) !== JSON.stringify(archivedIdentity)) {
+          throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting archived container profile requires explicit reconciliation.');
+        }
         if (existing.adapter_id === profile.adapterId && existing.profile_version === profile.profileVersion) {
           const stored = currentMembers.map(row => [row.name, row.bytes, row.disposition, row.sha256, row.reason, row.adapter_id, row.profile_version, row.parser_result, row.reacquisition_required]);
           const expected = incomingMembers.map(member => [member.name, member.bytes, member.disposition, member.sha256, member.reason, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reacquisitionRequired ? 1 : 0]);

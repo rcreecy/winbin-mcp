@@ -94,6 +94,12 @@ Both reducers now check the same budget inside the write transaction. The over-l
 
 Requirements: IDX-004, COV-001, ADR-021, V-HIST-01. The retained KB5043080 x64 cold report recorded two malformed members. Its exact zero-worker replay omitted the counts and exposed only table totals. B0 now reports the same profile-scoped member outcomes on fresh and reused structural runs. The retained ledger reproduced 11 observed, zero unsupported and two malformed members without opening a package or invoking a worker. Profile, extractor, build and digest mismatches did not reuse the record. Partial coverage remains explicit.
 
+## ESC-048 — Reactivating a container profile skipped its archived evidence
+
+A retired profile could return with the same adapter and version but a different parser result or different non-extracted member evidence. The current profile check did not compare against archived rows. On a disposable copy using the exact retained KB5043080 closure, the supported command accepted the conflicting result and changed the ledger.
+
+Reactivation now checks the complete archived member identity and parser result before writing. Reuse state and the historical reacquisition marker track lifecycle state. The conflict leaves the current ledger unchanged. An exact reactivation preserves the closure identity, and repeating it preserves the ledger bytes. This evidence covers retained metadata replay. [Retained red/green receipt](evidence/historical-b1-archived-profile-replay-2026-12-11.json)
+
 ## ESC-028 — WIM manifest allocated before its size check
 
 Requirements: IDX-004, SEC-001–002, V-HIST-01. On `b83549e`, the WIM adapter read the entire manifest into memory before checking the existing 64 KiB limit. The focused source guard failed on the inherited implementation. The existing preflight continued to refuse a manifest one byte over the limit after reading it.
