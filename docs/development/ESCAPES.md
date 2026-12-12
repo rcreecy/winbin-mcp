@@ -38,6 +38,12 @@ Requirements: IDN-003, REP-001, ADR-021, V-REP-01. On `24c626e`, the portable re
 
 Both entry points now bind the digest, KB and update ID of each declared endpoint to its comparison observation. The four mismatched fields were refused and the unchanged retained manifest kept its original canonical digest. Component continuity remains unresolved. [Retained relationship](evidence/historical-setup-du-relationship-2026-12-10.json)
 
+## ESC-046 — Rejected assembly admission migrated a legacy ledger
+
+Requirements: IDX-003, IDX-004, SEC-001, V-HIST-01. On cbfede7, both direct and managed assembly admission opened a writable ledger after verifying the CAB but before checking for its exact admitted package. The package was absent in the retained schema-3 ledger. Both commands reported SNAPSHOT_UNAVAILABLE after migrating their disposable copies to schema 8.
+
+Both paths now use a read-only admission check for the package, member and projection before opening a writer. The write transaction repeats those checks. Refusal preserved the schema-3 copies byte-for-byte. With the correct retained schema-6 corpus, managed admission returned the expected work and package IDs, replay preserved the committed bytes, and cleanup removed the 9,333,093-byte stage. [Retained admission proof](evidence/historical-b1-assembly-admission-preflight-2026-12-11.json)
+
 ## ESC-030 — Structural reduction exceeded the observation budget
 
 Requirements: IDX-004, SEC-002, ADR-021, V-HIST-01. On `402423f`, a disposable copy of the retained ledger grew from 122 to 133 observations when the structural reducer applied an exact retained KB5048667 x86 result. The single-observation reducer enforced the documented limit of 128, and the structural reducer used a separate insert.

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "cbfede7200a2e6032e11b1e3223ce65b63f08d8e",
+  "evidenceClass": "retained upstream CAB and reviewed manifest with disposable legacy ledger copies",
+  "runtime": "Node 24.24.0",
+  "before": {
+    "phase": "red",
+    "originalLedgerSha256": "ee45c5feb96ca6393e6e66ac64a6de63c60b0e31129fb8e8d3645746b61987df",
+    "reviewedManifestSha256": "9f76c3b67dd7db6c543035df9d4df583ae308352d384a92e3c1b23a814bac8ab",
+    "retainedCabSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+    "failures": [
+      {
+        "mode": "direct",
+        "before": 3,
+        "after": 8,
+        "unchanged": false
+      },
+      {
+        "mode": "managed",
+        "before": 3,
+        "after": 8,
+        "unchanged": false
+      }
+    ],
+    "recovery": null,
+    "retainedInputsUnchanged": true
+  },
+  "after": {
+    "phase": "green",
+    "originalLedgerSha256": "ee45c5feb96ca6393e6e66ac64a6de63c60b0e31129fb8e8d3645746b61987df",
+    "reviewedManifestSha256": "9f76c3b67dd7db6c543035df9d4df583ae308352d384a92e3c1b23a814bac8ab",
+    "retainedCabSha256": "a34deafa4164f5560519bbc2b83a9ef63ebfd1b152140e37715016e06dfe1b03",
+    "failures": [
+      {
+        "mode": "direct",
+        "before": 3,
+        "after": 3,
+        "unchanged": true
+      },
+      {
+        "mode": "managed",
+        "before": 3,
+        "after": 3,
+        "unchanged": true
+      }
+    ],
+    "recovery": {
+      "packageId": "c080a956345eebed8d43c088a87d64f647e24c4af4a59601056fa8546841cc1d",
+      "workId": "bb94f9297eeb02f4b345628f10c49bd72c78dad804222863456e65c2a3ac42bf",
+      "ledgerSha256": "ef23152a6663849149ae2ae983381059acd508a5f21fe4d23517c3afceaa7c39",
+      "exactReplay": true,
+      "cleanup": {
+        "removed": true,
+        "bytes": 9333093
+      }
+    },
+    "retainedInputsUnchanged": true
+  },
+  "trialDriverSha256": "6181f2b89f79e12116909cc0c368fed90e71653b8073bfef83e4516fde6a34e0"
+}

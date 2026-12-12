@@ -687,6 +687,10 @@ test('assembly-manifest projection reuses content while preserving exact package
   const readonly = new HistoricalLedger(path, { readOnly: true });
   try {
     assert(readonly.hasAssemblyManifest(second));
+    readonly.checkAssemblyManifestAdmission(second);
+    assert.throws(() => readonly.checkAssemblyManifestAdmission({ ...second, memberSha256: '9'.repeat(64) }), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => readonly.checkAssemblyManifestAdmission({ ...second, projection: { ...second.projection, elementCount: 4 } }),
+      { code: 'INTEGRITY_FAILURE' });
     assert(!readonly.hasAssemblyManifest({ ...second, projection: { ...second.projection, elementCount: 4 } }));
   } finally { readonly.close(); }
   const reopened = new HistoricalLedger(path);
@@ -710,7 +714,12 @@ test('assembly-manifest projection reuses content while preserving exact package
   } finally { legacySchema.close(); }
   const legacyBytes = await readFile(path);
   const legacy = new HistoricalLedger(path, { readOnly: true });
-  try { assert.equal(legacy.hasAssemblyManifest(first), false); }
+  try {
+    assert.equal(legacy.hasAssemblyManifest(first), false);
+    legacy.checkAssemblyManifestAdmission(first);
+    assert.throws(() => legacy.checkAssemblyManifestAdmission({ ...first, sourceEvidenceSha256: '0'.repeat(64) }),
+      { code: 'SNAPSHOT_UNAVAILABLE' });
+  }
   finally { legacy.close(); }
   assert.deepEqual(await readFile(path), legacyBytes);
 });
