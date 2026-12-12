@@ -2,12 +2,6 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
-## ESC-040 — Historical metadata transport did not enforce the frozen method and body
-
-Requirements: SEC-001, DAT-002, VER-001. On `9955cbf`, the compiled capture helper let a substituted POST body, a GET on a POST profile, and a POST on a GET profile reach mocked DNS and HTTPS. The earlier tests checked URL admission and the expected CLI body. The direct transport boundary checked only the URL. The reproduction made zero network requests.
-
-The helper now rejects a mismatched method or body with `INVALID_INPUT` before DNS, HTTPS, or attempt-budget consumption. Regression tests keep the original exact candidate profile, separately bind the proposed Server predecessor profile, and verify one exact admission and refusal to repeat. The CLI still requires separate authorization for any live profile.
-
 ## ESC-041 — Container closure commands reopened bounded receipts by path
 
 Requirements: IDX-003, SEC-001, V-HIST-01. On ba87ca3, both closure commands emitted a raw filesystem error containing the private input path when an adapter receipt was missing. Both checked the 128 KiB limit before reopening the receipt by path. The earlier entry-point proof supplied only present receipts.
@@ -19,6 +13,12 @@ Both commands now validate and read bounded receipt bytes through the same descr
 Requirements: IDN-003, REP-001, V-HIST-01. On e50dfd9, a disposable copy of the retained .1591/.2454 ledger held a different component name under the original pair ID. Catalog admission accepted the stale row and wrote an association. The portable manifest builder had its own pair identity check, but the admission path used the ledger read directly.
 
 The ledger now rederives the pair ID at readback and returns INTEGRITY_FAILURE for a malformed row or an identity mismatch. Both the supported association writer and reconstruction CLI refused the changed row before mutating the retained ledger copy. Replacing the disposable copy with the exact original bytes restored the same reconstruction manifest and association IDs, and repeat admission preserved the resulting database bytes. [Retained reconstruction readback](evidence/historical-b1-reconstruction-pair-readback-2026-12-11.json)
+
+## ESC-040 — Historical metadata transport did not enforce the frozen method and body
+
+Requirements: SEC-001, DAT-002, VER-001. On `9955cbf`, the compiled capture helper let a substituted POST body, a GET on a POST profile, and a POST on a GET profile reach mocked DNS and HTTPS. The earlier tests checked URL admission and the expected CLI body. The direct transport boundary checked only the URL. The reproduction made zero network requests.
+
+The helper now rejects a mismatched method or body with `INVALID_INPUT` before DNS, HTTPS, or attempt-budget consumption. Regression tests keep the original exact candidate profile, separately bind the proposed Server predecessor profile, and verify one exact admission and refusal to repeat. The CLI still requires separate authorization for any live profile.
 
 ## ESC-035 — A new profile could overwrite exact extracted member identity
 
