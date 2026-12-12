@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "authorized live Catalog declaration and offline replay",
+  "profile": "HISTORICAL-CATALOG-CLIENT-23H2-LCU-POST",
+  "sourceRevision": "2e76fbb06f730c0a49a4e7845c92ddef375a08e3",
+  "sourceCiRun": "48894924503",
+  "kb": "KB5041585",
+  "product": "Windows 11 23H2",
+  "architecture": "x64",
+  "updateId": "303d0d14-506a-4edb-8462-71ef4eb747ca",
+  "request": {
+    "method": "POST",
+    "bodyBytes": 159,
+    "bodySha256": "8bc4bd62165c0c714ff1d922479b0e8781357bef2104405b81d7a4a6cc455ab3",
+    "requests": 1,
+    "maximumResponseBytes": 2097152,
+    "deadlineMs": 30000,
+    "redirects": 0,
+    "retries": 0
+  },
+  "response": {
+    "httpStatus": 200,
+    "bytes": 40752,
+    "sha256": "76ddebb1ced0a2664c3221fb3c7d5f8fd6ec90a976bbeaf9dde1c3a80c282cdc",
+    "elapsedMs": 1845,
+    "captureSha256": "4e969f4363cb3bdf45d3e997d8faca912dc1de473d8e1b9f01bc87471a448c60",
+    "privateBody": true
+  },
+  "declaration": {
+    "classification": "declared",
+    "files": 1,
+    "extension": "msu",
+    "sha256Base64": "mEaOSavIvlQT4wTwiiHiZVjX3V7PVqOGP4dNzmK8oaM=",
+    "sha1Base64": "MZs0u2+PkFPHzAnmNeVBkx+7sRE=",
+    "declaredBytes": null,
+    "privateLocator": true,
+    "projectionFileSha256": "3e312f170d7e1a791c99b4ae26a7e82eadaff0cc1e84bbf3a9783d32d9c1c6bf",
+    "canonicalProjectionSha256": "aec86b01d4f5717aa0e5a2ed48537cb2b1bec6c0ec59174d729eb6891ef4de3b"
+  },
+  "independentSearchObservation": {
+    "sourceRevision": "a3468f22ed3d2c66b7af42a9f77fffb52e92b0cd",
+    "updateId": "303d0d14-506a-4edb-8462-71ef4eb747ca",
+    "responseSha256": "0473d7f107b0284284c84d031e7b20f31cd1d134f6920da8ea8c645a2fd35f5d",
+    "responseBytes": 60150,
+    "displaySize": "732.5 MB",
+    "updateRowOriginalSizeBytes": 768099976
+  },
+  "offlineReplay": {
+    "matchesCapturedProjection": true,
+    "repeatMatches": true,
+    "wrongResponseDigestRejected": true,
+    "wrongUpdateIdRejected": true
+  },
+  "payloadDownloads": 0,
+  "limitations": [
+    "The file hashes are Microsoft Catalog declarations. The retained Catalog search row gives an update-level size. The declaration POST supplies no per-file size. Verified file size, availability, package identity and admission remain open.",
+    "No locator dereference, payload execution or publication occurred. This declares one held-out candidate and does not satisfy V-HIST-01."
+  ]
+}
