@@ -455,6 +455,20 @@ test('reconstructed component continuity is atomic, separate, and byte-stable on
     assert.deepEqual(again.reconstructionPair(id), pair);
   } finally { again.close(); }
   assert.deepEqual(await readFile(path), associated);
+  const edited = new DatabaseSync(path);
+  try {
+    edited.prepare('UPDATE historical_reconstruction_pairs SET component=? WHERE id=?').run('Microsoft-Windows-Different', id);
+  } finally { edited.close(); }
+  const changed = await readFile(path);
+  const reader = new HistoricalLedger(path, { readOnly: true });
+  try {
+    assert.throws(() => reader.reconstructionPair(id), { code: 'INTEGRITY_FAILURE' });
+  } finally { reader.close(); }
+  const writer = new HistoricalLedger(path);
+  try {
+    assert.throws(() => writer.commitCatalogAssociation(association), { code: 'INTEGRITY_FAILURE' });
+  } finally { writer.close(); }
+  assert.deepEqual(await readFile(path), changed);
 });
 
 test('container closure is durable, queryable, replay-safe and records profile-change reacquisition', async t => {

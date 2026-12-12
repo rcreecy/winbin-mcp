@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "retained upstream reconstruction and Catalog declarations on a disposable ledger",
+  "baseRevision": "e50dfd923b12a0f43797acc5aa1535999a92b9c7",
+  "runtime": "Node 24.24.0",
+  "red": {
+    "invalidPairWasAccepted": true,
+    "ledgerMutated": true,
+    "originalSourceUnchanged": true
+  },
+  "green": {
+    "phase": "green",
+    "pairId": "a0fb5b20b198c02064e44d0397551d39bcbf6261bbcdbcebb3ef5eba60bcaef0",
+    "catalogAssociationId": "38f2c161f51ca3d0689555e6c6c9e0bd0e14490e998bdbb9b54df0baf8329d68",
+    "sourceLedgerSha256": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+    "admittedLedgerSha256": "fd55f4c8be6a78519bbc4ce1f5caf7c8bc49bf4e5fa064c772a11399e6aa222a",
+    "reconstructedManifestSha256": "9364d96a3c329732c102679b7ba465d4a7f73b218daa8159fb28727fbbdde43c",
+    "invalidPairRefusedBeforeWrite": true,
+    "cliTypedRefusal": true,
+    "restoredBytesStable": true,
+    "exactReplay": true
+  },
+  "trialDriverSha256": "3be7a98da355d699448aeec0e5feee46e0d42a9996152828f748493908225d66"
+}
