@@ -12,6 +12,8 @@ Planning assumes serial acquisition, with worst-case request, transfer and deadl
 
 The future dispatcher must check the current policy before handing out a worker claim, serialize staging and charge uncertain attempts. Resume from verified bytes only after rehashing and rereading the current policy. Retry only a recorded transient failure within the remaining approved budget. Identity mismatch, unapproved redirects, encoding drift or uncertain prior writes require reconciliation. Reject bytes from the verified store, discard owned failed staging bytes, and retain the restricted audit receipt. No raw redistribution is permitted. Retention windows apply to verified private input objects, with cleanup handled by the eventual store custodian.
 
+`node dist/scripts/plan-historical-acquisition.js --resume-offline <policy.json> <batch.json> <workspace> <custody>` reopens the exact reservation read-only and checks each content-addressed object without opening a source locator. Missing objects are pending. Matching bytes are verified against current policy and plan identity. A changed object or unfinished staging marker prevents a resume receipt. This command reports local readiness and grants no worker or parser access.
+
 ## Lifecycle and CI boundary
 
 | Stage | Current path | Next automation gate |
