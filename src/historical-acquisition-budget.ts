@@ -23,20 +23,21 @@ type Plan = ReturnType<typeof planHistoricalAcquisition>;
 
 function integrity(message: string): never { throw new WinbinError('INTEGRITY_FAILURE', message); }
 
-function checkFiles(path: string): void {
+function checkFiles(path: string, readOnly = false): void {
   for (const suffix of ['', '-journal', '-wal', '-shm']) {
     const file = lstatSync(path + suffix, { throwIfNoEntry: false });
     if (!file) continue;
-    if (!file.isFile() || file.nlink !== 1 || file.size > maxDbBytes * 2 || suffix === '-wal' || suffix === '-shm') {
+    if (!file.isFile() || file.nlink !== 1 || file.size > maxDbBytes * 2 || suffix === '-wal' || suffix === '-shm' ||
+        (readOnly && suffix !== '')) {
       integrity('Unsafe acquisition reservation database or sidecar.');
     }
   }
 }
 
-function installOrCheck(db: DatabaseSync): void {
+function installOrCheck(db: DatabaseSync, initialize = true): void {
   const installed = db.prepare("SELECT name, sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*' ORDER BY name").all();
   const version = db.prepare('PRAGMA user_version').get()?.user_version;
-  if (!installed.length && version === 0) {
+  if (initialize && !installed.length && version === 0) {
     db.exec(`${reservationTable}; ${inputTable}; PRAGMA user_version=1;`);
     return;
   }
@@ -44,6 +45,36 @@ function installOrCheck(db: DatabaseSync): void {
       schema.some((entry, index) => entry.name !== installed[index]?.name || entry.sql !== installed[index]?.sql)) {
     throw new WinbinError('INCOMPATIBLE_SCHEMA', 'Acquisition reservation schema is unsupported.');
   }
+}
+
+function hasExactReservation(db: DatabaseSync, plan: Plan): boolean {
+  const key = [plan.policyId, plan.planSha256] as const;
+  const existing = db.prepare('SELECT * FROM reservations WHERE policy_id=? AND plan_sha256=?').get(...key);
+  if (!existing) return false;
+  const inputs = db.prepare('SELECT input_sha256, locator_sha256 FROM inputs WHERE policy_id=? AND plan_sha256=? ORDER BY locator_sha256').all(...key);
+  if (existing.policy_sha256 !== plan.policySha256 || fields.some(name => existing[name] !== plan.reservation[name]) ||
+      inputs.length !== plan.items.length || plan.items.some((item, index) => item.expectedSha256 !== inputs[index]?.input_sha256 ||
+        item.locatorSha256 !== inputs[index]?.locator_sha256)) integrity('Existing acquisition reservation differs from its exact plan.');
+  return true;
+}
+
+export async function requireHistoricalReservation(workspace: string, plan: Plan): Promise<void> {
+  if (!lstatSync(workspace, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical acquisition reservation workspace is unavailable.');
+  }
+  const path = join(await safeRoot(workspace), 'historical-acquisition-budget.sqlite');
+  const file = lstatSync(path, { throwIfNoEntry: false });
+  if (!file) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical acquisition reservation is unavailable.');
+  if (file.size > maxDbBytes) integrity('Acquisition reservation database exceeds its readback bounds.');
+  checkFiles(path, true);
+  const db = new DatabaseSync(path, { readOnly: true, allowExtension: false, timeout: 2000 });
+  try {
+    db.exec('PRAGMA trusted_schema=OFF; BEGIN;');
+    installOrCheck(db, false);
+    if (!hasExactReservation(db, plan)) {
+      throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'No exact historical acquisition reservation for this plan.');
+    }
+  } finally { db.close(); }
 }
 
 /**
@@ -70,13 +101,8 @@ export async function reserveHistoricalAcquisition(workspace: string, plan: Plan
       }
       installOrCheck(db);
       const key = [plan.policyId, plan.planSha256] as const;
-      const existing = db.prepare('SELECT * FROM reservations WHERE policy_id=? AND plan_sha256=?').get(...key);
-      if (existing) {
-        const inputs = db.prepare('SELECT input_sha256, locator_sha256 FROM inputs WHERE policy_id=? AND plan_sha256=? ORDER BY locator_sha256').all(...key);
-        if (existing.policy_sha256 !== plan.policySha256 || fields.some(name => existing[name] !== plan.reservation[name]) ||
-            inputs.length !== plan.items.length || plan.items.some((item, index) => item.expectedSha256 !== inputs[index]?.input_sha256 ||
-              item.locatorSha256 !== inputs[index]?.locator_sha256)) integrity('Existing acquisition reservation differs from its exact plan.');
-      } else {
+      const reused = hasExactReservation(db, plan);
+      if (!reused) {
         const known = db.prepare('SELECT 1 FROM inputs WHERE policy_id=? AND (input_sha256=? OR locator_sha256=?)');
         if (plan.items.some(item => known.get(plan.policyId, item.expectedSha256, item.locatorSha256))) {
           integrity('Acquisition input already has a distinct retained reservation.');
@@ -94,7 +120,7 @@ export async function reserveHistoricalAcquisition(workspace: string, plan: Plan
         for (const item of plan.items) insert.run(...key, item.expectedSha256, item.locatorSha256);
       }
       db.exec('COMMIT');
-      return { schemaVersion: 1, mode: 'reserved-offline', plan, reused: existing !== undefined } as const;
+      return { schemaVersion: 1, mode: 'reserved-offline', plan, reused } as const;
     } catch (error) {
       if (db.isTransaction) db.exec('ROLLBACK');
       throw error;

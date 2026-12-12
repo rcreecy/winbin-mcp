@@ -9,6 +9,7 @@ import { acquireHistoricalWorkspaceLock } from './historical-workspace-lock.js';
 const maximumFileBytes = 2 * 1024 ** 3;
 const maximumChunkBytes = 1024 ** 2;
 const minimumDiskReserveBytes = 64n * 1024n ** 2n;
+export const historicalCustodyPart = '.historical-payload.part';
 
 type PayloadSource = Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
 
@@ -38,7 +39,7 @@ export async function stageHistoricalPayload(workspace: string, expected: { byte
     if (disk.bavail * disk.bsize < BigInt(bytes) + minimumDiskReserveBytes) {
       throw new WinbinError('RESOURCE_LIMIT', 'Insufficient free space for historical custody.');
     }
-    const staging = join(root, '.historical-payload.part');
+    const staging = join(root, historicalCustodyPart);
     const handle = await open(staging, 'wx', 0o600);
     try {
       let receivedBytes = 0;
