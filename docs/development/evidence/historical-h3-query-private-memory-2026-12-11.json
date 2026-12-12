@@ -1,0 +1,692 @@
+{
+  "schemaVersion": 1,
+  "revision": "75a03ab9729785b5dd7c478d8b943a6759a5597d",
+  "node": "v24.24.0",
+  "sqlite": "3.54.1",
+  "codeSha256": {
+    "core.js": "f5541b03c3a81ab613673c28eb12c6fd529814a2394550b9b44ee48106e692f5",
+    "historical-ledger.js": "44542f3e64761fecdedf29067c2ebfd41de2b1dff6c72b79f5beb29165570c2d",
+    "historical-comparison.js": "321a7d6da278b87acc35c20b59b85a08dbe73cba4ce90b93ebaf1db8f96dff7b",
+    "package-lock.json": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d",
+    "historical-h3-four-scope-query-2026-12-11.json": "aa442ce72cc78fa0dfe65b3daa093e428c1b427da5aa13959b58013d8b2f6de0",
+    "measure.mjs": "acc5816a7aff2af125d6174fe60b3119cc0d101316bc05bb846306221adcc4e5",
+    "observe.ps1": "ec2ffd4e31b96f6362cd2a83837a4768a4ec9155b6383c8fccb9cdd8196041c7"
+  },
+  "inputs": {
+    "historical.sqlite": "942d7e13b30040c7c4b099cc5754bbe9122ce97304a74c09ce25c2b0a173a236",
+    "index.sqlite": "a0489307ddea30da625c2b1d6bd088bebda7b90bb5b5c446bcbdf263d6f69ff0"
+  },
+  "historicalSchema": {
+    "userVersion": 6,
+    "sqliteSchemaSha256": "1720620852d6ed1a9c204674db9a76ab32fbdf91e7d8e97d04aecc318176e940"
+  },
+  "limits": {
+    "readers": [
+      1,
+      2,
+      4
+    ],
+    "roundsPerLevel": 2,
+    "queriesPerScopePerTrial": 64,
+    "deadlineMs": 20000,
+    "responseBytes": 65536,
+    "copyBytes": 4194304,
+    "sampleDeadlineMs": 3500
+  },
+  "cases": [
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "compatctrl.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "snapshotId": "historical:22752204df608957b5528d1871f22f34d6255c1b0eab9d01028e1416a12d5c25",
+      "outputSha256": "b98b9be3133e1f0c5e451043fae32e7422c74a095e7e42d3b433d85e63cdd8a8"
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x64",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "snapshotId": "historical:3e2cb568a0b566134d77c27323ba5cac4d5d503b5259032a437388965b1463f8",
+      "outputSha256": "b3f17997989b475cb38c2f3d4c025f3e4fb1c99852b92c92c0626c115ae54192"
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "architecture": "x86",
+        "product": "Windows 11",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "snapshotId": "historical:62331a491a8188abce4a87aafc46e93f133ba944f71f0398387b8eccfe02eee3",
+      "outputSha256": "63b83f4edaf7149621c138671d86a8c45c07a6b20060aa22433e8209222e5ad6"
+    },
+    {
+      "tool": "historical_reconstruction",
+      "query": {
+        "pairId": "a0fb5b20b198c02064e44d0397551d39bcbf6261bbcdbcebb3ef5eba60bcaef0"
+      },
+      "snapshotId": "historical-reconstruction:edfa5c76a36edcf929fa23ee5c30d83b709568cde105d658de902f2360326ff1",
+      "outputSha256": "50f18eac91b0af344541b10f80b4cc6ccf7499dcb31144bd210afa49f109ff4a"
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "compatctrl.dll",
+        "product": "Windows Server",
+        "architecture": "x64",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "empty": true,
+      "outputSha256": "e2c8991877619bf56be6c163915a0d577e76224476c4bd462981aa705bf54e28"
+    },
+    {
+      "tool": "historical_compare",
+      "query": {
+        "filename": "UpdateAgent.dll",
+        "product": "Windows 11",
+        "architecture": "arm64",
+        "branch": "24H2",
+        "limit": 1
+      },
+      "empty": true,
+      "outputSha256": "75d0c9125ba6ff9813f4204b9b0c981fcc53563a32c07cfbcb47c536414e62bc"
+    }
+  ],
+  "trials": [
+    {
+      "readers": 1,
+      "calls": 384,
+      "privateBytesAtOpen": {
+        "supervisorPrivateBytes": 83185664,
+        "readerPrivateBytes": [
+          83165184
+        ],
+        "cohortPrivateBytes": 83165184,
+        "measuredFamilyPrivateBytes": 166350848,
+        "readerWorkingSetBytes": [
+          65470464
+        ]
+      },
+      "privateBytesBeforeClose": {
+        "supervisorPrivateBytes": 83185664,
+        "readerPrivateBytes": [
+          91942912
+        ],
+        "cohortPrivateBytes": 91942912,
+        "measuredFamilyPrivateBytes": 175128576,
+        "readerWorkingSetBytes": [
+          80683008
+        ]
+      },
+      "wallMs": 231.31669999999997,
+      "queriesPerSecond": 1660.06172489924,
+      "perScope": [
+        {
+          "calls": 64,
+          "p50Ms": 0.8278000000000247,
+          "p95Ms": 1.0230999999999995,
+          "maxMs": 16.834500000000048
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.7373999999999796,
+          "p95Ms": 1.1221000000000458,
+          "maxMs": 1.213799999999992
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.7359000000000151,
+          "p95Ms": 1.074700000000007,
+          "maxMs": 3.7145000000000437
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.3652999999999338,
+          "p95Ms": 0.5905999999999949,
+          "maxMs": 3.7893000000000256
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.2036000000000513,
+          "p95Ms": 0.2898999999999887,
+          "maxMs": 2.618600000000015
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.19250000000010914,
+          "p95Ms": 0.32179999999993925,
+          "maxMs": 0.4538000000000011
+        }
+      ],
+      "openMs": [
+        17.0163
+      ],
+      "workerActiveMs": [
+        230.30970000000002
+      ],
+      "workerCpuMicros": [
+        {
+          "user": 250000,
+          "system": 31000
+        }
+      ],
+      "workerPeakRssKiB": [
+        81916
+      ]
+    },
+    {
+      "readers": 2,
+      "calls": 384,
+      "privateBytesAtOpen": {
+        "supervisorPrivateBytes": 86454272,
+        "readerPrivateBytes": [
+          83648512,
+          83636224
+        ],
+        "cohortPrivateBytes": 167284736,
+        "measuredFamilyPrivateBytes": 253739008,
+        "readerWorkingSetBytes": [
+          65884160,
+          65527808
+        ]
+      },
+      "privateBytesBeforeClose": {
+        "supervisorPrivateBytes": 86732800,
+        "readerPrivateBytes": [
+          88051712,
+          88424448
+        ],
+        "cohortPrivateBytes": 176476160,
+        "measuredFamilyPrivateBytes": 263208960,
+        "readerWorkingSetBytes": [
+          74248192,
+          74256384
+        ]
+      },
+      "wallMs": 158.6826000000001,
+      "queriesPerSecond": 2419.9250579458603,
+      "perScope": [
+        {
+          "calls": 64,
+          "p50Ms": 1.0413999999999533,
+          "p95Ms": 1.512899999999945,
+          "maxMs": 21.093700000000013
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.9802000000000817,
+          "p95Ms": 1.159599999999955,
+          "maxMs": 1.5153999999999996
+        },
+        {
+          "calls": 64,
+          "p50Ms": 1.0733999999999924,
+          "p95Ms": 1.3958000000000084,
+          "maxMs": 1.483699999999999
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.5499999999999545,
+          "p95Ms": 0.8126999999999498,
+          "maxMs": 4.030100000000061
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.29759999999998854,
+          "p95Ms": 0.4955999999999676,
+          "maxMs": 2.9184000000000196
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.28129999999998745,
+          "p95Ms": 0.421799999999962,
+          "maxMs": 0.48889999999994416
+        }
+      ],
+      "openMs": [
+        20.453000000000003,
+        19.424999999999983
+      ],
+      "workerActiveMs": [
+        157.4597,
+        158.02879999999993
+      ],
+      "workerCpuMicros": [
+        {
+          "user": 125000,
+          "system": 47000
+        },
+        {
+          "user": 140000,
+          "system": 31000
+        }
+      ],
+      "workerPeakRssKiB": [
+        75848,
+        75604
+      ]
+    },
+    {
+      "readers": 4,
+      "calls": 384,
+      "privateBytesAtOpen": {
+        "supervisorPrivateBytes": 90279936,
+        "readerPrivateBytes": [
+          83255296,
+          83488768,
+          83476480,
+          84357120
+        ],
+        "cohortPrivateBytes": 334577664,
+        "measuredFamilyPrivateBytes": 424857600,
+        "readerWorkingSetBytes": [
+          65449984,
+          65392640,
+          65536000,
+          66125824
+        ]
+      },
+      "privateBytesBeforeClose": {
+        "supervisorPrivateBytes": 90279936,
+        "readerPrivateBytes": [
+          89022464,
+          89227264,
+          89333760,
+          89788416
+        ],
+        "cohortPrivateBytes": 357371904,
+        "measuredFamilyPrivateBytes": 447651840,
+        "readerWorkingSetBytes": [
+          72945664,
+          73072640,
+          73199616,
+          73682944
+        ]
+      },
+      "wallMs": 107.72640000000001,
+      "queriesPerSecond": 3564.5858396827516,
+      "perScope": [
+        {
+          "calls": 64,
+          "p50Ms": 1.3508000000000493,
+          "p95Ms": 18.20780000000002,
+          "maxMs": 26.823299999999904
+        },
+        {
+          "calls": 64,
+          "p50Ms": 1.1313000000000102,
+          "p95Ms": 1.5100999999999658,
+          "maxMs": 1.7572000000000116
+        },
+        {
+          "calls": 64,
+          "p50Ms": 1.1292999999999438,
+          "p95Ms": 1.3894000000000233,
+          "maxMs": 1.5086999999999762
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.6224999999999454,
+          "p95Ms": 2.913699999999949,
+          "maxMs": 4.218600000000038
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.3149999999999409,
+          "p95Ms": 0.5095999999999776,
+          "maxMs": 0.5267999999999802
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.30539999999996326,
+          "p95Ms": 0.43469999999990705,
+          "maxMs": 0.4741999999999962
+        }
+      ],
+      "openMs": [
+        22.16810000000001,
+        23.242199999999997,
+        22.097799999999978,
+        18.5325
+      ],
+      "workerActiveMs": [
+        92.47019999999998,
+        101.14340000000004,
+        87.25720000000001,
+        106.9787
+      ],
+      "workerCpuMicros": [
+        {
+          "user": 93000,
+          "system": 0
+        },
+        {
+          "user": 94000,
+          "system": 0
+        },
+        {
+          "user": 78000,
+          "system": 15000
+        },
+        {
+          "user": 125000,
+          "system": 15000
+        }
+      ],
+      "workerPeakRssKiB": [
+        71172,
+        71360,
+        71288,
+        71952
+      ]
+    },
+    {
+      "readers": 4,
+      "calls": 384,
+      "privateBytesAtOpen": {
+        "supervisorPrivateBytes": 93548544,
+        "readerPrivateBytes": [
+          83447808,
+          83800064,
+          84471808,
+          83791872
+        ],
+        "cohortPrivateBytes": 335511552,
+        "measuredFamilyPrivateBytes": 429060096,
+        "readerWorkingSetBytes": [
+          65642496,
+          65650688,
+          65978368,
+          65232896
+        ]
+      },
+      "privateBytesBeforeClose": {
+        "supervisorPrivateBytes": 93548544,
+        "readerPrivateBytes": [
+          88977408,
+          89157632,
+          88879104,
+          88846336
+        ],
+        "cohortPrivateBytes": 355860480,
+        "measuredFamilyPrivateBytes": 449409024,
+        "readerWorkingSetBytes": [
+          73125888,
+          73179136,
+          73166848,
+          72552448
+        ]
+      },
+      "wallMs": 111.89150000000063,
+      "queriesPerSecond": 3431.8960778968717,
+      "perScope": [
+        {
+          "calls": 64,
+          "p50Ms": 1.1780999999999722,
+          "p95Ms": 29.320600000000013,
+          "maxMs": 29.327499999999986
+        },
+        {
+          "calls": 64,
+          "p50Ms": 1.105099999999993,
+          "p95Ms": 1.8684000000000651,
+          "maxMs": 1.9811999999999443
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.9658999999999196,
+          "p95Ms": 1.4861999999999398,
+          "maxMs": 1.6701000000000477
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.5941000000000258,
+          "p95Ms": 4.095800000000054,
+          "maxMs": 4.212999999999965
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.3005999999999176,
+          "p95Ms": 0.5113000000000056,
+          "maxMs": 0.5961999999999534
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.28510000000005675,
+          "p95Ms": 0.44399999999996,
+          "maxMs": 0.49690000000009604
+        }
+      ],
+      "openMs": [
+        22.117700000000013,
+        22.150999999999982,
+        20.048599999999993,
+        15.376100000000008
+      ],
+      "workerActiveMs": [
+        92.90179999999998,
+        111.12849999999992,
+        98.12149999999997,
+        104.9651
+      ],
+      "workerCpuMicros": [
+        {
+          "user": 94000,
+          "system": 16000
+        },
+        {
+          "user": 78000,
+          "system": 31000
+        },
+        {
+          "user": 78000,
+          "system": 16000
+        },
+        {
+          "user": 94000,
+          "system": 15000
+        }
+      ],
+      "workerPeakRssKiB": [
+        71408,
+        71460,
+        71448,
+        70852
+      ]
+    },
+    {
+      "readers": 2,
+      "calls": 384,
+      "privateBytesAtOpen": {
+        "supervisorPrivateBytes": 96808960,
+        "readerPrivateBytes": [
+          83517440,
+          84000768
+        ],
+        "cohortPrivateBytes": 167518208,
+        "measuredFamilyPrivateBytes": 264327168,
+        "readerWorkingSetBytes": [
+          65667072,
+          65880064
+        ]
+      },
+      "privateBytesBeforeClose": {
+        "supervisorPrivateBytes": 96808960,
+        "readerPrivateBytes": [
+          88313856,
+          88432640
+        ],
+        "cohortPrivateBytes": 176746496,
+        "measuredFamilyPrivateBytes": 273555456,
+        "readerWorkingSetBytes": [
+          74272768,
+          74375168
+        ]
+      },
+      "wallMs": 151.0654000000004,
+      "queriesPerSecond": 2541.9454090744734,
+      "perScope": [
+        {
+          "calls": 64,
+          "p50Ms": 0.8650000000000091,
+          "p95Ms": 1.4201000000000477,
+          "maxMs": 26.828100000000006
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.7744000000000142,
+          "p95Ms": 1.2095000000000482,
+          "maxMs": 1.9354000000000724
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.7546999999999571,
+          "p95Ms": 1.1750999999999294,
+          "maxMs": 1.4934000000000651
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.39239999999995234,
+          "p95Ms": 0.8278000000000247,
+          "maxMs": 3.960700000000088
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.2221999999999298,
+          "p95Ms": 0.462099999999964,
+          "maxMs": 4.045900000000074
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.19889999999998054,
+          "p95Ms": 0.4257999999999811,
+          "maxMs": 0.5
+        }
+      ],
+      "openMs": [
+        19.4204,
+        16.735500000000002
+      ],
+      "workerActiveMs": [
+        150.43420000000003,
+        148.81159999999994
+      ],
+      "workerCpuMicros": [
+        {
+          "user": 141000,
+          "system": 46000
+        },
+        {
+          "user": 125000,
+          "system": 31000
+        }
+      ],
+      "workerPeakRssKiB": [
+        75372,
+        75724
+      ]
+    },
+    {
+      "readers": 1,
+      "calls": 384,
+      "privateBytesAtOpen": {
+        "supervisorPrivateBytes": 100073472,
+        "readerPrivateBytes": [
+          83566592
+        ],
+        "cohortPrivateBytes": 83566592,
+        "measuredFamilyPrivateBytes": 183640064,
+        "readerWorkingSetBytes": [
+          65654784
+        ]
+      },
+      "privateBytesBeforeClose": {
+        "supervisorPrivateBytes": 100073472,
+        "readerPrivateBytes": [
+          92352512
+        ],
+        "cohortPrivateBytes": 92352512,
+        "measuredFamilyPrivateBytes": 192425984,
+        "readerWorkingSetBytes": [
+          81121280
+        ]
+      },
+      "wallMs": 228.4408999999996,
+      "queriesPerSecond": 1680.9599331818456,
+      "perScope": [
+        {
+          "calls": 64,
+          "p50Ms": 0.8089999999999691,
+          "p95Ms": 1.1076000000000477,
+          "maxMs": 16.83929999999998
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.7255000000000109,
+          "p95Ms": 1.079400000000021,
+          "maxMs": 1.3222000000000662
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.7241000000000213,
+          "p95Ms": 0.9827999999999975,
+          "maxMs": 3.6094000000000506
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.36619999999993524,
+          "p95Ms": 0.5681999999999903,
+          "maxMs": 2.8278999999999996
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.20060000000000855,
+          "p95Ms": 0.2965000000000373,
+          "maxMs": 2.6136999999999944
+        },
+        {
+          "calls": 64,
+          "p50Ms": 0.189200000000028,
+          "p95Ms": 0.2961999999999989,
+          "maxMs": 0.4363999999999919
+        }
+      ],
+      "openMs": [
+        17.349000000000018
+      ],
+      "workerActiveMs": [
+        227.7505
+      ],
+      "workerCpuMicros": [
+        {
+          "user": 250000,
+          "system": 0
+        }
+      ],
+      "workerPeakRssKiB": [
+        82628
+      ]
+    }
+  ],
+  "originalAndCopyDigestsPreserved": true,
+  "disposableCopyRemoved": true,
+  "observation": "Standard-token Private Bytes at two barriers for owned parent and every reader. Samples are sequential and exclude the measurement helper.",
+  "unmeasured": [
+    "cold OS cache",
+    "physical device I/O",
+    "continuous process-family commit high-water",
+    "parser or reconstruction concurrency"
+  ],
+  "vHist01": "open"
+}
