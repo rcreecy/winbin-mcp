@@ -24,7 +24,7 @@ Normative. MUST applies to implemented scope; roadmap gates determine when a cap
 | SYN-002 | Retain last known-good generation; support lazy, selective, full, pinned and offline modes; handle concurrent readers/writers. |
 | SYN-003 | Software updates are separate and notify-only by default; installation is explicit or opt-in. |
 | SEC-001 | Enforce trust boundaries, resource limits and safe parsing; fail closed on identity or publication verification failure. |
-| SEC-002 | No mandatory user credentials or hosted service; no proprietary payloads in repository, CI outputs or releases. |
+| SEC-002 | No mandatory user credentials or hosted service; no Microsoft payload hosting, mirroring, proxying or public redistribution through any project surface. See the [distribution boundary](DATA-DISTRIBUTION.md#metadata-only-distribution-boundary). |
 | COV-001 | Expose coverage with defined denominators, processing state, freshness and gaps; absence is not nonexistence. |
 | REP-001 | Export portable manifests binding content, debug identity, evidence and snapshot; exclude private paths by default. |
 | VER-001 | Require real upstream vertical-slice evidence before historical expansion; distinguish fixtures from live validation. |

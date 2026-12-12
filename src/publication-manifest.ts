@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { decodeCatalog, encodeCatalog, requirePublishedCatalog } from './catalog.js';
 import type { Catalog } from './catalog.js';
@@ -14,6 +15,8 @@ const LEGAL_PINS = {
 } as const;
 const EXCLUSIONS = ['software-copyright', 'documentation-copyright', 'third-party-content-rights', 'ownership-of-individual-facts',
   'proprietary-payload-redistribution', 'raw-upstream-content-redistribution'] as const;
+const CFF_FIELDS = new Set(['cff-version', 'type', 'repository-code', 'license', 'title',
+  'authors', 'url', 'version', 'message', 'abstract', 'keywords']);
 const DOCUMENTS = [
   ['database-license', 'LICENSE-DATABASE.txt'], ['documentation-license', 'LICENSE-DOCUMENTATION.txt'],
   ['notices', 'NOTICE.txt'], ['citation', 'CITATION.cff'], ['rights-review', 'rights-review.json'],
@@ -158,13 +161,17 @@ function checkCitation(bytes: Buffer, softwareVersion: string): void {
   let citation: unknown;
   try { citation = JSON.parse(bytes.toString('utf8')); }
   catch { throw new WinbinError('UNSUPPORTED', 'Publication citation must use the supported JSON CFF subset.'); }
-  if (!record(citation) || citation['cff-version'] !== '1.2.0' || citation.type !== 'software' ||
+  if (!record(citation) || Object.keys(citation).some(key => !CFF_FIELDS.has(key)) ||
+      (Object.hasOwn(citation, 'message') && !text(citation.message, 2048)) ||
+      (Object.hasOwn(citation, 'abstract') && !text(citation.abstract, 2048)) ||
+      (Object.hasOwn(citation, 'keywords') && (!Array.isArray(citation.keywords) ||
+        citation.keywords.length > 32 || citation.keywords.some(keyword => !text(keyword, 128)))) ||
+      citation['cff-version'] !== '1.2.0' || citation.type !== 'software' ||
       citation['repository-code'] !== REPOSITORY || citation.license !== 'Apache-2.0' || !text(citation.title, 512) ||
       (Object.hasOwn(citation, 'url') && citation.url !== REPOSITORY) ||
       (Object.hasOwn(citation, 'version') && citation.version !== softwareVersion) ||
-      ['doi', 'identifiers', 'date-released'].some(key => Object.hasOwn(citation, key)) ||
       !Array.isArray(citation.authors) || citation.authors.length === 0 || citation.authors.length > 16 ||
-      citation.authors.some(author => !record(author) || !text(author['family-names'], 128) || !text(author['given-names'], 128))) {
+      citation.authors.some(author => !keys(author, ['family-names', 'given-names']) || !text(author['family-names'], 128) || !text(author['given-names'], 128))) {
     return integrity('Publication CFF citation contradicts its software identity or unresolved release identifiers.');
   }
 }
@@ -183,7 +190,15 @@ export function capturePublicationDocuments(documents: ReadonlyMap<string, Buffe
   }
   if (total > MAX_DOCUMENTS) throw new WinbinError('RESOURCE_LIMIT', 'Publication documents exceed 128 KiB in total.');
   // Keep the exact bounded values, rather than re-reading a caller-owned map after checking them.
-  return new Map([...checked].map(([file, document]) => [file, Buffer.from(document)]));
+  for (const [file, document] of checked) {
+    const copy = Buffer.from(document);
+    if (!isUtf8(copy) || [...copy.toString('utf8')].some(character => {
+      const code = character.codePointAt(0)!;
+      return (code < 32 && code !== 9 && code !== 10 && code !== 13) || (code >= 127 && code <= 159);
+    })) return integrity('Publication text document contains non-text bytes.');
+    checked.set(file, copy);
+  }
+  return checked;
 }
 
 /** Structural LIC-001 consistency only. The separately supplied digest is not a legal decision or publication permission. */

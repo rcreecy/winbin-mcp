@@ -101,7 +101,10 @@ export class Core {
             const candidate = { id: resolved.candidate.id, filename: observation.filename,
               expected: resolved.candidate.expected, packageSha256: observation.packageSha256 };
             const acquired = await acquireFromSource(candidate, join(this.root, 'artifacts-v1'), knownSource(candidate, this.root));
-            result = { ...acquired, snapshotId: resolved.snapshotId };
+            result = { candidateId: acquired.candidateId, path: acquired.path, sha256: acquired.sha256,
+              provider: acquired.provider, origin: acquired.origin, cacheHit: acquired.cacheHit,
+              acquiredAt: acquired.acquiredAt, checkedAt: acquired.checkedAt, checks: acquired.checks,
+              expectedEvidence: acquired.expectedEvidence, snapshotId: resolved.snapshotId };
           } finally { this.acquiring = false; }
           break;
         }

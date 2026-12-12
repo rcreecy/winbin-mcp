@@ -2,6 +2,10 @@
 
 **Disposition as of December 12, 2026.** The exact acquisition-only dispatch `5f8ff6be` remains on hold. Technical preflight passed, and the maintainer already granted one GET conditional on an established rights basis. The missing decision is whether the actual licensee can make and keep a private research copy of this CAB and read it under the restricted profile below. This is an unmet condition of this dispatch, not a finding that Microsoft forbids every such use.
 
+## Effect of the December 12 maintainer directive
+
+The maintainer confirmed the internal operating model and accepted its project-level risk within applicable rights. The directive leaves the existing conditional GET in place and resolves any ambiguity about project intent. It did not identify the governing entitlement or terms for the actual operator, or establish a specific external basis for this copy and its intended processing. That external condition remains the sole outstanding rights decision for the GET. Prefer temporary custody and justify retention against the documented verification requirement. Use the existing path for materially equivalent cases once a suitable rights determination exists.
+
 ## Source review
 
 | Source | What it establishes for this decision |
