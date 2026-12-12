@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "real hosted readback plus local restore replay",
+  "revision": "ba87ca33214b5d6a515505522ee5d0a38092247c",
+  "runtime": "v24.24.0",
+  "workspaceClean": true,
+  "historicalHostedSource": "14a8abc1a838aed5391b085833e7f6e643e81da1",
+  "hostedRuns": [
+    "46965064300",
+    "46965628477"
+  ],
+  "durableHead": "bc0fb6e77f89d663a3d9f2da21d3771bdf05f958",
+  "generation": 2,
+  "checkpointSha256": "cbdcbe099463d4841040a1fd336d3a8b30bf594a3f7ea5e7c63630f3d82c432f",
+  "hostedReadbackSha256": "8db9cd9b2bf96ef0c11aaf52b996de95f7949b0875dde1d29800361fec42e0bd",
+  "checkedInHostedReceiptSha256": "8db9cd9b2bf96ef0c11aaf52b996de95f7949b0875dde1d29800361fec42e0bd",
+  "compiledRestoreSha256": "19572be38d21a586da49da8e8cc87a69e730cb4217147fe5efc7771c030069a5",
+  "trialDriverSha256": "ff126d6dc145222d6564a8e3661aed93b527d07637b1504f55d679b29b7c8b93",
+  "trials": [
+    {
+      "attempt": 1,
+      "restored": {
+        "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+        "observations": 1
+      },
+      "databaseSha256": "ea2fc25b5f73bef975c6a9058941a1c78c681e31969a64ec8471830bf3d9a88a",
+      "bytes": 20480,
+      "substitutedSnapshotRejectedBeforeOpen": true,
+      "repeatedReadbackByteStable": true
+    },
+    {
+      "attempt": 2,
+      "restored": {
+        "snapshotId": "local:3596e0e4fa54bca883ced0580243717f3129136ebc93010973f51fd5792ce142",
+        "observations": 1
+      },
+      "databaseSha256": "ea2fc25b5f73bef975c6a9058941a1c78c681e31969a64ec8471830bf3d9a88a",
+      "bytes": 20480,
+      "substitutedSnapshotRejectedBeforeOpen": true,
+      "repeatedReadbackByteStable": true
+    }
+  ],
+  "trialCopiesRemoved": true
+}

@@ -228,6 +228,8 @@ export class HistoricalLedger {
           if (Number(version) < 7) this.migrateAssemblyManifestSchema();
           this.migrateCatalogAssociationSchema();
         }
+        // The initial database reads allow hot-journal recovery before subsequent statements are restricted.
+        if (recoverJournalOnly) this.db.exec('PRAGMA query_only=ON;');
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
           CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL,
@@ -382,6 +384,7 @@ export class HistoricalLedger {
   /** Check the exact committed projection and package membership without opening a writer. */
   hasAssemblyManifest(input: unknown): boolean {
     const value = historicalAssemblyManifestResult.parse(input);
+    if (Number(this.db.prepare('PRAGMA user_version').get()?.user_version) < 7) return false;
     const { memberSha256, memberBytes, extractorSha256, configurationSha256, projection } = value;
     return Boolean(this.db.prepare(`
       SELECT 1 FROM historical_assembly_manifest_members m JOIN historical_assembly_manifest_work w ON w.id=m.work_id
@@ -500,13 +503,17 @@ export class HistoricalLedger {
       digest: row[`${side}_sha256`], expectedDigest: row[`${side}_sha256`],
       manifestReceiptSha256: row[`${side}_manifest_sha256`],
     });
-    return historicalReconstructionPairSchema.parse({
+    const parsed = historicalReconstructionPairSchema.safeParse({
       profile: row.profile, component: row.component, filename: row.filename,
       architecture: row.architecture, language: row.language, publicKeyToken: row.public_key_token,
       baseline: endpoint('baseline'), descendant: endpoint('descendant'),
       reconstructionReceiptSha256: row.reconstruction_receipt_sha256,
       configurationSha256: row.configuration_sha256, implementationSha256: row.implementation_sha256,
     });
+    if (!parsed.success || historicalReconstructionPairId(parsed.data) !== id) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Stored reconstruction pair identity mismatch.');
+    }
+    return parsed.data;
   }
   private transaction<T>(work: () => T): T {
     this.db.exec('BEGIN IMMEDIATE');
