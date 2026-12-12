@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, linkSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -28,4 +28,40 @@ test('production closure entrypoint projects adapter provenance before reconcili
   } finally {
     try { rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* Windows may release SQLite handles after the test exits. */ }
   }
+});
+
+
+test('closure commands reject unavailable and unsafe receipts before output or ledger creation', () => {
+  const root = mkdtempSync(join(tmpdir(), 'winbin-b1-receipts-'));
+  try {
+    const ledger = join(root, 'ledger.sqlite'), output = join(root, 'summary.json'), placeholder = join(root, 'input.json');
+    const missing = join(root, 'private-unavailable.json'), oversize = join(root, 'private-oversize.json');
+    const malformed = join(root, 'private-malformed.json'), linked = join(root, 'private-hardlink.json');
+    writeFileSync(placeholder, '{}');
+    writeFileSync(oversize, Buffer.alloc(128 * 1024 + 1, 32));
+    writeFileSync(malformed, '{ malformed');
+    linkSync(placeholder, linked);
+    const cases = [
+      [missing, 'SNAPSHOT_UNAVAILABLE'],
+      [oversize, 'RESOURCE_LIMIT'],
+      [malformed, 'INVALID_INPUT'],
+      [linked, 'INTEGRITY_FAILURE'],
+    ] as const;
+    for (const [input, code] of cases) {
+      for (const [script, args] of [
+        ['reconcile-b1-container', [input, placeholder, output]],
+        ['persist-b1-container-closure', [ledger, 'a'.repeat(64), input, placeholder, 'test-adapter', '1', 'inventory-only']],
+      ] as const) {
+        const run = spawnSync(process.execPath, [join('dist', 'scripts', script + '.js'), ...args],
+          { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
+        assert.equal(run.error, undefined);
+        assert.equal(run.status, 1);
+        assert.equal(run.stdout, '');
+        assert.match(run.stderr, new RegExp(code));
+        assert(!run.stderr.includes(input));
+        assert(!existsSync(ledger));
+        assert(!existsSync(output));
+      }
+    }
+  } finally { rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); }
 });

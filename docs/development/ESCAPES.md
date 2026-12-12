@@ -2,17 +2,35 @@
 
 An escape is a confirmed defect that passed an earlier defined verification gate, not an ordinary implementation failure. Record only actionable root-cause and prevention evidence. Never fabricate entries.
 
+## ESC-041 — Container closure commands reopened bounded receipts by path
+
+Requirements: IDX-003, SEC-001, V-HIST-01. On ba87ca3, both closure commands emitted a raw filesystem error containing the private input path when an adapter receipt was missing. Both checked the 128 KiB limit before reopening the receipt by path. The earlier entry-point proof supplied only present receipts.
+
+Both commands now validate and read bounded receipt bytes through the same descriptor before producing output or opening a ledger. Missing receipts return a path-free SNAPSHOT_UNAVAILABLE. Oversize, malformed and linked receipts are refused. Two retained checkpoint cases reproduced the original portable summaries and durable replay digests after exact receipt restoration. [Retained closure receipt proof](evidence/historical-b1-bounded-container-receipts-2026-12-11.json)
+
 ## ESC-040 — Historical metadata transport did not enforce the frozen method and body
 
 Requirements: SEC-001, DAT-002, VER-001. On `9955cbf`, the compiled capture helper let a substituted POST body, a GET on a POST profile, and a POST on a GET profile reach mocked DNS and HTTPS. The earlier tests checked URL admission and the expected CLI body. The direct transport boundary checked only the URL. The reproduction made zero network requests.
 
 The helper now rejects a mismatched method or body with `INVALID_INPUT` before DNS, HTTPS, or attempt-budget consumption. Regression tests keep the original exact candidate profile, separately bind the proposed Server predecessor profile, and verify one exact admission and refusal to repeat. The CLI still requires separate authorization for any live profile.
 
+## ESC-042 — Catalog admission trusted a changed stored reconstruction identity
+
+Requirements: IDN-003, REP-001, V-HIST-01. On e50dfd9, a disposable copy of the retained .1591/.2454 ledger held a different component name under the original pair ID. Catalog admission accepted the stale row and wrote an association. The portable manifest builder had its own pair identity check, but the admission path used the ledger read directly.
+
+The ledger now rederives the pair ID at readback and returns INTEGRITY_FAILURE for a malformed row or an identity mismatch. Both the supported association writer and reconstruction CLI refused the changed row before mutating the retained ledger copy. Replacing the disposable copy with the exact original bytes restored the same reconstruction manifest and association IDs, and repeat admission preserved the resulting database bytes. [Retained reconstruction readback](evidence/historical-b1-reconstruction-pair-readback-2026-12-11.json)
+
 ## ESC-035 — A new profile could overwrite exact extracted member identity
 
 Requirements: IDX-002–004, IDN-001, ADR-021, V-HIST-01. A profile change on unchanged retained KB5043080 container evidence admitted a substituted `DesktopDeployment.cab` digest. The existing same-profile checks did not constrain a new profile against earlier exact member bytes. The same substitution passed when the current profile deferred that member and its old extraction was visible only in history.
 
 The writer now checks incoming extracted sizes and digests against current and historical extracted evidence before any profile writes. Both substitutions failed without changing stored bytes. A profile may still defer a member, and the original matching identity can be restored and replayed. Exact retained comparisons, the original ledger and adapter receipts were preserved. [Retained profile transition proof](evidence/historical-closure-profile-identity-2026-12-10.json)
+
+## ESC-043 — The prerequisite listing window hid an exact servicing-stack edge
+
+Requirements: IDX-003, IDX-004, V-HIST-01. On 5049a59, the KB5049685 layout command filtered a page of at most 16 dependencies for its exact corroborated edge. Sixteen unrelated rows in a disposable copy pushed the real edge outside that page. The command returned SNAPSHOT_UNAVAILABLE although the admitted edge still existed.
+
+The layout command now filters for the exact source, target and evidence scope before applying the bounded duplicate check. The general listing stays bounded. On the same retained inputs, the command returned the original 267-entry layout receipt despite the unrelated rows. A second exact match returned INTEGRITY_FAILURE, and both disposable ledger states were byte-stable through inspection. This covers the existing layout projection. LZX semantics and broader admission remain open. [Retained exact lookup evidence](evidence/historical-b1-ssu-exact-dependency-lookup-2026-12-11.json)
 
 ## ESC-034 — Reacquisition query returned a false requirement flag
 
@@ -25,6 +43,14 @@ Every row in the aggregate reacquisition query now reports the outstanding requi
 Requirements: IDX-003, SEC-001, API-001. On `6f38625`, the historical input reader let the initial missing-leaf error escape as `ENOENT` with the local path. The existing bounded input checks exercised present and unsafe files. The added cleanup regression failed on the missing input.
 
 Initial absence now returns a typed `SNAPSHOT_UNAVAILABLE` with a path-free message. The existing file identity, link, size and digest checks still apply. Three retained CAB staging cycles returned the typed absence after removing verified disposable copies and refused same-size substituted bytes before the exact retained copies were restored. [Retained local recovery proof](evidence/historical-retained-local-recovery-2026-12-10.json)
+
+The assembly CLI used a separate retained-evidence reader on `c75993a`. A missing reviewed receipt or an absent local CAB leaf produced a raw path-bearing filesystem error. The reader now reports these absences as path-free `SNAPSHOT_UNAVAILABLE`. The retained KB5045520 trial refused both missing inputs before creating a stage. Restoring the exact local CAB then allowed the existing managed admission and cleanup, preserving the original CAB, receipt and ledger.
+
+## ESC-044 — Rejected servicing-stack admission migrated a legacy ledger
+
+Requirements: IDX-003, IDX-004, V-HIST-01. On 5049a59, the baseline KB5043113 admission command opened a writable ledger before checking the reviewed target build and retained source closure. On two disposable copies of the original schema-3 ledger, the command reported the expected refusals only after migrating both copies to schema 8.
+
+The command now checks the build and exact source closure read-only before opening a writer. Admission rechecks the closure inside the write transaction. Both refusals preserved the original schema-3 copy bytes. After an explicit closure admission, the exact target reproduced the prior corroborated edge and byte-stable replay. Baseline layout still returned RESOURCE_LIMIT under the existing inventory cap. [Retained admission preflight](evidence/historical-b1-ssu-admission-preflight-2026-12-11.json)
 
 ## ESC-032 — Equivalent dependency replay could add a second edge
 

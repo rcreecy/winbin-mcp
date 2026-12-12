@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { historicalAssemblyManifestResult } from './historical-assembly-manifest.js';
 import { admitHistoricalStructuralResult } from './historical-structural.js';
 import { validateHistoricalPackageManifest } from './historical-manifest.js';
-import type { HistoricalContainerProvenance } from './historical-manifest.js';
+import type { HistoricalContainerProvenance, HistoricalPackageManifestV2 } from './historical-manifest.js';
 import type { HistoricalContainerClosure, HistoricalContainerClosureMember, HistoricalContainerMemberDisposition } from './historical-container.js';
 import type { HistoricalPackageDescriptor, HistoricalStructuralResult } from './historical-package.js';
 
@@ -135,6 +135,10 @@ export interface HistoricalDependencyRow extends HistoricalDependencyEdge {
   fromPackageId: string;
   toPackageId: string | null;
 }
+type HistoricalDependencyMatch = Pick<HistoricalDependencyRow,
+  'fromPackageId' | 'toPackageId' | 'type' | 'status' | 'targetPackageSha256' |
+  'targetSourceEvidenceSha256' | 'architecture' | 'build' | 'branch' | 'reason'>;
+
 export interface HistoricalSearchRow {
   observationId: string; packageSha256: string; packageSize: number; upstreamPackageId: string | null; updateId: string | null;
   upstreamRevision: string | null; sourceUrl: string; sourceEvidenceSha256: string; artifactSha256: string; artifactSize: number;
@@ -224,6 +228,8 @@ export class HistoricalLedger {
           if (Number(version) < 7) this.migrateAssemblyManifestSchema();
           this.migrateCatalogAssociationSchema();
         }
+        // The initial database reads allow hot-journal recovery before subsequent statements are restricted.
+        if (recoverJournalOnly) this.db.exec('PRAGMA query_only=ON;');
       } else {
         this.db.exec(`BEGIN IMMEDIATE;
           CREATE TABLE packages(id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL, upstream_id TEXT, update_id TEXT, revision TEXT, source_url TEXT NOT NULL, evidence_sha256 TEXT NOT NULL,
@@ -511,13 +517,17 @@ export class HistoricalLedger {
       digest: row[`${side}_sha256`], expectedDigest: row[`${side}_sha256`],
       manifestReceiptSha256: row[`${side}_manifest_sha256`],
     });
-    return historicalReconstructionPairSchema.parse({
+    const parsed = historicalReconstructionPairSchema.safeParse({
       profile: row.profile, component: row.component, filename: row.filename,
       architecture: row.architecture, language: row.language, publicKeyToken: row.public_key_token,
       baseline: endpoint('baseline'), descendant: endpoint('descendant'),
       reconstructionReceiptSha256: row.reconstruction_receipt_sha256,
       configurationSha256: row.configuration_sha256, implementationSha256: row.implementation_sha256,
     });
+    if (!parsed.success || historicalReconstructionPairId(parsed.data) !== id) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Stored reconstruction pair identity mismatch.');
+    }
+    return parsed.data;
   }
   private transaction<T>(work: () => T): T {
     this.db.exec('BEGIN IMMEDIATE');
@@ -953,37 +963,28 @@ export class HistoricalLedger {
     return packageId;
   }
 
+  /** Validate the retained target and source closure on the caller's read-only preflight connection. */
+  checkRetainedServicingStackAdmission(fromPackageSha256: string, fromSourceEvidenceSha256: string, input: unknown): void {
+    sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256);
+    const { manifest } = this.retainedServicingStackTarget(input);
+    if (!this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='container_closures'").get()) {
+      throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Servicing-stack member has no unique exact retained closure.');
+    }
+    this.retainedServicingStackSource(fromPackageSha256, fromSourceEvidenceSha256, manifest);
+  }
+
   /** Admit a retained SSU CAB and its metadata edge without parsing it for artifacts. */
   admitRetainedServicingStack(fromPackageSha256: string, fromSourceEvidenceSha256: string,
     input: unknown, bytes: Buffer): HistoricalDependencyRow {
     sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256);
-    const manifest = validateHistoricalPackageManifest(input);
-    const { descriptor, context } = manifest;
-    if (manifest.schemaVersion !== 2 || descriptor.sourceUrl !== manifest.container.outerSourceUrl ||
-        descriptor.packageId !== null || descriptor.updateId !== null || descriptor.revision !== null ||
-        context.kb === null || context.build === null || !/^\d{5}\.\d{1,6}$/.test(context.build) ||
-        !['x64', 'arm64'].includes(context.architecture) ||
-        manifest.packageFile.toLowerCase() !== `ssu-${context.build}-${context.architecture}.cab`) {
-      throw new WinbinError('INVALID_INPUT', 'Servicing-stack admission needs exact nested CAB and version identities.');
-    }
+    const { manifest, reason } = this.retainedServicingStackTarget(input);
+    const { descriptor, context, container } = manifest;
     if (!Buffer.isBuffer(bytes) || bytes.length !== descriptor.size ||
         bytes.subarray(0, 4).toString('ascii') !== 'MSCF' || createHash('sha256').update(bytes).digest('hex') !== descriptor.sha256) {
       throw new WinbinError('INTEGRITY_FAILURE', 'Retained servicing-stack bytes do not match the verified manifest.');
     }
-    const container = manifest.container;
-    const reason = retainedServicingStackReason(context.kb);
     return this.transaction(() => {
-      const closures = this.db.prepare(`
-        SELECT p.id AS package_id, c.id AS closure_id FROM packages p JOIN container_closures c ON c.package_id=p.id
-          JOIN container_members m ON m.closure_id=c.id
-        WHERE p.sha256=? AND p.evidence_sha256=? AND p.container_source_url=?
-          AND c.outer_sha256=? AND c.outer_size=? AND c.outer_evidence_sha256=?
-          AND m.name=? AND m.bytes=? AND m.sha256=? AND m.disposition='extracted'
-        LIMIT 2`).all(fromPackageSha256, fromSourceEvidenceSha256, container.outerSourceUrl,
-        container.outerSha256, container.outerSize, container.outerEvidenceSha256,
-        container.memberName, descriptor.size, descriptor.sha256);
-      if (closures.length !== 1) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Servicing-stack member has no unique exact retained closure.');
-      const closure = closures[0] as { package_id: string; closure_id: string };
+      const fromPackageId = this.retainedServicingStackSource(fromPackageSha256, fromSourceEvidenceSha256, manifest);
       const targetPackageId = this.storeStructuralPackage({
         packageSha256: descriptor.sha256, packageSize: descriptor.size, upstreamPackageId: null, updateId: null,
         upstreamRevision: null, sourceUrl: descriptor.sourceUrl, sourceEvidenceSha256: context.sourceEvidenceSha256,
@@ -994,8 +995,36 @@ export class HistoricalLedger {
         language: null, branch: context.branch,
         reason,
         evidenceSha256: context.sourceEvidenceSha256,
-      }, { fromPackageId: closure.package_id, targetPackageId });
+      }, { fromPackageId, targetPackageId });
     });
+  }
+
+  private retainedServicingStackTarget(input: unknown) {
+    const manifest = validateHistoricalPackageManifest(input);
+    const { descriptor, context } = manifest;
+    if (manifest.schemaVersion !== 2 || descriptor.sourceUrl !== manifest.container.outerSourceUrl ||
+        descriptor.packageId !== null || descriptor.updateId !== null || descriptor.revision !== null ||
+        context.kb === null || context.build === null || !/^\d{5}\.\d{1,6}$/.test(context.build) ||
+        !['x64', 'arm64'].includes(context.architecture) ||
+        manifest.packageFile.toLowerCase() !== 'ssu-' + context.build + '-' + context.architecture + '.cab') {
+      throw new WinbinError('INVALID_INPUT', 'Servicing-stack admission needs exact nested CAB and version identities.');
+    }
+    return { manifest, reason: retainedServicingStackReason(context.kb) };
+  }
+
+  private retainedServicingStackSource(fromPackageSha256: string, fromSourceEvidenceSha256: string,
+    { descriptor, container }: HistoricalPackageManifestV2): string {
+    const rows = this.db.prepare(`
+      SELECT p.id AS package_id FROM packages p JOIN container_closures c ON c.package_id=p.id
+        JOIN container_members m ON m.closure_id=c.id
+      WHERE p.sha256=? AND p.evidence_sha256=? AND p.container_source_url=?
+        AND c.outer_sha256=? AND c.outer_size=? AND c.outer_evidence_sha256=?
+        AND m.name=? AND m.bytes=? AND m.sha256=? AND m.disposition='extracted'
+      LIMIT 2`).all(fromPackageSha256, fromSourceEvidenceSha256, container.outerSourceUrl,
+      container.outerSha256, container.outerSize, container.outerEvidenceSha256,
+      container.memberName, descriptor.size, descriptor.sha256) as Array<{ package_id: string }>;
+    if (rows.length !== 1) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Servicing-stack member has no unique exact retained closure.');
+    return rows[0]!.package_id;
   }
 
   /** Record one typed package edge; absent targets remain explicit blocked/unresolved nodes. */
@@ -1050,13 +1079,35 @@ export class HistoricalLedger {
     return this.projectDependency(this.db.prepare('SELECT * FROM historical_dependencies WHERE id=?').get(id) as Record<string, unknown>);
   }
   dependenciesForPackage(fromPackageSha256: string, fromSourceEvidenceSha256: string, limit = 16): Array<HistoricalDependencyRow> {
-    sha.parse(fromPackageSha256); sha.parse(fromSourceEvidenceSha256); if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical dependency query limit.');
-    const fromRows = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=? LIMIT 2').all(fromPackageSha256, fromSourceEvidenceSha256);
-    if (fromRows.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Dependency query source identity is ambiguous; exact package provenance is required.');
-    const from = fromRows[0] as { id: string } | undefined;
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical dependency query limit.');
+    const from = this.dependencySource(fromPackageSha256, fromSourceEvidenceSha256);
     if (!from) return [];
     return (this.db.prepare('SELECT * FROM historical_dependencies WHERE from_package_id=? ORDER BY id LIMIT ?').all(from.id, limit) as Array<Record<string, unknown>>).map(row => this.projectDependency(row));
   }
+  /** Read one exact dependency independently of the bounded listing window. */
+  readExactDependency(fromPackageSha256: string, fromSourceEvidenceSha256: string,
+    match: HistoricalDependencyMatch): HistoricalDependencyRow | null {
+    const from = this.dependencySource(fromPackageSha256, fromSourceEvidenceSha256);
+    if (!from || from.id !== match.fromPackageId ||
+        !this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='historical_dependencies'").get()) return null;
+    const rows = this.db.prepare(`
+      SELECT * FROM historical_dependencies
+      WHERE from_package_id=? AND to_package_id IS ? AND edge_type=? AND status=?
+        AND target_package_sha256 IS ? AND target_source_evidence_sha256 IS ?
+        AND architecture IS ? AND build IS ? AND branch IS ? AND reason=?
+      LIMIT 2`).all(from.id, match.toPackageId, match.type, match.status, match.targetPackageSha256,
+        match.targetSourceEvidenceSha256, match.architecture, match.build, match.branch, match.reason) as Array<Record<string, unknown>>;
+    if (rows.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Exact historical dependency is ambiguous.');
+    return rows[0] ? this.projectDependency(rows[0]) : null;
+  }
+  private dependencySource(fromPackageSha256: string, fromSourceEvidenceSha256: string): { id: string } | undefined {
+    sha.parse(fromPackageSha256);
+    sha.parse(fromSourceEvidenceSha256);
+    const rows = this.db.prepare('SELECT id FROM packages WHERE sha256=? AND evidence_sha256=? LIMIT 2').all(fromPackageSha256, fromSourceEvidenceSha256);
+    if (rows.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Dependency query source identity is ambiguous; exact package provenance is required.');
+    return rows[0] as { id: string } | undefined;
+  }
+
   private projectDependency(row: Record<string, unknown>): HistoricalDependencyRow {
     return { id: String(row.id), fromPackageId: String(row.from_package_id), toPackageId: row.to_package_id as string | null, type: row.edge_type as HistoricalDependencyEdgeType, status: row.status as HistoricalDependencyStatus, targetPackageSha256: row.target_package_sha256 as string | null, targetSourceEvidenceSha256: row.target_source_evidence_sha256 as string | null, architecture: row.architecture as string | null, build: row.build as string | null, language: row.language as string | null, branch: row.branch as string | null, reason: String(row.reason), evidenceSha256: String(row.evidence_sha256) };
   }
