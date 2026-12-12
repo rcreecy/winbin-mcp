@@ -8,6 +8,12 @@ The December 12, 2026 Final Maintainer Steering Directive adopts the [Research C
 
 Track the affected operation and acceptance condition, gap category, available evidence and standing decision, owner, exact unblock condition, and independent work in the existing [historical blocker ledger](../development/B1-M5-VHIST-BLOCKERS.md) and private mission register. Preserve private sources and supporting agreements outside the repository.
 
+### Requirements discipline
+
+Classify findings as mandatory requirements or confirmed violations, concrete unresolved dependencies, recommended mitigations, advisory observations, or accepted residual uncertainty. Before proposing a new mandatory control, cite the applicable authority, demonstrated material risk, or explicit maintainer approval. Record the affected operation, observed evidence, and the least restrictive control that satisfies the requirement. Route changes to reviewed campaign conditions through independent review. A precaution or an inability to rule out hypothetical exposure does not establish a violation. Escalate material new evidence within the existing standing risk decision.
+
+For source custody, qualify the actual storage and processing scope under the [historical acquisition policy](../development/HISTORICAL-ACQUISITION-POLICY.md). Known copying to unauthorized custody or retention beyond the approved scope is a concrete dependency for the affected input. The presence of backup or synchronization software alone is advisory. Prefer reusable environment qualification and deterministic checks for standing maintenance. Product-specific inspection, system-wide changes or repeated operator attestations require an applicable basis.
+
 ## 1. Mission is not a task
 
 Maintain one private watchdog-owned mission-gap registry derived from accepted ROADMAP, VERIFICATION, ADRs, STATE, actual evidence, open findings and the maintainer's current bounded authorization. Seed from the current historical M3/M5 and V-HIST-01 mission; M4 remains deferred. Do not copy stale task limits into a new grant or infer authorization from the roadmap.
