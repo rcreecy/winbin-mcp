@@ -305,6 +305,23 @@ test('dependency graph preserves edge semantics and unresolved target identity',
     assert.equal(blocked.toPackageId, null);
     assert.deepEqual(ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).map(edge => [edge.type, edge.status, edge.toPackageId]), [['metadata', 'declared', 'q'.repeat(64)], ['reconstruction', 'blocked', null]]);
     assert.throws(() => ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { type: 'installation', status: 'corroborated', targetPackageSha256: 'e'.repeat(64), targetSourceEvidenceSha256: '3'.repeat(64), architecture: null, build: null, language: null, branch: null, reason: 'Not admitted.', evidenceSha256: '5'.repeat(64) }), { code: 'SNAPSHOT_UNAVAILABLE' });
+    const authored = new DatabaseSync(path);
+    try {
+      const add = authored.prepare('INSERT INTO historical_dependencies VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
+      for (let index = 1; index <= 16; index++) {
+        add.run(index.toString(16).padStart(64, '0'), declared.fromPackageId, null, 'installation', 'unresolved',
+          null, null, null, null, null, null, 'Unrelated authored prerequisite.', '6'.repeat(64));
+      }
+    } finally { authored.close(); }
+    assert(!ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).some(edge => edge.id === declared.id));
+    const read = (match: typeof declared) => ledger.readExactDependency(input.packageSha256, input.sourceEvidenceSha256, match);
+    assert.deepEqual(read(declared), declared);
+    assert.equal(read({ ...declared, build: '26101' }), null);
+    ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { ...declared, evidenceSha256: '7'.repeat(64) });
+    const before = await readFile(path);
+    assert.throws(() => read(declared), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(await readFile(path), before);
+
   } finally { ledger.close(); }
 });
 

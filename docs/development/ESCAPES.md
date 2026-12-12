@@ -14,6 +14,12 @@ Requirements: IDX-002–004, IDN-001, ADR-021, V-HIST-01. A profile change on un
 
 The writer now checks incoming extracted sizes and digests against current and historical extracted evidence before any profile writes. Both substitutions failed without changing stored bytes. A profile may still defer a member, and the original matching identity can be restored and replayed. Exact retained comparisons, the original ledger and adapter receipts were preserved. [Retained profile transition proof](evidence/historical-closure-profile-identity-2026-12-10.json)
 
+## ESC-043 — The prerequisite listing window hid an exact servicing-stack edge
+
+Requirements: IDX-003, IDX-004, V-HIST-01. On 5049a59, the KB5049685 layout command filtered a page of at most 16 dependencies for its exact corroborated edge. Sixteen unrelated rows in a disposable copy pushed the real edge outside that page. The command returned SNAPSHOT_UNAVAILABLE although the admitted edge still existed.
+
+The layout command now filters for the exact source, target and evidence scope before applying the bounded duplicate check. The general listing stays bounded. On the same retained inputs, the command returned the original 267-entry layout receipt despite the unrelated rows. A second exact match returned INTEGRITY_FAILURE, and both disposable ledger states were byte-stable through inspection. This covers the existing layout projection. LZX semantics and broader admission remain open. [Retained exact lookup evidence](evidence/historical-b1-ssu-exact-dependency-lookup-2026-12-11.json)
+
 ## ESC-034 — Reacquisition query returned a false requirement flag
 
 Requirements: IDX-003, IDX-004, ADR-021, V-HIST-01. On `8f79402`, the aggregate query correctly selected members with an outstanding requirement from a prior profile, then projected the current profile's false flag. The earlier closure proof counted eligible rows without checking the history-only case.
