@@ -111,6 +111,7 @@ export const historicalCatalogServerSuccessorPost = catalogPostProfile(historica
 export const historicalCatalogArm64SetupDuPost = catalogPostProfile('dd8a6bc2-a4b4-477e-8b8f-4a7f0c547fd1');
 export const historicalCatalogClient23h2LcuPost = catalogPostProfile(historicalClient23h2LcuUpdateId);
 export const historicalCatalogWindows10PreviewPost = catalogPostProfile(historicalWindows10PreviewUpdateId);
+export const historicalCatalogWindows10SsuPost = catalogPostProfile('f4fce270-a397-467f-b121-aa24991da4e5');
 
 /** Fixed six-GET subset of the approved H0 ceiling. No retries, redirects or credentials. */
 export function createH0Capture() { return createCapture(h0Urls, h0Budget); }

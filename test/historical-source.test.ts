@@ -18,7 +18,7 @@ import { createH0Capture, createH0FollowupCapture, createHistoricalContractCaptu
   createHistoricalCatalogCandidateDetailCapture, historicalCatalogCandidateDetailUrls, historicalCatalogCandidateDetailBudget,
   createHistoricalCatalogDialogPostCapture, historicalCatalogDialogPostUrl, historicalCatalogDialogPostBody, historicalCatalogDialogPostUpdateId, historicalCatalogDialogPostBudget,
   createHistoricalCatalogServerBaselineCapture, historicalCatalogServerBaselinePostBody, historicalCatalogServerBaselineUpdateId,
-  historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost, historicalCatalogArm64SetupDuPost, historicalCatalogClient23h2LcuPost, historicalCatalogWindows10PreviewPost,
+  historicalCatalogServerCheckpointPost, historicalCatalogServerSuccessorPost, historicalCatalogArm64SetupDuPost, historicalCatalogClient23h2LcuPost, historicalCatalogWindows10PreviewPost, historicalCatalogWindows10SsuPost,
   historicalWindows10SearchUrls, historicalWindows10SearchBudget, createHistoricalWindows10SearchCapture,
   h0Budget, h0Urls, h0FollowupUrls, h0FollowupBudget, h0HeldOutUrls, h0HeldOutBudget, createH0HeldOutCapture } from '../src/historical-source.js';
 import { WinbinError } from '../src/errors.js';
@@ -592,6 +592,23 @@ test('Windows 10 preview declaration profile allows only its exact bounded metad
   assert.equal(network.calls(), 0);
   await capture.post(historicalCatalogDialogPostUrl, profile.body);
   assert.equal(network.body()?.toString(), profile.body);
+  await assert.rejects(capture.post(historicalCatalogDialogPostUrl, profile.body), code('RESOURCE_LIMIT'));
+  assert.equal(network.calls(), 1);
+});
+
+
+test('Windows 10 SSU profile binds its own exact metadata request and consumes at most one POST', async t => {
+  const network = transport(t);
+  const profile = historicalCatalogWindows10SsuPost;
+  const updateId = 'f4fce270-a397-467f-b121-aa24991da4e5';
+  assert.equal(profile.updateId, updateId);
+  assert.deepEqual(JSON.parse(new URLSearchParams(profile.body).get('updateIDs')!),
+    [{ size: 0, updateID: updateId, uidInfo: updateId }]);
+  const capture = profile.create();
+  await assert.rejects(capture.get(historicalCatalogDialogPostUrl), code('INVALID_INPUT'));
+  await assert.rejects(capture.post(historicalCatalogDialogPostUrl, historicalCatalogWindows10PreviewPost.body), code('INVALID_INPUT'));
+  assert.equal(network.calls(), 0);
+  await capture.post(historicalCatalogDialogPostUrl, profile.body);
   await assert.rejects(capture.post(historicalCatalogDialogPostUrl, profile.body), code('RESOURCE_LIMIT'));
   assert.equal(network.calls(), 1);
 });
