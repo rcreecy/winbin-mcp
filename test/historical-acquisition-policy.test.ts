@@ -46,6 +46,20 @@ test('fails closed on absent, replaced or expired authority and on out-of-scope 
     () => plan([{ ...cab, declarationSha256: null }])]) assert.throws(run);
 });
 
+test('refuses a missing or partial window outside the exact KB5041585 packet', () => {
+  const syntheticBatch = bytes({ schemaVersion: 1, items: [cab] });
+  for (const grant of [
+    { ...policy, notBefore: null, expiresAt: null },
+    { ...policy, notBefore: null },
+    { ...policy, expiresAt: null },
+    { ...policy, id: 'kb5041585-one-shot-no-window-draft', notBefore: null, expiresAt: null },
+  ]) {
+    const policyBytes = bytes(grant);
+    assert.throws(() => planHistoricalAcquisition(policyBytes, sha(policyBytes), syntheticBatch, time),
+      { code: 'OFFLINE' });
+  }
+});
+
 test('rejects duplicate work and charges the worst-case attempt budget', () => {
   assert.throws(() => plan([cab, cab]), { code: 'INVALID_INPUT' });
   const other = { ...cab, expectedSha256: 'f'.repeat(64), updateId: '22222222-2222-2222-2222-222222222222',

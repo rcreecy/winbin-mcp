@@ -96,7 +96,7 @@ export async function reserveHistoricalAcquisition(workspace: string, plan: Plan
     }
     db.exec(`PRAGMA max_page_count=${Math.floor(maxDbBytes / pageSize)}; BEGIN IMMEDIATE;`);
     try {
-      if (Date.now() + plan.reservation.wallMs > Date.parse(plan.expiresAt)) {
+      if (plan.expiresAt !== null && Date.now() + plan.reservation.wallMs > Date.parse(plan.expiresAt)) {
         throw new WinbinError('OFFLINE', 'Acquisition policy expires before the reserved work can finish.');
       }
       installOrCheck(db);

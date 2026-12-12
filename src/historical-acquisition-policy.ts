@@ -10,6 +10,8 @@ const text = z.string().min(1).max(96).regex(/^\P{Cc}+$/u);
 const count = (maximum: number) => z.number().int().min(1).max(maximum);
 const digest = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
 const date = z.iso.datetime({ precision: 3 });
+const kb5041585NoWindowPolicySha256 = '5d4bce688be932801570826281c8b948aae63dfe7922a7e3bbf43a91dcbeb36f';
+const kb5041585BatchSha256 = 'cc3703441e0acfe5a42bab2468f101a2ea722cf4ffe8e27f6447155a2a51d8cb';
 const scope = z.object({
   source: z.literal('microsoft-update-catalog'),
   format: z.enum(['cab', 'msu']),
@@ -19,7 +21,7 @@ const scope = z.object({
 }).strict();
 const approvedScope = scope.extend({ rightsEvidenceSha256: sha });
 const policySchema = z.object({
-  schemaVersion: z.literal(1), id: token, notBefore: date, expiresAt: date,
+  schemaVersion: z.literal(1), id: token, notBefore: date.nullable(), expiresAt: date.nullable(),
   scopes: z.array(approvedScope).min(1).max(32),
   limits: z.object({
     packages: count(64), fileBytes: count(2 * GiB), transferBytes: count(24 * GiB),
@@ -72,7 +74,15 @@ export function planHistoricalAcquisition(policyBytes: Buffer, activePolicySha25
   const policySha256 = digest(policyBytes);
   if (activePolicySha256 !== policySha256) throw new WinbinError('OFFLINE', 'No active authorization for this acquisition policy.');
   const policy = parse(policyBytes, policySchema);
-  if (!date.safeParse(now).success || policy.notBefore >= policy.expiresAt || now < policy.notBefore || now >= policy.expiresAt) {
+  if (!date.safeParse(now).success) {
+    throw new WinbinError('OFFLINE', 'The acquisition policy clock is invalid.');
+  }
+  if (policy.notBefore === null || policy.expiresAt === null) {
+    if (policy.notBefore !== null || policy.expiresAt !== null || policySha256 !== kb5041585NoWindowPolicySha256 ||
+        batchBytes.length > maxDocument || digest(batchBytes) !== kb5041585BatchSha256) {
+      throw new WinbinError('OFFLINE', 'Omitting the acquisition window requires the exact KB5041585 policy and batch.');
+    }
+  } else if (policy.notBefore >= policy.expiresAt || now < policy.notBefore || now >= policy.expiresAt) {
     throw new WinbinError('OFFLINE', 'Acquisition policy is outside its active time window.');
   }
   const approvals = new Map(policy.scopes.map(entry => [scopeKey(entry), entry.rightsEvidenceSha256]));
@@ -103,7 +113,7 @@ export function planHistoricalAcquisition(policyBytes: Buffer, activePolicySha25
   if (limited.some(key => reservation[key] > policy.limits[key])) {
     throw new WinbinError('RESOURCE_LIMIT', 'Historical acquisition exceeds the batch budget.');
   }
-  if (Date.parse(now) + reservation.wallMs > Date.parse(policy.expiresAt)) {
+  if (policy.expiresAt !== null && Date.parse(now) + reservation.wallMs > Date.parse(policy.expiresAt)) {
     throw new WinbinError('OFFLINE', 'The historical acquisition budget exceeds the approval time window.');
   }
   const plan = {
