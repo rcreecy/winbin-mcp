@@ -1,0 +1,35 @@
+{
+  "evidenceClass": "retained-upstream-metadata-and-disposable-ledger",
+  "baseRevision": "985c5b87ef49efbce935450922147b6a9daa5ee0",
+  "nodeVersion": "24.24.0",
+  "privateDriverSha256": "40132dde745473dc8c7ff2856d74db73eb236792278ff9bb3d7cb7a2d31fc243",
+  "scope": "KB5043080 portable reconciliation and durable admission with exact retained metadata and an unrelated outer digest or wrong package identity. No payload extraction or acquisition.",
+  "red": {
+    "phase": "red",
+    "exactOriginalLedgerSha256": "ee45c5feb96ca6393e6e66ac64a6de63c60b0e31129fb8e8d3645746b61987df",
+    "wrongOuterPortableExit": 0,
+    "wrongOuterAdmissionExit": 0,
+    "adapterSchema": 8,
+    "adapterUnchanged": false,
+    "packageSchema": 8,
+    "packageUnchanged": false,
+    "recovered": null,
+    "originalInputsUnchanged": true
+  },
+  "green": {
+    "phase": "green",
+    "exactOriginalLedgerSha256": "ee45c5feb96ca6393e6e66ac64a6de63c60b0e31129fb8e8d3645746b61987df",
+    "wrongOuterPortableExit": 1,
+    "wrongOuterAdmissionExit": 1,
+    "adapterSchema": 3,
+    "adapterUnchanged": true,
+    "packageSchema": 3,
+    "packageUnchanged": true,
+    "recovered": {
+      "closureId": "f270aea50740ac152b8e7cb02d7865c3a81aaccff714b092de279f4a74c6f85b",
+      "ledgerSha256": "c9744541713af6706b9f8751b50c302f550d9dbb6ea077e7155bb056ac24dc03",
+      "exactReplay": true
+    },
+    "originalInputsUnchanged": true
+  }
+}

@@ -305,6 +305,23 @@ test('dependency graph preserves edge semantics and unresolved target identity',
     assert.equal(blocked.toPackageId, null);
     assert.deepEqual(ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).map(edge => [edge.type, edge.status, edge.toPackageId]), [['metadata', 'declared', 'q'.repeat(64)], ['reconstruction', 'blocked', null]]);
     assert.throws(() => ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { type: 'installation', status: 'corroborated', targetPackageSha256: 'e'.repeat(64), targetSourceEvidenceSha256: '3'.repeat(64), architecture: null, build: null, language: null, branch: null, reason: 'Not admitted.', evidenceSha256: '5'.repeat(64) }), { code: 'SNAPSHOT_UNAVAILABLE' });
+    const authored = new DatabaseSync(path);
+    try {
+      const add = authored.prepare('INSERT INTO historical_dependencies VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
+      for (let index = 1; index <= 16; index++) {
+        add.run(index.toString(16).padStart(64, '0'), declared.fromPackageId, null, 'installation', 'unresolved',
+          null, null, null, null, null, null, 'Unrelated authored prerequisite.', '6'.repeat(64));
+      }
+    } finally { authored.close(); }
+    assert(!ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256).some(edge => edge.id === declared.id));
+    const read = (match: typeof declared) => ledger.readExactDependency(input.packageSha256, input.sourceEvidenceSha256, match);
+    assert.deepEqual(read(declared), declared);
+    assert.equal(read({ ...declared, build: '26101' }), null);
+    ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { ...declared, evidenceSha256: '7'.repeat(64) });
+    const before = await readFile(path);
+    assert.throws(() => read(declared), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(await readFile(path), before);
+
   } finally { ledger.close(); }
 });
 
@@ -404,6 +421,15 @@ test('reconstructed component continuity is atomic, separate, and byte-stable on
   assert.throws(() => ledger.commitReconstructionPair({ ...pair, descendant: { ...pair.descendant, expectedDigest: '9'.repeat(64) } }), { code: 'INTEGRITY_FAILURE' });
   assert.throws(() => ledger.commitReconstructionPair({ ...pair, descendant: { ...pair.descendant, closureId: '9'.repeat(64) } }), { code: 'SNAPSHOT_UNAVAILABLE' });
   assert.deepEqual(await readFile(path), before);
+  const preflight = new HistoricalLedger(path, { readOnly: true });
+  try {
+    const mismatchedClosures = { ...pair, baseline: { ...pair.baseline, closureId: pair.descendant.closureId },
+      descendant: { ...pair.descendant, closureId: pair.baseline.closureId } };
+    assert.throws(() => preflight.checkReconstructionPairAdmission(mismatchedClosures),
+      { code: 'SNAPSHOT_UNAVAILABLE' });
+    preflight.checkReconstructionPairAdmission(pair);
+    assert.deepEqual(await readFile(path), before);
+  } finally { preflight.close(); }
   const id = ledger.commitReconstructionPair(pair);
   assert.deepEqual(ledger.summary(), { packages: 2, artifacts: 0, observations: 0, extractions: 0, attempts: 0 });
   ledger.close();
@@ -413,6 +439,7 @@ test('reconstructed component continuity is atomic, separate, and byte-stable on
   try {
     assert.deepEqual(reopened.reconstructionPair(id), pair);
     assert.equal(reopened.commitReconstructionPair(pair), id);
+    assert.throws(() => reopened.checkReconstructionPairAdmission({ ...pair, implementationSha256: 'f'.repeat(64) }), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => reopened.commitReconstructionPair({ ...pair, implementationSha256: 'f'.repeat(64) }), { code: 'INTEGRITY_FAILURE' });
   } finally { reopened.close(); }
   assert.deepEqual(await readFile(path), committed);
@@ -455,6 +482,20 @@ test('reconstructed component continuity is atomic, separate, and byte-stable on
     assert.deepEqual(again.reconstructionPair(id), pair);
   } finally { again.close(); }
   assert.deepEqual(await readFile(path), associated);
+  const edited = new DatabaseSync(path);
+  try {
+    edited.prepare('UPDATE historical_reconstruction_pairs SET component=? WHERE id=?').run('Microsoft-Windows-Different', id);
+  } finally { edited.close(); }
+  const changed = await readFile(path);
+  const reader = new HistoricalLedger(path, { readOnly: true });
+  try {
+    assert.throws(() => reader.reconstructionPair(id), { code: 'INTEGRITY_FAILURE' });
+  } finally { reader.close(); }
+  const writer = new HistoricalLedger(path);
+  try {
+    assert.throws(() => writer.commitCatalogAssociation(association), { code: 'INTEGRITY_FAILURE' });
+  } finally { writer.close(); }
+  assert.deepEqual(await readFile(path), changed);
 });
 
 test('container closure is durable, queryable, replay-safe and records profile-change reacquisition', async t => {
@@ -515,6 +556,21 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     assert.equal(ledger.commitContainerClosure(input.packageSha256, closure, restoreProfile).closureId, first.closureId);
     assert.equal(ledger.containerMembersByProfile(restoreProfile.adapterId, restoreProfile.profileVersion)
       .find(member => member.name === 'test.cab')?.sha256, input.packageSha256);
+
+    const alias = new DatabaseSync(path);
+    try {
+      alias.prepare(`
+        INSERT INTO packages SELECT ?,sha256,size,upstream_id,update_id,revision,source_url,?,container_sha256,
+          container_size,container_source_url,container_evidence_sha256,container_member FROM packages WHERE id=?
+      `).run('q'.repeat(64), '5'.repeat(64), first.packageId);
+    } finally { alias.close(); }
+    const ambiguousBytes = await readFile(path);
+    const reader = new HistoricalLedger(path, { readOnly: true });
+    try {
+      assert.throws(() => reader.checkContainerClosurePackage(input.packageSha256, closure), { code: 'INTEGRITY_FAILURE' });
+    } finally { reader.close(); }
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, closure, restoreProfile), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(await readFile(path), ambiguousBytes);
   } finally { ledger.close(); }
 });
 
@@ -549,7 +605,17 @@ test('admits an exact retained servicing-stack member as metadata without artifa
     }), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => admit(), { code: 'SNAPSHOT_UNAVAILABLE' });
+    const readOnly = new HistoricalLedger(path, { readOnly: true });
+    try {
+      const check = () => readOnly.checkRetainedServicingStackAdmission(input.packageSha256, input.sourceEvidenceSha256, manifest);
+      const before = await readFile(path);
+      assert.throws(check, { code: 'SNAPSHOT_UNAVAILABLE' });
+      assert.throws(() => readOnly.checkRetainedServicingStackAdmission(input.packageSha256, input.sourceEvidenceSha256,
+        { ...manifest, context: { ...manifest.context, build: '26100.2593' } }), { code: 'INVALID_INPUT' });
+      assert.deepEqual(await readFile(path), before);
+    } finally { readOnly.close(); }
     ledger.commitContainerClosure(input.packageSha256, closure, { adapterId: 'wim-inventory-v1', profileVersion: '1', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: false });
+    ledger.checkRetainedServicingStackAdmission(input.packageSha256, input.sourceEvidenceSha256, manifest);
     assert.throws(() => admit(manifest, Buffer.alloc(bytes.length)), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => admit({ ...manifest, context: { ...manifest.context, build: '26100.2593' } }), { code: 'INVALID_INPUT' });
     assert.throws(() => admit({ ...manifest, container: { ...manifest.container, outerEvidenceSha256: '4'.repeat(64) } }), { code: 'SNAPSHOT_UNAVAILABLE' });
@@ -698,6 +764,10 @@ test('assembly-manifest projection reuses content while preserving exact package
   const readonly = new HistoricalLedger(path, { readOnly: true });
   try {
     assert(readonly.hasAssemblyManifest(second));
+    readonly.checkAssemblyManifestAdmission(second);
+    assert.throws(() => readonly.checkAssemblyManifestAdmission({ ...second, memberSha256: '9'.repeat(64) }), { code: 'INTEGRITY_FAILURE' });
+    assert.throws(() => readonly.checkAssemblyManifestAdmission({ ...second, projection: { ...second.projection, elementCount: 4 } }),
+      { code: 'INTEGRITY_FAILURE' });
     assert(!readonly.hasAssemblyManifest({ ...second, projection: { ...second.projection, elementCount: 4 } }));
   } finally { readonly.close(); }
   const reopened = new HistoricalLedger(path);
@@ -721,7 +791,12 @@ test('assembly-manifest projection reuses content while preserving exact package
   } finally { legacySchema.close(); }
   const legacyBytes = await readFile(path);
   const legacy = new HistoricalLedger(path, { readOnly: true });
-  try { assert.equal(legacy.hasAssemblyManifest(first), false); }
+  try {
+    assert.equal(legacy.hasAssemblyManifest(first), false);
+    legacy.checkAssemblyManifestAdmission(first);
+    assert.throws(() => legacy.checkAssemblyManifestAdmission({ ...first, sourceEvidenceSha256: '0'.repeat(64) }),
+      { code: 'SNAPSHOT_UNAVAILABLE' });
+  }
   finally { legacy.close(); }
   assert.deepEqual(await readFile(path), legacyBytes);
 });
