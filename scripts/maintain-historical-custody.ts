@@ -18,8 +18,7 @@ try {
     : { mode: mode === '--initialize' ? 'initialize' as const : 'run' as const };
   const result = await maintainHistoricalCustody(command, authority, selection, historicalCustodyPrincipal(), readPolicy);
   console.log(JSON.stringify(result));
-  if ('results' in result && result.results.some(item =>
-    ['interrupted', 'externally-missing', 'unregistered', 'refused', 'denied'].includes(item.outcome))) process.exitCode = 2;
+  if ('check' in result && result.check.outcome === 'exceptions') process.exitCode = 2;
 } catch (error) {
   const failure = error instanceof WinbinError ? error : new WinbinError('INTEGRITY_FAILURE', 'Managed custody could not reconcile safely.');
   console.error(JSON.stringify({ code: failure.code, message: failure.message }));

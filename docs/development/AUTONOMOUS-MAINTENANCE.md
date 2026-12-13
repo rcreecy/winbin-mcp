@@ -68,4 +68,17 @@ approved. The tests exercise fresh processes on disposable roots. An in-memory W
 the quoted action and limited principal and remained disabled. No task was registered or started, so this establishes
 definition compatibility only. KB5041585 is expressly excluded and still requires its existing custodian disposition.
 
+Each completed local check replaces the private `.custody-last-run.json` under the same workspace lock. It identifies
+the invocation and policy, reports the typed unresolved exceptions and preserves the last successful check across an
+exception run. Individual disposition receipts keep their original times. A stopped preflight or a killed task may
+leave the previous report in place. Compare the report to the scheduler's latest result before treating it as current.
+The initial remote administration handoff needs only authorized read access to this bounded record and the native task
+result, plus one-time authority to install under an approved noninteractive SID. The record provides no remote access
+by itself. The earlier prepared fixture uses an interactive principal and cannot prove operation without a login.
+An in-memory disabled S4U definition also preserved the exact action and limited SID. S4U is noninteractive and
+uses local, unencrypted resources. The selected host account still needs its existing batch-logon permission
+verified by an authorized administrator before a disposable run. An authorized evidence reader can be separate
+from that account. [Windows task logon types](https://learn.microsoft.com/windows/win32/api/taskschd/ne-taskschd-task_logon_type) ·
+[Task security contexts](https://learn.microsoft.com/en-us/windows/win32/TaskSchd/security-contexts-for-running-tasks)
+
 Run negative and recovery tests with authored inputs, then independently review the exact operational scope and use real eligible sources for production proof. An authored test, manual rehearsal, one-shot grant, or green CI alone cannot pass V-OPS-01. Separate any scope that cannot yet be operated (such as hosted custody or publication) and keep its proof open. Do not begin historical backfill before V-HIST-01. Continue the independently reviewed KB5041585 representative experiment under its existing operator procedure and accounting. The new production target activates no schedule, privileged workflow, acquisition, signing, publication or settings change.
