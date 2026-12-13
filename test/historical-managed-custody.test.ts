@@ -63,14 +63,22 @@ test('fresh maintenance processes dispose a registered object once and preserve 
   const registered = join(f.root, eligible.sha256 + '.registered.json');
   const before = await readFile(registered);
   f.execute('--register', 0, [eligible.sha256, String(eligible.bytes)]);
-  const first = f.execute('--run', 0).results;
+  const initialRun = f.execute('--run', 0);
+  const first = initialRun.results;
   assert.equal(first.find((row: { sha256: string }) => row.sha256 === eligible.sha256).outcome, 'disposed');
   assert.equal(first.find((row: { sha256: string }) => row.sha256 === held.sha256).outcome, 'retained');
   await assert.rejects(lstat(eligible.path), { code: 'ENOENT' });
   assert.equal(await readFile(held.path, 'utf8'), 'authored held bytes');
   const receipt = join(f.root, eligible.sha256 + '.disposition.json');
   const saved = await readFile(receipt);
-  assert.deepEqual(first, f.execute('--run', 0).results);
+  const repeatedRun = f.execute('--run', 0);
+  assert.deepEqual(first, repeatedRun.results);
+  assert.notEqual(initialRun.check.runId, repeatedRun.check.runId);
+  const status = JSON.parse(await readFile(join(f.root, '.custody-last-run.json'), 'utf8'));
+  assert.deepEqual(status, repeatedRun.check);
+  assert.equal(status.lastSuccessfulCheckAt, status.finishedAt);
+  assert.equal(status.outcome, 'checked');
+  assert.deepEqual(status.exceptions, []);
   assert.deepEqual(await readFile(receipt), saved);
   assert.deepEqual(await readFile(registered), before);
   assert.equal(await readFile(reservation, 'utf8'), 'retained original accounting');
@@ -79,6 +87,7 @@ test('fresh maintenance processes dispose a registered object once and preserve 
 test('custody exceptions stay scoped while a separate eligible object advances', async t => {
   const f = await fixture(t);
   f.execute('--initialize', 0);
+  const clean = f.execute('--run', 0);
   const missing = await f.stage('authored externally absent');
   const interrupted = await f.stage('authored interrupted');
   const corrupt = await f.stage('authored substituted');
@@ -94,7 +103,13 @@ test('custody exceptions stay scoped while a separate eligible object advances',
   assert.equal(f.execute('--run', 1).code, 'RESOURCE_LIMIT');
   assert.ok((await lstat(eligible.path)).isFile());
   await unlink(lock);
-  const outcomes = Object.fromEntries(f.execute('--run', 2).results.map((row: { sha256: string; outcome: string }) => [row.sha256, row.outcome]));
+  const checked = f.execute('--run', 2);
+  const status = JSON.parse(await readFile(join(f.root, '.custody-last-run.json'), 'utf8'));
+  assert.deepEqual(status, checked.check);
+  assert.equal(status.outcome, 'exceptions');
+  assert.equal(status.lastSuccessfulCheckAt, clean.check.lastSuccessfulCheckAt);
+  assert.equal(status.exceptions.length, 5);
+  const outcomes = Object.fromEntries(checked.results.map((row: { sha256: string; outcome: string }) => [row.sha256, row.outcome]));
   assert.deepEqual(outcomes, {
     [missing.sha256]: 'externally-missing', [interrupted.sha256]: 'interrupted', [corrupt.sha256]: 'refused',
     [denied.sha256]: 'denied', [unregistered.sha256]: 'unregistered', [eligible.sha256]: 'disposed',
