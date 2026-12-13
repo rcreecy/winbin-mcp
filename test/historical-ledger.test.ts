@@ -491,6 +491,29 @@ test('reconstructed component continuity is atomic, separate, and byte-stable on
     assert.deepEqual(again.reconstructionPair(id), pair);
   } finally { again.close(); }
   assert.deepEqual(await readFile(path), associated);
+  const inconsistent = new DatabaseSync(path, { enableForeignKeyConstraints: false });
+  try {
+    const setEvidence = inconsistent.prepare('UPDATE historical_catalog_associations SET evidence_json=? WHERE id=?');
+    for (const malformed of ['{"broken"', '{}']) {
+      setEvidence.run(malformed, associationId);
+      const before = await readFile(path);
+      const reader = new HistoricalLedger(path, { readOnly: true });
+      try { assert.throws(() => reader.readCatalogAssociation(id, associationId), { code: 'INTEGRITY_FAILURE' }); }
+      finally { reader.close(); }
+      assert.deepEqual(await readFile(path), before);
+    }
+    setEvidence.run(JSON.stringify(association), associationId);
+    const setClosure = inconsistent.prepare('UPDATE historical_reconstruction_pairs SET baseline_closure_id=? WHERE id=?');
+    setClosure.run('0'.repeat(64), id);
+    const before = await readFile(path);
+    const reader = new HistoricalLedger(path, { readOnly: true });
+    try {
+      assert.equal(reader.reconstructionPair('9'.repeat(64)), null);
+      assert.throws(() => reader.reconstructionPair(id), { code: 'INTEGRITY_FAILURE' });
+    } finally { reader.close(); }
+    assert.deepEqual(await readFile(path), before);
+    setClosure.run(pair.baseline.closureId, id);
+  } finally { inconsistent.close(); }
   const edited = new DatabaseSync(path);
   try {
     edited.prepare('UPDATE historical_reconstruction_pairs SET component=? WHERE id=?').run('Microsoft-Windows-Different', id);

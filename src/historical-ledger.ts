@@ -507,11 +507,14 @@ export class HistoricalLedger {
     if (!this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='historical_catalog_associations'").get()) return null;
     const row = this.db.prepare('SELECT evidence_json FROM historical_catalog_associations WHERE id=? AND pair_id=?').get(id, pairId);
     if (!row) return null;
-    const value = historicalCatalogAssociation.parse(JSON.parse(String(row.evidence_json)));
-    if (value.pairId !== pairId || historicalCatalogAssociationId(value) !== id) {
+    let evidence: unknown;
+    try { evidence = JSON.parse(String(row.evidence_json)); }
+    catch { throw new WinbinError('INTEGRITY_FAILURE', 'Stored Catalog association is not valid JSON.'); }
+    const parsed = historicalCatalogAssociation.safeParse(evidence);
+    if (!parsed.success || parsed.data.pairId !== pairId || historicalCatalogAssociationId(parsed.data) !== id) {
       throw new WinbinError('INTEGRITY_FAILURE', 'Stored Catalog association identity mismatch.');
     }
-    return value;
+    return parsed.data;
   }
 
   reconstructionPair(id: string): HistoricalReconstructionPair | null {
@@ -520,8 +523,8 @@ export class HistoricalLedger {
     const row = this.db.prepare(`
       SELECT r.*, b.outer_sha256 AS baseline_outer_sha256, d.outer_sha256 AS descendant_outer_sha256
       FROM historical_reconstruction_pairs r
-      JOIN container_closures b ON b.id=r.baseline_closure_id
-      JOIN container_closures d ON d.id=r.descendant_closure_id
+      LEFT JOIN container_closures b ON b.id=r.baseline_closure_id
+      LEFT JOIN container_closures d ON d.id=r.descendant_closure_id
       WHERE r.id=?`).get(id);
     if (!row) return null;
     const endpoint = (side: 'baseline' | 'descendant') => ({

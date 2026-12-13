@@ -289,3 +289,7 @@ IDX-004 and V-HIST-01. The scoped dependency lookup at `520182f` omitted the rec
 ## ESC-050 — Container closure readback silently replaced invalid UTF-8
 
 IDX-004 and V-HIST-01. At 217a52d, a malformed byte in an adapter report could be replaced during decoding and ignored by the projection, allowing the production closure entry point to return success. Both receipt files now require strict UTF-8 before JSON processing or ledger access. The authored entry-point regression covers malformed adapter and closure bytes, preserves an existing ledger and confirms valid non-ASCII evidence still works. No retained payload was opened.
+
+## ESC-051 — Reconstruction readback conflated incomplete ledger evidence with absence
+
+IDX-004, REP-001 and V-HIST-01. At ffa5010, a stored pair with a missing closure was dropped by the reconstruction join, and malformed Catalog association JSON escaped as a generic parser failure. The lookup now distinguishes a missing pair from a stored pair whose endpoint cannot be verified, and malformed Catalog evidence returns a typed integrity failure. Authored read-only regressions cover missing references and malformed JSON or schema without changing the ledger; known-good receipts retain their original identities.
