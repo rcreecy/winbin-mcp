@@ -78,6 +78,10 @@ export async function restoreHosted(checkpointValue: Checkpoint, root: string) {
     if (status.snapshotId !== checkpoint.processing.snapshotId || status.observationCount !== 1) {
       throw new WinbinError('INTEGRITY_FAILURE', 'Restored index does not reproduce the checkpoint snapshot');
     }
-    return { snapshotId: status.snapshotId, observations: status.observationCount };
+    return {
+      snapshotId: status.snapshotId, observations: status.observationCount,
+      processingLastAttemptAt: checkpoint.processing.lastAttemptAt!,
+      processingLastSuccessAt: checkpoint.processing.lastSuccessAt!,
+    };
   } finally { core.index.close(); }
 }

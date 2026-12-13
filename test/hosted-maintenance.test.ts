@@ -101,7 +101,8 @@ test('validated JSON restores fresh SQLite without package bytes or a processing
   t.after(() => rm(root, { recursive: true, force: true }));
   const initial = initialCheckpoint(context.sourceRevision, context.owner);
   const claimed = claimCheckpoint(initial, checkpointDigest(initial), context.sourceRevision, context.owner, now)!;
-  const completed = finalizeCheckpoint(claimed, checkpointDigest(claimed), { state: 'processed_partial', observation }, now);
+  const successTime = '2026-12-02T20:00:01.000Z';
+  const completed = finalizeCheckpoint(claimed, checkpointDigest(claimed), { state: 'processed_partial', observation }, successTime);
   const commit = 'b'.repeat(40);
   const digest = checkpointDigest(completed);
   let policyChecked = false;
@@ -133,6 +134,8 @@ test('validated JSON restores fresh SQLite without package bytes or a processing
   const restored = await restoreHosted(exact.checkpoint, root);
   assert.equal(restored.observations, 1);
   assert.equal(restored.snapshotId, completed.processing.snapshotId);
+  assert.equal(restored.processingLastAttemptAt, now);
+  assert.equal(restored.processingLastSuccessAt, successTime);
   assert.deepEqual(await restoreHosted(completed, root), restored);
 });
 
