@@ -243,6 +243,7 @@ jobs:
           client-id: 'Iv23li5thvBmIW0fGMTY'
           private-key: ${{ secrets.M3_RELEASE_WRITER_PRIVATE_KEY }}
           owner: rcreecy
+          repositories: winbin-mcp
           permission-metadata: read
       - run: node dist/scripts/verify-m3-app-installation.js repositories
         env:

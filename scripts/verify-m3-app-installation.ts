@@ -33,7 +33,7 @@ async function read(path: string, credential: string): Promise<Record<string, un
 function appJwt(key: string): string {
   const now = Math.floor(Date.now() / 1000);
   const base64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const input = `${base64({ alg: 'RS256', typ: 'JWT' })}.${base64({ iat: now - 30, exp: now + 120, iss: clientId })}`;
+  const input = `${base64({ alg: 'RS256', typ: 'JWT' })}.${base64({ iat: now - 30, exp: now + 120, iss: String(appId) })}`;
   return `${input}.${createSign('RSA-SHA256').update(input).sign(key, 'base64url')}`;
 }
 
@@ -54,7 +54,7 @@ try {
     const jwt = appJwt(key);
     const app = await read('/app', jwt);
     const installation = await read(`/app/installations/${installationId}`, jwt);
-    if (app.id !== appId || app.slug !== slug || record(app.owner).login !== 'rcreecy' ||
+    if (app.id !== appId || app.client_id !== clientId || app.slug !== slug || record(app.owner).login !== 'rcreecy' ||
         installation.id !== installationId || installation.app_id !== appId || installation.app_slug !== slug ||
         record(installation.account).login !== 'rcreecy' || installation.repository_selection !== 'selected' ||
         installation.suspended_at !== null) refuse();
@@ -66,7 +66,7 @@ try {
     const result = await read('/installation/repositories?per_page=2', token);
     if (result.total_count !== 1 || !Array.isArray(result.repositories) || result.repositories.length !== 1 ||
         record(result.repositories[0]).full_name !== repository) refuse();
-    console.log(JSON.stringify({ phase, sourceRevision: sha, installationId, repository }));
+    console.log(JSON.stringify({ phase, sourceRevision: sha, installationId, tokenRepository: repository }));
   }
 } catch (error) {
   const code = error instanceof WinbinError ? error.code : 'INTERNAL';
