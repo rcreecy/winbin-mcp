@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { mkdtemp, readdir, readFile, rmdir, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { HistoricalLedger } from '../src/historical-ledger.js';
+import { fileURLToPath } from 'node:url';
+import { HistoricalLedger, historicalStructuralPackageId } from '../src/historical-ledger.js';
 import type { HistoricalDependencyEdge, HistoricalObservation, HistoricalStructuralContext } from '../src/historical-ledger.js';
 import type { HistoricalStructuralResult } from '../src/historical-package.js';
 
@@ -588,8 +590,17 @@ test('admits an exact retained servicing-stack member as metadata without artifa
   const outerSha256 = '1'.repeat(64), outerEvidenceSha256 = '2'.repeat(64), targetEvidence = '3'.repeat(64);
   const memberName = 'SSU-26100.2592-x64.cab', bytes = Buffer.concat([Buffer.from('MSCF'), Buffer.alloc(36)]);
   const memberSha256 = createHash('sha256').update(bytes).digest('hex');
+  const sourceManifest = {
+    schemaVersion: 2, packageFile: 'test.cab',
+    descriptor: { schemaVersion: 1, packageId: null, updateId: null, revision: null, sourceUrl: url, sha256: input.packageSha256, size: input.packageSize },
+    context: { sourceEvidenceSha256: input.sourceEvidenceSha256, observedAt: '2026-12-10T20:00:00.000Z', product: 'Windows 11', branch: '24H2', architecture: 'x64', build: '26100.2592', kb: 'KB5048667' },
+    prerequisites: { status: 'declared', evidenceSha256: '4'.repeat(64), ids: ['KB5049685'] },
+    container: { outerSha256, outerSize: 2000, outerSourceUrl: url, outerEvidenceSha256, memberName: 'test.cab', memberBytes: input.packageSize, memberSha256: input.packageSha256 },
+  };
+  const sourceId = historicalStructuralPackageId({ packageSha256: input.packageSha256, upstreamPackageId: null,
+    updateId: null, upstreamRevision: null, sourceUrl: url, sourceEvidenceSha256: input.sourceEvidenceSha256 }, sourceManifest.container);
   const db = new DatabaseSync(path);
-  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('p'.repeat(64), input.packageSha256, input.packageSize, null, null, null, url, input.sourceEvidenceSha256, outerSha256, 2000, url, outerEvidenceSha256, 'test.cab');
+  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(sourceId, input.packageSha256, input.packageSize, null, null, null, url, input.sourceEvidenceSha256, outerSha256, 2000, url, outerEvidenceSha256, 'test.cab');
   db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('s'.repeat(64), input.packageSha256, input.packageSize, null, null, null, 'https://other.example/source.msu', input.sourceEvidenceSha256, '4'.repeat(64), 2000, 'https://other.example/source.msu', '5'.repeat(64), 'other.cab');
   db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('t'.repeat(64), memberSha256, bytes.length, null, null, null, 'https://other.example/target.cab', targetEvidence, null, null, null, null, null);
   db.close();
@@ -632,7 +643,7 @@ test('admits an exact retained servicing-stack member as metadata without artifa
     assert.equal(edge.status, 'corroborated');
     assert.equal(edge.targetPackageSha256, memberSha256);
     assert.ok(edge.toPackageId);
-    assert.equal(edge.fromPackageId, 'p'.repeat(64));
+    assert.equal(edge.fromPackageId, sourceId);
     assert.notEqual(edge.toPackageId, 't'.repeat(64));
     const checkDb = new DatabaseSync(path);
     const targetRow = checkDb.prepare('SELECT source_url FROM packages WHERE id=?').get(edge.toPackageId) as { source_url: string };
@@ -643,6 +654,33 @@ test('admits an exact retained servicing-stack member as metadata without artifa
     assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'), firstDigest);
     assert.throws(() => ledger.dependenciesForPackage(input.packageSha256, input.sourceEvidenceSha256), { code: 'INTEGRITY_FAILURE' });
     assert.deepEqual(ledger.summary(), { packages: 4, artifacts: 0, observations: 0, extractions: 0, attempts: 0 });
+    const sourcePath = path + '.source.json', targetPath = path + '.target.json';
+    await writeFile(sourcePath, JSON.stringify(sourceManifest));
+    await writeFile(targetPath, JSON.stringify(manifest));
+    const replay = () => spawnSync(process.execPath, [
+      fileURLToPath(new URL('../scripts/persist-b1-ssu-prerequisite.js', import.meta.url)), path, sourcePath, targetPath, '--read-admitted',
+    ], { cwd: dirname(path), encoding: 'utf8', timeout: 10_000 });
+    const authored = new DatabaseSync(path);
+    try { authored.prepare('DELETE FROM packages WHERE id=?').run('s'.repeat(64)); }
+    finally { authored.close(); }
+
+    const beforeReplay = await readFile(path);
+    const result = replay();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), edge);
+    assert.equal(replay().stdout, result.stdout);
+    assert.deepEqual((await readdir(dirname(path))).sort(), ['construction.sqlite', 'construction.sqlite.source.json', 'construction.sqlite.target.json']);
+    assert.deepEqual(await readFile(path), beforeReplay);
+
+    const altered = new DatabaseSync(path);
+    try { altered.prepare('UPDATE historical_dependencies SET evidence_sha256=? WHERE id=?').run('9'.repeat(64), edge.id); }
+    finally { altered.close(); }
+    const beforeRefusal = await readFile(path);
+    const refused = replay();
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stdout, '');
+    assert.match(refused.stderr, /servicing-stack dependency evidence does not match/i);
+    assert.deepEqual(await readFile(path), beforeRefusal);
   } finally { ledger.close(); }
 });
 

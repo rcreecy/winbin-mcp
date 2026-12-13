@@ -62,6 +62,12 @@ After build, run the offline developer command with the existing admitted source
 
     node dist/scripts/persist-b1-ssu-prerequisite.js <ledger.sqlite> <source-manifest.json> <ssu-manifest.json> <retained-member-root>
 
+For metadata-only readback after disposition, use the same reviewed manifests and the admitted ledger:
+
+    node dist/scripts/persist-b1-ssu-prerequisite.js <ledger.sqlite> <source-manifest.json> <ssu-manifest.json> --read-admitted
+
+The command returns the exact corroborated edge from the read-only ledger and checks its evidence digest against the reviewed target manifest. It requires no package directory or CAB. The row records prior admission and supplies no new observation of member bytes, layout, semantic fields, or installed applicability.
+
 The same command with `--inspect-layout` opens the ledger read-only and requires one corroborated edge matching both package endpoints, the KB declaration and the servicing scope. On the verified KB5049685 CAB, it validated the compressed-block layout and reported 267 file entries, LZX compression code 5379 and a declared 149,507-byte `_manifest_.cix.xml` entry. The exact repeat returned the same receipt and left the ledger and CAB digests unchanged. Wrong build, altered container provenance and an alternate declared KB were refused before a receipt. [Retained layout receipt](evidence/historical-b1-retained-ssu-layout-2026-12-10.json)
 
 The inventory-only path retains the existing file, folder, block, checksum and expansion checks. LZX artifact extraction still returns `UNSUPPORTED`. The declared manifest belongs to KB5049685 and its contents remain unread. The separate KB5048667 LCU index and reconstruction mapping remain open.
