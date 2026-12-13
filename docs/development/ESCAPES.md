@@ -281,3 +281,7 @@ SEC-001 and V-SEC-01. At `91af707` the Windows B0 resource manifest reader used 
 ## ESC-039 — B0 recovery had no operator path for a hot journal
 
 IDX-004 and V-HIST-01. The operator command introduced by PR #167 could inspect a stopped attempt only after opening its ledger read-only. A retained process-loss experiment independently observed SQLite code 776 when rollback was required. At `c73b8f8` the authored hot-journal fixture reproduced the generic CLI failure. The corrected command reports the condition and offers a distinct, explicit recovery action that verifies both file digests under the workspace lock. It activates SQLite rollback without schema migration or reservation release. The fixture and disposable retained-ledger check verify byte-exact recovery and refusal of mismatched inputs. No operational B0 interruption was performed.
+
+## ESC-049 — Exact historical dependency readback ignored language
+
+IDX-004 and V-HIST-01. The scoped dependency lookup at `520182f` omitted the recorded language. An authored ledger returned an `en-us` prerequisite when asked for a language-neutral edge. The lookup now matches the language, including exact null, and the retained SSU layout reader asks for the same neutral scope its admission writes. Locale variants no longer mask each other. Competing evidence within one exact scope still fails closed. No retained package was reopened.

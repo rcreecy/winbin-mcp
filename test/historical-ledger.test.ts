@@ -317,6 +317,13 @@ test('dependency graph preserves edge semantics and unresolved target identity',
     const read = (match: typeof declared) => ledger.readExactDependency(input.packageSha256, input.sourceEvidenceSha256, match);
     assert.deepEqual(read(declared), declared);
     assert.equal(read({ ...declared, build: '26101' }), null);
+    assert.equal(read({ ...declared, language: null }), null);
+    const neutral = ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, {
+      ...declared, language: null,
+    });
+    assert.deepEqual(read(neutral), neutral);
+    assert.deepEqual(read(declared), declared);
+    assert.equal(read({ ...declared, language: 'fr-fr' }), null);
     ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, { ...declared, evidenceSha256: '7'.repeat(64) });
     const before = await readFile(path);
     assert.throws(() => read(declared), { code: 'INTEGRITY_FAILURE' });

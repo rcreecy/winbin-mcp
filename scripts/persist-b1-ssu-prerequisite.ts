@@ -41,7 +41,7 @@ try {
     const edge = ledger.readExactDependency(source.descriptor.sha256, source.context.sourceEvidenceSha256, {
       type: 'metadata', status: 'corroborated', fromPackageId: fromId, toPackageId: toId,
       targetPackageSha256: target.descriptor.sha256, targetSourceEvidenceSha256: target.context.sourceEvidenceSha256,
-      architecture: target.context.architecture, build: target.context.build, branch: target.context.branch, reason,
+      architecture: target.context.architecture, build: target.context.build, language: null, branch: target.context.branch, reason,
     });
     if (!edge) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'CAB layout requires one exact corroborated servicing-stack dependency.');
 
