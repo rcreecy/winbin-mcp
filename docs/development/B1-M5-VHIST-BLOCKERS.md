@@ -26,6 +26,16 @@ Updated 2026-12-10 from main `8e14388eb054965df21a3f92b8519048ccd91440` and the 
 
 An existing implementation-owned ARM64 query scratch directory contains two generated SQLite files (300 KiB total). Automatic approval refused their deletion. The primary ledger and receipt are separate and preserved. The outstanding operator action is approval of removal of those exact scratch leaves through the existing approval path when available. No other files are in scope, and this exception affects cleanup credit for those files only.
 
+The Windows 10 gap is in candidate-level evidence. Microsoft documents a per-file length and a SHA-256 additional
+digest in [MS-WUSP product behavior](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wusp/5f216289-0876-4dc3-ad85-e1d61a9e7ce1)
+and makes the additional digest conditional on availability in the
+[WSUS data model](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wsusss/899e6572-6d48-40f2-8492-991dd9a3866f).
+The protocol describes where a newer assertion may be obtained. Resume when an authorized Microsoft-synchronized
+metadata export supplies both values for the same qualifying update revision and exact raw content file. Signing
+the [offline scanning catalog](https://learn.microsoft.com/en-us/windows/win32/wua_sdk/using-wua-to-scan-for-updates-offline)
+does not establish that a given update survives in the catalog or that the exact delivery file is asserted there.
+No new acquisition, protocol request or export investigation was run.
+
 For future disposable query workspaces, retain the primary receipt separately, use an operation-owned directory, and track the exact derived files eligible for cleanup. Use the cleanup mechanism reviewed for that workspace. Managed assembly-stage cleanup applies to its own staged CABs and leases. A blocked deletion of query-derived copies is a scoped operational exception and cannot count as V-HIST-01 cleanup evidence.
 
 ## December 10 evidence update

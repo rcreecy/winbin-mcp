@@ -36,4 +36,36 @@ Adopt exact intervals and escalation thresholds in independently approved standi
 | M4 Distribution | The bounded staging and read-only trust work is deferred at its current checkpoint. When the existing deferral is lifted, extend it to deterministic metadata generation and independently validated immutable publication under separate approved standing authority. | Existing V-DAT-01, V-SYN-01/02 and licensing, source/field, signing and release gates still apply. Trace an actual approved recurring generation through provenance, published immutable artifact and authenticated clean-client retrieval. Refuse stale build, unauthorized field or payload, ambiguous publication state, and missing/revoked publication authority. Preserve the prior verified client generation on failure. |
 | M6 Release and operation | Teach and audit maintenance as part of supported operation. Keep initial software release approval and existing platform/security/licensing gates. Routine repository care runs deterministically within protected policy, with human review for exceptions. | Independently verify the approved production scope across a continuous observation period of at least seven days and two separate scheduled cycles, with freshness and health objectives met, safe exception reporting, and no operator intervention for eligible operations. Record actual code/policy/run/receipt identities, durations, typed failures and scope. Supported platform clean installs, security/dependency/rights review, CFF validation and applicable release approval remain required. |
 
+## Bounded local custody
+
+The local `maintain-historical-custody` entry point supports three separate operations. `--initialize <policy.json> <policy-sha256>`
+accepts a new or empty private root. The existing historical staging path commits a verified digest-named file there.
+`--register <policy.json> <policy-sha256> <artifact-sha256> <bytes>` verifies that file and records its original retention deadline.
+`--run <policy.json> <policy-sha256>` reconciles registered entries and processes at most the policy limit. The
+protected task definition pins the policy digest as a launch argument. Policy validity, effective
+OS SID or UID, canonical root, denied digests and active holds limit the operation. Replacement or removal of the
+protected policy file prevents further disposition. Existing registrations retain their original deadlines.
+
+Use this mechanism on a dedicated root whose ACL permits only the authorized maintenance and processing identities.
+All processing in that root must hold its existing workspace lock until it is finished. Active or unreconciled locks
+and partial staging stop the run. Entries outside the managed registry remain untouched. Each eligible leaf is
+stream-verified against its registration. A flushed exclusive attempt record precedes removal, and an immutable
+receipt records verified absence after this run's removal. A missing file without an attempt is reported as externally
+missing. Any attempt without a valid completion remains an exception. It does not earn cleanup credit or get an
+automatic removal retry. Exit status 0 means no unresolved exception was reported, 1 means the run refused its
+preconditions, and 2 means individual exceptions require attention. An independent eligible object can still advance.
+The scope covers logical absence and ordinary process interruption. It does not attest to physical erasure or
+recovery from workstation or storage loss.
+
+The first proposed standing scope is one new local custody root, one approved execution SID, the temporary research
+input class, no more than one removal per scheduled run, a retention period approved for that class, and no access
+to existing campaign roots. An operator-controlled installation needs to pin the tested Node/entry-point revision,
+policy bytes, directories, account ACLs, interval, time limits, and private receipt location in one reviewed
+decision. For a native schedule, use that installation's Node executable with arguments
+`dist/scripts/maintain-historical-custody.js --run <protected-policy.json> <policy-sha256>`. Capture exit status and protected
+output, including per-object exceptions. This is ready for a disposable local scheduler trial after that scope is
+approved. The tests exercise fresh processes on disposable roots. An in-memory Windows task definition accepted
+the quoted action and limited principal and remained disabled. No task was registered or started, so this establishes
+definition compatibility only. KB5041585 is expressly excluded and still requires its existing custodian disposition.
+
 Run negative and recovery tests with authored inputs, then independently review the exact operational scope and use real eligible sources for production proof. An authored test, manual rehearsal, one-shot grant, or green CI alone cannot pass V-OPS-01. Separate any scope that cannot yet be operated (such as hosted custody or publication) and keep its proof open. Do not begin historical backfill before V-HIST-01. Continue the independently reviewed KB5041585 representative experiment under its existing operator procedure and accounting. The new production target activates no schedule, privileged workflow, acquisition, signing, publication or settings change.
