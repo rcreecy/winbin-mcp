@@ -12,9 +12,9 @@ Only the public rcreecy/winbin-mcp repository and trusted main workflow are acce
 
 `maintenance-state` contains exactly one regular nonexecutable `checkpoint.json`, at most 16 KiB. It has a strict versioned canonical encoding, package identity, generation, predecessor SHA-256, source revision, run/attempt owner and processing state. Only successful partial processing contains the one validated observed record. Its exact fields are checked against the independently verified M1 slice, and its snapshot is reproduced in fresh in-memory SQLite. Unknown fields, paths, secrets, raw data, incompatible schemas and substitutions fail closed.
 
-Only JSON is restored. Remote SQLite files are never opened. Completed state reconstructs a fresh local database using normal validated ingestion, checks the same snapshot, and skips package acquisition/processing. This is processing reuse, not a claim that artifact bytes exist on the new runner.
+Only JSON is restored. Remote SQLite files are never opened. Completed state reconstructs a fresh local database using normal validated ingestion, checks the same snapshot, and skips package acquisition/processing. Exact restore-only reports the persisted processing attempt and success timestamps. A restore preserves both values. Its execution time does not establish a new authoritative check, acquisition or publication. Artifact custody on a fresh runner is outside this proof.
 
-Control commits append to the observed state head using that exact single parent and `force=false`. Generation and predecessor digests must agree before any write. Concurrent forward writers produce siblings; a stale writer is rejected. A network/5xx ambiguity after the ref update is resolved only by reading back the exact created commit and checkpoint; writes are never blindly retried. Immediate predecessor links are checked with a bounded two-commit read. This is not protection against a trusted administrator rewriting the branch, and it is not M4 attestation verification.
+Control commits append to the observed state head using that exact single parent and `force=false`. Generation and predecessor digests must agree before any write. Concurrent forward writers produce siblings; a stale writer is rejected. A network/5xx ambiguity after the ref update is resolved only by reading back the exact created commit and checkpoint; writes are never blindly retried. A bounded two-commit read checks the predecessor digest and reruns the existing reducer against that predecessor. Finalization preserves the claimed owner, source and attempt count. Each new claim advances the attempt count exactly once. The readback checks transition structure. Claim recovery separately establishes terminal owner status. This is not protection against a trusted administrator rewriting the branch, and it is not M4 attestation verification.
 
 ## Workflow roles
 
@@ -51,3 +51,15 @@ Two fresh local restores on Node 24.24.0 reconstructed that same one-observation
 Retry by a new manual dispatch or rerun of the whole workflow, so a fresh claim is obtained. Rerunning an isolated worker/reducer with an old owner fails closed. If finalization cannot complete, the durable processing claim remains visible and recovery requires a verified terminal owner. Local user maintenance keeps its explicit stale-file-lock inspection policy.
 
 The registry still contains one independently sourced package; upstream revision and historical denominators remain unknown. Scheduled discovery, broader registry acquisition, multiple workers/shards and public reduction/publication are deferred. M4 still requires approved distribution rights, publication provenance, trusted bootstrap and actual clean-client verification. Neither an authored workflow nor a local simulation constitutes remote acceptance; RESEARCH/STATE record actual run evidence separately.
+
+## DAT-004 readiness
+
+The current workflow provides durable claim, finalization, interrupted owner recovery, and fixed-package no-change
+reuse. Store replay checks the reducer transition, so an otherwise canonical record cannot change the claim owner or
+source at finalization or silently rewrite the charged attempt count. Restore reports original processing time
+separately from its own completion. These checks apply to the existing schema and workflow.
+
+Production still needs an independently reviewed standing metadata-only scope and a protected policy selector,
+reservations bound to recurring claims, and separate authoritative discovery and publication timestamps. The scheduler
+and control-state permissions need their own operational approval before any live recurring run. The existing
+[production acceptance](AUTONOMOUS-MAINTENANCE.md#milestone-transition-and-proof) requires observed recurring operation.
