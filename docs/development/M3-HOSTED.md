@@ -95,8 +95,39 @@ change time. Invalid, substituted or stale receipts cannot advance freshness.
 
 The release-history worker requires the exact durable claim and matching run attempt before looking up its fixed
 source. It limits the credential-free GET to the lesser of 30 seconds and remaining claim time, refuses replay
-within the worker instance, and rechecks active policy before capture and before emitting bounded facts. The release
-store still has no default transport or workflow caller. The protected deployment must provide the reviewed policy
-reader, current run identity and one worker invocation per claimed slot. Finalization rechecks claim ownership
-against durable state. Existing manual restores and package maintenance keep the original ref and encoding. The fixture
-proof creates no hosted ref, schedule, live request, protected setting or publication.
+within the worker instance, and rechecks active policy before capture and before emitting bounded facts. The
+scheduled-only caller now wires the three phases to the same workflow as the original manual jobs. The checked-in
+policy is disabled, its workflow digest pin is empty and the workflow has no cron. Existing manual restores and
+package maintenance keep their trigger, ref and checkpoint encoding.
+
+### One-time activation review
+
+1. The repository administrator configures the `m3-release-history` environment for the exact `main` branch, with
+   standing approval and no per-run reviewer. Keep main's required CI and integration process. Select the
+   `maintenance-release-history` state ref only for this lane. Block deletion and force push. Confirm the intended
+   automated actor can create and update that ref while ordinary identities cannot write it. GitHub's job-scoped
+   `contents: write` permission is repository-wide. Application route checks limit this caller and do not scope
+   the credential itself. If native enforcement cannot express the approved actor without a broad bypass, leave
+   the cron absent and resolve the actor boundary before activation.
+2. Independently review the activation diff and exact enabled policy bytes. Set the finite UTC operating window
+   and pin the SHA-256 of the exact Git blob bytes in `WINBIN_M3_RELEASE_POLICY_SHA256`. Add one UTC cron at
+   `37 6 * * *` only after administrative approval. Each UTC day has one reservation and only first attempts
+   are eligible. The claim lasts up to 12 minutes and ends earlier at the UTC day or policy cutoff if applicable.
+   The first claim job initializes the exact ref through the existing non-force store. No manual root creation,
+   package or proprietary-input custody is needed for this scope.
+3. The worker job has contents-read only and receives no control credential. Claim and finalize independently
+   check the current protected-main selector against the pin, and recheck it before each Git write. Unreadable,
+   changed, disabled or expired policy leaves the last accepted state intact. A formerly authorized request
+   already in flight can finish. A Git submission already admitted can race revocation. Cancel active runs and
+   reconcile the durable head before treating revocation as complete. Revoke by disabling the policy on main,
+   removing the digest pin and cron, and preserving all spent-slot and accepted records.
+4. Confirm the repository allows the narrow vendor declaration and bounded provenance fields on the public
+   control ref. A state record can contain the 16 reviewed declarations and typed execution evidence. It never
+   contains response markup, artifact identifiers, secrets or private source material. Public dataset publication
+   and M4 remain separately deferred. After the first scheduled run, verify the committed head, exact owner and
+   pin, reserved UTC day, response byte count, semantic digest and captured/completed/changed times. Verify a
+   second scheduled cycle and the separate documented observation window before accepting V-OPS-01.
+
+The offline checks establish fail-closed policy parsing, no-change state transitions, exact ownership and
+interrupted-run recovery. Scheduled host behavior, authenticated control-ref write and one-time configuration
+still require observed operational evidence.

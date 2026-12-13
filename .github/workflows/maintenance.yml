@@ -16,6 +16,8 @@ on:
       expected_checkpoint_digest:
         description: Canonical SHA-256 of the reviewed checkpoint for restore-only
         type: string
+env:
+  WINBIN_M3_RELEASE_POLICY_SHA256: ''
 permissions:
   contents: read
 concurrency:
@@ -117,3 +119,76 @@ jobs:
           WORKER_OUTCOME: ${{ needs.worker.outputs.outcome }}
   # Only bounded allowlisted JSON crosses jobs. State is Git-backed, never artifact/cache-backed.
   # No proprietary upload, release, external credential, paid runner, or scheduled trigger.
+  # Scheduled release jobs are dormant until a reviewed trigger and exact policy pin are installed.
+  release-claim:
+    if: github.event_name == 'schedule' && github.repository == 'rcreecy/winbin-mcp' && github.ref == 'refs/heads/main' && github.ref_protected && github.event.repository.private == false
+    environment: m3-release-history
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      head: ${{ steps.claim.outputs.head }}
+      status: ${{ steps.claim.outputs.status }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - id: claim
+        run: node dist/scripts/hosted-release.js claim --live
+        env:
+          GH_TOKEN: ${{ github.token }}
+  release-worker:
+    needs: release-claim
+    if: github.event_name == 'schedule' && needs.release-claim.outputs.status == 'claimed'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      receipt: ${{ steps.worker.outputs.receipt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - id: worker
+        run: node dist/scripts/hosted-release.js worker --live
+        env:
+          RELEASE_CLAIM_HEAD: ${{ needs.release-claim.outputs.head }}
+  release-finalize:
+    needs: [release-claim, release-worker]
+    if: always() && github.event_name == 'schedule' && needs.release-claim.result == 'success' && needs.release-claim.outputs.status == 'claimed'
+    environment: m3-release-history
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node dist/scripts/hosted-release.js finalize --live
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_CLAIM_HEAD: ${{ needs.release-claim.outputs.head }}
+          RELEASE_WORKER_STATUS: ${{ needs.release-worker.result }}
+          RELEASE_WORKER_RECEIPT: ${{ needs.release-worker.outputs.receipt }}
