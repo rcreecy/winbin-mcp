@@ -237,3 +237,25 @@ test('inert assignment and timeout tests exit before package, workspace and buil
   assert.match(source.slice(branch, build), /exit 0\s*\}\s*$/);
   assert.doesNotMatch(source.slice(branch, build), /GetFullPath\(\$(?:Workspace|PackageRoot|Report)\)/);
 });
+
+test('GitHub Windows CI assigns and cleans up inert B0 Job Object children', {
+  skip: process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true',
+}, async () => {
+  const script = join(process.cwd(), 'scripts', 'b0-offline.ps1');
+  const { stdout } = await execFileAsync('pwsh', ['-NoProfile', '-File', script, '-SelfTestTimeoutRecovery'], {
+    timeout: 30_000,
+    maxBuffer: 16 * 1024,
+    windowsHide: true,
+  });
+  const result = JSON.parse(stdout) as Record<string, unknown>;
+  assert.equal(result.experiment, 'B0-NATIVE-SELFTEST');
+  assert.equal(result.schemaVersion, 1);
+  assert.equal(result.case, 'timeout-recovery');
+  for (const field of ['assignmentSucceeded', 'timeoutObserved', 'childExited', 'jobDisposed',
+    'recoveryAssignmentSucceeded', 'recoveryChildExited', 'recoveryJobDisposed'] as const) {
+    assert.equal(result[field], true, `${field} must be observed on the hosted runner`);
+  }
+  assert.equal(result.networkRequests, 0);
+  assert.equal(result.payloadDownloads, 0);
+  assert.equal(result.payloadExecution, false);
+});
