@@ -24,8 +24,9 @@ test('only a protected default-branch scheduled first attempt supplies release w
 });
 
 test('policy identity is read only from current main, exact bytes, and an active approved scope', async () => {
-  const disabled = await readFile(new URL('../../.github/m3-release-policy.json', import.meta.url));
-  const enabled = { ...JSON.parse(disabled.toString('utf8')), enabled: true,
+  const checkedIn = JSON.parse(await readFile(new URL('../../.github/m3-release-policy.json', import.meta.url), 'utf8'));
+  const disabled = Buffer.from(JSON.stringify({ ...checkedIn, enabled: false, notBefore: null, expiresAt: null }));
+  const enabled = { ...checkedIn, enabled: true,
     notBefore: '2026-12-02T00:00:00.000Z', expiresAt: '2026-12-03T00:00:00.000Z' };
   let calls = 0;
   const fetch = (bytes: Buffer): HostedRequest => async (method, path) => {
