@@ -93,7 +93,10 @@ last successful check and requires a fresh predecessor before issuing a later cl
 and last semantic change remain distinct. Same-content receipts refresh the successful check and preserve the previous
 change time. Invalid, substituted or stale receipts cannot advance freshness.
 
-The release-history store has no default transport or workflow caller. The next integration must bind the reviewed
-standing policy, dispatch the fixed request only after the reservation is durable, and recheck policy and ownership
-before finalization. Existing manual restores and package maintenance keep the original ref and encoding. The fixture
+The release-history worker requires the exact durable claim and matching run attempt before looking up its fixed
+source. It limits the credential-free GET to the lesser of 30 seconds and remaining claim time, refuses replay
+within the worker instance, and rechecks active policy before capture and before emitting bounded facts. The release
+store still has no default transport or workflow caller. The protected deployment must provide the reviewed policy
+reader, current run identity and one worker invocation per claimed slot. Finalization rechecks claim ownership
+against durable state. Existing manual restores and package maintenance keep the original ref and encoding. The fixture
 proof creates no hosted ref, schedule, live request, protected setting or publication.
