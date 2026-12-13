@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { constants } from 'node:fs';
+import { constants, lstatSync } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 import { join } from 'node:path';
 import { safeRoot } from '../src/acquisition.js';
@@ -10,6 +10,15 @@ import { historicalCustodyPart, stageHistoricalPayload } from '../src/historical
 import { readExactCatalogMsu } from '../src/historical-msu-transfer.js';
 import { verifyHistoricalFile } from '../src/historical-streaming-identity.js';
 import { historicalWorkspaceLockName } from '../src/historical-workspace-lock.js';
+
+type AcquisitionPlan = ReturnType<typeof planHistoricalAcquisition>;
+const kb5041585AttemptName = 'kb5041585-transfer-attempt.json';
+
+function isKb5041585Input(item: AcquisitionPlan['items'][number]): boolean {
+  return item.source === 'microsoft-update-catalog' && item.format === 'msu' && item.product === 'Windows 11' &&
+    item.branch === '23H2' && item.architecture === 'x64' && item.updateId === '303d0d14-506a-4edb-8462-71ef4eb747ca' &&
+    item.size === 768_099_976 && item.expectedSha256 === '98468e49abc8be5413e304f08a21e26558d7dd5ecf56a3863f874dce62bca1a3';
+}
 
 async function readPlanInput(path: string): Promise<Buffer> {
   const entry = await lstat(path);
@@ -44,14 +53,11 @@ async function assertCustodyQuiescent(root: string): Promise<void> {
   }
 }
 
-async function transferKb5041585(plan: ReturnType<typeof planHistoricalAcquisition>, batchBytes: Buffer,
+async function transferKb5041585(plan: AcquisitionPlan, batchBytes: Buffer,
   workspace: string, custody: string) {
   const item = plan.items[0];
-  if (plan.items.length !== 1 || plan.attemptsPerFile !== 1 || !item || item.source !== 'microsoft-update-catalog' ||
-      item.format !== 'msu' || item.product !== 'Windows 11' || item.branch !== '23H2' || item.architecture !== 'x64' ||
-      item.updateId !== '303d0d14-506a-4edb-8462-71ef4eb747ca' || item.size !== 768_099_976 ||
-      item.locatorSha256 !== 'e3097721d6771c75b935d022d494127bd4ce08d3de1ac815016c505d220848c8' ||
-      item.expectedSha256 !== '98468e49abc8be5413e304f08a21e26558d7dd5ecf56a3863f874dce62bca1a3') {
+  if (plan.items.length !== 1 || plan.attemptsPerFile !== 1 || !item || !isKb5041585Input(item) ||
+      item.locatorSha256 !== 'e3097721d6771c75b935d022d494127bd4ce08d3de1ac815016c505d220848c8') {
     throw new WinbinError('OFFLINE', 'The transfer requires the one exact reviewed KB5041585 plan.');
   }
   for (const path of [workspace, custody]) {
@@ -74,7 +80,7 @@ async function transferKb5041585(plan: ReturnType<typeof planHistoricalAcquisiti
     if (plan.expiresAt !== null && Date.now() + item.attemptTimeoutMs > Date.parse(plan.expiresAt)) {
       throw new WinbinError('OFFLINE', 'The transfer cannot finish within the active policy window.');
     }
-    const attempt = await open(join(reservationRoot, 'kb5041585-transfer-attempt.json'), 'wx', 0o600).catch(() => {
+    const attempt = await open(join(reservationRoot, kb5041585AttemptName), 'wx', 0o600).catch(() => {
       throw new WinbinError('OFFLINE', 'The exact attempt is spent or its private receipt cannot be created.');
     });
     try {
@@ -107,20 +113,24 @@ try {
   if (transfer) {
     console.log(JSON.stringify(await transferKb5041585(plan, batchBytes, workspace!, custody!)));
   } else if (resume) {
-    await requireHistoricalReservation(workspace!, plan);
+    const reservationRoot = await requireHistoricalReservation(workspace!, plan);
     if (!(await lstat(custody!)).isDirectory()) {
       throw new WinbinError('INVALID_INPUT', 'Historical custody path must be an existing directory.');
     }
     const root = await safeRoot(custody!);
     await assertCustodyQuiescent(root);
-    const items = plan.items.map(({ expectedSha256: sha256, size: bytes }) => {
+    const items = plan.items.map(item => {
+      const { expectedSha256: sha256, size: bytes } = item;
       const path = join(root, `${sha256}.bin`);
       try {
         verifyHistoricalFile(path, { bytes, sha256 }, []);
         return { sha256, bytes, state: 'verified' };
       } catch (error) {
-        if (error instanceof WinbinError && error.code === 'SNAPSHOT_UNAVAILABLE') return { sha256, bytes, state: 'pending' };
-        throw error;
+        if (!(error instanceof WinbinError && error.code === 'SNAPSHOT_UNAVAILABLE')) throw error;
+        // The exclusive marker spends the attempt even when receipt serialization was interrupted.
+        const spent = isKb5041585Input(item) &&
+          lstatSync(join(reservationRoot, kb5041585AttemptName), { throwIfNoEntry: false }) !== undefined;
+        return { sha256, bytes, state: spent ? 'spent' : 'pending' };
       }
     });
     await assertCustodyQuiescent(root);
