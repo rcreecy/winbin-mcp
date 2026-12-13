@@ -1,4 +1,4 @@
-import { decodeCheckpoint, encodeCheckpoint, checkpointDigest } from './checkpoint.js';
+import { claimCheckpoint, decodeCheckpoint, encodeCheckpoint, checkpointDigest, finalizeCheckpoint } from './checkpoint.js';
 import type { Checkpoint, CheckpointOwner } from './checkpoint.js';
 import { WinbinError } from './errors.js';
 import { request as httpsRequest } from 'node:https';
@@ -21,6 +21,36 @@ function object(value: unknown): value is Record<string, unknown> {
 function hash(value: unknown): string {
   if (typeof value !== 'string' || !SHA.test(value)) return integrity('Invalid hosted Git object identity.');
   return value;
+}
+
+function checkSuccessor(previous: Checkpoint, next: Checkpoint): void {
+  const digest = checkpointDigest(previous);
+  let expected: Checkpoint | null;
+  try {
+    switch (next.processing.state) {
+      case 'processing':
+        // Check the transition's shape. The claim path separately verifies a prior owner is terminal.
+        expected = claimCheckpoint(previous, digest, next.sourceRevision, next.owner, next.processing.lastAttemptAt!, true);
+        break;
+      case 'processed_partial':
+        expected = finalizeCheckpoint(previous, digest, { state: 'processed_partial', observation: next.observation! },
+          next.processing.lastSuccessAt!);
+        break;
+      case 'failed':
+        // Schema 1 retains the attempt start on failure and has no finalization timestamp.
+        expected = finalizeCheckpoint(previous, digest, { state: 'failed', errorCode: next.processing.errorCode! },
+          next.processing.lastAttemptAt!);
+        break;
+      default:
+        expected = null;
+    }
+  } catch (error) {
+    if (!(error instanceof WinbinError)) throw error;
+    return integrity('Hosted checkpoint is not a valid maintenance transition.');
+  }
+  if (!expected || !encodeCheckpoint(expected).equals(encodeCheckpoint(next))) {
+    integrity('Hosted checkpoint is not a valid maintenance transition.');
+  }
 }
 function allowedRoute(method: string, path: string): boolean {
   if (!path.startsWith(BASE)) return false;
@@ -166,6 +196,7 @@ export class HostedStore {
       const previous = await this.readCommit(current.parents[0]!);
       if (current.checkpoint.generation !== previous.checkpoint.generation + 1 ||
           current.checkpoint.previousDigest !== checkpointDigest(previous.checkpoint)) return integrity('Hosted checkpoint predecessor does not match.');
+      checkSuccessor(previous.checkpoint, current.checkpoint);
     }
     return { commit, checkpoint: current.checkpoint };
   }
@@ -179,6 +210,7 @@ export class HostedStore {
       if (checked.generation !== previous.checkpoint.generation + 1 || checked.previousDigest !== checkpointDigest(previous.checkpoint)) {
         throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Checkpoint successor does not match its expected predecessor.');
       }
+      checkSuccessor(previous.checkpoint, checked);
     } else rootState(checked, []);
     const current = await this.read();
     if (current?.commit !== previous?.commit || (current && previous && checkpointDigest(current.checkpoint) !== checkpointDigest(previous.checkpoint))) {

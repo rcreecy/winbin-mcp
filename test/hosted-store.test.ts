@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HostedStore } from '../src/hosted-store.js';
 import type { HostedRequest, HostedResponse, StoredCheckpoint } from '../src/hosted-store.js';
-import { checkpointDigest, claimCheckpoint, encodeCheckpoint, initialCheckpoint } from '../src/checkpoint.js';
+import { checkpointDigest, claimCheckpoint, encodeCheckpoint, finalizeCheckpoint, initialCheckpoint } from '../src/checkpoint.js';
 import type { Checkpoint } from '../src/checkpoint.js';
 import { WinbinError } from '../src/errors.js';
 
@@ -137,6 +137,33 @@ test('stale predecessor and malformed successor reject before any writes', async
   git.calls.length = 0;
   await assert.rejects(store.append(previous, { ...next, previousDigest: 'f'.repeat(64) }), code('SNAPSHOT_UNAVAILABLE'));
   assert.equal(git.calls.length, 0);
+});
+
+test('durable read and append require a legal transition with exact attempt accounting and ownership', async () => {
+  const git = new MemoryGit();
+  const initial = git.seed(root());
+  const store = new HostedStore(git.request);
+  const processing = await store.append(initial, claim(initial.checkpoint));
+  const failed = finalizeCheckpoint(processing.checkpoint, checkpointDigest(processing.checkpoint),
+    { state: 'failed', errorCode: 'RESOURCE_LIMIT' }, '2026-12-02T12:00:01.000Z');
+  for (const invalid of [
+    { ...failed, processing: { ...failed.processing, attempts: 2 } },
+    { ...failed, owner: { runId: '124', attempt: 1 } },
+    { ...failed, sourceRevision: 'b'.repeat(40) },
+  ]) {
+    const attemptsBefore = git.calls.length;
+    await assert.rejects(store.append(processing, invalid), code('INTEGRITY_FAILURE'));
+    assert.equal(git.calls.length, attemptsBefore);
+    git.seed(invalid, processing.commit);
+    await assert.rejects(store.read(), code('INTEGRITY_FAILURE'));
+    git.head = processing.commit;
+  }
+  const terminal = await store.append(processing, failed);
+  const retry = claimCheckpoint(terminal.checkpoint, checkpointDigest(terminal.checkpoint), 'b'.repeat(40),
+    { runId: '124', attempt: 1 }, '2026-12-02T12:01:00.000Z')!;
+  const recovered = await store.append(terminal, retry);
+  assert.equal(recovered.checkpoint.processing.attempts, 2);
+  assert.deepEqual(await store.read(), recovered);
 });
 
 test('non-fast-forward conflict is visible and never retried with force', async () => {
