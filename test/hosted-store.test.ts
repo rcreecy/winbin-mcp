@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HostedStore } from '../src/hosted-store.js';
+import { HostedStore, HostedReleaseStore } from '../src/hosted-store.js';
 import type { HostedRequest, HostedResponse, StoredCheckpoint } from '../src/hosted-store.js';
 import { checkpointDigest, claimCheckpoint, encodeCheckpoint, finalizeCheckpoint, initialCheckpoint } from '../src/checkpoint.js';
 import type { Checkpoint } from '../src/checkpoint.js';
+import { claimHostedRelease, finalizeHostedRelease } from '../src/hosted-maintenance.js';
+import { initialReleaseState, projectHostedReleaseCheck, releaseStateDigest } from '../src/hosted-release-check.js';
 import { WinbinError } from '../src/errors.js';
 
 const BASE = '/repos/rcreecy/winbin-mcp';
@@ -16,6 +18,8 @@ type GitBlob = { sha: string; size: number; encoding: string; content: string };
 type Call = { method: string; path: string; body: unknown };
 
 class MemoryGit {
+  constructor(private readonly ref = REF) {}
+
   head: string | null = null;
   readonly calls: Call[] = [];
   readonly commits = new Map<string, GitCommit>();
@@ -52,8 +56,8 @@ class MemoryGit {
     const suffix = path.slice(BASE.length);
     if (method === 'GET') {
       if (suffix === '') return { status: 200, body: this.repository };
-      if (suffix === '/git/ref/heads/maintenance-state') return this.head
-        ? { status: 200, body: { ref: REF, object: { type: 'commit', sha: this.head } } }
+      if (suffix === `/git/ref/${this.ref.slice(5)}`) return this.head
+        ? { status: 200, body: { ref: this.ref, object: { type: 'commit', sha: this.head } } }
         : { status: 404, body: null };
       if (suffix.startsWith('/git/commits/')) return { status: 200, body: this.commits.get(suffix.split('/').at(-1)!) };
       if (suffix.startsWith('/git/trees/')) return { status: 200, body: this.trees.get(suffix.split('/').at(-1)!) };
@@ -77,16 +81,16 @@ class MemoryGit {
       this.commits.set(sha, commit);
       return { status: 201, body: commit };
     }
-    if ((method === 'POST' && suffix === '/git/refs') || (method === 'PATCH' && suffix === '/git/refs/heads/maintenance-state')) {
+    if ((method === 'POST' && suffix === '/git/refs') || (method === 'PATCH' && suffix === `/git/${this.ref}`)) {
       const commit = input.sha as string;
       if (method === 'PATCH') assert.equal(input.force, false);
-      else assert.equal(input.ref, REF);
+      else assert.equal(input.ref, this.ref);
       if (this.update === 'conflict') return { status: 409, body: { message: 'synthetic secret must not escape' } };
       const changed = this.update === 'ok' || this.update.endsWith('-committed');
       if (changed) this.head = commit;
       if (this.update.startsWith('network-')) throw new Error('synthetic token must not escape');
       if (this.update.startsWith('500-')) return { status: 500, body: null };
-      return { status: method === 'POST' ? 201 : 200, body: { ref: REF, object: { type: 'commit', sha: commit } } };
+      return { status: method === 'POST' ? 201 : 200, body: { ref: this.ref, object: { type: 'commit', sha: commit } } };
     }
     throw new Error('Unexpected fixed API request.');
   };
@@ -283,4 +287,57 @@ test('bounded response and status errors cannot expose upstream bodies', async (
   for (const [response, expected] of cases) {
     await assert.rejects(new HostedStore(async () => response).read(), code(expected));
   }
+});
+
+test('hosted release checkpoints reuse Git fencing, spend each daily slot once and recover without changing prior freshness', async () => {
+  const git = new MemoryGit('refs/heads/maintenance-release-history');
+  const store = new HostedReleaseStore(git.request);
+  const policy = 'b'.repeat(64);
+  function request(day: number, runId: string, predecessorSha256: string) {
+    return { owner: { runId, attempt: 1 }, sourceRevision: REVISION, policySha256: policy, predecessorSha256,
+      startedAt: `2026-12-0${day}T12:00:00.000Z`, expiresAt: `2026-12-0${day}T12:05:00.000Z` };
+  }
+  const first = request(2, OWNER.runId, releaseStateDigest(initialReleaseState()));
+  await assert.rejects(claimHostedRelease(store, first, null, first.startedAt), code('SNAPSHOT_UNAVAILABLE'));
+  assert.equal(git.calls.length, 0);
+  const opened = await claimHostedRelease(store, first, policy, first.startedAt);
+  assert.equal(opened.status, 'claimed');
+  assert.ok(opened.stored);
+  const capture = '2026-12-02T12:00:01.000Z';
+  const html = Buffer.from('<details><summary><strong>Version 24H2 (OS build 26100)</strong></summary>' +
+    "<table id='historyTable_1'><tr><th>Header</th></tr>" +
+    '<tr><td>Channel</td><td>Update</td><td>2026-12-01</td><td>26100.1000</td><td><a>KB5000001</a></td></tr></table></details>');
+  const receipt = JSON.stringify(projectHostedReleaseCheck(first, html, capture));
+  await assert.rejects(finalizeHostedRelease(store, { owner: OWNER, sourceRevision: REVISION }, opened.stored,
+    null, receipt, capture), code('INTEGRITY_FAILURE'));
+  const completed = await finalizeHostedRelease(store, { owner: OWNER, sourceRevision: REVISION }, opened.stored,
+    policy, receipt, capture);
+  assert.deepEqual(await new HostedReleaseStore(git.request).read(), completed);
+  assert.equal(completed.checkpoint.lastCheck!.lastChangedAt, capture);
+  const repeated = request(2, '12346', releaseStateDigest(completed.checkpoint));
+  assert.equal((await claimHostedRelease(store, repeated, policy, repeated.startedAt)).status, 'reused');
+  assert.equal(git.head, completed.commit);
+  await assert.rejects(finalizeHostedRelease(store, { owner: OWNER, sourceRevision: REVISION }, opened.stored,
+    policy, receipt, capture), code('SNAPSHOT_UNAVAILABLE'));
+
+  const second = request(3, '12347', releaseStateDigest(completed.checkpoint));
+  const interrupted = await claimHostedRelease(store, second, policy, second.startedAt);
+  assert.ok(interrupted.stored);
+  const third = request(4, '12348', releaseStateDigest(interrupted.stored.checkpoint));
+  const prior = { id: 12347, run_attempt: 1, path: '.github/workflows/maintenance.yml', head_branch: 'main', head_sha: REVISION };
+  git.owner = { ...prior, status: 'in_progress' };
+  await assert.rejects(claimHostedRelease(store, third, policy, third.startedAt), code('RESOURCE_LIMIT'));
+  git.owner = { ...prior, status: 'completed' };
+  const recovered = await claimHostedRelease(store, third, policy, third.startedAt);
+  assert.equal(recovered.status, 'recovered');
+  assert.ok(recovered.stored);
+  assert.equal(recovered.stored.checkpoint.failure, 'interrupted');
+  assert.deepEqual(recovered.stored.checkpoint.lastCheck, completed.checkpoint.lastCheck);
+  assert.equal((await claimHostedRelease(store,
+    request(3, '12349', releaseStateDigest(recovered.stored.checkpoint)), policy, second.startedAt)).status, 'reused');
+  const fresh = await claimHostedRelease(store, { ...third, predecessorSha256: releaseStateDigest(recovered.stored.checkpoint) }, policy, third.startedAt);
+  assert.equal(fresh.status, 'claimed');
+  assert.deepEqual(await store.read(), fresh.stored);
+  assert.ok(git.calls.filter(call => call.method === 'PATCH').every(call =>
+    call.path.endsWith('/maintenance-release-history') && (call.body as { force: boolean }).force === false));
 });

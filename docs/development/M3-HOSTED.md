@@ -85,5 +85,15 @@ Bind the UTC slot, workflow run attempt, source revision and policy digest to a 
 predecessor, and reserve the one request before dispatch. The read-only worker supplies a bounded receipt to the
 existing claim/finalize boundary. The reducer checks live authority and exact ownership before changing the check
 receipt, records failures as exceptions, and preserves the prior successful check and processing times on failure.
-The legacy checkpoint remains scoped to the fixed package. No new scheduler, live request, protected setting,
-control-state mutation, or publication is enabled by the projection.
+The offline claim, worker projection and finalizer reuse the Git checkpoint store's non-force update, predecessor
+verification and ambiguous-acknowledgement readback. A separate fixed release-history ref keeps vendor declarations
+out of the legacy package checkpoint. One UTC slot is spent when its claim is committed, including after a rejected
+worker or interrupted owner. Recovery records interruption after confirming the prior run is terminal. It retains the
+last successful check and requires a fresh predecessor before issuing a later claim. Capture time, completion time
+and last semantic change remain distinct. Same-content receipts refresh the successful check and preserve the previous
+change time. Invalid, substituted or stale receipts cannot advance freshness.
+
+The release-history store has no default transport or workflow caller. The next integration must bind the reviewed
+standing policy, dispatch the fixed request only after the reservation is durable, and recheck policy and ownership
+before finalization. Existing manual restores and package maintenance keep the original ref and encoding. The fixture
+proof creates no hosted ref, schedule, live request, protected setting or publication.

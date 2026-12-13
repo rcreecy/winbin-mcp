@@ -1,16 +1,26 @@
 import { claimCheckpoint, decodeCheckpoint, encodeCheckpoint, checkpointDigest, finalizeCheckpoint } from './checkpoint.js';
 import type { Checkpoint, CheckpointOwner } from './checkpoint.js';
+import { checkReleaseSuccessor, decodeReleaseState, encodeReleaseState, releaseStateDigest } from './hosted-release-check.js';
+import type { HostedReleaseState } from './hosted-release-check.js';
 import { WinbinError } from './errors.js';
 import { request as httpsRequest } from 'node:https';
 import { lookup } from 'node:dns/promises';
 import { publicIPv4 } from './download.js';
 
 const BASE = '/repos/rcreecy/winbin-mcp';
-const REF = 'refs/heads/maintenance-state';
+type StateBranch = 'maintenance-state' | 'maintenance-release-history';
 const SHA = /^[a-f0-9]{40}$/;
 const MAX_RESPONSE = 65536;
 
-export interface StoredCheckpoint { commit: string; checkpoint: Checkpoint }
+type CheckpointLink = { generation: number; previousDigest: string | null };
+interface StoredState<State> { commit: string; checkpoint: State }
+export type StoredCheckpoint = StoredState<Checkpoint>;
+interface StateCodec<State> {
+  encode(state: State): Buffer;
+  decode(bytes: Buffer): State;
+  digest(state: State): string;
+  successor(previous: State, next: State): void;
+}
 export interface HostedResponse { status: number; body: unknown }
 export type HostedRequest = (method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown) => Promise<HostedResponse>;
 
@@ -52,14 +62,14 @@ function checkSuccessor(previous: Checkpoint, next: Checkpoint): void {
     integrity('Hosted checkpoint is not a valid maintenance transition.');
   }
 }
-function allowedRoute(method: string, path: string): boolean {
+function allowedRoute(method: string, path: string, branch: StateBranch): boolean {
   if (!path.startsWith(BASE)) return false;
   const suffix = path.slice(BASE.length);
-  if (method === 'GET') return suffix === '' || suffix === '/git/ref/heads/maintenance-state' ||
+  if (method === 'GET') return suffix === '' || suffix === `/git/ref/heads/${branch}` ||
     /^\/git\/(commits|trees|blobs)\/[a-f0-9]{40}$/.test(suffix) ||
     /^\/actions\/runs\/[1-9][0-9]{0,19}\/attempts\/[1-9][0-9]{0,3}$/.test(suffix);
   if (method === 'POST') return ['/git/blobs', '/git/trees', '/git/commits', '/git/refs'].includes(suffix);
-  return method === 'PATCH' && suffix === '/git/refs/heads/maintenance-state';
+  return method === 'PATCH' && suffix === `/git/refs/heads/${branch}`;
 }
 
 /** Internal fixed-host transport. Store/wrapper callers must enforce their own route and request policy. */
@@ -116,19 +126,19 @@ function responseError(status: number): never {
   if (status === 429) throw new WinbinError('RATE_LIMITED', 'Hosted state request was rate limited.');
   throw new WinbinError('UPSTREAM_UNAVAILABLE', 'Hosted state request was not successful.');
 }
-function rootState(checkpoint: Checkpoint, parents: string[]): void {
-  if (parents.length === 0) {
-    if (checkpoint.generation !== 0 || checkpoint.previousDigest !== null || checkpoint.processing.state !== 'discovered' ||
-        checkpoint.processing.attempts !== 0 || checkpoint.observation !== null) return integrity('Invalid hosted root checkpoint.');
-  } else if (checkpoint.generation === 0) return integrity('Root checkpoint cannot have a parent.');
+function rootState(checkpoint: CheckpointLink, parents: string[]): void {
+  if ((parents.length === 0) !== (checkpoint.generation === 0)) {
+    return integrity('Hosted root checkpoint and parent identity disagree.');
+  }
 }
 
-/** Internal Git control records only; this is not the M4 catalog trust mechanism. */
-export class HostedStore {
-  constructor(private readonly request: HostedRequest = githubControlRequest) {}
+/** Internal Git control records only. Both scope codecs validate root content and transitions. */
+class HostedStateStore<State extends CheckpointLink> {
+  constructor(private readonly branch: StateBranch, private readonly codec: StateCodec<State>,
+    private readonly request: HostedRequest) {}
 
   private async send(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<HostedResponse> {
-    if (!allowedRoute(method, path)) throw new WinbinError('INVALID_INPUT', 'Unsupported hosted state route.');
+    if (!allowedRoute(method, path, this.branch)) throw new WinbinError('INVALID_INPUT', 'Unsupported hosted state route.');
     if (body !== undefined && Buffer.byteLength(JSON.stringify(body)) > 32768) {
       throw new WinbinError('RESOURCE_LIMIT', 'Hosted write body exceeds 32 KiB.');
     }
@@ -151,7 +161,7 @@ export class HostedStore {
     return response.body;
   }
 
-  private async readCommit(commit: string): Promise<{ checkpoint: Checkpoint; parents: string[] }> {
+  private async readCommit(commit: string): Promise<{ checkpoint: State; parents: string[] }> {
     hash(commit);
     const value = await this.get(`/git/commits/${commit}`);
     if (!object(value) || value.sha !== commit || !object(value.tree) || !Array.isArray(value.parents) || value.parents.length > 1) {
@@ -177,17 +187,17 @@ export class HostedStore {
     if (bytes.length !== blob.size || bytes.length > 16384 || bytes.toString('base64') !== base64) {
       return integrity('Hosted checkpoint blob size or encoding mismatch.');
     }
-    const checkpoint = decodeCheckpoint(bytes);
+    const checkpoint = this.codec.decode(bytes);
     rootState(checkpoint, parents);
     return { checkpoint, parents };
   }
 
-  async read(): Promise<StoredCheckpoint | null> {
-    const response = await this.send('GET', `${BASE}/git/ref/heads/maintenance-state`);
+  async read(): Promise<StoredState<State> | null> {
+    const response = await this.send('GET', `${BASE}/git/ref/heads/${this.branch}`);
     if (response.status === 404) return null;
     if (response.status !== 200) return responseError(response.status);
     const value = response.body;
-    if (!object(value) || value.ref !== REF || !object(value.object) || value.object.type !== 'commit') {
+    if (!object(value) || value.ref !== `refs/heads/${this.branch}` || !object(value.object) || value.object.type !== 'commit') {
       return integrity('Invalid hosted state reference.');
     }
     const commit = hash(value.object.sha);
@@ -195,25 +205,25 @@ export class HostedStore {
     if (current.parents.length === 1) {
       const previous = await this.readCommit(current.parents[0]!);
       if (current.checkpoint.generation !== previous.checkpoint.generation + 1 ||
-          current.checkpoint.previousDigest !== checkpointDigest(previous.checkpoint)) return integrity('Hosted checkpoint predecessor does not match.');
-      checkSuccessor(previous.checkpoint, current.checkpoint);
+          current.checkpoint.previousDigest !== this.codec.digest(previous.checkpoint)) return integrity('Hosted checkpoint predecessor does not match.');
+      this.codec.successor(previous.checkpoint, current.checkpoint);
     }
     return { commit, checkpoint: current.checkpoint };
   }
 
-  async append(previous: StoredCheckpoint | null, next: Checkpoint): Promise<StoredCheckpoint> {
-    const encoded = encodeCheckpoint(next);
-    const checked = decodeCheckpoint(encoded);
+  async append(previous: StoredState<State> | null, next: State): Promise<StoredState<State>> {
+    const encoded = this.codec.encode(next);
+    const checked = this.codec.decode(encoded);
     if (previous) {
       hash(previous.commit);
-      decodeCheckpoint(encodeCheckpoint(previous.checkpoint));
-      if (checked.generation !== previous.checkpoint.generation + 1 || checked.previousDigest !== checkpointDigest(previous.checkpoint)) {
+      this.codec.decode(this.codec.encode(previous.checkpoint));
+      if (checked.generation !== previous.checkpoint.generation + 1 || checked.previousDigest !== this.codec.digest(previous.checkpoint)) {
         throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Checkpoint successor does not match its expected predecessor.');
       }
-      checkSuccessor(previous.checkpoint, checked);
+      this.codec.successor(previous.checkpoint, checked);
     } else rootState(checked, []);
     const current = await this.read();
-    if (current?.commit !== previous?.commit || (current && previous && checkpointDigest(current.checkpoint) !== checkpointDigest(previous.checkpoint))) {
+    if (current?.commit !== previous?.commit || (current && previous && this.codec.digest(current.checkpoint) !== this.codec.digest(previous.checkpoint))) {
       throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Hosted state no longer matches the expected predecessor.');
     }
     const blob = await this.send('POST', `${BASE}/git/blobs`, { content: encoded.toString('utf8'), encoding: 'utf-8' });
@@ -233,22 +243,22 @@ export class HostedStore {
       return integrity('Invalid hosted commit creation response.');
     }
     const commit = hash(created.body.sha);
-    const confirm = async (): Promise<StoredCheckpoint> => {
+    const confirm = async (): Promise<StoredState<State>> => {
       const present = await this.read();
-      if (present?.commit === commit && checkpointDigest(present.checkpoint) === checkpointDigest(checked)) return present;
+      if (present?.commit === commit && this.codec.digest(present.checkpoint) === this.codec.digest(checked)) return present;
       throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Hosted state update acknowledgement is ambiguous; inspect before retrying.');
     };
     let updated: HostedResponse;
     try {
-      updated = await this.send(previous ? 'PATCH' : 'POST', `${BASE}/git/refs${previous ? '/heads/maintenance-state' : ''}`,
-        previous ? { sha: commit, force: false } : { ref: REF, sha: commit });
+      updated = await this.send(previous ? 'PATCH' : 'POST', `${BASE}/git/refs${previous ? `/heads/${this.branch}` : ''}`,
+        previous ? { sha: commit, force: false } : { ref: `refs/heads/${this.branch}`, sha: commit });
     } catch (error) {
       if (error instanceof WinbinError && error.code === 'NETWORK_FAILURE') return confirm();
       throw error;
     }
     if (updated.status >= 500) return confirm();
     if (updated.status !== (previous ? 200 : 201)) return responseError(updated.status);
-    if (!object(updated.body) || updated.body.ref !== REF || !object(updated.body.object) ||
+    if (!object(updated.body) || updated.body.ref !== `refs/heads/${this.branch}` || !object(updated.body.object) ||
         updated.body.object.type !== 'commit' || updated.body.object.sha !== commit) return integrity('Hosted reference update returned unexpected identity.');
     return { commit, checkpoint: checked };
   }
@@ -274,5 +284,20 @@ export class HostedStore {
         value.visibility !== 'public' || value.default_branch !== 'main' || value.archived !== false || value.disabled !== false) {
       throw new WinbinError('UNSUPPORTED', 'Hosted maintenance requires the expected public, active repository and main branch.');
     }
+  }
+}
+
+export class HostedStore extends HostedStateStore<Checkpoint> {
+  constructor(request: HostedRequest = githubControlRequest) {
+    super('maintenance-state', { encode: encodeCheckpoint, decode: decodeCheckpoint,
+      digest: checkpointDigest, successor: checkSuccessor }, request);
+  }
+}
+
+/** The release scope has no default transport or scheduled caller. */
+export class HostedReleaseStore extends HostedStateStore<HostedReleaseState> {
+  constructor(request: HostedRequest) {
+    super('maintenance-release-history', { encode: encodeReleaseState, decode: decodeReleaseState,
+      digest: releaseStateDigest, successor: checkReleaseSuccessor }, request);
   }
 }

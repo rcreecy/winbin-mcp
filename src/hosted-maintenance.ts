@@ -1,6 +1,8 @@
 import { checkpointDigest, claimCheckpoint, decodeCheckpoint, encodeCheckpoint, finalizeCheckpoint, initialCheckpoint } from './checkpoint.js';
 import type { Checkpoint, CheckpointOutcome, CheckpointOwner } from './checkpoint.js';
-import type { HostedStore, StoredCheckpoint } from './hosted-store.js';
+import type { HostedStore, HostedReleaseStore, StoredCheckpoint } from './hosted-store.js';
+import { assertActiveReleaseClaim, claimReleaseState, failReleaseState, finishReleaseState, initialReleaseState, releaseStateDigest } from './hosted-release-check.js';
+import type { HostedReleaseClaim, HostedReleaseState } from './hosted-release-check.js';
 import { openCore } from './core.js';
 import { WinbinError } from './errors.js';
 
@@ -84,4 +86,50 @@ export async function restoreHosted(checkpointValue: Checkpoint, root: string) {
       processingLastSuccessAt: checkpoint.processing.lastSuccessAt!,
     };
   } finally { core.index.close(); }
+}
+
+type ReleaseStore = Pick<HostedReleaseStore, 'assertPublicRepository' | 'read' | 'append' | 'priorOwnerTerminal'>;
+type StoredRelease = { commit: string; checkpoint: HostedReleaseState };
+
+/** Establish or reuse one durable reservation. A real host must supply its current protected policy. */
+export async function claimHostedRelease(store: ReleaseStore, claim: HostedReleaseClaim, activePolicySha256: string | null, now: string) {
+  assertActiveReleaseClaim(claim, activePolicySha256, now);
+  await store.assertPublicRepository();
+  let current = await store.read();
+  const previous = current?.checkpoint ?? initialReleaseState();
+  if (releaseStateDigest(previous) !== claim.predecessorSha256) {
+    throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Release maintenance predecessor changed.');
+  }
+  const next = claimReleaseState(previous, claim, activePolicySha256, true);
+  const prior = previous.claim;
+  if (next && current && previous.phase === 'checking' && prior) {
+    if (claim.startedAt <= prior.startedAt || !await store.priorOwnerTerminal(prior.owner, prior.sourceRevision)) {
+      throw new WinbinError('RESOURCE_LIMIT', 'The previous release maintenance owner may still be active.');
+    }
+    return { stored: await store.append(current, failReleaseState(previous, 'interrupted')), status: 'recovered' as const };
+  }
+  if (!next) return { stored: current, status: 'reused' as const };
+  if (!current) current = await store.append(null, previous);
+  return { stored: await store.append(current, next), status: 'claimed' as const };
+}
+
+/** Finalize only the exact current claim. Failure never overwrites the last successful check. */
+export async function finalizeHostedRelease(store: ReleaseStore, context: HostedContext, claimed: StoredRelease,
+  activePolicySha256: string | null, workerResult: string | null, now: string) {
+  const { claim } = claimed.checkpoint;
+  if (!claim || claimed.checkpoint.phase !== 'checking' || claim.policySha256 !== activePolicySha256 ||
+      context.sourceRevision !== claim.sourceRevision || context.owner.runId !== claim.owner.runId ||
+      context.owner.attempt !== claim.owner.attempt) {
+    throw new WinbinError('INTEGRITY_FAILURE', 'Reducer does not own this release maintenance claim.');
+  }
+  assertActiveReleaseClaim(claim, activePolicySha256, now);
+  await store.assertPublicRepository();
+  const current = await store.read();
+  if (!current || current.commit !== claimed.commit ||
+      releaseStateDigest(current.checkpoint) !== releaseStateDigest(claimed.checkpoint)) {
+    throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Release maintenance claim is not the durable head.');
+  }
+  const next = workerResult === null ? failReleaseState(current.checkpoint, 'worker-rejected')
+    : finishReleaseState(current.checkpoint, activePolicySha256, workerResult, now);
+  return store.append(current, next);
 }
