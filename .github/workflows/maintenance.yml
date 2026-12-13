@@ -5,7 +5,7 @@ on:
       mode:
         description: Restore a reviewed checkpoint or run the bounded maintenance protocol
         type: choice
-        options: [maintenance, restore-only]
+        options: [maintenance, restore-only, verify-release-app]
         default: maintenance
       expected_source:
         description: Exact reviewed workflow commit for restore-only
@@ -214,3 +214,37 @@ jobs:
           RELEASE_CLAIM_HEAD: ${{ needs.release-claim.outputs.head }}
           RELEASE_WORKER_STATUS: ${{ needs.release-worker.result }}
           RELEASE_WORKER_RECEIPT: ${{ needs.release-worker.outputs.receipt }}
+
+  verify-release-app:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-release-app' && github.repository == 'rcreecy/winbin-mcp' && github.ref == 'refs/heads/main' && github.ref_protected && github.event.repository.private == false && github.sha == inputs.expected_source && github.run_attempt == '1'
+    environment: m3-release-history
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      EXPECTED_SOURCE: ${{ inputs.expected_source }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node dist/scripts/verify-m3-app-installation.js app
+        env:
+          RELEASE_APP_KEY: ${{ secrets.M3_RELEASE_WRITER_PRIVATE_KEY }}
+      - id: verifier
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: 'Iv23li5thvBmIW0fGMTY'
+          private-key: ${{ secrets.M3_RELEASE_WRITER_PRIVATE_KEY }}
+          owner: rcreecy
+          permission-metadata: read
+      - run: node dist/scripts/verify-m3-app-installation.js repositories
+        env:
+          RELEASE_METADATA_TOKEN: ${{ steps.verifier.outputs.token }}
+          RELEASE_ACTUAL_INSTALLATION_ID: ${{ steps.verifier.outputs.installation-id }}

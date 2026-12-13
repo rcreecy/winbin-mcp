@@ -69,3 +69,17 @@ test('release CLI refuses manual or unpinned activation before GitHub or source 
     assert.equal(result.stderr.includes('inert-test-token'), false);
   }
 });
+
+test('App verification refuses the wrong workflow source before using credential inputs', () => {
+  const script = fileURLToPath(new URL('../scripts/verify-m3-app-installation.js', import.meta.url));
+  const env = { ...process.env, ...workflow, GITHUB_EVENT_NAME: 'workflow_dispatch',
+    EXPECTED_SOURCE: 'b'.repeat(40), RELEASE_APP_KEY: 'inert-test-key', RELEASE_METADATA_TOKEN: '' };
+  const result = spawnSync(process.execPath, [script, 'app'], {
+    env, timeout: 5000, maxBuffer: 16_384, encoding: 'utf8',
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.equal((JSON.parse(result.stderr) as { code: string }).code, 'INTEGRITY_FAILURE');
+  assert.equal(result.stderr.includes('inert-test-key'), false);
+});
