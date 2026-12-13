@@ -12,6 +12,7 @@ VER-001. Each gate records command/experiment, revision, expected vs actual, out
 | V-SYM-01 | SYM-001 | A schema-3 receipt under [ADR-024](decisions/ADR-024.md) for a matching bounded live PDB, plus accepted GUID/Info/DBI fixtures and wrong GUID, signature, age and invalid layout refusals. Preserve legacy strict receipts. |
 | V-API-01 | API-001–002 | MCP handshake and tool call, CLI parity, stdout isolation, pagination and response bounds. |
 | V-DAT-01 | DAT-001–003 | Deterministic shard build, manifest binding, trusted publication and verified clean-client retrieval. |
+| V-OPS-01 | DAT-002, DAT-004, IDX-002, SEC-001–002, COV-001, DOC-001 | Prove authorized autonomous maintenance and publication on the protected workflow, with exact revocable policy and claim identities, bounded reservations and retries, idempotent recovery and scoped fail-closed exceptions. Verify freshness and absence of routine operator or workstation dependence over the [production observation period](development/AUTONOMOUS-MAINTENANCE.md#milestone-transition-and-proof). Preserve all historical, source/field, trust and release gates. |
 | V-SYN-01 | SYN-001–003 | Corrupt/incompatible/unsigned data rejected; interrupted update retains old index; pin/offline honored. |
 | V-SYN-02 | SYN-002 | Concurrent readers/writers, coherent generation and safe rollback/GC. |
 | V-SEC-01 | SEC-001–002 | Adversarial archive/XML/path/redirect/SQLite/resource cases; no secrets or payloads in outputs. |
