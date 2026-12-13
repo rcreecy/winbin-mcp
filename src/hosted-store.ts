@@ -77,7 +77,7 @@ export const githubControlRequest = async (method: Parameters<HostedRequest>[0],
   credential = process.env.GH_TOKEN): Promise<HostedResponse> => {
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10',
-    'User-Agent': 'winbin-mcp/0.0.0 bounded-maintenance', 'Accept-Encoding': 'identity',
+    'User-Agent': 'winbin-mcp/0.0.0 bounded-maintenance', 'Accept-Encoding': 'identity', 'Cache-Control': 'no-cache',
   };
   if (credential) headers.Authorization = `Bearer ${credential}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';

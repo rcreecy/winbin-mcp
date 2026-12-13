@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "scope": "windows11-24h2-release-history-window-v1",
+  "enabled": false,
+  "notBefore": null,
+  "expiresAt": null,
+  "source": "https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information",
+  "controlRef": "refs/heads/maintenance-release-history",
+  "maximumRequestsPerUtcDay": 1,
+  "maximumResponseBytes": 2097152,
+  "requestMilliseconds": 30000,
+  "maximumRows": 16
+}
