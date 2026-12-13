@@ -137,7 +137,7 @@ export interface HistoricalDependencyRow extends HistoricalDependencyEdge {
 }
 type HistoricalDependencyMatch = Pick<HistoricalDependencyRow,
   'fromPackageId' | 'toPackageId' | 'type' | 'status' | 'targetPackageSha256' |
-  'targetSourceEvidenceSha256' | 'architecture' | 'build' | 'branch' | 'reason'>;
+  'targetSourceEvidenceSha256' | 'architecture' | 'build' | 'language' | 'branch' | 'reason'>;
 
 export interface HistoricalSearchRow {
   observationId: string; packageSha256: string; packageSize: number; upstreamPackageId: string | null; updateId: string | null;
@@ -1133,9 +1133,9 @@ export class HistoricalLedger {
       SELECT * FROM historical_dependencies
       WHERE from_package_id=? AND to_package_id IS ? AND edge_type=? AND status=?
         AND target_package_sha256 IS ? AND target_source_evidence_sha256 IS ?
-        AND architecture IS ? AND build IS ? AND branch IS ? AND reason=?
+        AND architecture IS ? AND build IS ? AND language IS ? AND branch IS ? AND reason=?
       LIMIT 2`).all(from.id, match.toPackageId, match.type, match.status, match.targetPackageSha256,
-        match.targetSourceEvidenceSha256, match.architecture, match.build, match.branch, match.reason) as Array<Record<string, unknown>>;
+        match.targetSourceEvidenceSha256, match.architecture, match.build, match.language, match.branch, match.reason) as Array<Record<string, unknown>>;
     if (rows.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Exact historical dependency is ambiguous.');
     return rows[0] ? this.projectDependency(rows[0]) : null;
   }
