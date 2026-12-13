@@ -1,5 +1,7 @@
 name: bounded feasibility maintenance
 on:
+  schedule:
+    - cron: '37 6 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -17,9 +19,9 @@ on:
         description: Canonical SHA-256 of the reviewed checkpoint for restore-only
         type: string
 env:
-  WINBIN_M3_RELEASE_POLICY_SHA256: ''
-  WINBIN_M3_RELEASE_WRITER_CLIENT_ID: ''
-  WINBIN_M3_RELEASE_WRITER_INSTALLATION_ID: ''
+  WINBIN_M3_RELEASE_POLICY_SHA256: 'ae91c2ea62e9eed81e7dc418a95a50a590d507f5010cb2611bdabd5ec72eeeca'
+  WINBIN_M3_RELEASE_WRITER_CLIENT_ID: 'Iv23li5thvBmIW0fGMTY'
+  WINBIN_M3_RELEASE_WRITER_INSTALLATION_ID: '192535100'
 permissions:
   contents: read
 concurrency:
@@ -120,8 +122,8 @@ jobs:
           WORKER_STATUS: ${{ needs.worker.result }}
           WORKER_OUTCOME: ${{ needs.worker.outputs.outcome }}
   # Only bounded allowlisted JSON crosses jobs. State is Git-backed, never artifact/cache-backed.
-  # No proprietary upload, release, external credential, paid runner, or scheduled trigger.
-  # Scheduled release jobs are dormant until a reviewed trigger and exact policy pin are installed.
+  # No proprietary upload, release, external credential, or paid runner.
+  # Scheduled release jobs require the exact pinned policy on protected main.
   release-claim:
     if: github.event_name == 'schedule' && github.repository == 'rcreecy/winbin-mcp' && github.ref == 'refs/heads/main' && github.ref_protected && github.event.repository.private == false
     environment: m3-release-history

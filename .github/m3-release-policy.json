@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "scope": "windows11-24h2-release-history-window-v1",
-  "enabled": false,
-  "notBefore": null,
-  "expiresAt": null,
+  "enabled": true,
+  "notBefore": "2026-12-14T00:00:00.000Z",
+  "expiresAt": "2026-12-28T00:00:00.000Z",
   "source": "https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information",
   "controlRef": "refs/heads/maintenance-release-history",
   "maximumRequestsPerUtcDay": 1,
