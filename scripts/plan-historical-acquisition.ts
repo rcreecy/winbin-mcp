@@ -71,7 +71,7 @@ async function transferKb5041585(plan: ReturnType<typeof planHistoricalAcquisiti
   }).items[0]; // The same single-item bytes were validated by the planner.
   const identity = { bytes: item.size, sha256: item.expectedSha256 };
   const staged = await stageHistoricalPayload(custodyRoot, identity, async function* () {
-    if (Date.now() + item.attemptTimeoutMs > Date.parse(plan.expiresAt)) {
+    if (plan.expiresAt !== null && Date.now() + item.attemptTimeoutMs > Date.parse(plan.expiresAt)) {
       throw new WinbinError('OFFLINE', 'The transfer cannot finish within the active policy window.');
     }
     const attempt = await open(join(reservationRoot, 'kb5041585-transfer-attempt.json'), 'wx', 0o600).catch(() => {
