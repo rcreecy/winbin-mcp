@@ -7,6 +7,8 @@ import { h0Urls, h0FollowupUrls, h0HeldOutUrls, historicalWindows10SearchUrls, h
 
 const guid = '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const selectedKbs = ['KB5043080', 'KB5048667', 'KB5045520'];
+const maxMaintenanceReleaseRows = 16;
+type H0Source = { id: string; url: string; sha256: string; retrievedAt: string };
 const detailExpectations = new Map<string, { kb: string; product: string }>([
   ['8cea1349-3ff8-4482-af64-9db80cb71ffb', { kb: 'KB5043080', product: 'Windows 11' }],
   ['4e985229-0105-412d-b51f-375761b88d42', { kb: 'KB5048667', product: 'Windows 11' }],
@@ -121,7 +123,10 @@ function heldOutWindows10Release(html: string, evidenceId: string): HistoricalRe
   return { evidenceId, recordId: `release:22H2:${build}:${kb}`, product: 'Windows 10', branch: '22H2', build, kb, releaseDate };
 }
 
-export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sha256: string; retrievedAt: string }, parserRevision: string) {
+export function parseH0Html(bytes: Buffer, source: H0Source, parserRevision: string,
+  profile: 'historical-pilot' | 'm3-windows11-24h2' = 'historical-pilot') {
+  const maintenance = profile === 'm3-windows11-24h2';
+  if (maintenance && source.url !== h0Urls[0]) throw new WinbinError('INVALID_INPUT', 'Release monitoring requires its fixed history source.');
   if (!Buffer.isBuffer(bytes) || bytes.length > 2 * 1024 * 1024) throw new WinbinError('RESOURCE_LIMIT', 'H0 HTML byte limit exceeded.');
   if (![...h0Urls, ...h0FollowupUrls, ...h0HeldOutUrls, ...historicalWindows10SearchUrls, ...historicalCatalogDetailResearchUrls, ...historicalCatalogCandidateDetailUrls].includes(source.url) || createHash('sha256').update(bytes).digest('hex') !== source.sha256) {
     throw new WinbinError('INTEGRITY_FAILURE', 'H0 HTML source binding mismatch.');
@@ -242,24 +247,48 @@ export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sh
         const summary = /<summary\b[^>]*>([\s\S]*?)<\/summary\s*>/i.exec(detail.html);
         const branch = summary && /^Version (25H2|24H2) \(OS build (\d+)\)$/.exec(text(summary[1]!));
         if (!branch) continue;
+        if (maintenance && branch[1] !== '24H2') continue;
         const tables = elements(detail.html, 'table').filter(table => /^historyTable_\d+$/.test(attribute(table.attributes, 'id') ?? ''));
         if (tables.length === 0) continue; // Hotpatch calendars have different semantics.
         if (tables.length !== 1 || branches.has(branch[1]!)) return unsupported();
+        if (maintenance && branch[2] !== '26100') return unsupported();
         branches.add(branch[1]!);
         for (const [i, row] of elements(tables[0]!.html, 'tr').entries()) {
           if (i === 0) continue;
           const cells = elements(row.html, 'td').map(cell => text(cell.html));
           if (cells.length !== 5) return unsupported();
           const [, , date, build, kb] = cells;
-          if (branch[1] === '25H2' ? !date!.startsWith('2026-11-') : !selectedKbs.includes(kb!)) continue;
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(date!) || !new RegExp(`^${branch[2]}\\.\\d+$`).test(build!) || !/^KB\d{4,10}$/.test(kb!)) return unsupported();
+          if (!maintenance && (branch[1] === '25H2' ? !date!.startsWith('2026-11-') : !selectedKbs.includes(kb!))) continue;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date!) || !new RegExp(`^${branch[2]}\\.\\d+$`).test(build!)) return unsupported();
+          if (maintenance && kb === '') continue; // A row without a KB supplies no KB-linked declaration.
+          if (!/^KB\d{4,10}$/.test(kb!)) return unsupported();
           releases.push({ evidenceId: source.id, recordId: `release:${branch[1]}:${build}:${kb}`,
             product: 'Windows 11', branch: branch[1]!, build: build!, kb: kb!, releaseDate: date! });
+          if (releases.length > 1000) return unsupported();
         }
       }
-      if (branches.size !== 2 || releases.length === 0) return unsupported();
+      if (branches.size !== (maintenance ? 1 : 2) || releases.length === 0) return unsupported();
       evidence.extraction = 'parsed';
-      diagnostics.state = 'selected-standard-history-rows'; diagnostics.returnedRows = releases.length;
+      if (maintenance) {
+        const seen = new Set<string>();
+        for (const row of releases) {
+          const identity = `${row.build}:${row.kb}`;
+          if (seen.has(identity)) return unsupported();
+          seen.add(identity);
+        }
+        // The stable content window deliberately excludes capture time and HTML layout.
+        releases.sort((a, b) => {
+          if (a.releaseDate !== b.releaseDate) return a.releaseDate! < b.releaseDate! ? 1 : -1;
+          return Number(b.build.split('.')[1]) - Number(a.build.split('.')[1]) || (a.kb < b.kb ? -1 : 1);
+        });
+        if (releases.length > maxMaintenanceReleaseRows) {
+          evidence.extraction = 'truncated';
+          evidence.pagination = 'more';
+          releases = releases.slice(0, maxMaintenanceReleaseRows);
+        }
+      }
+      diagnostics.state = maintenance ? 'windows11-24h2-release-window' : 'selected-standard-history-rows';
+      diagnostics.returnedRows = releases.length;
     } else if (source.url === h0HeldOutUrls[1]) {
       const release = heldOutWindows10Release(html, source.id);
       if (release) {
@@ -282,6 +311,22 @@ export function parseH0Html(bytes: Buffer, source: { id: string; url: string; sh
     return { inventory: parseHistoricalInventory({ schemaVersion: 1, evidence: [{ ...evidence, extraction: 'unsupported', pagination: 'unknown' }], releases, updates }),
       diagnostics: { state: `unsupported-${stage}`, returnedRows: 0, declaredMatches: null, page: null, pages: null, driverRows: 0, requestedKbPresent: null }, detailFields: null };
   }
+}
+
+/** Project the fixed M3 metadata-only source. This does not perform a request or admit an artifact. */
+export function projectM3ReleaseHistory(bytes: Buffer, source: H0Source, parserRevision: string) {
+  const parsed = parseH0Html(bytes, source, parserRevision, 'm3-windows11-24h2');
+  if (parsed.diagnostics.state !== 'windows11-24h2-release-window') {
+    throw new WinbinError('UNSUPPORTED', 'The Windows 11 24H2 release history did not yield its expected metadata window.');
+  }
+  const releases = parsed.inventory.releases.map(({ product, branch, build, kb, releaseDate }) =>
+    ({ product, branch, build, kb, releaseDate }));
+  const scope = 'windows11-24h2-release-history-window-v1' as const;
+  return {
+    scope, releases, maximumRows: maxMaintenanceReleaseRows, packageDenominator: null,
+    source: parsed.inventory.evidence[0]!,
+    snapshotSha256: createHash('sha256').update(JSON.stringify({ scope, releases })).digest('hex'),
+  };
 }
 
 export function combineH0Inventory(parts: HistoricalInventory[]) {

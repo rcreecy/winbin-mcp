@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { parseH0Html, combineH0Inventory } from '../src/historical-html.js';
+import { parseH0Html, combineH0Inventory, projectM3ReleaseHistory } from '../src/historical-html.js';
 import { reconcileHistoricalInventory } from '../src/historical-inventory.js';
 import { h0Urls, h0FollowupUrls, h0HeldOutUrls, historicalCatalogDetailResearchUrls, historicalCatalogCandidateDetailUrls } from '../src/historical-source.js';
 
@@ -91,6 +91,31 @@ test('release extraction keeps branch context and excludes other dates and hotpa
   assert.equal(result.inventory.releases.length, 2);
   assert.deepEqual(new Set(result.inventory.releases.map(row => row.kb)), new Set(['KB5999999', 'KB5048667']));
   assert.equal(result.inventory.evidence[0]!.pagination, 'unknown');
+});
+
+test('M3 release monitoring selects the bounded current window and keeps no-change identity independent of capture time', () => {
+  const rows = Array.from({ length: 18 }, (_, index) =>
+    release(`2026-12-${String(index + 1).padStart(2, '0')}`, `26100.${9000 + index}`, `KB60000${String(index).padStart(2, '0')}`));
+  const outside = history('25H2', '26200', release('2026-12-20', '26200.1000', 'KB6999999'), 'historyTable_4');
+  const report = (html: string, retrievedAt = '2026-12-20T00:00:00.000Z', url = h0Urls[0]!) => {
+    const body = Buffer.from(html);
+    return projectM3ReleaseHistory(body, { id: 'fixture', url, retrievedAt, sha256: createHash('sha256').update(body).digest('hex') }, 'fixture-parser');
+  };
+  const page = history('24H2', '26100', rows.join(''), 'historyTable_3');
+  const first = report(history('24H2', '26100', rows.join('') + release('2024-10-01', '26100.1742', ''), 'historyTable_3') + outside);
+  assert.equal(first.releases.length, 16);
+  assert.equal(first.packageDenominator, null);
+  assert.equal(first.source.extraction, 'truncated');
+  assert.ok(first.releases.every(row => row.branch === '24H2'));
+  assert.equal(first.releases.some(row => row.build === '26100.9001'), false);
+  const later = report(history('24H2', '26100', [...rows].reverse().join(''), 'historyTable_13'), '2026-12-21T00:00:00.000Z');
+  assert.notEqual(first.source.sha256, later.source.sha256);
+  assert.notEqual(first.source.retrievedAt, later.source.retrievedAt);
+  assert.equal(first.snapshotSha256, later.snapshotSha256);
+  assert.notEqual(first.snapshotSha256, report(page.replace('26100.9017', '26100.9020')).snapshotSha256);
+  assert.throws(() => report(outside), /did not yield/);
+  assert.throws(() => report(page, undefined, h0Urls[1]), /fixed history source/);
+  assert.throws(() => report(history('24H2', '26100', rows[0]! + rows[0]!, 'historyTable_3')), /did not yield/);
 });
 
 test('checkpoint context is not silently promoted into parsed dependency edges', () => {
