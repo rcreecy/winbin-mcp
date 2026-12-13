@@ -105,17 +105,23 @@ package maintenance keep their trigger, ref and checkpoint encoding.
 1. The repository administrator configures the `m3-release-history` environment for the exact `main` branch, with
    standing approval and no per-run reviewer. Keep main's required CI and integration process. Select the
    `maintenance-release-history` state ref only for this lane. Block deletion and force push. Confirm the intended
-   automated actor can create and update that ref while ordinary identities cannot write it. GitHub's job-scoped
-   `contents: write` permission is repository-wide. Application route checks limit this caller and do not scope
-   the credential itself. If native enforcement cannot express the approved actor without a broad bypass, leave
-   the cron absent and resolve the actor boundary before activation.
+   dedicated GitHub App can create and update that ref while ordinary identities cannot write it. Keep deletion
+   and force-push protection in a separate rule with no writer bypass. Install the App on this repository only,
+   with Contents write and Actions read. Store its private key only in the main-only environment as
+   `M3_RELEASE_WRITER_PRIVATE_KEY`. The activation review pins the verified client ID and installation ID as
+   `WINBIN_M3_RELEASE_WRITER_CLIENT_ID` and `WINBIN_M3_RELEASE_WRITER_INSTALLATION_ID`. GitHub App Contents write
+   remains repository-wide. The exact-ref rule and application route checks protect this state path, while the main
+   rules still apply to this App. Leave the cron absent until independent readback verifies the controls.
 2. Independently review the activation diff and exact enabled policy bytes. Set the finite UTC operating window
    and pin the SHA-256 of the exact Git blob bytes in `WINBIN_M3_RELEASE_POLICY_SHA256`. Add one UTC cron at
    `37 6 * * *` only after administrative approval. Each UTC day has one reservation and only first attempts
    are eligible. The claim lasts up to 12 minutes and ends earlier at the UTC day or policy cutoff if applicable.
    The first claim job initializes the exact ref through the existing non-force store. No manual root creation,
    package or proprietary-input custody is needed for this scope.
-3. The worker job has contents-read only and receives no control credential. Claim and finalize independently
+3. All release jobs keep the default workflow token read-only. Only claim and finalize mint short-lived App
+   tokens after an active-policy preflight, with Actions read only where old-owner reconciliation needs it.
+   Each control phase checks the returned installation ID against its pin. The GitHub token action revokes
+   its token after the job. The worker receives no App key or control token. Claim and finalize independently
    check the current protected-main selector against the pin, and recheck it before each Git write. Unreadable,
    changed, disabled or expired policy leaves the last accepted state intact. A formerly authorized request
    already in flight can finish. A Git submission already admitted can race revocation. Cancel active runs and

@@ -23,7 +23,7 @@ async function output(key: 'head' | 'status' | 'receipt', value: string) {
 async function run() {
   const [phase, optIn] = process.argv.slice(2);
   if (process.argv.length !== 4 || optIn !== '--live' ||
-      (phase !== 'claim' && phase !== 'worker' && phase !== 'finalize')) {
+      (phase !== 'claim' && phase !== 'worker' && phase !== 'finalize' && phase !== 'policy')) {
     throw new WinbinError('INVALID_INPUT', 'Invalid release maintenance phase.');
   }
   const context = releaseWorkflowContext(process.env);
@@ -35,8 +35,19 @@ async function run() {
     return active;
   };
   const credential = process.env.GH_TOKEN;
-  if ((phase === 'worker') === Boolean(credential)) {
-    throw new WinbinError('INVALID_INPUT', 'Release worker is read-only and control jobs require their workflow token.');
+  const installationId = process.env.WINBIN_M3_RELEASE_WRITER_INSTALLATION_ID ?? '';
+  if (phase !== 'worker' && (!/^[A-Za-z0-9._-]{1,80}$/u.test(process.env.WINBIN_M3_RELEASE_WRITER_CLIENT_ID ?? '') ||
+      !/^[1-9][0-9]{0,19}$/u.test(installationId))) {
+    throw new WinbinError('INVALID_INPUT', 'The exact release writer application and installation must be pinned.');
+  }
+  if (phase === 'worker' || phase === 'policy') {
+    if (credential) throw new WinbinError('INVALID_INPUT', 'Release worker and policy checks require a read-only context.');
+  } else if (!credential || process.env.RELEASE_ACTUAL_INSTALLATION_ID !== installationId) {
+    throw new WinbinError('INVALID_INPUT', 'Release control jobs require the reviewed App installation token.');
+  }
+  if (phase === 'policy') {
+    await requirePolicy();
+    return;
   }
 
   let deadline: string | null = null;

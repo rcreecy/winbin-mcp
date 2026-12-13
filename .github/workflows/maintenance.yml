@@ -18,6 +18,8 @@ on:
         type: string
 env:
   WINBIN_M3_RELEASE_POLICY_SHA256: ''
+  WINBIN_M3_RELEASE_WRITER_CLIENT_ID: ''
+  WINBIN_M3_RELEASE_WRITER_INSTALLATION_ID: ''
 permissions:
   contents: read
 concurrency:
@@ -124,8 +126,7 @@ jobs:
     if: github.event_name == 'schedule' && github.repository == 'rcreecy/winbin-mcp' && github.ref == 'refs/heads/main' && github.ref_protected && github.event.repository.private == false
     environment: m3-release-history
     permissions:
-      contents: write
-      actions: read
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -141,10 +142,21 @@ jobs:
           node-version: 24.24.0
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - run: node dist/scripts/hosted-release.js policy --live
+      - id: writer
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ env.WINBIN_M3_RELEASE_WRITER_CLIENT_ID }}
+          private-key: ${{ secrets.M3_RELEASE_WRITER_PRIVATE_KEY }}
+          owner: rcreecy
+          repositories: winbin-mcp
+          permission-contents: write
+          permission-actions: read
       - id: claim
         run: node dist/scripts/hosted-release.js claim --live
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.writer.outputs.token }}
+          RELEASE_ACTUAL_INSTALLATION_ID: ${{ steps.writer.outputs.installation-id }}
   release-worker:
     needs: release-claim
     if: github.event_name == 'schedule' && needs.release-claim.outputs.status == 'claimed'
@@ -173,7 +185,7 @@ jobs:
     if: always() && github.event_name == 'schedule' && needs.release-claim.result == 'success' && needs.release-claim.outputs.status == 'claimed'
     environment: m3-release-history
     permissions:
-      contents: write
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -186,9 +198,19 @@ jobs:
           node-version: 24.24.0
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - run: node dist/scripts/hosted-release.js policy --live
+      - id: writer
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ env.WINBIN_M3_RELEASE_WRITER_CLIENT_ID }}
+          private-key: ${{ secrets.M3_RELEASE_WRITER_PRIVATE_KEY }}
+          owner: rcreecy
+          repositories: winbin-mcp
+          permission-contents: write
       - run: node dist/scripts/hosted-release.js finalize --live
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.writer.outputs.token }}
+          RELEASE_ACTUAL_INSTALLATION_ID: ${{ steps.writer.outputs.installation-id }}
           RELEASE_CLAIM_HEAD: ${{ needs.release-claim.outputs.head }}
           RELEASE_WORKER_STATUS: ${{ needs.release-worker.result }}
           RELEASE_WORKER_RECEIPT: ${{ needs.release-worker.outputs.receipt }}
