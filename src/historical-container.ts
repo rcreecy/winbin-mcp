@@ -108,7 +108,10 @@ function readContainerReceipt(path: string): unknown {
     }
     integrity('Historical container receipt could not be read safely.');
   }
-  try { return JSON.parse(bytes.toString('utf8')); }
+  let json: string;
+  try { json = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
+  catch { return invalid('Historical container receipt is not valid UTF-8.'); }
+  try { return JSON.parse(json); }
   catch { return invalid('Historical container receipt is not valid JSON.'); }
 }
 

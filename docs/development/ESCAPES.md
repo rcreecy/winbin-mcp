@@ -285,3 +285,7 @@ IDX-004 and V-HIST-01. The operator command introduced by PR #167 could inspect 
 ## ESC-049 — Exact historical dependency readback ignored language
 
 IDX-004 and V-HIST-01. The scoped dependency lookup at `520182f` omitted the recorded language. An authored ledger returned an `en-us` prerequisite when asked for a language-neutral edge. The lookup now matches the language, including exact null, and the retained SSU layout reader asks for the same neutral scope its admission writes. Locale variants no longer mask each other. Competing evidence within one exact scope still fails closed. No retained package was reopened.
+
+## ESC-050 — Container closure readback silently replaced invalid UTF-8
+
+IDX-004 and V-HIST-01. At 217a52d, a malformed byte in an adapter report could be replaced during decoding and ignored by the projection, allowing the production closure entry point to return success. Both receipt files now require strict UTF-8 before JSON processing or ledger access. The authored entry-point regression covers malformed adapter and closure bytes, preserves an existing ledger and confirms valid non-ASCII evidence still works. No retained payload was opened.

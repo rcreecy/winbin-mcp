@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, linkSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -17,14 +17,33 @@ test('production closure entrypoint projects adapter provenance before reconcili
     db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(packageId, member, 100, null, null, null, 'https://example.test/package.cab', evidence, outer, 1000, null, evidence, 'payload.cab');
     ledger.close();
     writeFileSync(closurePath, JSON.stringify({ schemaVersion: 1, outerSha256: outer, outerSize: 1000, outerEvidenceSha256: evidence,
-      members: [{ name: 'payload.cab', bytes: 100, disposition: 'extracted', sha256: member, reason: null }] }));
+      members: [{ name: 'payload.cab', bytes: 100, disposition: 'extracted', sha256: member, reason: null },
+        { name: 'deferred.cab', bytes: 10, disposition: 'deferred', sha256: null, reason: 'Déferred' }] }));
     writeFileSync(adapterPath, JSON.stringify({ schemaVersion: 1, adapter: 'retained-adapter', packageSha256: outer, packageBytes: 1000, memberCount: 1,
       aggregateMemberBytes: 100, members: [{ name: 'payload.cab', bytes: 100, sha256: member }], networkRequests: 0, payloadExecution: false }));
     const result = execFileSync(process.execPath, ['dist/scripts/persist-b1-container-closure.js', ledgerPath, member, closurePath, adapterPath, 'test-adapter', '1', 'inventory-only'], { encoding: 'utf8' });
-    assert.equal(JSON.parse(result).memberCount, 1);
+    assert.equal(JSON.parse(result).memberCount, 2);
     const reopened = new HistoricalLedger(ledgerPath, { readOnly: true });
-    assert.equal(reopened.containerMembersByProfile('test-adapter', '1')[0]?.name, 'payload.cab');
+    assert.deepEqual(reopened.containerMembersByProfile('test-adapter', '1').map(row => row.name).sort(), ['deferred.cab', 'payload.cab']);
     reopened.close();
+
+    const ledgerBefore = readFileSync(ledgerPath);
+    for (const [path, marker] of [[adapterPath, 'retained-adapter'], [closurePath, 'Déferred']] as const) {
+      const valid = readFileSync(path), offset = valid.indexOf(marker);
+      assert(offset >= 0);
+      const malformed = Buffer.from(valid);
+      malformed[offset] = 0xff;
+      writeFileSync(path, malformed);
+      const run = spawnSync(process.execPath, ['dist/scripts/persist-b1-container-closure.js', ledgerPath, member,
+        closurePath, adapterPath, 'test-adapter', '1', 'inventory-only'], { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
+      assert.equal(run.error, undefined);
+      assert.equal(run.status, 1);
+      assert.equal(run.stdout, '');
+      assert.match(run.stderr, /Historical container receipt is not valid UTF-8/);
+      assert(!run.stderr.includes(path));
+      assert.deepEqual(readFileSync(ledgerPath), ledgerBefore);
+      writeFileSync(path, valid);
+    }
   } finally {
     try { rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* Windows may release SQLite handles after the test exits. */ }
   }
