@@ -53,10 +53,14 @@ test('policy identity is read only from current main, exact bytes, and an active
 
 test('release CLI refuses manual or unpinned activation before GitHub or source requests', () => {
   const script = fileURLToPath(new URL('../scripts/hosted-release.js', import.meta.url));
-  const env = { ...process.env, ...workflow, GH_TOKEN: 'inert-test-token', WINBIN_M3_RELEASE_POLICY_SHA256: '' };
-  for (const [event, expected] of [['workflow_dispatch', 'INVALID_INPUT'], ['schedule', 'SNAPSHOT_UNAVAILABLE']]) {
+  const env = { ...process.env, ...workflow, GH_TOKEN: 'inert-test-token', WINBIN_M3_RELEASE_POLICY_SHA256: '',
+    WINBIN_M3_RELEASE_WRITER_CLIENT_ID: 'inert-client', WINBIN_M3_RELEASE_WRITER_INSTALLATION_ID: '123',
+    RELEASE_ACTUAL_INSTALLATION_ID: '123' };
+  for (const [event, actualInstallation, expected] of [
+    ['workflow_dispatch', '123', 'INVALID_INPUT'], ['schedule', '321', 'INVALID_INPUT'], ['schedule', '123', 'SNAPSHOT_UNAVAILABLE'],
+  ]) {
     const result = spawnSync(process.execPath, [script, 'claim', '--live'], {
-      env: { ...env, GITHUB_EVENT_NAME: event }, timeout: 5000, maxBuffer: 16_384, encoding: 'utf8',
+      env: { ...env, GITHUB_EVENT_NAME: event, RELEASE_ACTUAL_INSTALLATION_ID: actualInstallation }, timeout: 5000, maxBuffer: 16_384, encoding: 'utf8',
     });
     assert.ifError(result.error);
     assert.equal(result.status, 1);
