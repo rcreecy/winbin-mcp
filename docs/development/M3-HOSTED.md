@@ -131,3 +131,10 @@ package maintenance keep their trigger, ref and checkpoint encoding.
 The offline checks establish fail-closed policy parsing, no-change state transitions, exact ownership and
 interrupted-run recovery. Scheduled host behavior, authenticated control-ref write and one-time configuration
 still require observed operational evidence.
+
+After a real scheduled check succeeds, the read-only evidence command
+`node dist/scripts/collect-hosted-proof.js --scheduled-release <run-id> <approved-policy-sha256>`
+checks the exact first-attempt scheduled job identities and current durable head on GitHub. Capture each accepted
+run while it is the current head. Compare the prior and later receipts for snapshot identity, last semantic change,
+and advancing successful check time. A mismatching head, manual run, wrong policy, or missing phase cannot earn
+scheduled acceptance. The output excludes declaration rows and retains the unknown package denominator.
