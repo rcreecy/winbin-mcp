@@ -63,3 +63,27 @@ Production still needs an independently reviewed standing metadata-only scope an
 reservations bound to recurring claims, and separate authoritative discovery and publication timestamps. The scheduler
 and control-state permissions need their own operational approval before any live recurring run. The existing
 [production acceptance](AUTONOMOUS-MAINTENANCE.md#milestone-transition-and-proof) requires observed recurring operation.
+
+### First recurring metadata scope for review
+
+Use the existing fixed [Windows 11 release-information source](https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information).
+The proposed scope is one HTTPS GET per UTC day, at most 2 MiB and 30 seconds, with zero redirects, retries, credentials,
+or package requests. Keep only vendor product, branch, build, KB and release date for at most the latest 16
+standard 24H2 KB-linked declarations. Unqualified release rows supply no architecture, package identity or count
+denominator. This scope makes no eligibility decision for payload acquisition or public metadata distribution.
+
+The offline projection verifies the retained source digest before parsing. Capture identity and observation time
+are separate from the selected content digest. A supported response with the same projected digest advances the
+authoritative check only when a protected run actually finishes. A malformed or unsupported response advances neither
+the successful check nor a dataset generation. On the retained December 4 H0 capture with raw SHA-256
+`8c567d2076814fd777134b971b045f25d805f403413841dadb23495ade99e78d`, the projection selected 16 rows and produced
+`8a98037be1b1842f79277dfd4999b0c55cd1e2cbe24f6e14b7bc9376ae49d7c2`. This is a new scoped projection of already
+retained bytes. No new request or fresh upstream check occurred.
+
+For a deployed path, the protected selector must pin an approved policy covering this source and field scope.
+Bind the UTC slot, workflow run attempt, source revision and policy digest to a durable claim against the expected
+predecessor, and reserve the one request before dispatch. The read-only worker supplies a bounded receipt to the
+existing claim/finalize boundary. The reducer checks live authority and exact ownership before changing the check
+receipt, records failures as exceptions, and preserves the prior successful check and processing times on failure.
+The legacy checkpoint remains scoped to the fixed package. No new scheduler, live request, protected setting,
+control-state mutation, or publication is enabled by the projection.
