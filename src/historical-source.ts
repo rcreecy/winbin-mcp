@@ -150,6 +150,18 @@ export function createHistoricalCatalogDialogPostCapture() {
 export function createHistoricalCatalogServerBaselineCapture() {
   return createCapture([historicalCatalogDialogPostUrl], historicalCatalogDialogPostBudget, [], true, true, historicalCatalogServerBaselinePostBody);
 }
+/** One fixed metadata GET for a caller that has already reserved a hosted release check. */
+export function createM3ReleaseHistoryCapture(remainingMilliseconds: number) {
+  if (!Number.isSafeInteger(remainingMilliseconds) || remainingMilliseconds < 1) {
+    throw new WinbinError('RESOURCE_LIMIT', 'Release history request has no remaining claim time.');
+  }
+  const deadline = Math.min(30_000, remainingMilliseconds);
+  const url = h0Urls[0]!;
+  const capture = createCapture([url], { maxRequests: 1, maxBytes: 2 * 1024 * 1024,
+    maxResponseBytes: 2 * 1024 * 1024, maxMilliseconds: deadline, requestMilliseconds: deadline }, [], true);
+  return () => capture.get(url);
+}
+
 type CaptureBudget = Readonly<{ maxRequests: number; maxBytes: number; maxResponseBytes: number; maxMilliseconds: number; requestMilliseconds: number }>;
 function createCapture(urls: readonly string[], budget: CaptureBudget, scriptUrls: readonly string[] = [], statusEvidence = false, research = false, postBody?: string) {
   const started = performance.now();

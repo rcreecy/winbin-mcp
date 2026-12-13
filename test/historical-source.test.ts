@@ -9,7 +9,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
-import { createH0Capture, createH0FollowupCapture, createHistoricalContractCapture, historicalContractUrls, historicalContractBudget,
+import { createH0Capture, createM3ReleaseHistoryCapture, createH0FollowupCapture, createHistoricalContractCapture, historicalContractUrls, historicalContractBudget,
   createHistoricalDialogCapture, historicalDialogUrls, historicalDialogBudget, createHistoricalScriptCapture, historicalScriptUrls,
   historicalScriptBudget, createHistoricalResearchCapture, historicalResearchUrls, historicalResearchBudget,
   createHistoricalResearchTailCapture, historicalResearchTailUrls, historicalResearchTailBudget,
@@ -28,13 +28,14 @@ function transport(t: TestContext, options: { address?: string; status?: number;
   let calls = 0;
   let dnsCalls = 0;
   let seen: RequestOptions | undefined;
+  let target: string | undefined;
   let body: Buffer | undefined;
   t.mock.method(dns, 'lookup', async () => {
     dnsCalls++;
     return { address: options.address ?? '13.107.4.50', family: 4 };
   });
   t.mock.method(https, 'request', (_url: URL, settings: RequestOptions, callback: (response: IncomingMessage) => void) => {
-    calls++; seen = settings;
+    calls++; seen = settings; target = _url.href;
     const req = new EventEmitter() as EventEmitter & { end(data?: string | Buffer): void };
     settings.signal?.addEventListener('abort', () => req.emit('error', new Error('private-path-secret')), { once: true });
     req.end = (data?: string | Buffer) => { body = data === undefined ? undefined : Buffer.from(data); queueMicrotask(() => {
@@ -51,7 +52,7 @@ function transport(t: TestContext, options: { address?: string; status?: number;
   });
   syncBuiltinESMExports();
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
-  return { calls: () => calls, dnsCalls: () => dnsCalls, seen: () => seen, body: () => body };
+  return { calls: () => calls, dnsCalls: () => dnsCalls, seen: () => seen, target: () => target, body: () => body };
 }
 
 test('held-out H0 capture freezes two GETs and refuses variants before DNS', async t => {
@@ -610,5 +611,20 @@ test('Windows 10 SSU profile binds its own exact metadata request and consumes a
   assert.equal(network.calls(), 0);
   await capture.post(historicalCatalogDialogPostUrl, profile.body);
   await assert.rejects(capture.post(historicalCatalogDialogPostUrl, profile.body), code('RESOURCE_LIMIT'));
+  assert.equal(network.calls(), 1);
+});
+
+
+test('hosted release capture attempts only the single fixed credential-free GET', async t => {
+  const network = transport(t, { status: 302, headers: { location: 'https://foreign.invalid/' } });
+  assert.throws(() => createM3ReleaseHistoryCapture(0), code('RESOURCE_LIMIT'));
+  assert.equal(network.dnsCalls(), 0);
+  const capture = createM3ReleaseHistoryCapture(30_000);
+  await assert.rejects(capture(), code('UPSTREAM_UNAVAILABLE'));
+  assert.equal(network.target(), h0Urls[0]);
+  assert.equal(network.seen()?.method, 'GET');
+  assert.equal(network.body(), undefined);
+  assert.equal((network.seen()?.headers as Record<string, string>).Authorization, undefined);
+  await assert.rejects(capture(), code('RESOURCE_LIMIT'));
   assert.equal(network.calls(), 1);
 });
