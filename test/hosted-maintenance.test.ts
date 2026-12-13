@@ -76,6 +76,26 @@ test('an interrupted owner must be verified terminal before recovery', async () 
   assert.equal(store.writes, 2);
 });
 
+test('recovery binds the terminal check to the predecessor workflow revision', async () => {
+  const store = fakeStore();
+  await claimHosted(store, context, now);
+  const successor = { sourceRevision: 'b'.repeat(40), owner: { runId: '124', attempt: 1 } };
+  const calls: unknown[][] = [];
+  const checking = (terminal: boolean) => ({
+    ...store,
+    priorOwnerTerminal: async (...args: unknown[]) => {
+      calls.push(args);
+      return terminal && args[1] === context.sourceRevision;
+    },
+  });
+  await assert.rejects(claimHosted(checking(false), successor, now));
+  assert.equal(store.writes, 2);
+  const recovered = await claimHosted(checking(true), successor, now);
+  assert.deepEqual(calls, [[context.owner, context.sourceRevision], [context.owner, context.sourceRevision]]);
+  assert.equal(recovered.stored.checkpoint.processing.attempts, 2);
+  assert.equal(recovered.stored.checkpoint.sourceRevision, successor.sourceRevision);
+});
+
 test('validated JSON restores fresh SQLite without package bytes or a processing callback', async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-hosted-')));
   t.after(() => rm(root, { recursive: true, force: true }));

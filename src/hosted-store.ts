@@ -221,14 +221,15 @@ export class HostedStore {
     return { commit, checkpoint: checked };
   }
 
-  async priorOwnerTerminal(owner: CheckpointOwner): Promise<boolean> {
+  async priorOwnerTerminal(owner: CheckpointOwner, sourceRevision: string): Promise<boolean> {
     if (!owner || typeof owner.runId !== 'string' || !/^[1-9][0-9]{0,19}$/.test(owner.runId) ||
-        !Number.isSafeInteger(owner.attempt) || owner.attempt < 1 || owner.attempt > 1000) {
+        !Number.isSafeInteger(owner.attempt) || owner.attempt < 1 || owner.attempt > 1000 ||
+        typeof sourceRevision !== 'string' || !SHA.test(sourceRevision)) {
       throw new WinbinError('INVALID_INPUT', 'Invalid hosted maintenance owner.');
     }
     const value = await this.get(`/actions/runs/${owner.runId}/attempts/${owner.attempt}`);
     if (!object(value) || !Number.isSafeInteger(value.id) || String(value.id) !== owner.runId || value.run_attempt !== owner.attempt ||
-        value.path !== '.github/workflows/maintenance.yml' || value.head_branch !== 'main' ||
+        value.path !== '.github/workflows/maintenance.yml' || value.head_branch !== 'main' || value.head_sha !== sourceRevision ||
         !['completed', 'queued', 'in_progress', 'requested', 'waiting', 'pending'].includes(value.status as string)) {
       return integrity('Prior maintenance owner cannot be verified.');
     }
