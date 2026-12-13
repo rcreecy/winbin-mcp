@@ -58,11 +58,12 @@ function hasExactReservation(db: DatabaseSync, plan: Plan): boolean {
   return true;
 }
 
-export async function requireHistoricalReservation(workspace: string, plan: Plan): Promise<void> {
+export async function requireHistoricalReservation(workspace: string, plan: Plan): Promise<string> {
   if (!lstatSync(workspace, { throwIfNoEntry: false })?.isDirectory()) {
     throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical acquisition reservation workspace is unavailable.');
   }
-  const path = join(await safeRoot(workspace), 'historical-acquisition-budget.sqlite');
+  const root = await safeRoot(workspace);
+  const path = join(root, 'historical-acquisition-budget.sqlite');
   const file = lstatSync(path, { throwIfNoEntry: false });
   if (!file) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Historical acquisition reservation is unavailable.');
   if (file.size > maxDbBytes) integrity('Acquisition reservation database exceeds its readback bounds.');
@@ -75,6 +76,7 @@ export async function requireHistoricalReservation(workspace: string, plan: Plan
       throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'No exact historical acquisition reservation for this plan.');
     }
   } finally { db.close(); }
+  return root;
 }
 
 /**

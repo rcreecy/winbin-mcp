@@ -81,3 +81,55 @@ test('fresh hydration planning process distinguishes pending files, verifies cus
     await rmdir(root);
   }
 });
+
+test('resume distinguishes the exact one-shot attempt from pending custody after payload disposition', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-hydration-spent-')));
+  const policyPath = join(root, 'policy.json'), batchPath = join(root, 'batch.json');
+  const journal = join(root, 'historical-acquisition-budget.sqlite');
+  const attempt = join(root, 'kb5041585-transfer-attempt.json');
+  const bytes = 768_099_976;
+  const sha256 = '98468e49abc8be5413e304f08a21e26558d7dd5ecf56a3863f874dce62bca1a3';
+  const scope = { source: 'microsoft-update-catalog', format: 'msu', product: 'Windows 11',
+    branch: '23H2', architecture: 'x64' };
+  const policy = JSON.stringify({
+    schemaVersion: 1, id: 'mock-spent-readback', notBefore: new Date(Date.now() - 10_000).toISOString(),
+    expiresAt: new Date(Date.now() + 120_000).toISOString(),
+    scopes: [{ ...scope, rightsEvidenceSha256: sha('authored rights fixture') }],
+    limits: { packages: 1, fileBytes: bytes, transferBytes: bytes, retainedBytes: bytes,
+      scratchBytes: bytes, wallMs: 3000, attemptsPerFile: 1 },
+    retention: { location: 'private', maxDays: 1, redistribution: 'forbidden', rejection: 'discard-payload' },
+  });
+  const batch = JSON.stringify({ schemaVersion: 1, items: [{
+    ...scope, updateId: '303d0d14-506a-4edb-8462-71ef4eb747ca',
+    privateLocator: 'https://catalog.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/11111111-1111-1111-1111-111111111111/public/authored.msu',
+    size: bytes, expectedSha256: sha256, declarationSha256: sha('declaration'),
+    fileLengthReceiptSha256: sha('length'), prerequisiteEvidenceSha256: sha('prerequisites'), attemptTimeoutMs: 2000,
+  }] });
+  const run = (mode: string, ...roots: string[]) => spawnSync(process.execPath, [
+    fileURLToPath(new URL('../scripts/plan-historical-acquisition.js', import.meta.url)), mode, policyPath, batchPath, ...roots,
+  ], { env: { ...process.env, WINBIN_HISTORICAL_ACTIVE_POLICY_SHA256: sha(policy) }, encoding: 'utf8', timeout: 10_000 });
+  const resume = () => {
+    const result = run('--resume-offline', root, root);
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout).items;
+  };
+  try {
+    await writeFile(policyPath, policy);
+    await writeFile(batchPath, batch);
+    const reservation = run('--reserve-offline', root);
+    assert.equal(reservation.status, 0, reservation.stderr);
+    const journalDigest = sha(await readFile(journal));
+    assert.deepEqual(resume(), [{ sha256, bytes, state: 'pending' }]);
+    // An empty exclusive marker can survive interruption before receipt serialization.
+    await writeFile(attempt, '', { flag: 'wx' });
+    assert.deepEqual(resume(), [{ sha256, bytes, state: 'spent' }]);
+    assert.deepEqual(resume(), [{ sha256, bytes, state: 'spent' }]);
+    assert.equal(await readFile(attempt, 'utf8'), '');
+    assert.equal(sha(await readFile(journal)), journalDigest);
+  } finally {
+    for (const path of [policyPath, batchPath, journal, attempt]) await unlink(path).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    await rmdir(root);
+  }
+});
