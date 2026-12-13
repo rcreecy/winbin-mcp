@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { constants } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
-import { lstat, open, opendir, unlink } from 'node:fs/promises';
+import { lstat, open, opendir, rename, unlink } from 'node:fs/promises';
 import { dirname, isAbsolute, join, parse, resolve } from 'node:path';
 import { z } from 'zod';
 import { safeRoot } from './acquisition.js';
@@ -35,6 +35,13 @@ const receiptSchema = attemptSchema.extend({ attemptSha256: sha, verifiedAbsentA
 
 const marker = '.managed-custody.json';
 const maxEntries = 256;
+const checkBytes = 48 * 1024;
+const exceptionOutcome = z.enum(['interrupted', 'externally-missing', 'unregistered', 'refused', 'denied']);
+const checkSchema = directorySchema.extend({
+  runId: z.uuid(), policySha256: sha, startedAt: instant, finishedAt: instant,
+  lastSuccessfulCheckAt: instant.nullable(), outcome: z.enum(['checked', 'exceptions']),
+  exceptions: z.array(z.object({ sha256: sha, outcome: exceptionOutcome, code: z.string().regex(/^[A-Z_]{1,32}$/u).optional() }).strict()).max(maxEntries),
+}).strict();
 // This separately denied legacy operation cannot be adopted by a standing policy.
 const deniedLegacy = '98468e49abc8be5413e304f08a21e26558d7dd5ecf56a3863f874dce62bca1a3';
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
@@ -48,9 +55,9 @@ const present = (path: string) => lstat(path, { bigint: true }).catch((error: No
 });
 
 /** Read a small immutable control record without following its leaf or trusting its pre-open length. */
-export async function readCustodyControl(path: string) {
+export async function readCustodyControl(path: string, maximumBytes = 8192) {
   const file = await present(path);
-  if (!file?.isFile() || file.nlink !== 1n || file.ino === 0n || file.size > 8192n) {
+  if (!file?.isFile() || file.nlink !== 1n || file.ino === 0n || file.size > BigInt(maximumBytes)) {
     return integrity('Custody control record is absent, unsafe or oversized.');
   }
   const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
@@ -171,7 +178,7 @@ export async function maintainHistoricalCustody(command: Command, authority: Buf
         }
         return { ...existing, outcome: 'registered' as const };
       }
-      if ((await entries(root)).length > maxEntries - 3) throw new WinbinError('RESOURCE_LIMIT', 'No space for custody records.');
+      if ((await entries(root)).length > maxEntries - 5) throw new WinbinError('RESOURCE_LIMIT', 'No space for custody records.');
       await recheck();
       const registeredAt = now();
       const registration = { ...scope, identity: identity.data, registeredAt,
@@ -180,9 +187,23 @@ export async function maintainHistoricalCustody(command: Command, authority: Buf
       return { ...registration, outcome: 'registered' as const };
     }
 
+    const checkPath = join(root, '.custody-last-run.json');
+    const pendingCheck = join(root, '.custody-last-run.pending');
+    const names = await entries(root);
+    if (await present(pendingCheck)) integrity('Interrupted custody run reporting requires reconciliation.');
+    const prior = await present(checkPath) ? decode(checkSchema, await readCustodyControl(checkPath, checkBytes)) : null;
+    const startedAt = now();
+    if (prior && (prior.policyId !== policy.policyId || prior.rootSha256 !== rootSha256 ||
+      prior.startedAt > prior.finishedAt || prior.finishedAt > startedAt ||
+      (prior.lastSuccessfulCheckAt !== null && prior.lastSuccessfulCheckAt > prior.finishedAt) ||
+      (prior.outcome === 'checked' && prior.lastSuccessfulCheckAt !== prior.finishedAt) ||
+      (prior.outcome === 'checked') !== (prior.exceptions.length === 0))) {
+      integrity('Custody run record conflicts with the current scope.');
+    }
+    const reportSlots = prior ? 1 : 2;
+    if (names.length + reportSlots > maxEntries) throw new WinbinError('RESOURCE_LIMIT', 'No space for custody run evidence.');
     const results: Array<{ sha256: string; outcome: string; code?: string; verifiedAbsentAt?: string }> = [];
     let charged = 0;
-    const names = await entries(root);
     const registered = new Set(names.filter(name => /^[a-f0-9]{64}\.registered\.json$/u.test(name)).map(name => name.slice(0, 64)));
     for (const name of names) {
       if (/^[a-f0-9]{64}\.bin$/u.test(name) && !registered.has(name.slice(0, 64))) {
@@ -221,7 +242,7 @@ export async function maintainHistoricalCustody(command: Command, authority: Buf
           results.push({ ...result, outcome: 'externally-missing' });
         } else if (registration.eligibleAt > now() || policy.holds.some(hold => hold.sha256 === leaf && hold.until > now())) {
           results.push({ ...result, outcome: 'retained' });
-        } else if (charged >= policy.maxPerRun || names.length + (charged + 1) * 2 > maxEntries) {
+        } else if (charged >= policy.maxPerRun || names.length + reportSlots + (charged + 1) * 2 > maxEntries) {
           results.push({ ...result, outcome: 'deferred' });
         } else {
           charged++;
@@ -248,6 +269,19 @@ export async function maintainHistoricalCustody(command: Command, authority: Buf
         results.push({ ...result, outcome: 'refused', code: error instanceof WinbinError ? error.code : 'INTEGRITY_FAILURE' });
       }
     }
-    return { ...scope, results };
+    const exceptions = results.flatMap(({ sha256, outcome, code }) => {
+      const parsed = exceptionOutcome.safeParse(outcome);
+      return parsed.success ? [{ sha256, outcome: parsed.data, ...(code ? { code } : {}) }] : [];
+    });
+    const finishedAt = now();
+    if (finishedAt < startedAt) integrity('Custody run clock moved backwards.');
+    const check = checkSchema.parse({
+      ...scope, rootSha256, runId: randomUUID(), policySha256, startedAt, finishedAt,
+      lastSuccessfulCheckAt: exceptions.length ? prior?.lastSuccessfulCheckAt ?? null : finishedAt,
+      outcome: exceptions.length ? 'exceptions' : 'checked', exceptions,
+    });
+    await writeRecord(pendingCheck, check);
+    await rename(pendingCheck, checkPath);
+    return { ...scope, check, results };
   } finally { await unlock(); }
 }
