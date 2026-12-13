@@ -14,7 +14,7 @@ export async function claimHosted(store: Store, context: HostedContext, now: str
   let stored = await store.read();
   if (!stored) stored = await store.append(null, initialCheckpoint(context.sourceRevision, context.owner));
   const terminal = stored.checkpoint.processing.state === 'processing'
-    ? await store.priorOwnerTerminal(stored.checkpoint.owner) : false;
+    ? await store.priorOwnerTerminal(stored.checkpoint.owner, stored.checkpoint.sourceRevision) : false;
   const next = claimCheckpoint(stored.checkpoint, checkpointDigest(stored.checkpoint),
     context.sourceRevision, context.owner, now, terminal);
   return next ? { stored: await store.append(stored, next), reused: false } : { stored, reused: true };

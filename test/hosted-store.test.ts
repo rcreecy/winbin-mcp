@@ -23,7 +23,8 @@ class MemoryGit {
   readonly blobs = new Map<string, GitBlob>();
   update: 'ok' | 'conflict' | 'network-committed' | 'network-uncommitted' | '500-committed' | '500-uncommitted' = 'ok';
   repository: unknown = { full_name: 'rcreecy/winbin-mcp', private: false, visibility: 'public', default_branch: 'main', archived: false, disabled: false };
-  owner: unknown = { id: 12345, run_attempt: 1, path: '.github/workflows/maintenance.yml', head_branch: 'main', status: 'completed' };
+  owner: unknown = { id: 12345, run_attempt: 1, path: '.github/workflows/maintenance.yml', head_branch: 'main',
+    head_sha: REVISION, status: 'completed' };
   private serial = 0;
 
   private id(): string { return (++this.serial).toString(16).padStart(40, '0'); }
@@ -217,19 +218,21 @@ test('rejects merge commits, non-root genesis, and broken immediate digest links
   await assert.rejects(new HostedStore(unlinked.request).read(), code('INTEGRITY_FAILURE'));
 });
 
-test('prior owner status requires matching run attempt, workflow path and main branch', async () => {
+test('prior owner status requires matching run attempt, workflow path, main branch and source revision', async () => {
   const git = new MemoryGit();
   const store = new HostedStore(git.request);
-  assert.equal(await store.priorOwnerTerminal(OWNER), true);
+  assert.equal(await store.priorOwnerTerminal(OWNER, REVISION), true);
   git.owner = { ...(git.owner as Record<string, unknown>), status: 'in_progress' };
-  assert.equal(await store.priorOwnerTerminal(OWNER), false);
-  for (const replacement of [{ id: 678 }, { run_attempt: 2 }, { path: '.github/workflows/ci.yml' }, { head_branch: 'untrusted' }, { status: 'unknown' }]) {
+  assert.equal(await store.priorOwnerTerminal(OWNER, REVISION), false);
+  for (const replacement of [{ id: 678 }, { run_attempt: 2 }, { path: '.github/workflows/ci.yml' }, { head_branch: 'untrusted' },
+    { head_sha: 'b'.repeat(40) }, { head_sha: undefined }, { status: 'unknown' }]) {
     const invalid = new MemoryGit();
     invalid.owner = { ...(invalid.owner as Record<string, unknown>), ...replacement };
-    await assert.rejects(new HostedStore(invalid.request).priorOwnerTerminal(OWNER), code('INTEGRITY_FAILURE'));
+    await assert.rejects(new HostedStore(invalid.request).priorOwnerTerminal(OWNER, REVISION), code('INTEGRITY_FAILURE'));
   }
-  await assert.rejects(store.priorOwnerTerminal({ runId: '../12345', attempt: 1 }), code('INVALID_INPUT'));
-  await assert.rejects(store.priorOwnerTerminal({ runId: '12345', attempt: 0 }), code('INVALID_INPUT'));
+  await assert.rejects(store.priorOwnerTerminal({ runId: '../12345', attempt: 1 }, REVISION), code('INVALID_INPUT'));
+  await assert.rejects(store.priorOwnerTerminal({ runId: '12345', attempt: 0 }, REVISION), code('INVALID_INPUT'));
+  await assert.rejects(store.priorOwnerTerminal(OWNER, 'main'), code('INVALID_INPUT'));
   assert.ok(git.calls.every(call => call.path === `${BASE}/actions/runs/12345/attempts/1`));
 });
 
