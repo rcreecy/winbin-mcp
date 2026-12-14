@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
+import { resolve } from 'node:path';
 import { WinbinError } from './errors.js';
 import { cabDirectoryPrefixBytes, inspectCabDirectory, measureCabMember } from './cab.js';
 
@@ -54,6 +55,9 @@ function verifyFile<T>(path: string, expected: FileIdentity, ranges: readonly Fi
       throw new WinbinError('INVALID_INPUT', 'Historical file ranges must be ordered, disjoint and inside the file.');
     }
     end = range.offset + range.bytes;
+  }
+  if (process.platform === 'win32' && (/^[\\/]{2}/u.test(path) || !/^[a-z]:\\/iu.test(resolve(path)))) {
+    throw new WinbinError('INVALID_INPUT', 'Offline historical verification requires a drive-qualified Windows file.');
   }
   const before = lstatSync(path, { bigint: true, throwIfNoEntry: false });
   if (!before) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Retained historical file is unavailable.');
