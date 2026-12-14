@@ -253,6 +253,9 @@ checkpoint and Server scopes. They add no query-cost measurement for the earlier
 [SSU readback](https://github.com/rcreecy/winbin-mcp/pull/270#issuecomment-7682631730) ·
 [Server readback](https://github.com/rcreecy/winbin-mcp/pull/272#issuecomment-7682933861).
 
+
+To admit a container closure, use `persist-b1-container-closure <ledger> <package-sha256> <closure.json> <closure-sha256> <adapter-report.json> <adapter-sha256> <adapter-id> <profile-version> <parser-result>`. The expected receipt digests come from the independently reviewed evidence. The command verifies both raw receipt files before opening the ledger. The retained KB5043080 and KB5048667 receipt pairs matched the recorded digests and each reconciled to five extracted and two deferred members in a metadata-only check. No ledger was opened during that check.
+
 The earlier-servicing measurement remains an observation-only input to this checkpoint. The current closure
 admission path requires a matching admitted package plus a bound adapter receipt with verified member names, sizes
 and hashes. The reviewed KB5041585 outer summary and the single measured nested range establish neither that

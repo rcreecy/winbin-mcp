@@ -341,3 +341,7 @@ IDX-004 and V-HIST-01. At 2b24345, a valid CAB member name whose terminator fell
 ## ESC-063 — Benchmark replay read input digests before checking their count
 
 IDX-004 and V-HIST-01. At 69a4125, the replay verifier could traverse a list larger than the validated benchmark report's input set before rejecting it. It now checks replay cardinality first and validates only the positions covered by the report. The regression verifies that a count mismatch returns INVALID_INPUT before any replay digest is read.
+
+## ESC-064 — Durable container closure admission accepted unpinned receipt bytes
+
+IDX-004 and V-HIST-01. At ec8062e, the closure entry point could commit agreeing closure and adapter receipts without checking their reviewed file identities. Durable admission now requires both expected raw SHA-256 values and verifies them from the bounded reads before opening SQLite. The read-only comparison tool still supports unpinned schema and consistency checks. The authored regression verifies refusal for a missing pin pair or either wrong digest and checks that the ledger bytes stay identical.
