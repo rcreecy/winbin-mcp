@@ -334,6 +334,52 @@ test('dependency graph preserves edge semantics and unresolved target identity',
   } finally { ledger.close(); }
 });
 
+test('exact dependency readback respects the source package ID and verifies a bound target', async t => {
+  const path = await fixture(t);
+  const ledger = new HistoricalLedger(path);
+  const target = { ...input, packageSha256: 'f'.repeat(64), sourceEvidenceSha256: '1'.repeat(64) };
+  ledger.commit(ledger.reserve(input.packageSha256), input);
+  ledger.commit(ledger.reserve(target.packageSha256), target);
+  const edge = ledger.recordDependencyEdge(input.packageSha256, input.sourceEvidenceSha256, {
+    type: 'metadata', status: 'corroborated', targetPackageSha256: target.packageSha256,
+    targetSourceEvidenceSha256: target.sourceEvidenceSha256, architecture: 'x64', build: '26100.2000',
+    language: null, branch: '24H2', reason: 'Observed member in exact outer container.', evidenceSha256: '2'.repeat(64),
+  });
+  ledger.close();
+
+  const edit = (sql: string, ...args: string[]) => {
+    const db = new DatabaseSync(path);
+    try { db.prepare(sql).run(...args); } finally { db.close(); }
+  };
+  const read = () => {
+    const reader = new HistoricalLedger(path, { readOnly: true });
+    try { return reader.readExactDependency(input.packageSha256, input.sourceEvidenceSha256, edge); }
+    finally { reader.close(); }
+  };
+
+  edit('UPDATE packages SET evidence_sha256=? WHERE id=?', '3'.repeat(64), edge.toPackageId!);
+  const drifted = await readFile(path);
+  assert.throws(read, { code: 'INTEGRITY_FAILURE' });
+  assert.deepEqual(await readFile(path), drifted);
+  edit('UPDATE packages SET evidence_sha256=? WHERE id=?', target.sourceEvidenceSha256, edge.toPackageId!);
+
+  edit(`INSERT INTO packages SELECT ?,sha256,size,upstream_id,update_id,revision,?,evidence_sha256,
+    container_sha256,container_size,container_source_url,container_evidence_sha256,container_member FROM packages WHERE id=?`,
+  '4'.repeat(64), input.sourceUrl + '.alias', edge.fromPackageId);
+  const withAlias = await readFile(path);
+  assert.deepEqual(read(), edge);
+  assert.deepEqual(await readFile(path), withAlias);
+
+  const damaged = new DatabaseSync(path);
+  try {
+    damaged.exec('PRAGMA foreign_keys=OFF;');
+    damaged.prepare('DELETE FROM packages WHERE id=?').run(edge.toPackageId);
+  } finally { damaged.close(); }
+  const dangling = await readFile(path);
+  assert.throws(read, { code: 'INTEGRITY_FAILURE' });
+  assert.deepEqual(await readFile(path), dangling);
+});
+
 test('dependency replay ignores field order and preserves an existing legacy ID', async t => {
   const path = await fixture(t);
   const ledger = new HistoricalLedger(path);

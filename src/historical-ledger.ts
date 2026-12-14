@@ -1164,21 +1164,37 @@ export class HistoricalLedger {
     if (!from) return [];
     return (this.db.prepare('SELECT * FROM historical_dependencies WHERE from_package_id=? ORDER BY id LIMIT ?').all(from.id, limit) as Array<Record<string, unknown>>).map(row => this.projectDependency(row));
   }
-  /** Read one exact dependency independently of the bounded listing window. */
+  /** Read one exact dependency and verify its bound target in the same snapshot. */
   readExactDependency(fromPackageSha256: string, fromSourceEvidenceSha256: string,
     match: HistoricalDependencyMatch): HistoricalDependencyRow | null {
-    const from = this.dependencySource(fromPackageSha256, fromSourceEvidenceSha256);
-    if (!from || from.id !== match.fromPackageId ||
-        !this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='historical_dependencies'").get()) return null;
+    sha.parse(fromPackageSha256);
+    sha.parse(fromSourceEvidenceSha256);
+    if (!this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='historical_dependencies'").get()) return null;
     const rows = this.db.prepare(`
-      SELECT * FROM historical_dependencies
-      WHERE from_package_id=? AND to_package_id IS ? AND edge_type=? AND status=?
-        AND target_package_sha256 IS ? AND target_source_evidence_sha256 IS ?
-        AND architecture IS ? AND build IS ? AND language IS ? AND branch IS ? AND reason=?
-      LIMIT 2`).all(from.id, match.toPackageId, match.type, match.status, match.targetPackageSha256,
+      SELECT d.*, t.id AS admitted_target_id, t.sha256 AS admitted_target_sha256,
+        t.evidence_sha256 AS admitted_target_evidence_sha256
+      FROM historical_dependencies d
+      JOIN packages s ON s.id=d.from_package_id
+      LEFT JOIN packages t ON t.id=d.to_package_id
+      WHERE d.from_package_id=? AND s.sha256=? AND s.evidence_sha256=?
+        AND d.to_package_id IS ? AND d.edge_type=? AND d.status=?
+        AND d.target_package_sha256 IS ? AND d.target_source_evidence_sha256 IS ?
+        AND d.architecture IS ? AND d.build IS ? AND d.language IS ? AND d.branch IS ? AND d.reason=?
+      LIMIT 2`).all(match.fromPackageId, fromPackageSha256, fromSourceEvidenceSha256,
+      match.toPackageId, match.type, match.status, match.targetPackageSha256,
         match.targetSourceEvidenceSha256, match.architecture, match.build, match.language, match.branch, match.reason) as Array<Record<string, unknown>>;
     if (rows.length > 1) throw new WinbinError('INTEGRITY_FAILURE', 'Exact historical dependency is ambiguous.');
-    return rows[0] ? this.projectDependency(rows[0]) : null;
+    const [row] = rows;
+    if (!row) return null;
+    const targetMatches = row.to_package_id === null
+      ? row.status === 'blocked' || row.status === 'unresolved'
+      : row.admitted_target_id === row.to_package_id &&
+        row.admitted_target_sha256 === row.target_package_sha256 &&
+        row.admitted_target_evidence_sha256 === row.target_source_evidence_sha256;
+    if (!targetMatches) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Recorded historical dependency target no longer matches its admitted identity.');
+    }
+    return this.projectDependency(row);
   }
   private dependencySource(fromPackageSha256: string, fromSourceEvidenceSha256: string): { id: string } | undefined {
     sha.parse(fromPackageSha256);
