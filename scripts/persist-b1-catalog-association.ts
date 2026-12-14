@@ -17,7 +17,7 @@ assertHistoricalDrivePath(ledgerArg);
 async function readReviewedJson(path: string, sha256: string, maxBytes: number): Promise<unknown> {
   assertHistoricalDrivePath(path);
   const absolutePath = resolve(path);
-  const root = await safeRoot(dirname(absolutePath));
+  const root = await safeRoot(dirname(absolutePath), { createMissing: false });
   const file = join(root, basename(absolutePath));
   const size = lstatSync(file).size;
   if (size > maxBytes) throw new Error('Reviewed Catalog evidence exceeds its byte bound.');
@@ -40,7 +40,7 @@ for (const [path, endpoint] of [[baselineManifest, value.baseline], [descendantM
 }
 
 const ledgerPath = resolve(ledgerArg);
-const ledgerRoot = await safeRoot(dirname(ledgerPath));
+const ledgerRoot = await safeRoot(dirname(ledgerPath), { createMissing: false });
 const safeLedgerPath = join(ledgerRoot, basename(ledgerPath));
 const reader = new HistoricalLedger(safeLedgerPath, { readOnly: true });
 try {
