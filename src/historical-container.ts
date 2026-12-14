@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
 import { WinbinError } from './errors.js';
@@ -73,7 +74,7 @@ function boundedReason(value: unknown): string {
   return value;
 }
 
-function readContainerReceipt(path: string): unknown {
+function readContainerReceipt(path: string, expectedSha256?: string): unknown {
   let bytes: Buffer;
   try {
     const before = lstatSync(path, { bigint: true });
@@ -108,6 +109,9 @@ function readContainerReceipt(path: string): unknown {
     }
     integrity('Historical container receipt could not be read safely.');
   }
+  if (expectedSha256 !== undefined && createHash('sha256').update(bytes).digest('hex') !== expectedSha256) {
+    integrity('Historical container receipt does not match its reviewed digest.');
+  }
   let json: string;
   try { json = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
   catch { return invalid('Historical container receipt is not valid UTF-8.'); }
@@ -115,9 +119,15 @@ function readContainerReceipt(path: string): unknown {
   catch { return invalid('Historical container receipt is not valid JSON.'); }
 }
 
-export function reconcileHistoricalContainerReceiptFiles(closurePath: string, adapterPath: string): HistoricalContainerClosureSummary {
-  const closure = readContainerReceipt(closurePath);
-  const { packageSha256, packageBytes, memberCount, aggregateMemberBytes, members } = record(readContainerReceipt(adapterPath));
+export function reconcileHistoricalContainerReceiptFiles(
+  closurePath: string, adapterPath: string, reviewed?: { closureSha256: string; adapterSha256: string },
+): HistoricalContainerClosureSummary {
+  if (reviewed && (!SHA256.test(reviewed.closureSha256) || !SHA256.test(reviewed.adapterSha256))) {
+    invalid('Reviewed historical container receipt digests are invalid.');
+  }
+  const closure = readContainerReceipt(closurePath, reviewed?.closureSha256);
+  const { packageSha256, packageBytes, memberCount, aggregateMemberBytes, members } =
+    record(readContainerReceipt(adapterPath, reviewed?.adapterSha256));
   return reconcileHistoricalContainerClosure(closure, { packageSha256, packageBytes, memberCount, aggregateMemberBytes, members });
 }
 

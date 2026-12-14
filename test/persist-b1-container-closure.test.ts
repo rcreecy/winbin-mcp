@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -6,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { HistoricalLedger } from '../src/historical-ledger.js';
+
+const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
 
 test('production closure entrypoint projects adapter provenance before reconciliation', () => {
   const root = mkdtempSync(join(tmpdir(), 'winbin-b1-entrypoint-'));
@@ -21,7 +24,26 @@ test('production closure entrypoint projects adapter provenance before reconcili
         { name: 'deferred.cab', bytes: 10, disposition: 'deferred', sha256: null, reason: 'Déferred' }] }));
     writeFileSync(adapterPath, JSON.stringify({ schemaVersion: 1, adapter: 'retained-adapter', packageSha256: outer, packageBytes: 1000, memberCount: 1,
       aggregateMemberBytes: 100, members: [{ name: 'payload.cab', bytes: 100, sha256: member }], networkRequests: 0, payloadExecution: false }));
-    const result = execFileSync(process.execPath, ['dist/scripts/persist-b1-container-closure.js', ledgerPath, member, closurePath, adapterPath, 'test-adapter', '1', 'inventory-only'], { encoding: 'utf8' });
+    const ledgerBeforeAdmission = readFileSync(ledgerPath);
+    const unpinned = spawnSync(process.execPath, ['dist/scripts/persist-b1-container-closure.js', ledgerPath, member,
+      closurePath, adapterPath, 'test-adapter', '1', 'inventory-only'], { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
+    assert.equal(unpinned.error, undefined);
+    assert.equal(unpinned.status, 1);
+    assert.equal(unpinned.stdout, '');
+    assert.deepEqual(readFileSync(ledgerPath), ledgerBeforeAdmission);
+    const script = 'dist/scripts/persist-b1-container-closure.js';
+    const closureSha256 = sha256(readFileSync(closurePath)), adapterSha256 = sha256(readFileSync(adapterPath));
+    for (const [closurePin, adapterPin] of [[evidence, adapterSha256], [closureSha256, evidence]] as const) {
+      const run = spawnSync(process.execPath, [script, ledgerPath, member, closurePath, closurePin,
+        adapterPath, adapterPin, 'test-adapter', '1', 'inventory-only'], { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
+      assert.equal(run.error, undefined);
+      assert.equal(run.status, 1);
+      assert.equal(run.stdout, '');
+      assert.match(run.stderr, /INTEGRITY_FAILURE/);
+      assert.deepEqual(readFileSync(ledgerPath), ledgerBeforeAdmission);
+    }
+    const result = execFileSync(process.execPath, [script, ledgerPath, member,
+      closurePath, closureSha256, adapterPath, adapterSha256, 'test-adapter', '1', 'inventory-only'], { encoding: 'utf8' });
     assert.equal(JSON.parse(result).memberCount, 2);
     const reopened = new HistoricalLedger(ledgerPath, { readOnly: true });
     assert.deepEqual(reopened.containerMembersByProfile('test-adapter', '1').map(row => row.name).sort(), ['deferred.cab', 'payload.cab']);
@@ -35,7 +57,9 @@ test('production closure entrypoint projects adapter provenance before reconcili
       malformed[offset] = 0xff;
       writeFileSync(path, malformed);
       const run = spawnSync(process.execPath, ['dist/scripts/persist-b1-container-closure.js', ledgerPath, member,
-        closurePath, adapterPath, 'test-adapter', '1', 'inventory-only'], { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
+        closurePath, path === closurePath ? sha256(malformed) : closureSha256,
+        adapterPath, path === adapterPath ? sha256(malformed) : adapterSha256, 'test-adapter', '1', 'inventory-only'],
+        { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
       assert.equal(run.error, undefined);
       assert.equal(run.status, 1);
       assert.equal(run.stdout, '');
@@ -69,7 +93,9 @@ test('closure commands reject unavailable and unsafe receipts before output or l
     for (const [input, code] of cases) {
       for (const [script, args] of [
         ['reconcile-b1-container', [input, placeholder, output]],
-        ['persist-b1-container-closure', [ledger, 'a'.repeat(64), input, placeholder, 'test-adapter', '1', 'inventory-only']],
+        ['persist-b1-container-closure', [ledger, 'a'.repeat(64), input,
+          code === 'INVALID_INPUT' ? sha256(readFileSync(malformed)) : 'a'.repeat(64),
+          placeholder, sha256(readFileSync(placeholder)), 'test-adapter', '1', 'inventory-only']],
       ] as const) {
         const run = spawnSync(process.execPath, [join('dist', 'scripts', script + '.js'), ...args],
           { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
