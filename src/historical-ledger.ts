@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { historicalCatalogAssociation, historicalCatalogAssociationId } from './historical-catalog-association.js';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { WinbinError } from './errors.js';
+import { assertHistoricalDrivePath } from './retained-evidence-file.js';
 import { z } from 'zod';
 import { historicalAssemblyManifestResult } from './historical-assembly-manifest.js';
 import { admitHistoricalStructuralResult } from './historical-structural.js';
@@ -191,6 +192,7 @@ export class HistoricalLedger {
         (options.readOnly && options.recoverJournalOnly)) throw new WinbinError('INVALID_INPUT', 'Invalid historical ledger options.');
     const readOnly = options.readOnly ?? false;
     const recoverJournalOnly = options.recoverJournalOnly ?? false;
+    assertHistoricalDrivePath(path);
     const file = lstatSync(path, { throwIfNoEntry: false });
     if (file) {
       if (!file.isFile() || file.isSymbolicLink() || file.nlink !== 1 || file.size > historicalLedgerMaxBytes) throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe historical construction database.');

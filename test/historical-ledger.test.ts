@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { mkdtemp, readdir, readFile, rmdir, unlink, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, toNamespacedPath } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { HistoricalLedger, historicalStructuralPackageId } from '../src/historical-ledger.js';
@@ -1043,3 +1043,24 @@ test('assembly-manifest projection reuses content while preserving exact package
   finally { legacy.close(); }
   assert.deepEqual(await readFile(path), legacyBytes);
 });
+
+test('offline historical ledger rejects a direct Windows device path before opening SQLite',
+  { skip: process.platform !== 'win32' }, async t => {
+    const path = await fixture(t);
+    const ledger = new HistoricalLedger(path);
+    ledger.close();
+    const before = await readFile(path);
+    const namespaced = toNamespacedPath(path);
+    assert.notEqual(namespaced, path);
+    for (const alias of [namespaced, namespaced.replaceAll('\\', '/')]) {
+      for (const options of [{ readOnly: true }, { recoverJournalOnly: true }, {}]) {
+        assert.throws(() => {
+          const opened = new HistoricalLedger(alias, options);
+          opened.close();
+        }, { code: 'INVALID_INPUT', message: 'Offline historical verification requires a drive-qualified Windows file.' });
+      }
+    }
+    const reopened = new HistoricalLedger(path, { readOnly: true });
+    try { assert.equal(reopened.summary().packages, 0); } finally { reopened.close(); }
+    assert.deepEqual(await readFile(path), before);
+  });
