@@ -10,6 +10,10 @@ The current synthetic/local result from the checked-in source was 98 allowlisted
 
 The remaining M6 gates are authoritative ownership and field-rights review, complete transitive notice/source review, dependency security/provenance review, genuine signing, publication fencing, and clean-client acceptance. The check must not be interpreted as clearing any of them.
 
+## Locked dependency freshness
+
+On December 14, 2026 UTC, a bounded npm registry check at `ff5b9a7835f876e8620b636cf3f7b0a349a46e4e` identified compatible development updates to ESLint 10.17.0 and typescript-eslint 8.75.0. The update preserves every production lockfile entry. The baseline npm audit reported zero known vulnerabilities for that installation. The MCP SDK 2.5.0 candidate adds an OpenTelemetry runtime dependency and remains pending bundled dependency and notice review. This check covers one repository health observation. Recurring protected health checks and M6 release acceptance remain open. [ESLint release notes](https://eslint.org/blog/2026/12/eslint-v10.17.0-released/) · [typescript-eslint releases](https://github.com/typescript-eslint/typescript-eslint/releases) · [MCP SDK releases](https://github.com/modelcontextprotocol/typescript-sdk/releases)
+
 ## Citation schema evidence
 
 The development `CITATION.cff` with SHA-256 `315ee7c57dba651c78e5e4602829f5e73052b338a818cd54bdd989a93a5815b4` passed the published CFF 1.2.0 schema using Python jsonschema 4.26.0 with Draft 7 and format checking. The pinned schema SHA-256 is `0b8d22140da702d766df318dcff3a91af2f39521298dcf36d76315fd99cc169b`. Removing the authors, changing the CFF version, and substituting a malformed project URL each failed validation. Recheck the actual release candidate citation after adding release-specific metadata. [Pinned upstream schema](https://github.com/citation-file-format/citation-file-format/blob/396f738fb025b1d8acdb02a56ffc923f95dc8999/schema.json)
