@@ -2,8 +2,13 @@
 [CmdletBinding(DefaultParameterSetName='Process')]
 param(
     [Parameter(Mandatory, ParameterSetName='Process')][string]$PackageRoot,
-    [Parameter(Mandatory, ParameterSetName='Process')][string]$Workspace,
-    [Parameter(Mandatory, ParameterSetName='Process')][string]$Report,
+    [Parameter(Mandatory, ParameterSetName='Process')]
+    [Parameter(Mandatory, ParameterSetName='ObserveCab')][string]$Workspace,
+    [Parameter(Mandatory, ParameterSetName='Process')]
+    [Parameter(Mandatory, ParameterSetName='ObserveCab')][string]$Report,
+    [Parameter(Mandatory, ParameterSetName='ObserveCab')][string]$CabObservationInput,
+    [Parameter(Mandatory, ParameterSetName='ObserveCab')][string]$CabObservationPlan,
+    [Parameter(Mandatory, ParameterSetName='ObserveCab')][string]$CabObservationPlanSha256,
     [Parameter(ParameterSetName='Process')][string]$Manifest,
     [Parameter(ParameterSetName='Process')][switch]$Structural,
     [Parameter(ParameterSetName='Process')][switch]$StructuralIntelligence,
@@ -517,14 +522,20 @@ if ($SelfTestAssignmentFailure -or $SelfTestTimeoutRecovery) {
     exit 0
 }
 $worker = Join-Path $repo 'dist/scripts/b0-offline.js'
+$observeCab = $PSCmdlet.ParameterSetName -eq 'ObserveCab'
+if ($observeCab) { $worker = Join-Path $repo 'dist/scripts/b0-cab-observe.js' }
 $workspacePath = Resolve-B0DrivePath $Workspace
-$packagePath = Resolve-B0DrivePath $PackageRoot
+$packagePath = if ($observeCab) { Resolve-B0DrivePath $CabObservationInput } else { Resolve-B0DrivePath $PackageRoot }
 $reportPath = Resolve-B0DrivePath $Report
-$manifestPath = if ($Manifest) { Resolve-B0DrivePath $Manifest } else { $null }
+$manifestPath = if ($observeCab) { Resolve-B0DrivePath $CabObservationPlan } elseif ($Manifest) { Resolve-B0DrivePath $Manifest } else { $null }
+if ($observeCab -and $CabObservationPlanSha256 -cnotmatch '^[a-f0-9]{64}$') { throw 'CAB observation requires the reviewed plan SHA-256.' }
 if (-not (Test-Path -LiteralPath $worker -PathType Leaf)) { throw 'Build B0 before running.' }
 if (Test-Path -LiteralPath $reportPath) { throw 'B0 report already exists; preserve prior evidence.' }
-if ($manifestPath -and -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'B1 package manifest must be an existing regular file.' }
-if ($manifestPath -and -not ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'A B1 package manifest requires a structural profile.' }
+if ($manifestPath -and -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+    if ($observeCab) { throw 'CAB observation plan must be an existing file.' }
+    throw 'B1 package manifest must be an existing regular file.'
+}
+if (-not $observeCab -and $manifestPath -and -not ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'A B1 package manifest requires a structural profile.' }
 # Admission is refreshed for each actual run; prior snapshots do not supply capacity credits.
 $memory = Get-CimInstance Win32_OperatingSystem
 $pressure = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'"
@@ -534,12 +545,20 @@ if ((Get-Volume -DriveLetter C).SizeRemaining -lt 20GB) { throw 'C: safety floor
 $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
 $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
 $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
-$workerArgs = @('--max-old-space-size=128', $worker, '--offline', $packagePath, $workspacePath)
-if ($StructuralChecksum) { $workerArgs += '--structural-checksum' } elseif ($StructuralSimilarity) { $workerArgs += '--structural-similarity' } elseif ($StructuralSignedEnvelope) { $workerArgs += '--structural-signed-envelope' } elseif ($StructuralLoadConfiguration) { $workerArgs += '--structural-load-configuration' } elseif ($StructuralVersion) { $workerArgs += '--structural-version' } elseif ($StructuralDebug) { $workerArgs += '--structural-debug' } elseif ($StructuralIntelligence) { $workerArgs += '--structural-intelligence' } elseif ($Structural) { $workerArgs += '--structural' }
-if ($manifestPath) { $workerArgs += '--manifest'; $workerArgs += $manifestPath }
+if ($observeCab) {
+    $compiled = Join-Path $repo 'dist'
+    $workerArgs = @('--permission', "--allow-fs-read=$compiled", "--allow-fs-read=$packagePath", "--allow-fs-read=$manifestPath",
+        '--max-old-space-size=96', '--disable-proto=throw', '--disallow-code-generation-from-strings',
+        $worker, $packagePath, $manifestPath, $CabObservationPlanSha256)
+} else {
+    $workerArgs = @('--max-old-space-size=128', $worker, '--offline', $packagePath, $workspacePath)
+    if ($StructuralChecksum) { $workerArgs += '--structural-checksum' } elseif ($StructuralSimilarity) { $workerArgs += '--structural-similarity' } elseif ($StructuralSignedEnvelope) { $workerArgs += '--structural-signed-envelope' } elseif ($StructuralLoadConfiguration) { $workerArgs += '--structural-load-configuration' } elseif ($StructuralVersion) { $workerArgs += '--structural-version' } elseif ($StructuralDebug) { $workerArgs += '--structural-debug' } elseif ($StructuralIntelligence) { $workerArgs += '--structural-intelligence' } elseif ($Structural) { $workerArgs += '--structural' }
+    if ($manifestPath) { $workerArgs += '--manifest'; $workerArgs += $manifestPath }
+}
 $reportLimit = if ($StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum) { 4MB } else { 65536 }
 $diagnosticLimit = 65536
 $aggregateOutputLimit = $reportLimit + $diagnosticLimit
+$workerSha256 = if ($observeCab) { (Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash.ToLowerInvariant() } else { $null }
 $workerArgs | ForEach-Object { $start.ArgumentList.Add($_) }
 Set-B0ChildEnvironment $start $workspacePath ((& git -C $repo rev-parse HEAD).Trim())
 $job = [B0Job]::new(); $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
@@ -595,6 +614,11 @@ try {
             'Workspace peak is sampled; SQLite max-page count separately bounds writer growth.',
             'Supervisor PowerShell overhead is outside the processing job.',
             'No throughput extrapolation, placement advantage or historical pair acceptance.')
+    }
+    if ($observeCab) {
+        $workerAfter = (Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($workerAfter -ne $workerSha256) { throw 'The compiled CAB observation worker changed during measurement.' }
+        $reportValue['workerSha256'] = $workerSha256
     }
     $encoded = $reportValue | ConvertTo-Json -Depth 16
     $stream = [IO.File]::Open($reportPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
