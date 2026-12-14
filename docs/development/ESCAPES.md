@@ -329,3 +329,7 @@ IDX-004 and V-HIST-01. At 3c53359, a valid committed file could yield a successf
 ## ESC-060 — Assembly-manifest readback could accept conflicting member identities
 
 IDX-004 and V-HIST-01. At 76fc08b, the read-only membership check could return an exact committed projection despite conflicting stored bytes for the same package member. That check also guards assembly staging cleanup. The exact lookup now checks for conflicting member digests and sizes in the same SQLite statement and refuses the record. An authored ledger regression verifies that the supported readback emits no successful receipt, the ledger bytes remain unchanged, and the same member name in another package remains readable. No source payload or custody operation was needed.
+
+## ESC-061 — Offline streaming verification accepted Windows device-namespace paths
+
+IDX-004, SEC-005 and V-HIST-01. At b658198, the shared streaming verifier opened a local authored file through a Windows device-namespace spelling. Direct UNC forms could also reach filesystem lookup before the digest checks. The verifier now requires a drive-qualified resolution on Windows and refuses explicit UNC and device syntax before filesystem access. The local regression checks device-namespace spellings with both slash styles and preserves ordinary drive-path verification. The path check supports the existing offline custody boundary. Host isolation and local drive qualification still govern the input environment.
