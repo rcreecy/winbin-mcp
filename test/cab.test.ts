@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extractCabFile, extractCabFiles, inspectCab, inspectCabLayout } from '../src/cab.js';
+import { cabDirectoryPrefixBytes, extractCabFile, extractCabFiles, inspectCab, inspectCabDirectory, inspectCabLayout } from '../src/cab.js';
 import { deflateRawSync } from 'node:zlib';
 import { WinbinError } from '../src/errors.js';
 
@@ -52,6 +52,31 @@ test('inventories standalone none/MSZIP cabinets without decompression', () => {
       folders: 1,
     });
   }
+});
+
+test('CAB directory observations preserve declarations and reject unsupported inventory boundaries', () => {
+  const cab = fixture(['nested.cab', 'delta.psf', 'cab'], 1, { header: 2, folder: 3, data: 4 });
+  const file = Buffer.concat([cab, Buffer.alloc(13)]);
+  assert.deepEqual(inspectCabDirectory(file, file.length), {
+    profile: 'cab-directory-v1', cabinetBytes: cab.length, trailingBytes: 13,
+    folders: [{ compressionCode: 1, declaredDataBlocks: 1 }],
+    members: [
+      { ordinal: 0, folder: 0, folderOffset: 0, declaredBytes: 16, kind: 'cab' },
+      { ordinal: 1, folder: 0, folderOffset: 16, declaredBytes: 16, kind: 'psf' },
+      { ordinal: 2, folder: 0, folderOffset: 32, declaredBytes: 16, kind: 'other' },
+    ],
+  });
+  for (const names of [['../unsafe.cab'], ['same.cab', 'SAME.cab']]) {
+    const invalid = fixture(names);
+    assert.throws(() => inspectCabDirectory(invalid, invalid.length), { code: 'INTEGRITY_FAILURE' });
+  }
+  const beyondPrefix = Buffer.alloc(cabDirectoryPrefixBytes);
+  cab.copy(beyondPrefix);
+  const fileBytes = cabDirectoryPrefixBytes + 1024;
+  beyondPrefix.writeUInt32LE(fileBytes, 8);
+  beyondPrefix.writeUInt32LE(cabDirectoryPrefixBytes, 16);
+  beyondPrefix.writeUInt32LE(fileBytes - 16, 42);
+  assert.throws(() => inspectCabDirectory(beyondPrefix, fileBytes), { code: 'RESOURCE_LIMIT' });
 });
 
 test('rejects all truncated input prefixes and incorrect cabinet sizes', () => {
