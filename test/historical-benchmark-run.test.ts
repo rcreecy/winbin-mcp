@@ -39,11 +39,21 @@ test('run envelope rejects cross-run identity or query mixing', () => {
 });
 
 test('complete query accepts only the independently anchored result', () => {
-  const completeReport = { ...report, groups: [{ ...report.groups[0]!, status: 'complete' as const, failure: null }] };
+  const completeReport = { ...report, groups: [{ ...report.groups[0]!, status: 'complete' as const, failure: null,
+    metrics: { ...report.groups[0]!.metrics, samples: 1, queryP95Ms: 0, deferred: 0 } }] };
   const verifiedReport = withDigest(completeReport);
   const base = { schemaVersion: 1 as const, runId: 'synthetic-run-complete', report: verifiedReport, replay: { sourceRevision: report.sourceRevision, codeSha256: report.codeSha256, configurationSha256: report.configurationSha256, schemaSha256: report.schemaSha256, inputSha256s: report.inputs.map(input => input.sha256), outputSha256: '8'.repeat(64) }, query: { status: 'complete' as const, evidenceSha256: '4'.repeat(64), resultSha256: '9'.repeat(64) } };
+  const expected = { replayOutputSha256: '8'.repeat(64), queryResultSha256: '9'.repeat(64) };
+  for (const metrics of [{ samples: 0, queryP95Ms: 1 }, { samples: 1, queryP95Ms: null }]) {
+    const unmeasuredReport = withDigest({ ...completeReport, groups: [{ ...completeReport.groups[0]!,
+      metrics: { ...completeReport.groups[0]!.metrics, ...metrics } }] });
+    const unmeasured = { ...base, report: unmeasuredReport };
+    assert.throws(() => verifyHistoricalBenchmarkRun({ ...unmeasured, runSha256: sha(unmeasured) }, expected), {
+      code: 'INVALID_INPUT', message: 'Complete historical query evidence requires measured samples and p95 latency.',
+    });
+  }
   const envelope = { ...base, runSha256: sha(base) };
-  const result = verifyHistoricalBenchmarkRun(envelope, { replayOutputSha256: '8'.repeat(64), queryResultSha256: '9'.repeat(64) });
+  const result = verifyHistoricalBenchmarkRun(envelope, expected);
   assert.equal(result.query.resultSha256, '9'.repeat(64));
   const substituted = { ...envelope, query: { ...envelope.query, resultSha256: 'a'.repeat(64) } };
   assert.throws(() => verifyHistoricalBenchmarkRun({ ...substituted, runSha256: sha({ ...substituted, runSha256: undefined }) }, { replayOutputSha256: '8'.repeat(64), queryResultSha256: '9'.repeat(64) }), { code: 'INVALID_INPUT' });

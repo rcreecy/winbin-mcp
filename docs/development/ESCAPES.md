@@ -293,3 +293,7 @@ IDX-004 and V-HIST-01. At 217a52d, a malformed byte in an adapter report could b
 ## ESC-051 — Reconstruction readback conflated incomplete ledger evidence with absence
 
 IDX-004, REP-001 and V-HIST-01. At ffa5010, a stored pair with a missing closure was dropped by the reconstruction join, and malformed Catalog association JSON escaped as a generic parser failure. The lookup now distinguishes a missing pair from a stored pair whose endpoint cannot be verified, and malformed Catalog evidence returns a typed integrity failure. Authored read-only regressions cover missing references and malformed JSON or schema without changing the ledger; known-good receipts retain their original identities.
+
+## ESC-052 — Historical benchmark query could be complete without measurement
+
+IDX-004, VER-001 and V-HIST-01. The benchmark run fixture at 40291f7 marked a zero-sample query complete without a latency observation. The report validator now requires a positive sample count and p95 latency for a complete query group. Independently anchored query result digests remain required by the run verifier. Unsupported and partial evidence retains its existing representation. The archived deployment benchmark still verifies as partial.
