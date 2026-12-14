@@ -58,3 +58,13 @@ test('complete query accepts only the independently anchored result', () => {
   const substituted = { ...envelope, query: { ...envelope.query, resultSha256: 'a'.repeat(64) } };
   assert.throws(() => verifyHistoricalBenchmarkRun({ ...substituted, runSha256: sha({ ...substituted, runSha256: undefined }) }, { replayOutputSha256: '8'.repeat(64), queryResultSha256: '9'.repeat(64) }), { code: 'INVALID_INPUT' });
 });
+
+test('benchmark replay rejects a mismatched input count before reading any digest', () => {
+  const candidate = run();
+  const inputSha256s = new Array<string>(candidate.replay.inputSha256s.length + 1);
+  Object.defineProperty(inputSha256s, 0, {
+    get() { assert.fail('an out-of-scope replay input was read'); },
+  });
+  candidate.replay.inputSha256s = inputSha256s;
+  assert.throws(() => verifyHistoricalBenchmarkRun(candidate, anchors), { code: 'INVALID_INPUT' });
+});
