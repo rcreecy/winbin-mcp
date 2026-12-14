@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
 import { WinbinError } from './errors.js';
+import { assertHistoricalDrivePath } from './retained-evidence-file.js';
 
 export const historicalContainerReceiptMaxBytes = 128 * 1024;
 
@@ -75,6 +76,7 @@ function boundedReason(value: unknown): string {
 }
 
 function readContainerReceipt(path: string, expectedSha256?: string): unknown {
+  assertHistoricalDrivePath(path);
   let bytes: Buffer;
   try {
     const before = lstatSync(path, { bigint: true });

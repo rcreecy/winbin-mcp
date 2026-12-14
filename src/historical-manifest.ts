@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { isUtf8 } from 'node:buffer';
 import { constants, closeSync, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { WinbinError } from './errors.js';
+import { assertHistoricalDrivePath } from './retained-evidence-file.js';
 import { parseHistoricalInventory } from './historical-inventory.js';
 import { validateHistoricalPackageDescriptor } from './historical-package.js';
 import type { HistoricalPackageDescriptor } from './historical-package.js';
@@ -259,6 +260,7 @@ export function readHistoricalPackageManifestDocument(path: string, expectedSha2
 
 function readHistoricalManifestData(path: string, expectedSha256?: string): unknown {
   if (expectedSha256 !== undefined && !SHA256.test(expectedSha256)) return invalid('Reviewed historical package manifest digest is invalid.');
+  assertHistoricalDrivePath(path);
   const before = lstatSync(path);
   if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > MAX_MANIFEST_BYTES) {
     throw new WinbinError('INTEGRITY_FAILURE', 'Historical package manifest is not a safe bounded regular file.');

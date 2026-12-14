@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
-import { resolve } from 'node:path';
+import { assertHistoricalDrivePath } from './retained-evidence-file.js';
 import { WinbinError } from './errors.js';
 import { cabDirectoryPrefixBytes, inspectCabDirectory, measureCabMember } from './cab.js';
 
@@ -56,9 +56,7 @@ function verifyFile<T>(path: string, expected: FileIdentity, ranges: readonly Fi
     }
     end = range.offset + range.bytes;
   }
-  if (process.platform === 'win32' && (/^[\\/]{2}/u.test(path) || !/^[a-z]:\\/iu.test(resolve(path)))) {
-    throw new WinbinError('INVALID_INPUT', 'Offline historical verification requires a drive-qualified Windows file.');
-  }
+  assertHistoricalDrivePath(path);
   const before = lstatSync(path, { bigint: true, throwIfNoEntry: false });
   if (!before) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Retained historical file is unavailable.');
   if (!before.isFile() || before.nlink !== 1n || before.ino === 0n || before.size !== BigInt(expected.bytes)) return integrity();
