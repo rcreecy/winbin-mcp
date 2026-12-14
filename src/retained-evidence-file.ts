@@ -1,6 +1,14 @@
+import { isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { WinbinError } from './errors.js';
+
+/** Interpret bytes whose identity has already been verified against a reviewed digest. */
+export function parseReviewedEvidenceJson(bytes: Buffer): unknown {
+  if (!isUtf8(bytes)) throw new WinbinError('INVALID_INPUT', 'Reviewed evidence is not valid UTF-8.');
+  try { return JSON.parse(bytes.toString('utf8')) as unknown; }
+  catch { throw new WinbinError('INVALID_INPUT', 'Reviewed evidence is not valid JSON.'); }
+}
 
 export function readRetainedEvidenceFile(path: string, size: number, digest: string, exact = false): Buffer {
   let before, fd;

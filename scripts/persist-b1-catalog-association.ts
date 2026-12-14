@@ -5,6 +5,7 @@ import { safeRoot } from '../src/acquisition.js';
 import { readHistoricalPackage } from '../src/historical-input.js';
 import { HistoricalLedger } from '../src/historical-ledger.js';
 import { historicalCatalogAssociation } from '../src/historical-catalog-association.js';
+import { parseReviewedEvidenceJson } from '../src/retained-evidence-file.js';
 
 const [ledgerArg, evidenceArg, evidenceSha256, baselineManifest, descendantManifest] = process.argv.slice(2);
 if (process.argv.length !== 7 || !ledgerArg || !evidenceArg || !evidenceSha256 || !baselineManifest || !descendantManifest) {
@@ -17,7 +18,7 @@ async function readReviewedJson(path: string, sha256: string, maxBytes: number):
   const file = join(root, basename(absolutePath));
   const size = lstatSync(file).size;
   if (size > maxBytes) throw new Error('Reviewed Catalog evidence exceeds its byte bound.');
-  return JSON.parse(readHistoricalPackage(file, size, sha256).toString('utf8')) as unknown;
+  return parseReviewedEvidenceJson(readHistoricalPackage(file, size, sha256));
 }
 
 const value = historicalCatalogAssociation.parse(await readReviewedJson(evidenceArg, evidenceSha256, 4096));
