@@ -15,14 +15,14 @@ function endpointId(manifest: HistoricalPackageManifest): string {
 }
 
 try {
-  const [ledgerPath, sourcePath, targetPath, packageRoot, mode, ...extra] = process.argv.slice(2);
+  const [ledgerPath, sourcePath, sourceSha256, targetPath, targetSha256, packageRoot, mode, ...extra] = process.argv.slice(2);
   const readAdmitted = packageRoot === '--read-admitted';
-  if (!ledgerPath || !sourcePath || !targetPath || !packageRoot || extra.length ||
+  if (!ledgerPath || !sourcePath || !sourceSha256 || !targetPath || !targetSha256 || !packageRoot || extra.length ||
       (mode !== undefined && (readAdmitted || mode !== '--inspect-layout'))) {
-    throw new WinbinError('INVALID_INPUT', 'Usage: persist-b1-ssu-prerequisite <ledger.sqlite> <admitted-source-manifest.json> <target-manifest.json> <retained-member-root> [--inspect-layout] or --read-admitted in place of the member root');
+    throw new WinbinError('INVALID_INPUT', 'Usage: persist-b1-ssu-prerequisite <ledger.sqlite> <admitted-source-manifest.json> <source-manifest-sha256> <target-manifest.json> <target-manifest-sha256> <retained-member-root> [--inspect-layout] or --read-admitted in place of the member root');
   }
-  const source = readHistoricalPackageManifest(sourcePath);
-  const target = readHistoricalPackageManifestDocument(targetPath);
+  const source = readHistoricalPackageManifest(sourcePath, sourceSha256);
+  const target = readHistoricalPackageManifestDocument(targetPath, targetSha256);
   if (source.schemaVersion !== 2 || target.schemaVersion !== 2 ||
       source.prerequisites.status !== 'declared' || target.context.kb === null ||
       !source.prerequisites.ids.includes(target.context.kb) ||

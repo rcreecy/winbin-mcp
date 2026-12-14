@@ -796,14 +796,29 @@ test('admits an exact retained servicing-stack member as metadata without artifa
     const sourcePath = path + '.source.json', targetPath = path + '.target.json';
     await writeFile(sourcePath, JSON.stringify(sourceManifest));
     await writeFile(targetPath, JSON.stringify(manifest));
-    const replay = () => spawnSync(process.execPath, [
-      fileURLToPath(new URL('../scripts/persist-b1-ssu-prerequisite.js', import.meta.url)), path, sourcePath, targetPath, '--read-admitted',
-    ], { cwd: dirname(path), encoding: 'utf8', timeout: 10_000 });
+    const script = fileURLToPath(new URL('../scripts/persist-b1-ssu-prerequisite.js', import.meta.url));
+    const opts = { cwd: dirname(path), encoding: 'utf8' as const, timeout: 10_000 };
+    const pin = async (file: string) => createHash('sha256').update(await readFile(file)).digest('hex');
+    const sourceSha = await pin(sourcePath), targetSha = await pin(targetPath);
+    const replay = (sourceDigest = sourceSha, targetDigest = targetSha) => spawnSync(process.execPath, [
+      script, path, sourcePath, sourceDigest, targetPath, targetDigest, '--read-admitted',
+    ], opts);
     const authored = new DatabaseSync(path);
     try { authored.prepare('DELETE FROM packages WHERE id=?').run('s'.repeat(64)); }
     finally { authored.close(); }
 
+    const unreviewed = spawnSync(process.execPath, [script, path, sourcePath, targetPath, '--read-admitted'], opts);
+    assert.equal(unreviewed.status, 1);
+    assert.equal(unreviewed.stdout, '');
     const beforeReplay = await readFile(path);
+    for (const [sourceDigest, targetDigest] of [[sourceSha, '0'.repeat(64)], ['0'.repeat(64), targetSha]] as const) {
+      const mismatched = replay(sourceDigest, targetDigest);
+      assert.equal(mismatched.status, 1);
+      assert.equal(mismatched.stdout, '');
+      assert.match(mismatched.stderr, /Historical package manifest differs from the reviewed digest/);
+      assert.deepEqual(await readFile(path), beforeReplay);
+    }
+
     const result = replay();
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout), edge);

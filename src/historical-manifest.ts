@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { isUtf8 } from 'node:buffer';
 import { constants, closeSync, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { WinbinError } from './errors.js';
@@ -247,16 +248,17 @@ export function historicalManifestContext(manifest: HistoricalPackageManifest, e
 }
 
 /** Read one create-new, bounded manifest file without following a redirected leaf. */
-export function readHistoricalPackageManifest(path: string): HistoricalPackageManifest {
-  return requireProcessableHistoricalPackageManifest(readHistoricalManifestData(path));
+export function readHistoricalPackageManifest(path: string, expectedSha256?: string): HistoricalPackageManifest {
+  return requireProcessableHistoricalPackageManifest(readHistoricalManifestData(path, expectedSha256));
 }
 
 /** Read bounded metadata without granting worker admission for unresolved prerequisites. */
-export function readHistoricalPackageManifestDocument(path: string): HistoricalPackageManifest {
-  return validateHistoricalPackageManifest(readHistoricalManifestData(path));
+export function readHistoricalPackageManifestDocument(path: string, expectedSha256?: string): HistoricalPackageManifest {
+  return validateHistoricalPackageManifest(readHistoricalManifestData(path, expectedSha256));
 }
 
-function readHistoricalManifestData(path: string): unknown {
+function readHistoricalManifestData(path: string, expectedSha256?: string): unknown {
+  if (expectedSha256 !== undefined && !SHA256.test(expectedSha256)) return invalid('Reviewed historical package manifest digest is invalid.');
   const before = lstatSync(path);
   if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > MAX_MANIFEST_BYTES) {
     throw new WinbinError('INTEGRITY_FAILURE', 'Historical package manifest is not a safe bounded regular file.');
@@ -277,6 +279,9 @@ function readHistoricalManifestData(path: string): unknown {
       throw new WinbinError('INTEGRITY_FAILURE', 'Historical package manifest changed or exceeds its bound.');
     }
     const bytes = buffer.subarray(0, length);
+    if (expectedSha256 !== undefined && createHash('sha256').update(bytes).digest('hex') !== expectedSha256) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Historical package manifest differs from the reviewed digest.');
+    }
     if (!isUtf8(bytes)) return invalid('Historical package manifest must be strict UTF-8.');
     try { return JSON.parse(bytes.toString('utf8')); }
     catch {
