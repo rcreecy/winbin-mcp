@@ -317,3 +317,7 @@ IDX-004 and REP-001. At b46855c, the Catalog association and reconstruction comm
 ## ESC-057 — Exact dependency readback missed a changed target or rejected a valid source alias
 
 IDX-004 and V-HIST-01. At 3bc84ad, exact dependency readback could return a recorded edge after its target package record changed. It could also refuse an exact source ID when the same raw and evidence digests appeared under another package ID. The lookup now binds the source ID and digests directly and verifies the attached target in the same snapshot. Unresolved edges can still lack an admitted target. The four [retained prerequisite receipts](evidence/historical-b1-checkpoint-integrated-ssu-2026-12-10.json) matched on readback, and the ledger digest stayed unchanged.
+
+## ESC-058 — Catalog replay accepted alternate locator and digest spellings
+
+IDX-003, IDX-004 and V-HIST-01. At 212832d, the Catalog declaration projector could normalize a declared URL or accept noncanonical Base64 padding bits in its declared digests. It now requires an unchanged locator and canonical digest encodings. Catalog association admission uses the same SHA-256 encoding check before comparing decoded identities. Authored cases cover alternate locator and digest spellings. The reviewed KB5041585 and KB5045520 ARM64 projections kept their canonical digests under offline replay. [Retained KB5041585 declaration](evidence/historical-h3-kb5041585-declaration-2026-12-12.json) · [Retained ARM64 declaration](evidence/historical-h3-held-out-metadata-outcomes-2026-12-12.json)
