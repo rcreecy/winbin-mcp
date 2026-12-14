@@ -75,6 +75,8 @@ The inventory-only path retains the existing file, folder, block, checksum and e
 
 The servicing-stack prerequisite command requires the exact reviewed SHA-256 for each manifest in all modes. It verifies the raw manifest bytes before it reads a retained CAB or opens the ledger. Use hashes from independent review evidence when replaying a recorded edge.
 
+The pinned prerequisite command reproduced the previously reviewed KB5048667 to KB5049685 metadata edge and receipt digest on a disposable copy of the exact retained ledger. An incorrect source or target pin was refused without a receipt or a database change. The retained metadata files kept their hashes, and the copy was removed. [Pinned descendant SSU readback](evidence/historical-b1-ssu-pinned-descendant-readback-2026-12-14.json).
+
 ### Baseline servicing-stack corroboration
 
 Microsoft identifies KB5043113 as the servicing stack for checkpoint KB5043080 at build 26100.1738. The retained aggregated CAB declares `SSUCompDB_KB5043113.xml.cab`, and the retained closure binds the exact `SSU-26100.1738-x64.cab` to the checkpoint. The supported prerequisite command admitted that exact CAB as a corroborated metadata edge in an isolated copy. It added one package and preserved all 13 artifact observations. Reopen and replay preserved the edge and ledger bytes. A missing closure and an altered build were refused without a receipt or database change. The original database and payloads stayed intact. [Microsoft release notes](https://support.microsoft.com/en-us/servicing/os/windows-11/2024/09/september-10-2024-kb5043080-os-build-26100-1742) · [Retained baseline receipt](evidence/historical-b1-retained-baseline-ssu-2026-12-10.json)

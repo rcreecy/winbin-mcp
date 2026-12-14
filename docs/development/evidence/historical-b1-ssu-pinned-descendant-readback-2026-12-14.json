@@ -1,0 +1,20 @@
+{
+  "sourceRevision": "2b0a57a08629f6a46f9386a23313f4f0bb8c26aa",
+  "commandSha256": "eb200c0d3f98f5da94f62ebc99cd9468ed7d4e657d88586cf2c91268aeac007b",
+  "driverSha256": "1f453e75c2170bae6fbe409d29bea33bea0e140712f96c8f484523b1f4cda3ad",
+  "node": "v24.24.0",
+  "sqlite": "3.54.1",
+  "sourceManifestSha256": "3b3a9d7aed2186b7965d45971a496c1ced13d988c62ee32532809c5ba9efa2b0",
+  "targetManifestSha256": "4ef1c410d3c1a0714475599cd54926f0bf9b5bcd9d31c47b3cc9a002087cefd9",
+  "retainedLedgerSha256": "0cd9e99be5cd136171769d45391317beb1233dfffffc6eb083cf57b81d9324c3",
+  "edgeId": "7a56c197e3d76201c48b157546d56af6cde85288cbfff5a98019905f5b64d355",
+  "receiptSha256": "4e50f744601b9401bb2665915caa611026f776b2b144678a3958f57941fa74f5",
+  "edgeType": "metadata",
+  "edgeStatus": "corroborated",
+  "wrongSourceAndTargetPinsRefused": true,
+  "repeatReceiptByteStable": true,
+  "ledgerByteStable": true,
+  "retainedPackageBytesRead": 0,
+  "originalsUnchanged": true,
+  "scratchRemoved": true
+}
