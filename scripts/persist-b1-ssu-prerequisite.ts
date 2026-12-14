@@ -6,6 +6,7 @@ import { readHistoricalPackage } from '../src/historical-input.js';
 import { HistoricalLedger, historicalStructuralPackageId, retainedServicingStackReason } from '../src/historical-ledger.js';
 import { readHistoricalPackageManifest, readHistoricalPackageManifestDocument } from '../src/historical-manifest.js';
 import type { HistoricalPackageManifest } from '../src/historical-manifest.js';
+import { assertHistoricalDrivePath } from '../src/retained-evidence-file.js';
 
 function endpointId(manifest: HistoricalPackageManifest): string {
   const { descriptor, context } = manifest;
@@ -30,7 +31,12 @@ try {
       source.context.architecture !== target.context.architecture) {
     throw new WinbinError('INVALID_INPUT', 'A reviewed source manifest must declare the retained servicing-stack update in the same product scope.');
   }
-  const bytes = readAdmitted ? null : readHistoricalPackage(join(await safeRoot(packageRoot), target.packageFile), target.descriptor.size, target.descriptor.sha256);
+  let bytes: Buffer | null = null;
+  if (!readAdmitted) {
+    assertHistoricalDrivePath(packageRoot);
+    const retainedRoot = await safeRoot(packageRoot, { createMissing: false });
+    bytes = readHistoricalPackage(join(retainedRoot, target.packageFile), target.descriptor.size, target.descriptor.sha256);
+  }
   if (mode === undefined && !readAdmitted) {
     const reader = new HistoricalLedger(ledgerPath, { readOnly: true });
     try { reader.checkRetainedServicingStackAdmission(source.descriptor.sha256, source.context.sourceEvidenceSha256, target); }

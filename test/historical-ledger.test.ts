@@ -811,6 +811,23 @@ test('admits an exact retained servicing-stack member as metadata without artifa
     assert.equal(unreviewed.status, 1);
     assert.equal(unreviewed.stdout, '');
     const beforeReplay = await readFile(path);
+    const missingRoot = join(dirname(path), 'missing-retained-input');
+    const rejectedRoots: Array<{ root: string; code: string; mode: string[] }> = [
+      { root: missingRoot, code: 'SNAPSHOT_UNAVAILABLE', mode: [] },
+      { root: missingRoot, code: 'SNAPSHOT_UNAVAILABLE', mode: ['--inspect-layout'] },
+    ];
+    if (process.platform === 'win32') {
+      rejectedRoots.push({ root: toNamespacedPath(missingRoot), code: 'INVALID_INPUT', mode: ['--inspect-layout'] });
+    }
+    for (const { root, code, mode } of rejectedRoots) {
+      const refused = spawnSync(process.execPath, [script, path, sourcePath, sourceSha, targetPath, targetSha, root, ...mode], opts);
+      assert.equal(refused.error, undefined);
+      assert.equal(refused.status, 1);
+      assert.equal(refused.stdout, '');
+      assert.equal(JSON.parse(refused.stderr).code, code);
+      assert.ok(!(await readdir(dirname(path))).includes('missing-retained-input'));
+      assert.deepEqual(await readFile(path), beforeReplay);
+    }
     for (const [sourceDigest, targetDigest] of [[sourceSha, '0'.repeat(64)], ['0'.repeat(64), targetSha]] as const) {
       const mismatched = replay(sourceDigest, targetDigest);
       assert.equal(mismatched.status, 1);
