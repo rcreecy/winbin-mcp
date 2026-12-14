@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "scope": "CI packaged offline installs of the development artifact",
+  "sourceRevision": "32f05de14380d7e7f597e0beb2b3c0cea7d602cd",
+  "runId": 49221657301,
+  "lockSha256": "6a59430efc583702f9a2651b8f51dd7e3ef164f964888fd03baa8d065ff12c7d",
+  "priorBundledByteProofLockMatches": true,
+  "citationMatchesPreviouslyValidatedDevelopmentFile": true,
+  "archiveHashesAgree": true,
+  "platforms": [
+    {
+      "jobName": "check (windows-latest)",
+      "jobId": 151424435493,
+      "node": "24.24.0",
+      "npm": "11.21.3",
+      "archiveSha256": "2d809750fd831d8b2e51c46c2af0a39b0203a150144c9e66066c9980252fa3e9",
+      "archiveFiles": 1131,
+      "unpackedBytes": 15698747,
+      "allowlist": "passed",
+      "noticeManifest": "present",
+      "installedReleaseFilesSha256": {
+        "package.json": "1d50a122d4b2b899192dee9f0cccb292c255f654a47bebf4161098d0dd2f01ff",
+        "README.md": "96907fb07959b353c8617ea0bb2cfac0e046d0f770cebb70e1500abdaa39e70a",
+        "SECURITY.md": "478f78e8a67f22c9a685a8f47ed683bc3ba6214135476ef9b5eaa5cfea62ec44",
+        "CITATION.cff": "315ee7c57dba651c78e5e4602829f5e73052b338a818cd54bdd989a93a5815b4",
+        "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "LICENSES/CC-BY-4.0.txt": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+        "LICENSES/ODC-By-1.0.txt": "11a6d83734845ad09d809667aa219857a5b985b28c258a2eebf5677668a6bd3b",
+        "NOTICE": "491ca94732c23936954fb5f7996e717eb5ec0940b959a0dd5b83305568ec0eda",
+        "THIRD-PARTY.md": "f2f333bba1a96d37e7e5c63f11d4f33ab08ffeee90daf9f09b32ccb8dc795760"
+      },
+      "installedCitationParity": true,
+      "legalStatus": "not-cleared"
+    },
+    {
+      "jobName": "check (ubuntu-latest)",
+      "jobId": 151424435679,
+      "node": "24.24.0",
+      "npm": "11.21.3",
+      "archiveSha256": "2d809750fd831d8b2e51c46c2af0a39b0203a150144c9e66066c9980252fa3e9",
+      "archiveFiles": 1131,
+      "unpackedBytes": 15698747,
+      "allowlist": "passed",
+      "noticeManifest": "present",
+      "installedReleaseFilesSha256": {
+        "package.json": "1d50a122d4b2b899192dee9f0cccb292c255f654a47bebf4161098d0dd2f01ff",
+        "README.md": "96907fb07959b353c8617ea0bb2cfac0e046d0f770cebb70e1500abdaa39e70a",
+        "SECURITY.md": "478f78e8a67f22c9a685a8f47ed683bc3ba6214135476ef9b5eaa5cfea62ec44",
+        "CITATION.cff": "315ee7c57dba651c78e5e4602829f5e73052b338a818cd54bdd989a93a5815b4",
+        "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "LICENSES/CC-BY-4.0.txt": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+        "LICENSES/ODC-By-1.0.txt": "11a6d83734845ad09d809667aa219857a5b985b28c258a2eebf5677668a6bd3b",
+        "NOTICE": "491ca94732c23936954fb5f7996e717eb5ec0940b959a0dd5b83305568ec0eda",
+        "THIRD-PARTY.md": "f2f333bba1a96d37e7e5c63f11d4f33ab08ffeee90daf9f09b32ccb8dc795760"
+      },
+      "installedCitationParity": true,
+      "legalStatus": "not-cleared"
+    },
+    {
+      "jobName": "check (macos-15-intel)",
+      "jobId": 151424435540,
+      "node": "24.24.0",
+      "npm": "11.21.3",
+      "archiveSha256": "2d809750fd831d8b2e51c46c2af0a39b0203a150144c9e66066c9980252fa3e9",
+      "archiveFiles": 1131,
+      "unpackedBytes": 15698747,
+      "allowlist": "passed",
+      "noticeManifest": "present",
+      "installedReleaseFilesSha256": {
+        "package.json": "1d50a122d4b2b899192dee9f0cccb292c255f654a47bebf4161098d0dd2f01ff",
+        "README.md": "96907fb07959b353c8617ea0bb2cfac0e046d0f770cebb70e1500abdaa39e70a",
+        "SECURITY.md": "478f78e8a67f22c9a685a8f47ed683bc3ba6214135476ef9b5eaa5cfea62ec44",
+        "CITATION.cff": "315ee7c57dba651c78e5e4602829f5e73052b338a818cd54bdd989a93a5815b4",
+        "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "LICENSES/CC-BY-4.0.txt": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+        "LICENSES/ODC-By-1.0.txt": "11a6d83734845ad09d809667aa219857a5b985b28c258a2eebf5677668a6bd3b",
+        "NOTICE": "491ca94732c23936954fb5f7996e717eb5ec0940b959a0dd5b83305568ec0eda",
+        "THIRD-PARTY.md": "f2f333bba1a96d37e7e5c63f11d4f33ab08ffeee90daf9f09b32ccb8dc795760"
+      },
+      "installedCitationParity": true,
+      "legalStatus": "not-cleared"
+    }
+  ],
+  "limitations": [
+    "This binds completed offline clean installs of unreleased development archives. It is not a signed or published candidate.",
+    "The dependency lock identity comparison does not repeat registry verification or byte-compare the current archives against registry archives.",
+    "No rights or maintainer release decision follows from these checks."
+  ]
+}
