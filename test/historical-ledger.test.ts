@@ -621,6 +621,45 @@ test('container closure is durable, queryable, replay-safe and records profile-c
   } finally { ledger.close(); }
 });
 
+test('closure archives distinct profile tuples and reuses their legacy rows', async t => {
+  const path = await fixture(t);
+  new HistoricalLedger(path).close();
+  const db = new DatabaseSync(path);
+  const outer = '1'.repeat(64), evidence = '2'.repeat(64);
+  db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run('p'.repeat(64),
+    input.packageSha256, input.packageSize, null, null, null, input.sourceUrl, input.sourceEvidenceSha256,
+    outer, 2000, input.sourceUrl, evidence, 'test.cab');
+  const closure = { schemaVersion: 1 as const, outerSha256: outer, outerSize: 2000, outerEvidenceSha256: evidence,
+    members: [{ name: 'payload.psf', bytes: 1000, disposition: 'deferred' as const, sha256: null, reason: 'Deferred.' }] };
+  const otherClosure = { ...closure, members: [{ ...closure.members[0]!, reason: 'Deferred by the second profile.' }] };
+  const first = { adapterId: 'wim@inventory', profileVersion: '1', parserResult: 'inventory-only',
+    reuseState: 'fresh' as const, reacquisitionRequired: false };
+  const second = { ...first, adapterId: 'wim', profileVersion: 'inventory@1' };
+  const third = { ...first, adapterId: 'wim-inventory', profileVersion: '3' };
+  const ledger = new HistoricalLedger(path);
+  try {
+    ledger.commitContainerClosure(input.packageSha256, closure, first);
+    ledger.commitContainerClosure(input.packageSha256, otherClosure, second);
+    db.prepare('UPDATE container_member_profiles SET profile_key=? WHERE adapter_id=? AND profile_version=?')
+      .run('wim@inventory@1', first.adapterId, first.profileVersion);
+    ledger.commitContainerClosure(input.packageSha256, closure, third);
+    const archived = () => db.prepare('SELECT adapter_id,profile_version,reason FROM container_member_profiles ORDER BY adapter_id').all()
+      .map(row => [row.adapter_id, row.profile_version, row.reason]);
+    assert.deepEqual(archived(), [
+      [second.adapterId, second.profileVersion, otherClosure.members[0]!.reason],
+      [first.adapterId, first.profileVersion, closure.members[0]!.reason],
+    ]);
+    const beforeRefusal = await readFile(path);
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, closure, second), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(await readFile(path), beforeRefusal);
+    ledger.commitContainerClosure(input.packageSha256, closure, first);
+    ledger.commitContainerClosure(input.packageSha256, otherClosure, second);
+    assert.equal(archived().filter(row => row[0] === first.adapterId && row[1] === first.profileVersion).length, 1);
+    assert.equal(db.prepare('SELECT profile_key FROM container_member_profiles WHERE adapter_id=? AND profile_version=?')
+      .get(first.adapterId, first.profileVersion)?.profile_key, 'wim@inventory@1');
+  } finally { ledger.close(); db.close(); }
+});
+
 test('admits an exact retained servicing-stack member as metadata without artifact observations', async t => {
   const path = await fixture(t), seed = new HistoricalLedger(path);
   seed.close();
