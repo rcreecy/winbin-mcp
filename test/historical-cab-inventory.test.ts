@@ -27,6 +27,7 @@ test('inventories a large digest-bound CAB directory without reading members int
   block.writeUInt16LE(1, 4);
   block.writeUInt16LE(1, 6);
   block[8] = 42;
+  block.writeUInt32LE(0x00010001 ^ 42);
   header.writeUInt32LE(cabinetBytes - block.length, 36);
   header.writeUInt16LE(1, 40);
   header.writeUInt32LE(1, 44);
@@ -41,8 +42,8 @@ test('inventories a large digest-bound CAB directory without reading members int
     remaining -= length;
   }
   const sha256 = hash.update(block).update(zeros.subarray(0, trailingBytes)).digest('hex');
-  const run = (digest: string) => spawnSync(process.execPath, [
-    cli, '--offline-cab-inventory', path, String(bytes), digest,
+  const run = (digest: string, ...selection: string[]) => spawnSync(process.execPath, [
+    cli, selection.length ? '--offline-cab-member' : '--offline-cab-inventory', path, String(bytes), digest, ...selection,
   ], { encoding: 'utf8', timeout: 15_000, maxBuffer: 16_384 });
 
   const handle = await open(path, 'wx');
@@ -67,7 +68,21 @@ test('inventories a large digest-bound CAB directory without reading members int
       members: [{ ordinal: 0, folder: 0, folderOffset: 0, declaredBytes: 1, kind: 'cab' }],
     });
     assert(!actual.stdout.includes('fixture.cab'));
-    const rejected = run('0'.repeat(64));
+    const member = run(sha256, '0');
+    assert.equal(member.status, 0, member.stderr);
+    assert.equal(member.stderr, '');
+    assert(!member.stdout.includes('fixture.cab'));
+    const measured = JSON.parse(member.stdout);
+    assert.equal(measured.sha256, sha256);
+    assert.deepEqual(measured.member, {
+      profile: 'cab-member-digest-v1', ordinal: 0, folder: 0, folderOffset: 0, bytes: 1,
+      sha256: createHash('sha256').update(Buffer.of(42)).digest('hex'), compressionCode: 0,
+      decodedBytes: 1, blocksRead: 1, checksummedBlocks: 1,
+    });
+    const missing = run(sha256, '1');
+    assert.equal(missing.status, 1);
+    assert.equal(JSON.parse(missing.stderr).code, 'NO_MATCH');
+    const rejected = run('0'.repeat(64), '0');
     assert.equal(rejected.status, 1);
     assert.equal(rejected.stdout, '');
     assert.equal(JSON.parse(rejected.stderr).code, 'INTEGRITY_FAILURE');
