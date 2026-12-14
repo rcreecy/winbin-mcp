@@ -18,6 +18,8 @@ The separate MCP SDK 2.5.0 candidate adds the OpenTelemetry API 1.9.1 to the bun
 
 The read-only freshness command completed a local registry observation on December 14, 2026 at 07:34 UTC. Lock SHA-256 `4f297158af56d2eba3739b9f60c5e93b3ac5d36a880d910f65b199955880e7ed` bound 106 entries across 103 package names, including eight direct dependencies. Sixty-six pins matched the registry's latest tag and 40 differed. Every registry lookup completed. The report records tag observations. Compatibility, advisories and license changes require their own review. Protected recurring observation remains open.
 
+The Node declaration refresh selects `@types/node` 24.19.5 from the supported Node 24 line and locks its development-only `undici-types` requirement at 7.24.6. The verification runtime remains Node 24.24.0 and all four bundled production dependencies retain their exact lockfile entries. [Node declaration versions](https://www.npmjs.com/package/%40types/node?activeTab=versions) · [Node 24.24.0 release](https://nodejs.org/en/blog/release/v24.24.0)
+
 ## Citation schema evidence
 
 The development `CITATION.cff` with SHA-256 `315ee7c57dba651c78e5e4602829f5e73052b338a818cd54bdd989a93a5815b4` passed the published CFF 1.2.0 schema using Python jsonschema 4.26.0 with Draft 7 and format checking. The pinned schema SHA-256 is `0b8d22140da702d766df318dcff3a91af2f39521298dcf36d76315fd99cc169b`. Removing the authors, changing the CFF version, and substituting a malformed project URL each failed validation. Recheck the actual release candidate citation after adding release-specific metadata. [Pinned upstream schema](https://github.com/citation-file-format/citation-file-format/blob/396f738fb025b1d8acdb02a56ffc923f95dc8999/schema.json)
