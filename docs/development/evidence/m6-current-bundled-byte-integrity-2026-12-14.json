@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "exact locked production package provenance and packed dependency byte parity",
+  "revision": "f2d0a1473e27c4d30105e6b2f39fae6c25c18560",
+  "tree": "5a2c0ff5aee24c1d080de0dee7416ebba3431be3",
+  "node": "24.24.0",
+  "npm": "11.21.3",
+  "registry": "https://registry.npmjs.org/",
+  "lockSha256": "4f297158af56d2eba3739b9f60c5e93b3ac5d36a880d910f65b199955880e7ed",
+  "npmSignatureAuditSha256": "042e7348775a498bdef3d48a496ee9bffa5b08e1541b22a08ccbea10a25a119e",
+  "archiveSha256": "52c8e989e34816452587991f606ab35e0e73b7c8b38d14fad002da60698be904",
+  "archiveFiles": 1719,
+  "unpackedBytes": 16983488,
+  "bundledFiles": 1582,
+  "bundled": [
+    {
+      "name": "@modelcontextprotocol/core",
+      "version": "2.5.0",
+      "license": "Apache-2.0",
+      "verifiedRegistrySha512": "ae711c66dc999bf4cb6f48e679e1e9ab8bd1185a945a3c31ffa26b969dc1778d710080c3e95dbb87c13ee79d5b23a3634480726cdef8754039ad674a94a783e0",
+      "predicateTypes": [
+        "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+        "https://slsa.dev/provenance/v1"
+      ],
+      "source": {
+        "repository": "https://github.com/modelcontextprotocol/typescript-sdk",
+        "commit": "afbf9de8303246c7af7a60fa5baa5c85fe6e20db",
+        "licensePath": "LICENSE"
+      },
+      "licenseSha256": "0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a",
+      "bundledFiles": 37,
+      "registryUnpackedBytes": 1370864,
+      "bundledInventorySha256": "78689696c0e6d3905bb865c0d21e6c89ef136df79d1087ce3004c916b2ea7aa3",
+      "registryAndInstalledFileParity": true,
+      "upstreamLicenseEvidence": "pinned source bytes"
+    },
+    {
+      "name": "@modelcontextprotocol/server",
+      "version": "2.5.0",
+      "license": "Apache-2.0",
+      "verifiedRegistrySha512": "f9d15fc621310db80b17daef1e01076e05d4c2d9766868c735c9cf6699e56a49bc092a868fa6b8eed38984702fca4d9dc22c19babbedb3312d99fadf9f7888e6",
+      "predicateTypes": [
+        "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+        "https://slsa.dev/provenance/v1"
+      ],
+      "source": {
+        "repository": "https://github.com/modelcontextprotocol/typescript-sdk",
+        "commit": "afbf9de8303246c7af7a60fa5baa5c85fe6e20db",
+        "licensePath": "LICENSE"
+      },
+      "licenseSha256": "0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a",
+      "bundledFiles": 117,
+      "registryUnpackedBytes": 7306438,
+      "bundledInventorySha256": "faf102eb273f495750b3c88e803dcc39fccd5b88f35ed09688abcaed693efe28",
+      "registryAndInstalledFileParity": true,
+      "upstreamLicenseEvidence": "pinned source bytes"
+    },
+    {
+      "name": "@opentelemetry/api",
+      "version": "1.9.1",
+      "license": "Apache-2.0",
+      "verifiedRegistrySha512": "80bc8994f1cf658740935244340f4b7877a365ed538bbeffa537859bf9cc5e6407fc715995c4bf3b65c907e2fc7e46eb352aa176d96f8c1563c705186a7347e5",
+      "predicateTypes": [
+        "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+        "https://slsa.dev/provenance/v1"
+      ],
+      "source": {
+        "repository": "https://github.com/open-telemetry/opentelemetry-js",
+        "commit": "7e74509a4d848e94b2970bb5262dd3e8efeed0a2",
+        "licensePath": "api/LICENSE"
+      },
+      "licenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bundledFiles": 588,
+      "registryUnpackedBytes": 1001329,
+      "bundledInventorySha256": "4a71a412fa7ffc3a2a6febea604299badd6602b24eb56e44d92744a78b6553cf",
+      "registryAndInstalledFileParity": true,
+      "upstreamLicenseEvidence": "pinned source bytes"
+    },
+    {
+      "name": "zod",
+      "version": "4.6.7",
+      "license": "MIT",
+      "verifiedRegistrySha512": "83c5b60f6914e9af2e9ed734e777d7d6e5412b333bcaa0315bfdf3c24f37fba472176f9228eb95f9cd30043854c335753da19aa66647fab99c5333dffb7086c2",
+      "predicateTypes": [
+        "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+        "https://slsa.dev/provenance/v1"
+      ],
+      "source": {
+        "repository": "https://github.com/colinhacks/zod",
+        "commit": "b500a2ee95134f81d74da7911d7378dd2853d042",
+        "licensePath": "LICENSE"
+      },
+      "licenseSha256": "3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8",
+      "bundledFiles": 840,
+      "registryUnpackedBytes": 6148944,
+      "bundledInventorySha256": "a5b78c4af0625019ac05135eb546bae1793ad2a88a065b146ec387abce6d56ca",
+      "registryAndInstalledFileParity": true,
+      "upstreamLicenseEvidence": "prior accepted source verification"
+    }
+  ],
+  "hosted": {
+    "runId": "49230680790",
+    "jobs": [
+      {
+        "platform": "ubuntu-latest",
+        "jobId": "151453649425"
+      },
+      {
+        "platform": "macos-15-intel",
+        "jobId": "151453649843"
+      },
+      {
+        "platform": "windows-latest",
+        "jobId": "151453649969"
+      }
+    ],
+    "archiveSha256": "52c8e989e34816452587991f606ab35e0e73b7c8b38d14fad002da60698be904",
+    "installedCitationParity": true
+  },
+  "legalStatus": "not-cleared"
+}
