@@ -349,3 +349,7 @@ IDX-004 and V-HIST-01. At ec8062e, the closure entry point could commit agreeing
 ## ESC-065 — Servicing-stack prerequisite commands trusted unpinned manifests
 
 IDX-004 and V-HIST-01. At 15e8589, servicing-stack prerequisite admission and readback could use manifest files without checking their reviewed document digests. The CLI now requires both expected SHA-256 values and verifies the raw bounded manifest bytes before retained package or SQLite access. The authored regression checks exact readback, missing or incorrect pins, and unchanged ledger bytes after refusal.
+
+## ESC-066 — Reviewed historical metadata could open a Windows device path
+
+IDX-004, SEC-005 and V-HIST-01. At ccf17b8, the bounded historical manifest reader accepted a local file through a Windows device-namespace alias. Manifest, container receipt and retained evidence reads now share the existing offline path check used by streaming package verification. The check rejects explicit device and network forms before filesystem lookup. The authored regression uses a local alias and verifies ordinary drive-path reads. Drive qualification alone does not establish host isolation or whether a drive is backed by local storage. The six reviewed KB5043080 and KB5048667 manifest and receipt files remained readable by their ordinary paths and matched their prior hashes. No ledger or package was opened.

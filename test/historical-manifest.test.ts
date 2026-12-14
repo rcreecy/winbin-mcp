@@ -1,12 +1,16 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { link as hardlink, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, toNamespacedPath } from 'node:path';
 import { tmpdir } from 'node:os';
 import { assertB0StructuralResultBounds, buildHistoricalPackageManifestFromInventory, historicalManifestContext, readHistoricalPackageManifest, requireProcessableHistoricalPackageManifest, validateHistoricalPackageManifest } from '../src/historical-manifest.js';
 import type { HistoricalPackageManifest } from '../src/historical-manifest.js';
 import type { HistoricalStructuralResult } from '../src/historical-package.js';
 import { HistoricalLedger } from '../src/historical-ledger.js';
+
+import { reconcileHistoricalContainerReceiptFiles } from '../src/historical-container.js';
+import { readRetainedEvidenceFile } from '../src/retained-evidence-file.js';
 
 const descriptor = {
   schemaVersion: 1 as const,
@@ -156,4 +160,22 @@ test('B0 rejects an empty eligible inventory before durable reduction', async t 
     assert.deepEqual(ledger.summary(), { packages: 0, artifacts: 0, observations: 0, extractions: 0, attempts: 1 });
     ledger.interrupt(attempt);
   } finally { ledger.close(); }
+});
+
+test('offline historical evidence refuses a local Windows device alias before opening it', { skip: process.platform !== 'win32' }, async t => {
+  const root = await mkdtemp(join(tmpdir(), 'winbin-manifest-local-drive-'));
+  t.after(async () => { await rm(root, { recursive: true, force: true }); });
+  const path = join(root, 'reviewed.json'), bytes = Buffer.from(JSON.stringify(fixture()));
+  await writeFile(path, bytes, { flag: 'wx' });
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  assert.deepEqual(readHistoricalPackageManifest(path, digest), fixture());
+  assert.deepEqual(readRetainedEvidenceFile(path, bytes.length, digest), bytes);
+  const namespaced = toNamespacedPath(path);
+  assert.notEqual(namespaced, path);
+  for (const alternative of [namespaced, namespaced.replaceAll('\\', '/')]) {
+    const expected = { code: 'INVALID_INPUT', message: 'Offline historical verification requires a drive-qualified Windows file.' };
+    assert.throws(() => readHistoricalPackageManifest(alternative, digest), expected);
+    assert.throws(() => readRetainedEvidenceFile(alternative, bytes.length, digest), expected);
+    assert.throws(() => reconcileHistoricalContainerReceiptFiles(alternative, path), expected);
+  }
 });

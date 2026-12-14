@@ -1,7 +1,16 @@
 import { isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { WinbinError } from './errors.js';
+
+/** Reject explicit Windows network and device paths before any filesystem access. */
+export function assertHistoricalDrivePath(path: string): void {
+  if (process.platform === 'win32' && (/^[\\/]{2}/u.test(path) || !/^[a-z]:\\/iu.test(resolve(path)))) {
+    throw new WinbinError('INVALID_INPUT', 'Offline historical verification requires a drive-qualified Windows file.');
+  }
+}
+
 
 /** Interpret bytes whose identity has already been verified against a reviewed digest. */
 export function parseReviewedEvidenceJson(bytes: Buffer): unknown {
@@ -11,6 +20,7 @@ export function parseReviewedEvidenceJson(bytes: Buffer): unknown {
 }
 
 export function readRetainedEvidenceFile(path: string, size: number, digest: string, exact = false): Buffer {
+  assertHistoricalDrivePath(path);
   let before, fd;
   try {
     before = lstatSync(path);
