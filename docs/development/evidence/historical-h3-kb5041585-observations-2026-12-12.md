@@ -21,15 +21,30 @@ receipts. No production ledger schema participated.
 | Logical read (bytes) | 768,106,970 | 784,165,993 |
 | Logical write (bytes) | 1,217 | 768 |
 
-Each operation used one worker with exit status 0 and zero stderr. The read-only phases sent zero network requests and
-materialized zero proprietary member files. Logical I/O includes file handles and pipes. It does not measure physical
-device I/O or workspace high-water storage. These are first-pass measurements for the specific research profiles. They
-provide no warm reuse, durable admission, replay-after-interruption or CLI/MCP/Core query benchmark for this MSU.
+| Worker measurement | Outer inventory | Selected member |
+| --- | ---: | ---: |
+| Wall time (ms) | 1,976.8395 | 2,092.1276 |
+| User CPU (µs) | 1,641,000 | 1,813,000 |
+| System CPU (µs) | 328,000 | 297,000 |
+| Peak process RSS (KiB) | 37,240 | 82,180 |
+| Stdout (bytes) | 1,217 | 768 |
+
+Each column represents one first-pass run. Both attempt records bind the same verified parent MSU, and each result
+matches its attempt digest, reviewed supervisor, and independent review digest. The recorded Job Object limits were
+2 GiB committed memory, two active processes, and a 30-minute deadline. Each run used one worker with exit status 0
+and zero stderr. Both read-only phases made zero network requests and materialized zero proprietary member files.
+
+Worker CPU and RSS describe the individual process. Job CPU and committed-memory peak describe the process family.
+Logical transfers include file handles and pipes. Physical device I/O, workspace high-water storage, warm reuse,
+durable admission, replay after interruption, and CLI/MCP/Core query costs remain unmeasured for this MSU.
 
 | Private record | SHA-256 |
 | --- | --- |
 | Transfer attempt | `1b6251a46f9bbece8799b28ef71634a3930953374223cfe93b254bbf87d4c6c5` |
 | Transfer completion | `798897f5ac53312779c3dbc6c6696e655eafe2f781f09c0c4737d6124e036aa5` |
+| Outer inventory attempt | `e0d0be042833c2fe40793aaeb6ef72c1cd5340aa9f2af7f390dee231b7689a69` |
+| Outer inventory supervisor | `0bd7d9edb3e12285ce58b5e6e3c974d2f4b5411c3a50bd0b568d3aaf1c60e572` |
+| Outer inventory independent review | `a4f6037efaaf7da8490dbce5657c264e50e83aa930b7809d4303102345cc3612` |
 | Outer inventory result | `5693f053d6b55d20f5a372c7e49b047757fa663311dd61e8a6d99ba31384c988` |
 | Selected-member dispatch configuration | `db0ccbfcfc67e615e2723c3b2af1bc67d48ddbeb0692d4aba228e6bf7da71fb1` |
 | Selected-member adapter | `5ee7dc90f39c3319891c0498084ea16a617ebf72e12641b82827bcce79ad51cd` |
