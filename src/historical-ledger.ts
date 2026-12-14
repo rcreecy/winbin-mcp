@@ -987,9 +987,24 @@ export class HistoricalLedger {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical closure query limit.');
     return (this.db.prepare('SELECT * FROM container_closures WHERE completeness=\'incomplete\' ORDER BY id LIMIT ?').all(limit) as Array<Record<string, unknown>>).map(row => this.projectContainerClosure(row));
   }
+  /** Read the exact profile, preferring current state if that profile was reactivated. */
   containerMembersByProfile(adapterId: string, profileVersion: string, limit = 16): Array<HistoricalContainerMemberRow> {
     text.parse(adapterId); text.parse(profileVersion); if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical member query limit.');
-    return (this.db.prepare('SELECT c.package_id, m.closure_id, m.name, m.bytes, m.disposition, m.sha256, m.reason, m.adapter_id, m.profile_version, m.parser_result, m.reuse_state, m.reacquisition_required FROM container_members m JOIN container_closures c ON c.id=m.closure_id WHERE m.adapter_id=? AND m.profile_version=? ORDER BY m.closure_id,m.name LIMIT ?').all(adapterId, profileVersion, limit) as Array<Record<string, unknown>>).map(row => this.projectContainerMember(row));
+    const rows = this.db.prepare(`
+      SELECT c.package_id, m.closure_id, m.name, m.bytes, m.disposition, m.sha256, m.reason,
+        m.adapter_id, m.profile_version, m.parser_result, m.reuse_state, m.reacquisition_required
+      FROM container_members m JOIN container_closures c ON c.id=m.closure_id
+      WHERE m.adapter_id=? AND m.profile_version=?
+      UNION ALL
+      SELECT c.package_id, h.closure_id, h.name, h.bytes, h.disposition, h.sha256, h.reason,
+        h.adapter_id, h.profile_version, h.parser_result, h.reuse_state, h.reacquisition_required
+      FROM container_member_profiles h
+      JOIN container_closures c ON c.id=h.closure_id
+      JOIN container_members m ON m.closure_id=h.closure_id AND m.name=h.name
+      WHERE h.adapter_id=? AND h.profile_version=?
+        AND (m.adapter_id<>h.adapter_id OR m.profile_version<>h.profile_version)
+      ORDER BY closure_id,name LIMIT ?`).all(adapterId, profileVersion, adapterId, profileVersion, limit);
+    return rows.map(row => this.projectContainerMember(row));
   }
   containerMembersNeedingReacquisition(limit = 16): Array<HistoricalContainerMemberRow> {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical member query limit.');
