@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 2,
+  "sourceRevision": "01cbdeef05346d4e4dd1dcfed5ec4584b3b7dac0",
+  "codeSha256": "e21710209186ac8d268d72c7a684d89e75df255510815583e3ce3e40493910b0",
+  "configurationSha256": "914d2e2b3c1885ea4e45e895566384438f9404eb1eaa7ec83870bf45d0559258",
+  "schemaSha256": "6eed47d2979d2cf606e5a7326d133b628480b8e650b4d89dee888b95b37463df",
+  "inputs": [
+    {
+      "role": "construction-ledger",
+      "kind": "retained KB5043080 deployment-CAB SQLite ledger",
+      "sha256": "7339b90677038b830c83b88e41e08b115ea82d6536f22b21c0fe9af3a57a6634",
+      "bytes": 839680,
+      "evidenceSha256": "30a64d94cb2101a3dbe67a7cb5d463673649b8b8dc79c61ecea407b46832af08"
+    },
+    {
+      "role": "query-observation",
+      "kind": "retained relational query evidence JSON",
+      "sha256": "30a64d94cb2101a3dbe67a7cb5d463673649b8b8dc79c61ecea407b46832af08",
+      "bytes": 3952,
+      "evidenceSha256": "30a64d94cb2101a3dbe67a7cb5d463673649b8b8dc79c61ecea407b46832af08"
+    }
+  ],
+  "groups": [
+    {
+      "group": "query",
+      "status": "partial",
+      "metrics": {
+        "samples": 30,
+        "wallMs": null,
+        "cpuUserMicros": null,
+        "cpuSystemMicros": null,
+        "peakCommitBytes": null,
+        "transientBytes": null,
+        "outputBytes": null,
+        "queryP95Ms": 0.1927,
+        "cacheHits": null,
+        "cacheMisses": null,
+        "cleanupFailures": null,
+        "deferred": null,
+        "failed": null
+      },
+      "failure": "The original positive query recorded latency and sample count. CPU, memory, storage, and other resource counters were not measured."
+    }
+  ],
+  "skewFixture": false,
+  "malformedFixture": false,
+  "limitations": [
+    "This report covers only the original positive KB5043080 deployment-CAB lookup. The original negative queries and later replay remain separately measured in the linked receipt.",
+    "The code digest identifies src/historical-ledger.ts at the recorded execution revision. It does not identify the original timing driver.",
+    "The configuration digest binds the compact JSON object with keys entryPoint, query and samples in that order. The query object is taken unchanged from the retained receipt.",
+    "The schema digest covers compact JSON with userVersion, applicationId and objects. Objects are the SQLite type, name, tbl_name and sql columns ordered by type and name.",
+    "The report carries forward accepted measurements and provides no measurement of other strata, installed applicability, continuity, or V-HIST-01 gate acceptance."
+  ],
+  "reportSha256": "b30a68af81bf05c747a081b58e36fe15765559f074ed5abc58c56d13d7ee5f5a"
+}

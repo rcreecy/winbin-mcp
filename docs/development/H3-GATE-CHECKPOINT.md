@@ -232,3 +232,5 @@ and hashes. The reviewed KB5041585 outer summary and the single measured nested 
 closure nor an independent expected nested digest. Keep these facts in the benchmark by reference. No new addition
 to the durable corpus or replay measurements follows from carrying them forward. Later byte-dependent semantic
 processing needs an eligible verified MSU under new authority if the current source leaves custody.
+
+The retained KB5043080 deployment-CAB lookup now also has a schema-2 benchmark report. It binds the original ledger module, exact query configuration, schema-5 database, and retained query receipt. The original positive lookup measured 30 samples and 0.1927 ms p95. Unmeasured CPU, memory, storage, and other resource counters are null. The later reproduction and negative queries retain their own measurements in the source receipt. The partial report validates its evidence envelope and leaves integrated acceptance open. [Query benchmark report](evidence/historical-b1-relational-query-benchmark-partial-2026-12-09.json) · [Original observations](evidence/historical-b1-relational-query-2026-12-09.json)
