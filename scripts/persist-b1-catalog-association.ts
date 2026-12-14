@@ -2,6 +2,7 @@ import { lstatSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { safeRoot } from '../src/acquisition.js';
+import { isCanonicalCatalogSha256 } from '../src/catalog-dialog-post.js';
 import { readHistoricalPackage } from '../src/historical-input.js';
 import { HistoricalLedger } from '../src/historical-ledger.js';
 import { historicalCatalogAssociation } from '../src/historical-catalog-association.js';
@@ -24,7 +25,7 @@ async function readReviewedJson(path: string, sha256: string, maxBytes: number):
 const value = historicalCatalogAssociation.parse(await readReviewedJson(evidenceArg, evidenceSha256, 4096));
 const declaration = z.object({
   schemaVersion: z.literal(1), updateId: z.uuid().transform(id => id.toLowerCase()),
-  files: z.array(z.object({ sha256: z.string().regex(/^[A-Za-z0-9+/]{43}=$/) })).min(1).max(16),
+  files: z.array(z.object({ sha256: z.string().refine(isCanonicalCatalogSha256) })).min(1).max(16),
   classification: z.literal('declared'), payloadDownloaded: z.literal(false), upstreamCodeEvaluated: z.literal(false),
 });
 for (const [path, endpoint] of [[baselineManifest, value.baseline], [descendantManifest, value.descendant]] as const) {

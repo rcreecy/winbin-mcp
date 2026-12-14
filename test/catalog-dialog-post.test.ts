@@ -30,6 +30,22 @@ test('dialog POST projection binds response bytes and fixed delivery shape', () 
   assert.throws(() => projectCatalogDialogPost(Buffer.from(fixture.replace('.cab', '.exe')), createHash('sha256').update(Buffer.from(fixture.replace('.cab', '.exe'))).digest('hex'), updateId), code('UNSUPPORTED'));
 });
 
+test('dialog replay refuses alternate spellings of declared locators and digests', () => {
+  const variations = [
+    fixture.replace('/public/windows11', '/public/./windows11'),
+    fixture.replace(".cab';", ".cab?';"),
+    fixture.replace(".cab';", ".cab#';"),
+    fixture.replace('snTWpE=', 'snTWpF='),
+    fixture.replace('446N9hM=', '446N9hN='),
+  ];
+  for (const variation of variations) {
+    assert.notEqual(variation, fixture);
+    const input = Buffer.from(variation);
+    assert.throws(() => projectCatalogDialogPost(input, createHash('sha256').update(input).digest('hex'), updateId),
+      code('UNSUPPORTED'));
+  }
+});
+
 test('dialog projection admits declared MSU files only for the exact selected LCU IDs', () => {
   const makeFixture = (id: string, extension: string, host = 'catalog.sf.dl.delivery.mp.microsoft.com') =>
     Buffer.from(fixture.replace(updateId, id).replace('.cab', extension).replace('catalog.sf.dl.delivery.mp.microsoft.com', host));
