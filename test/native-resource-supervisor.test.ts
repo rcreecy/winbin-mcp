@@ -259,3 +259,29 @@ test('GitHub Windows CI assigns and cleans up inert B0 Job Object children', {
   assert.equal(result.payloadDownloads, 0);
   assert.equal(result.payloadExecution, false);
 });
+
+test('GitHub Windows CI runs the authored CAB observation worker inside a B0 Job Object', {
+  skip: process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true',
+}, async () => {
+  const script = join(process.cwd(), 'scripts', 'b0-offline.ps1');
+  const { stdout } = await execFileAsync('pwsh', ['-NoProfile', '-File', script, '-SelfTestCabObservation'], {
+    timeout: 35_000,
+    maxBuffer: 16 * 1024,
+    windowsHide: true,
+  });
+  const result = JSON.parse(stdout) as Record<string, unknown>;
+  assert.equal(result.experiment, 'B0-NATIVE-SELFTEST');
+  assert.equal(result.schemaVersion, 1);
+  assert.equal(result.case, 'cab-observation');
+  for (const field of ['authoredInput', 'assignmentSucceeded', 'childExited', 'planMatched',
+    'memberMatched', 'jobDisposed', 'fixtureFilesRemoved'] as const) {
+    assert.equal(result[field], true, `${field} must be observed on the hosted runner`);
+  }
+  assert.equal(result.jobProcesses, 1);
+  assert.equal(result.activeProcessesAtEnd, 0);
+  assert.equal(result.memoryLimitBytes, 2 * 1024 ** 3);
+  assert.equal(result.activeProcessLimit, 2);
+  assert.equal(result.networkRequests, 0);
+  assert.equal(result.payloadDownloads, 0);
+  assert.equal(result.payloadExecution, false);
+});

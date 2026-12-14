@@ -26,6 +26,7 @@ test('CAB observation worker waits for assignment and opens only the reviewed sy
   bytes.writeUInt16LE(1, 40);
   bytes.writeUInt32LE(1, 44);
   bytes.write('fixture.bin', 60, 'ascii');
+  bytes.writeUInt32LE(0x00010001 ^ 42, 72);
   bytes.writeUInt16LE(1, 76);
   bytes.writeUInt16LE(1, 78);
   bytes[80] = 42;
@@ -69,6 +70,7 @@ test('CAB observation worker waits for assignment and opens only the reviewed sy
     assert.equal(result.sourceEvidenceSha256, 'b'.repeat(64));
     assert.equal(result.sha256, digest(bytes));
     assert.equal(result.member.sha256, digest(Buffer.of(42)));
+    assert.equal(result.member.checksummedBlocks, 1);
     assert(!success.stdout.includes(root));
     assert(!success.stdout.includes('fixture.bin'));
 
