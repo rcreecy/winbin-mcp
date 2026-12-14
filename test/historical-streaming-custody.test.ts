@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readdir, realpath, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, realpath, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { stageHistoricalPayload } from '../src/historical-streaming-custody.js';
+import { historicalCustodyPart, stageHistoricalPayload } from '../src/historical-streaming-custody.js';
 
 const bytes = Buffer.from('inert historical test input');
 const sha256 = createHash('sha256').update(bytes).digest('hex');
@@ -39,10 +39,11 @@ test('rejects partial and mismatched streams, verifies on restart and opens the 
   }
 });
 
-test('compiled offline custody command reopens the same committed file', async () => {
+test('compiled offline custody command reopens a verified file only when staging is reconciled', async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-custody-cli-')));
   const input = join(root, 'authored-input');
   const target = join(root, `${sha256}.bin`);
+  const partial = join(root, historicalCustodyPart);
   const entry = fileURLToPath(new URL('../scripts/stage-historical-file.js', import.meta.url));
   const run = () => spawnSync(process.execPath, [entry, '--offline', root, input, String(bytes.length), sha256],
     { encoding: 'utf8', timeout: 10_000 });
@@ -56,8 +57,25 @@ test('compiled offline custody command reopens the same committed file', async (
     assert.equal(second.status, 0, second.stderr);
     assert.equal(JSON.parse(second.stdout).reused, true);
     assert.equal(second.stdout.includes(root), false);
+
+    const unresolved = Buffer.from('authored interrupted staging');
+    await writeFile(partial, unresolved, { flag: 'wx' });
+    const refused = run();
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stdout, '');
+    assert.deepEqual(JSON.parse(refused.stderr), {
+      code: 'INTEGRITY_FAILURE', message: 'Historical custody has unfinished staging; inspect retained state before recovery.',
+    });
+    assert.deepEqual(await readFile(target), bytes);
+    assert.deepEqual(await readFile(partial), unresolved);
+    assert.deepEqual((await readdir(root)).sort(), [historicalCustodyPart, `${sha256}.bin`]);
+
+    await unlink(partial);
+    const reconciled = run();
+    assert.equal(reconciled.status, 0, reconciled.stderr);
+    assert.equal(reconciled.stdout, second.stdout);
   } finally {
-    for (const path of [input, target]) await unlink(path).catch((error: NodeJS.ErrnoException) => {
+    for (const path of [input, target, partial]) await unlink(path).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
     });
     await rmdir(root);

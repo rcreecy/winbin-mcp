@@ -27,6 +27,13 @@ export async function stageHistoricalPayload(workspace: string, expected: { byte
   const unlock = await acquireHistoricalWorkspaceLock(root);
   try {
     const identity = { bytes, sha256 };
+    const staging = join(root, historicalCustodyPart);
+    const unfinished = await lstat(staging).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    if (unfinished) {
+      throw new WinbinError('INTEGRITY_FAILURE', 'Historical custody has unfinished staging; inspect retained state before recovery.');
+    }
     const committed = join(root, `${sha256}.bin`);
     const previous = await lstat(committed).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
@@ -39,7 +46,6 @@ export async function stageHistoricalPayload(workspace: string, expected: { byte
     if (disk.bavail * disk.bsize < BigInt(bytes) + minimumDiskReserveBytes) {
       throw new WinbinError('RESOURCE_LIMIT', 'Insufficient free space for historical custody.');
     }
-    const staging = join(root, historicalCustodyPart);
     const handle = await open(staging, 'wx', 0o600);
     try {
       let receivedBytes = 0;
