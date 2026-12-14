@@ -1,13 +1,22 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, realpathSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 const sha = 'a'.repeat(64);
+const reconstructed = { kb: 'KB1234567', componentVersion: '1.2.3.4', bytes: 100,
+  sha256: sha, architecture: 'amd64', manifestDigestMatch: true };
+const reconstruction = {
+  schemaVersion: 1, evidenceKind: 'actual bounded offline PA31 component reconstruction',
+  component: { name: 'test', architecture: 'amd64', language: 'neutral', publicKeyToken: '0123456789abcdef', filename: 'test.dll' },
+  receipt: { dispatchSha256: sha, resultSha256: sha }, code: { workerSha256: sha }, forward: { outerSha256: sha },
+  outputs: { baseline: reconstructed, descendant: reconstructed },
+  actual: { appliedTransforms: 2, materializedBinaryBytes: 0, payloadExecution: false },
+};
 
 test('reviewed B1 admission commands reject digest-matching malformed UTF-8 before reading other inputs', t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'winbin-b1-json-')));
@@ -45,14 +54,36 @@ test('reviewed B1 admission commands reject digest-matching malformed UTF-8 befo
   }
   refuse('persist-b1-catalog-association', [ledger, association, digest(associationBytes), input, unavailable]);
 
-  const reconstructed = { kb: 'KB1234567', componentVersion: '1.2.3.4', bytes: 100,
-    sha256: sha, architecture: 'amd64', manifestDigestMatch: true };
-  const reconstructionDigest = malformed({
-    schemaVersion: 1, evidenceKind: 'actual bounded offline PA31 component reconstruction',
-    component: { name: 'test', architecture: 'amd64', language: 'neutral', publicKeyToken: '0123456789abcdef', filename: 'test.dll' },
-    receipt: { dispatchSha256: sha, resultSha256: sha }, code: { workerSha256: sha }, forward: { outerSha256: sha },
-    outputs: { baseline: reconstructed, descendant: reconstructed },
-    actual: { appliedTransforms: 2, materializedBinaryBytes: 0, payloadExecution: false },
-  });
+  const reconstructionDigest = malformed(reconstruction);
   refuse('persist-b1-reconstruction', [ledger, sha, sha, input, reconstructionDigest, unavailable, sha]);
+});
+
+test('reconstruction and Catalog admission check Windows paths before filesystem lookup', { skip: process.platform !== 'win32' }, t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'winbin-b1-reconstruction-path-')));
+  const validInput = join(root, 'reviewed.json');
+  t.after(() => {
+    rmSync(validInput, { force: true });
+    rmdirSync(root);
+  });
+  const ledger = join(root, 'ledger.sqlite');
+  const missingDevicePath = '\\\\?\\' + join(root, 'absent.json');
+  const bytes = Buffer.from(JSON.stringify(reconstruction));
+  writeFileSync(validInput, bytes);
+  const checks = [
+    ['persist-b1-reconstruction.js', ledger, sha, sha, missingDevicePath, sha, validInput, sha],
+    ['persist-b1-reconstruction.js', ledger, sha, sha, validInput, digest(bytes), missingDevicePath, sha],
+    ['persist-b1-catalog-association.js', ledger, missingDevicePath, sha, validInput, validInput],
+    ['persist-b1-catalog-association.js', missingDevicePath, validInput, sha, validInput, validInput],
+  ];
+  for (const [script, ...args] of checks) {
+    const run = spawnSync(process.execPath, [join('dist', 'scripts', script!), ...args],
+      { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
+    assert.equal(run.error, undefined);
+    assert.equal(run.status, 1);
+    assert.equal(run.stdout, '');
+    assert.match(run.stderr, /Offline historical verification requires a drive-qualified Windows file/);
+    assert.match(run.stderr, /INVALID_INPUT/);
+    assert.doesNotMatch(run.stderr, /ENOENT|absent\.json/);
+    assert(!existsSync(ledger));
+  }
 });
