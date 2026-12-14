@@ -258,6 +258,26 @@ function Set-B0CabObservationArguments([Diagnostics.ProcessStartInfo]$StartInfo,
         '--max-old-space-size=96', '--disable-proto=throw', '--disallow-code-generation-from-strings',
         $Worker, $InputPath, $PlanPath, $PlanSha256) | ForEach-Object { $StartInfo.ArgumentList.Add($_) }
 }
+function Get-B0CabObservationRuntimeHashes {
+    $paths = @(
+        'scripts/b0-cab-observe.js',
+        'src/cab.js',
+        'src/errors.js',
+        'src/historical-streaming-identity.js',
+        'src/retained-evidence-file.js'
+    )
+    $hashes = [ordered]@{}
+    foreach ($path in $paths) {
+        $hashes[$path] = (Get-FileHash -LiteralPath (Join-Path $repo "dist/$path") -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    return $hashes
+}
+function Confirm-B0CabObservationRuntime($Expected) {
+    $observed = Get-B0CabObservationRuntimeHashes
+    foreach ($path in $Expected.Keys) {
+        if ($observed[$path] -cne $Expected[$path]) { throw 'A compiled CAB observation module changed during measurement.' }
+    }
+}
 function Start-B0AssignedInput([B0Job]$Job, [Diagnostics.Process]$Process) {
     $Job.Assign($Process.Handle)
     $Process.StandardInput.WriteLine('B0-JOB-ASSIGNED')
@@ -489,6 +509,7 @@ if ($SelfTestCabObservation) {
         } | ConvertTo-Json -Compress
         [IO.File]::WriteAllText($planFile, $plan, [Text.UTF8Encoding]::new($false))
         $planSha = (Get-FileHash -LiteralPath $planFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        $runtimeHashes = Get-B0CabObservationRuntimeHashes
         $fixtureStart = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
         $fixtureStart.WorkingDirectory = $repo; $fixtureStart.UseShellExecute = $false; $fixtureStart.CreateNoWindow = $true
         $fixtureStart.RedirectStandardInput = $true; $fixtureStart.RedirectStandardOutput = $true; $fixtureStart.RedirectStandardError = $true
@@ -507,10 +528,11 @@ if ($SelfTestCabObservation) {
             $result.member.sha256 -cne $expectedMember -or $result.member.bytes -ne 1 -or $result.member.checksummedBlocks -ne 1) {
             throw 'Authored CAB observation did not reproduce the expected measurement.'
         }
+        Confirm-B0CabObservationRuntime $runtimeHashes
         $counters = $fixtureJob.Counters(); $jobLimits = $fixtureJob.Limits()
         $fixtureResult = [ordered]@{
             experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'cab-observation'; authoredInput = $true
-            assignmentSucceeded = $true; childExited = $fixtureProcess.HasExited; planMatched = $true; memberMatched = $true
+            assignmentSucceeded = $true; childExited = $fixtureProcess.HasExited; planMatched = $true; memberMatched = $true; runtimeMatched = $true
             jobProcesses = $counters.Basic.TotalProcesses; activeProcessesAtEnd = $counters.Basic.ActiveProcesses
             memoryLimitBytes = $jobLimits.JobMemory.ToUInt64(); activeProcessLimit = $jobLimits.Basic.ActiveProcesses
             networkRequests = 0; payloadDownloads = 0; payloadExecution = $false
@@ -642,7 +664,7 @@ if ($observeCab) {
 $reportLimit = if ($StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum) { 4MB } else { 65536 }
 $diagnosticLimit = 65536
 $aggregateOutputLimit = $reportLimit + $diagnosticLimit
-$workerSha256 = if ($observeCab) { (Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash.ToLowerInvariant() } else { $null }
+$runtimeHashes = if ($observeCab) { Get-B0CabObservationRuntimeHashes } else { $null }
 Set-B0ChildEnvironment $start $workspacePath ((& git -C $repo rev-parse HEAD).Trim())
 $job = [B0Job]::new(); $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
 $startedProcess = $false; $outputCapture = $null
@@ -698,9 +720,9 @@ try {
             'No throughput extrapolation, placement advantage or historical pair acceptance.')
     }
     if ($observeCab) {
-        $workerAfter = (Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash.ToLowerInvariant()
-        if ($workerAfter -ne $workerSha256) { throw 'The compiled CAB observation worker changed during measurement.' }
-        $reportValue['workerSha256'] = $workerSha256
+        Confirm-B0CabObservationRuntime $runtimeHashes
+        $reportValue['workerSha256'] = $runtimeHashes['scripts/b0-cab-observe.js']
+        $reportValue['runtimeModuleSha256'] = $runtimeHashes
     }
     $encoded = $reportValue | ConvertTo-Json -Depth 16
     $stream = [IO.File]::Open($reportPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)

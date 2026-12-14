@@ -26,6 +26,26 @@ test('B0 replay identity lists every local runtime module of the coordinator and
   assert.deepEqual([...missing].sort(), []);
 });
 
+
+test('CAB observation receipt covers the complete compiled runtime import closure', async () => {
+  const source = await readFile(join(process.cwd(), 'scripts', 'b0-offline.ps1'), 'utf8');
+  const declared = /function Get-B0CabObservationRuntimeHashes \{\s+\$paths = @\(([^)]+)\)/.exec(source)?.[1];
+  assert.ok(declared, 'expected a fixed receipt inventory');
+  const compiled = new URL('../', import.meta.url);
+  const paths = new Set(Array.from(declared.matchAll(/'([^']+)'/g), ([, path]) => new URL(path!, compiled).href));
+  const visited = new Set<string>();
+  const pending = [new URL('scripts/b0-cab-observe.js', compiled).href];
+  for (const file of pending) {
+    if (visited.has(file)) continue;
+    visited.add(file);
+    const content = await readFile(new URL(file), 'utf8');
+    for (const { fileName } of ts.preProcessFile(content).importedFiles) {
+      if (fileName.startsWith('.')) pending.push(new URL(fileName, file).href);
+    }
+  }
+  assert.deepEqual(paths, visited);
+});
+
 async function resourceBranch(): Promise<string> {
   const source = await readFile(join(process.cwd(), 'scripts', 'b0-offline.ps1'), 'utf8');
   const start = source.indexOf('if ($SelfTestResourceExecution) {');
@@ -274,7 +294,7 @@ test('GitHub Windows CI runs the authored CAB observation worker inside a B0 Job
   assert.equal(result.schemaVersion, 1);
   assert.equal(result.case, 'cab-observation');
   for (const field of ['authoredInput', 'assignmentSucceeded', 'childExited', 'planMatched',
-    'memberMatched', 'jobDisposed', 'fixtureFilesRemoved'] as const) {
+    'memberMatched', 'runtimeMatched', 'jobDisposed', 'fixtureFilesRemoved'] as const) {
     assert.equal(result[field], true, `${field} must be observed on the hosted runner`);
   }
   assert.equal(result.jobProcesses, 1);
