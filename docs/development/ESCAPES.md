@@ -321,3 +321,7 @@ IDX-004 and V-HIST-01. At 3bc84ad, exact dependency readback could return a reco
 ## ESC-058 — Catalog replay accepted alternate locator and digest spellings
 
 IDX-003, IDX-004 and V-HIST-01. At 212832d, the Catalog declaration projector could normalize a declared URL or accept noncanonical Base64 padding bits in its declared digests. It now requires an unchanged locator and canonical digest encodings. Catalog association admission uses the same SHA-256 encoding check before comparing decoded identities. Authored cases cover alternate locator and digest spellings. The reviewed KB5041585 and KB5045520 ARM64 projections kept their canonical digests under offline replay. [Retained KB5041585 declaration](evidence/historical-h3-kb5041585-declaration-2026-12-12.json) · [Retained ARM64 declaration](evidence/historical-h3-held-out-metadata-outcomes-2026-12-12.json)
+
+## ESC-059 — Staging could report reuse with an unresolved partial file
+
+IDX-004 and V-HIST-01. At 3c53359, a valid committed file could yield a successful reuse receipt while the custody directory still held an unresolved staging file. The offline stage command now refuses under the existing workspace lock and preserves both files. An authored fixture verifies refusal and ordinary verified reuse after the fixture's own staging marker is removed. Legacy custody and attempt accounting remain separate.
