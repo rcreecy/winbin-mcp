@@ -89,6 +89,13 @@ export interface HistoricalContainerClosureProfile {
   reuseState: 'fresh' | 'reused' | 'replayed';
   reacquisitionRequired: boolean;
 }
+export function validateHistoricalContainerProfileIdentity(
+  profile: Pick<HistoricalContainerClosureProfile, 'adapterId' | 'profileVersion' | 'parserResult'>,
+): void {
+  for (const value of [profile.adapterId, profile.profileVersion, profile.parserResult]) {
+    if (!text.safeParse(value).success) throw new WinbinError('INVALID_INPUT', 'Historical container profile identity is outside its bounds.');
+  }
+}
 export interface HistoricalContainerMemberRow extends HistoricalContainerClosureMember {
   packageId: string;
   closureId: string;
@@ -906,7 +913,7 @@ export class HistoricalLedger {
   /** Persist a validated member-level container closure without replacing a different package identity. */
   commitContainerClosure(packageSha256: string, closure: HistoricalContainerClosure, profile: HistoricalContainerClosureProfile): HistoricalContainerClosureRow {
     sha.parse(packageSha256); sha.parse(closure.outerSha256); sha.parse(closure.outerEvidenceSha256);
-    for (const value of [profile.adapterId, profile.profileVersion, profile.parserResult]) text.parse(value);
+    validateHistoricalContainerProfileIdentity(profile);
     if (!['fresh', 'reused', 'replayed'].includes(profile.reuseState)) throw new WinbinError('INVALID_INPUT', 'Invalid historical container reuse state.');
     if (typeof profile.reacquisitionRequired !== 'boolean') throw new WinbinError('INVALID_INPUT', 'Invalid historical container reacquisition state.');
     if (!Number.isSafeInteger(closure.outerSize) || closure.outerSize < 1 || closure.outerSize > 2 * 1024 * 1024 * 1024 ||
@@ -1006,7 +1013,7 @@ export class HistoricalLedger {
   /** Verify a reviewed closure profile using only its exact admitted package and one SQLite snapshot. */
   readReviewedContainerMembers(packageSha256: string, closure: HistoricalContainerClosure,
     profile: Pick<HistoricalContainerClosureProfile, 'adapterId' | 'profileVersion' | 'parserResult'>) {
-    for (const value of [profile.adapterId, profile.profileVersion, profile.parserResult]) text.parse(value);
+    validateHistoricalContainerProfileIdentity(profile);
     this.db.exec('BEGIN');
     try {
       const packageId = this.containerClosurePackage(packageSha256, closure);

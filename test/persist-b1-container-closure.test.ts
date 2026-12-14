@@ -18,6 +18,7 @@ test('production closure entrypoint projects adapter provenance before reconcili
     const ledger = new HistoricalLedger(ledgerPath);
     const db = (ledger as unknown as { db: DatabaseSync }).db;
     db.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(packageId, member, 100, null, null, null, 'https://example.test/package.cab', evidence, outer, 1000, null, evidence, 'payload.cab');
+    db.exec('DROP TABLE historical_catalog_associations; PRAGMA user_version=7;');
     ledger.close();
     writeFileSync(closurePath, JSON.stringify({ schemaVersion: 1, outerSha256: outer, outerSize: 1000, outerEvidenceSha256: evidence,
       members: [{ name: 'payload.cab', bytes: 100, disposition: 'extracted', sha256: member, reason: null },
@@ -33,6 +34,14 @@ test('production closure entrypoint projects adapter provenance before reconcili
     assert.deepEqual(readFileSync(ledgerPath), ledgerBeforeAdmission);
     const script = 'dist/scripts/persist-b1-container-closure.js';
     const closureSha256 = sha256(readFileSync(closurePath)), adapterSha256 = sha256(readFileSync(adapterPath));
+    const invalidProfile = spawnSync(process.execPath, [script, ledgerPath, member, closurePath, closureSha256,
+      adapterPath, adapterSha256, 'test-adapter', 'x'.repeat(513), 'inventory-only'],
+    { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
+    assert.equal(invalidProfile.error, undefined);
+    assert.equal(invalidProfile.status, 1);
+    assert.equal(invalidProfile.stdout, '');
+    assert.deepEqual(readFileSync(ledgerPath), ledgerBeforeAdmission);
+    assert.match(invalidProfile.stderr, /INVALID_INPUT/);
     for (const [closurePin, adapterPin] of [[evidence, adapterSha256], [closureSha256, evidence]] as const) {
       const run = spawnSync(process.execPath, [script, ledgerPath, member, closurePath, closurePin,
         adapterPath, adapterPin, 'test-adapter', '1', 'inventory-only'], { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
