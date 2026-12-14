@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { cabDirectoryPrefixBytes, extractCabFile, extractCabFiles, inspectCab, inspectCabDirectory, inspectCabLayout } from '../src/cab.js';
+import { cabDirectoryPrefixBytes, extractCabFile, extractCabFiles, inspectCab, inspectCabDirectory, inspectCabLayout, measureCabMember } from '../src/cab.js';
 import { deflateRawSync } from 'node:zlib';
 import { WinbinError } from '../src/errors.js';
 
@@ -263,4 +264,21 @@ test('uses previous MSZIP block history for dictionary references', () => {
   corruptTail[cab.length - records[2]!.length + 8] = 0;
   assert.throws(() => extractCabFile(corruptTail, 'file.dll'), { code: 'INTEGRITY_FAILURE' });
   assert.deepEqual(extractCabFile(cab, 'file.dll'), expected);
+
+  const measured = (input: Buffer) => measureCabMember(input, input.length, 0,
+    (offset, length) => input.subarray(offset, offset + length));
+  assert.deepEqual(measured(corruptTail), {
+    profile: 'cab-member-digest-v1', ordinal: 0, folder: 0, folderOffset: first.length - 7, bytes: 15,
+    sha256: createHash('sha256').update(expected).digest('hex'), compressionCode: 1,
+    decodedBytes: first.length + second.length, blocksRead: 2, checksummedBlocks: 0,
+  });
+  const badChecksum = Buffer.from(cab);
+  badChecksum.writeUInt32LE(1, dataStart + records[0]!.length);
+  assert.throws(() => measured(badChecksum), { code: 'INTEGRITY_FAILURE' });
+  const excessiveOffset = Buffer.from(cab);
+  excessiveOffset.writeUInt32LE(64 * 1024 ** 2, 48);
+  assert.throws(() => measured(excessiveOffset), { code: 'RESOURCE_LIMIT' });
+  const unsupportedCompression = Buffer.from(cab);
+  unsupportedCompression.writeUInt16LE(3, 42);
+  assert.throws(() => measured(unsupportedCompression), { code: 'UNSUPPORTED' });
 });

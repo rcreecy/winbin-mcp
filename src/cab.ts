@@ -1,8 +1,10 @@
 import { WinbinError } from './errors.js';
+import { createHash } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
 
 const MAX_EXPANDED_BYTES = 64 * 1024 * 1024;
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
+const MAX_DATA_BLOCKS = 2048;
 
 export interface CabInventory {
   files: Array<{ name: string; size: number; folder: number }>;
@@ -101,7 +103,7 @@ function parseCab(buffer: Buffer, allowOpaqueLzx = false): ParsedCab {
       throw new WinbinError('UNSUPPORTED', 'Only uncompressed and MSZIP CAB folders are supported.');
     }
     totalDataBlocks += blocks;
-    if (totalDataBlocks > 2048) return limit('CAB exceeds 2048 data blocks.');
+    if (totalDataBlocks > MAX_DATA_BLOCKS) return limit('CAB exceeds 2048 data blocks.');
     if (start < fileTableStart || start > buffer.length) return fail('CAB folder data offset is invalid.');
     let end = start;
     let expanded = 0;
@@ -116,11 +118,7 @@ function parseCab(buffer: Buffer, allowOpaqueLzx = false): ParsedCab {
       }
       if (compressed > buffer.length - end - 8 - dataReserve) return fail('CAB data exceeds the input.');
       const payloadStart = end + 8 + dataReserve;
-      const expectedChecksum = buffer.readUInt32LE(end);
-      if (expectedChecksum !== 0 && checksum(buffer.subarray(end + 4, payloadStart),
-        checksum(buffer.subarray(payloadStart, payloadStart + compressed))) !== expectedChecksum) {
-        return fail('CAB data checksum mismatch.');
-      }
+      checkedCabBlock(buffer.subarray(end, payloadStart), buffer.subarray(payloadStart, payloadStart + compressed));
       dataBlocks.push({ start: payloadStart, bytes: compressed, expanded: uncompressed });
       end += 8 + dataReserve + compressed;
       expanded += uncompressed;
@@ -170,14 +168,14 @@ const maxCabDirectoryBytes = 2 * 1024 ** 3;
 const maxDirectoryEntries = 16;
 
 /** Interpret directory declarations from an independently verified file prefix without inspecting data blocks. */
-export function inspectCabDirectory(prefix: Buffer, fileBytes: number) {
+function readCabDirectory(prefix: Buffer, fileBytes: number) {
   if (!Number.isSafeInteger(fileBytes) || fileBytes < 36 || fileBytes > maxCabDirectoryBytes ||
       !Buffer.isBuffer(prefix) || prefix.length !== Math.min(fileBytes, cabDirectoryPrefixBytes)) {
     throw new WinbinError('INVALID_INPUT', 'Invalid bounded CAB directory input.');
   }
   const cabinetBytes = prefix.readUInt32LE(8);
   if (cabinetBytes < 36 || cabinetBytes > fileBytes) return fail('Declared CAB extent is outside the verified file.');
-  const { folders, fileCount, folderTableStart, folderReserve, fileTableStart } = readCabTables(prefix, cabinetBytes);
+  const { folders, fileCount, folderTableStart, folderReserve, fileTableStart, dataReserve } = readCabTables(prefix, cabinetBytes);
   if (folders > maxDirectoryEntries || fileCount > maxDirectoryEntries) return limit('CAB directory exceeds the inventory entry limit.');
   const folderDeclarations = [];
   let firstData = cabinetBytes;
@@ -186,7 +184,7 @@ export function inspectCabDirectory(prefix: Buffer, fileBytes: number) {
     const start = prefix.readUInt32LE(entry);
     if (start < fileTableStart || start > cabinetBytes) return fail('CAB folder data offset is invalid.');
     firstData = Math.min(firstData, start);
-    folderDeclarations.push({ compressionCode: prefix.readUInt16LE(entry + 6), declaredDataBlocks: prefix.readUInt16LE(entry + 4) });
+    folderDeclarations.push({ dataOffset: start, compressionCode: prefix.readUInt16LE(entry + 6), declaredDataBlocks: prefix.readUInt16LE(entry + 4) });
   }
   const members = [];
   const names = new Set<string>();
@@ -211,7 +209,13 @@ export function inspectCabDirectory(prefix: Buffer, fileBytes: number) {
     members.push({ ordinal, folder, folderOffset: offset, declaredBytes, kind });
     cursor = nul + 1;
   }
-  return { profile: 'cab-directory-v1', cabinetBytes, trailingBytes: fileBytes - cabinetBytes, folders: folderDeclarations, members };
+  return { cabinetBytes, dataReserve, folders: folderDeclarations, members };
+}
+
+export function inspectCabDirectory(prefix: Buffer, fileBytes: number) {
+  const { cabinetBytes, folders, members } = readCabDirectory(prefix, fileBytes);
+  return { profile: 'cab-directory-v1', cabinetBytes, trailingBytes: fileBytes - cabinetBytes,
+    folders: folders.map(({ compressionCode, declaredDataBlocks }) => ({ compressionCode, declaredDataBlocks })), members };
 }
 
 export function inspectCab(buffer: Buffer): CabInventory {
@@ -225,21 +229,81 @@ export function inspectCabLayout(buffer: Buffer): CabInventory & { folderCompres
   return { files, expandedBytes, folders, folderCompressionCodes: folderData.map(folder => folder.compression) };
 }
 
+function decodeCabBlock(compressed: Buffer, compression: number, expanded: number, dictionary: Buffer): Buffer {
+  let inflated: Buffer;
+  if (compression === 0) inflated = compressed;
+  else {
+    if (compressed.length < 2 || compressed[0] !== 0x43 || compressed[1] !== 0x4b) return fail('MSZIP block lacks its CK marker.');
+    try { inflated = inflateRawSync(compressed.subarray(2), { dictionary, maxOutputLength: expanded }); }
+    catch { return fail('MSZIP block decompression failed.'); }
+  }
+  if (inflated.length !== expanded) return fail('CAB expanded block size mismatch.');
+  return inflated;
+}
+
+function checkedCabBlock(header: Buffer, compressed: Buffer): boolean {
+  const expected = header.readUInt32LE(0);
+  if (expected !== 0 && checksum(header.subarray(4), checksum(compressed)) !== expected) return fail('CAB data checksum mismatch.');
+  return expected !== 0;
+}
+
+/** Measure one member through its final block. The caller supplies reads from the verified parent handle. */
+export function measureCabMember(prefix: Buffer, fileBytes: number, ordinal: number, read: (offset: number, length: number) => Buffer) {
+  if (!Number.isSafeInteger(ordinal) || ordinal < 0 || ordinal >= maxDirectoryEntries) throw new WinbinError('INVALID_INPUT', 'Invalid CAB member ordinal.');
+  const { cabinetBytes, dataReserve, folders, members } = readCabDirectory(prefix, fileBytes);
+  const member = members[ordinal];
+  if (!member) throw new WinbinError('NO_MATCH', 'Selected CAB member ordinal is absent.');
+  const { folder, folderOffset, declaredBytes: bytes } = member;
+  const targetEnd = folderOffset + bytes;
+  if (bytes < 1 || bytes > MAX_FILE_BYTES || targetEnd > MAX_EXPANDED_BYTES) return limit('Selected CAB member exceeds the bounded decode window.');
+  const { dataOffset, compressionCode, declaredDataBlocks } = folders[folder]!;
+  if (compressionCode !== 0 && compressionCode !== 1) throw new WinbinError('UNSUPPORTED', 'Selected CAB folder compression is unsupported.');
+  const nextFolder = Math.min(cabinetBytes, ...folders
+    .filter((other, index) => index !== folder && other.dataOffset >= dataOffset)
+    .map(other => other.dataOffset));
+  const hash = createHash('sha256');
+  let offset = dataOffset;
+  let decodedBytes = 0;
+  let blocksRead = 0;
+  let checksummedBlocks = 0;
+  let dictionary = Buffer.alloc(0);
+  const headerBytes = 8 + dataReserve;
+  while (decodedBytes < targetEnd && blocksRead < declaredDataBlocks) {
+    if (blocksRead >= MAX_DATA_BLOCKS || offset + headerBytes - dataOffset > MAX_EXPANDED_BYTES) return limit('Selected CAB folder exceeds the block or encoded byte limit.');
+    if (offset > nextFolder - headerBytes) return fail('Truncated CAB data block.');
+    const header = read(offset, headerBytes);
+    const compressedBytes = header.readUInt16LE(4);
+    const expandedBytes = header.readUInt16LE(6);
+    offset += headerBytes;
+    if (expandedBytes === 0) throw new WinbinError('UNSUPPORTED', 'Split CAB data blocks are unsupported.');
+    if (expandedBytes > 32768 || (compressionCode === 0 && compressedBytes !== expandedBytes) || offset + compressedBytes > nextFolder) {
+      return fail('CAB data block sizes are invalid.');
+    }
+    if (offset + compressedBytes - dataOffset > MAX_EXPANDED_BYTES || decodedBytes + expandedBytes > MAX_EXPANDED_BYTES) {
+      return limit('Selected CAB folder exceeds the bounded decode window.');
+    }
+    const compressed = read(offset, compressedBytes);
+    if (checkedCabBlock(header, compressed)) checksummedBlocks++;
+    const inflated = decodeCabBlock(compressed, compressionCode, expandedBytes, dictionary);
+    const start = Math.max(0, folderOffset - decodedBytes);
+    const end = Math.min(inflated.length, targetEnd - decodedBytes);
+    if (end > start) hash.update(inflated.subarray(start, end));
+    if (compressionCode === 1) dictionary = Buffer.concat([dictionary, inflated]).subarray(-32768);
+    decodedBytes += inflated.length;
+    offset += compressedBytes;
+    blocksRead++;
+  }
+  if (decodedBytes < targetEnd) return fail('Selected CAB member exceeds the decoded folder.');
+  return { profile: 'cab-member-digest-v1', ordinal, folder, folderOffset, bytes, sha256: hash.digest('hex'),
+    compressionCode, decodedBytes, blocksRead, checksummedBlocks };
+}
+
 function copyFolderRanges(buffer: Buffer, folder: CabFolder, ranges: ReadonlyArray<{ offset: number; output: Buffer }>): void {
   let dictionary = Buffer.alloc(0);
   let blockOffset = 0;
   for (const block of folder.blocks) {
     const compressed = buffer.subarray(block.start, block.start + block.bytes);
-    let inflated: Buffer;
-    if (folder.compression === 0) inflated = compressed;
-    else {
-      if (compressed.length < 2 || compressed[0] !== 0x43 || compressed[1] !== 0x4b) {
-        throw new WinbinError('INTEGRITY_FAILURE', 'MSZIP block lacks its CK marker.');
-      }
-      try { inflated = inflateRawSync(compressed.subarray(2), { dictionary, maxOutputLength: block.expanded }); }
-      catch { throw new WinbinError('INTEGRITY_FAILURE', 'MSZIP block decompression failed.'); }
-    }
-    if (inflated.length !== block.expanded) throw new WinbinError('INTEGRITY_FAILURE', 'CAB expanded block size mismatch.');
+    const inflated = decodeCabBlock(compressed, folder.compression, block.expanded, dictionary);
     const blockEnd = blockOffset + inflated.length;
     for (const { offset, output } of ranges) {
       const start = Math.max(offset, blockOffset);

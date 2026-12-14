@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
 import { WinbinError } from './errors.js';
-import { cabDirectoryPrefixBytes, inspectCabDirectory } from './cab.js';
+import { cabDirectoryPrefixBytes, inspectCabDirectory, measureCabMember } from './cab.js';
 
 const maxFileBytes = 2 * 1024 ** 3;
 const readBufferBytes = 1024 ** 2;
@@ -27,16 +27,23 @@ function integrity(): never {
 
 /** Hash retained data; the caller supplies the independent expected outer and range digests. */
 export function verifyHistoricalFile(path: string, expected: FileIdentity, ranges: readonly FileRangeIdentity[]) {
-  return verifyFile(path, expected, ranges, false).identity;
+  return verifyFile(path, expected, ranges).identity;
 }
 
 /** Return directory declarations only, from the same bytes used to verify the expected parent digest. */
 export function verifyHistoricalCabDirectory(path: string, expected: FileIdentity) {
-  const { identity, prefix } = verifyFile(path, expected, [], true);
-  return { ...identity, inventory: inspectCabDirectory(prefix, identity.bytes) };
+  const { identity, projection } = verifyFile(path, expected, [], prefix => inspectCabDirectory(prefix, expected.bytes));
+  return { ...identity, inventory: projection };
 }
 
-function verifyFile(path: string, expected: FileIdentity, ranges: readonly FileRangeIdentity[], includeCabPrefix: boolean) {
+/** Measure one selected member of an independently verified parent without writing its bytes. */
+export function verifyHistoricalCabMember(path: string, expected: FileIdentity, ordinal: number) {
+  const { identity, projection } = verifyFile(path, expected, [], (prefix, read) => measureCabMember(prefix, expected.bytes, ordinal, read));
+  return { ...identity, member: projection };
+}
+
+function verifyFile<T>(path: string, expected: FileIdentity, ranges: readonly FileRangeIdentity[],
+  project?: (prefix: Buffer, read: (offset: number, length: number) => Buffer) => T) {
   if (!validIdentity(expected) || expected.bytes > maxFileBytes || ranges.length > 16) {
     throw new WinbinError('INVALID_INPUT', 'Historical file identity is outside the supported envelope.');
   }
@@ -55,7 +62,7 @@ function verifyFile(path: string, expected: FileIdentity, ranges: readonly FileR
   try {
     if (!sameFile(before, fstatSync(fd, { bigint: true }))) return integrity();
     const buffer = Buffer.alloc(readBufferBytes);
-    const prefix = Buffer.alloc(includeCabPrefix ? Math.min(cabDirectoryPrefixBytes, expected.bytes) : 0);
+    const prefix = Buffer.alloc(project ? Math.min(cabDirectoryPrefixBytes, expected.bytes) : 0);
     const outer = createHash('sha256');
     const reviewed = ranges.map(range => ({ range, hash: createHash('sha256') }));
     let position = 0;
@@ -80,8 +87,22 @@ function verifyFile(path: string, expected: FileIdentity, ranges: readonly FileR
         outer.digest('hex') !== expected.sha256 || reviewed.some(({ range, hash }) => hash.digest('hex') !== range.sha256)) {
       return integrity();
     }
+    const projection = project?.(prefix, (offset, length) => {
+      if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length) || offset < 0 || length < 0 ||
+          length > buffer.length || offset > expected.bytes - length) return integrity();
+      const bytes = Buffer.alloc(length);
+      let position = 0;
+      while (position < length) {
+        const read = readSync(fd, bytes, position, length - position, offset + position);
+        if (!read) return integrity();
+        position += read;
+      }
+      return bytes;
+    });
+    if (project && (!sameFile(before, fstatSync(fd, { bigint: true })) ||
+        !sameFile(before, lstatSync(path, { bigint: true })))) return integrity();
     const identity = { bytes: expected.bytes, sha256: expected.sha256,
       ranges: ranges.map(({ offset, bytes, sha256 }) => ({ offset, bytes, sha256 })), readBufferBytes };
-    return { identity, prefix };
+    return { identity, projection };
   } finally { closeSync(fd); }
 }
