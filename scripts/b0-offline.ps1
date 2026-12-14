@@ -23,6 +23,7 @@ param(
     [Parameter(Mandatory, ParameterSetName='ResourcePlan')][switch]$SelfTestResourcePlan,
     [Parameter(Mandatory, ParameterSetName='ResourceExecution')][switch]$SelfTestResourceExecution,
     [Parameter(Mandatory, ParameterSetName='OutputBounds')][switch]$SelfTestOutputBounds,
+    [Parameter(Mandatory, ParameterSetName='CabObservationFixture')][switch]$SelfTestCabObservation,
     [Parameter(Mandatory, ParameterSetName='Environment')][switch]$SelfTestEnvironment,
     [Parameter(Mandatory, ParameterSetName='ResourceExecution')][string]$ResourceManifest
 )
@@ -251,6 +252,18 @@ function Complete-B0BoundedOutput($Capture) {
 function Assert-B0OutputWithinBounds($Capture) {
     if ($Capture.Stdout.Exceeded -or $Capture.Stderr.Exceeded -or $Capture.Budget.Exceeded) { throw 'B0 child output exceeded collection-time byte limits; child termination and retained state require inspection.' }
 }
+function Set-B0CabObservationArguments([Diagnostics.ProcessStartInfo]$StartInfo, [string]$Worker, [string]$InputPath, [string]$PlanPath, [string]$PlanSha256) {
+    $compiled = Join-Path $repo 'dist'
+    @( '--permission', "--allow-fs-read=$compiled", "--allow-fs-read=$InputPath", "--allow-fs-read=$PlanPath",
+        '--max-old-space-size=96', '--disable-proto=throw', '--disallow-code-generation-from-strings',
+        $Worker, $InputPath, $PlanPath, $PlanSha256) | ForEach-Object { $StartInfo.ArgumentList.Add($_) }
+}
+function Start-B0AssignedInput([B0Job]$Job, [Diagnostics.Process]$Process) {
+    $Job.Assign($Process.Handle)
+    $Process.StandardInput.WriteLine('B0-JOB-ASSIGNED')
+    $Process.StandardInput.Close()
+}
+
 function Invoke-B0BoundedOutputFixture([string]$Code, [long]$PerStreamLimit, [long]$AggregateLimit, [int]$DeadlineMs = 2000) {
     $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
     $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
@@ -448,6 +461,79 @@ if ($SelfTestResourceExecution) {
     } | ConvertTo-Json -Depth 12
     exit 0
 }
+if ($SelfTestCabObservation) {
+    $fixtureWorker = Join-Path $repo 'dist/scripts/b0-cab-observe.js'
+    if (-not (Test-Path -LiteralPath $fixtureWorker -PathType Leaf)) { throw 'Build the CAB observation worker before running its fixture.' }
+    $fixtureRoot = [IO.Directory]::CreateTempSubdirectory('winbin-b0-observe-').FullName
+    $inputFile = Join-Path $fixtureRoot 'authored.cab'
+    $planFile = Join-Path $fixtureRoot 'observation.json'
+    $fixtureProcess = $null; $fixtureJob = $null; $capture = $null; $started = $false
+    try {
+        # One authored, uncompressed CAB member with one nonzero block checksum.
+        $cab = [byte[]]::new(81)
+        [Text.Encoding]::ASCII.GetBytes('MSCF').CopyTo($cab, 0)
+        [BitConverter]::GetBytes([uint32]81).CopyTo($cab, 8)
+        [BitConverter]::GetBytes([uint32]44).CopyTo($cab, 16)
+        $cab[24] = 3; $cab[25] = 1; $cab[26] = 1; $cab[28] = 1
+        [BitConverter]::GetBytes([uint32]72).CopyTo($cab, 36)
+        $cab[40] = 1; $cab[44] = 1
+        [Text.Encoding]::ASCII.GetBytes('fixture.bin').CopyTo($cab, 60)
+        [BitConverter]::GetBytes([uint32](0x00010001 -bxor 42)).CopyTo($cab, 72)
+        $cab[76] = 1; $cab[78] = 1; $cab[80] = 42
+        [IO.File]::WriteAllBytes($inputFile, $cab)
+        $packageSha = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($cab)).ToLowerInvariant()
+        $expectedMember = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([byte[]]@(42))).ToLowerInvariant()
+        $plan = @{
+            schemaVersion = 1; operation = 'member'; inputPath = $inputFile; packageBytes = $cab.Length
+            packageSha256 = $packageSha; sourceEvidenceSha256 = ('b' * 64); memberOrdinal = 0
+        } | ConvertTo-Json -Compress
+        [IO.File]::WriteAllText($planFile, $plan, [Text.UTF8Encoding]::new($false))
+        $planSha = (Get-FileHash -LiteralPath $planFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        $fixtureStart = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
+        $fixtureStart.WorkingDirectory = $repo; $fixtureStart.UseShellExecute = $false; $fixtureStart.CreateNoWindow = $true
+        $fixtureStart.RedirectStandardInput = $true; $fixtureStart.RedirectStandardOutput = $true; $fixtureStart.RedirectStandardError = $true
+        Set-B0ChildEnvironment $fixtureStart $fixtureRoot ('a' * 40)
+        Set-B0CabObservationArguments $fixtureStart $fixtureWorker $inputFile $planFile $planSha
+        $fixtureJob = [B0Job]::new(); $fixtureProcess = [Diagnostics.Process]::new(); $fixtureProcess.StartInfo = $fixtureStart
+        if (-not $fixtureProcess.Start()) { throw 'Could not start the authored CAB observation fixture.' }
+        $started = $true
+        $capture = Start-B0BoundedOutput $fixtureProcess 8192 8192 16384
+        Start-B0AssignedInput $fixtureJob $fixtureProcess
+        if (-not $fixtureProcess.WaitForExit(15000)) { throw 'Authored CAB observation fixture exceeded its deadline.' }
+        Complete-B0BoundedOutput $capture; Assert-B0OutputWithinBounds $capture
+        if ($fixtureProcess.ExitCode -ne 0 -or $capture.Stderr.BytesRead -ne 0) { throw 'Authored CAB observation worker failed.' }
+        $result = $capture.Stdout.GetText() | ConvertFrom-Json
+        if ($result.experiment -cne 'B0-CAB-OBSERVATION' -or $result.planSha256 -cne $planSha -or $result.sha256 -cne $packageSha -or
+            $result.member.sha256 -cne $expectedMember -or $result.member.bytes -ne 1 -or $result.member.checksummedBlocks -ne 1) {
+            throw 'Authored CAB observation did not reproduce the expected measurement.'
+        }
+        $counters = $fixtureJob.Counters(); $jobLimits = $fixtureJob.Limits()
+        $fixtureResult = [ordered]@{
+            experiment = 'B0-NATIVE-SELFTEST'; schemaVersion = 1; case = 'cab-observation'; authoredInput = $true
+            assignmentSucceeded = $true; childExited = $fixtureProcess.HasExited; planMatched = $true; memberMatched = $true
+            jobProcesses = $counters.Basic.TotalProcesses; activeProcessesAtEnd = $counters.Basic.ActiveProcesses
+            memoryLimitBytes = $jobLimits.JobMemory.ToUInt64(); activeProcessLimit = $jobLimits.Basic.ActiveProcesses
+            networkRequests = 0; payloadDownloads = 0; payloadExecution = $false
+        }
+    } finally {
+        try {
+            if ($fixtureJob) { $fixtureJob.Dispose() }
+            if ($started -and -not $fixtureProcess.HasExited) {
+                $fixtureProcess.Kill($true)
+                if (-not $fixtureProcess.WaitForExit(5000)) { throw 'Authored CAB observation fixture cleanup failed.' }
+            }
+            if ($capture) { Complete-B0BoundedOutput $capture }
+        } finally {
+            if ($capture) { $capture.Stdout.Dispose(); $capture.Stderr.Dispose() }
+            if ($fixtureProcess) { $fixtureProcess.Dispose() }
+            [IO.File]::Delete($planFile); [IO.File]::Delete($inputFile); [IO.Directory]::Delete($fixtureRoot)
+        }
+    }
+    $fixtureResult['jobDisposed'] = $true
+    $fixtureResult['fixtureFilesRemoved'] = $true
+    $fixtureResult | ConvertTo-Json -Depth 5
+    exit 0
+}
 if ($SelfTestAssignmentFailure -or $SelfTestTimeoutRecovery) {
     if ($Manifest -or ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'The native assignment-failure self-test cannot be combined with a package manifest or processing profile.' }
     $testStart = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
@@ -546,20 +632,17 @@ $start = [Diagnostics.ProcessStartInfo]::new((Get-Command node).Source)
 $start.WorkingDirectory = $repo; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
 $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
 if ($observeCab) {
-    $compiled = Join-Path $repo 'dist'
-    $workerArgs = @('--permission', "--allow-fs-read=$compiled", "--allow-fs-read=$packagePath", "--allow-fs-read=$manifestPath",
-        '--max-old-space-size=96', '--disable-proto=throw', '--disallow-code-generation-from-strings',
-        $worker, $packagePath, $manifestPath, $CabObservationPlanSha256)
+    Set-B0CabObservationArguments $start $worker $packagePath $manifestPath $CabObservationPlanSha256
 } else {
     $workerArgs = @('--max-old-space-size=128', $worker, '--offline', $packagePath, $workspacePath)
     if ($StructuralChecksum) { $workerArgs += '--structural-checksum' } elseif ($StructuralSimilarity) { $workerArgs += '--structural-similarity' } elseif ($StructuralSignedEnvelope) { $workerArgs += '--structural-signed-envelope' } elseif ($StructuralLoadConfiguration) { $workerArgs += '--structural-load-configuration' } elseif ($StructuralVersion) { $workerArgs += '--structural-version' } elseif ($StructuralDebug) { $workerArgs += '--structural-debug' } elseif ($StructuralIntelligence) { $workerArgs += '--structural-intelligence' } elseif ($Structural) { $workerArgs += '--structural' }
     if ($manifestPath) { $workerArgs += '--manifest'; $workerArgs += $manifestPath }
+    $workerArgs | ForEach-Object { $start.ArgumentList.Add($_) }
 }
 $reportLimit = if ($StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum) { 4MB } else { 65536 }
 $diagnosticLimit = 65536
 $aggregateOutputLimit = $reportLimit + $diagnosticLimit
 $workerSha256 = if ($observeCab) { (Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash.ToLowerInvariant() } else { $null }
-$workerArgs | ForEach-Object { $start.ArgumentList.Add($_) }
 Set-B0ChildEnvironment $start $workspacePath ((& git -C $repo rev-parse HEAD).Trim())
 $job = [B0Job]::new(); $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
 $startedProcess = $false; $outputCapture = $null
@@ -568,8 +651,7 @@ try {
     if (-not $process.Start()) { throw 'Could not start B0 coordinator.' }
     $startedProcess = $true
     $outputCapture = Start-B0BoundedOutput $process $reportLimit $diagnosticLimit $aggregateOutputLimit
-    $job.Assign($process.Handle)
-    $process.StandardInput.WriteLine('B0-JOB-ASSIGNED'); $process.StandardInput.Close()
+    Start-B0AssignedInput $job $process
     while (-not $process.WaitForExit(100)) {
         Assert-B0OutputWithinBounds $outputCapture
         if ($timer.Elapsed.TotalMinutes -ge 30) { throw 'B0 exceeded 30-minute deadline; job closed, retained state requires inspection.' }
