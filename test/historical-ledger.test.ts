@@ -985,6 +985,31 @@ test('assembly-manifest projection reuses content while preserving exact package
     assert.equal(next.reusedProjection, false);
   } finally { changed.close(); }
 
+  const conflictWriter = new HistoricalLedger(path);
+  let conflictingWork;
+  try {
+    conflictingWork = conflictWriter.commitAssemblyManifest({
+      ...first, memberName: 'replacementmanifests/inert-other.man', memberSha256: '9'.repeat(64),
+    });
+  } finally { conflictWriter.close(); }
+  const inconsistent = new DatabaseSync(path);
+  try {
+    inconsistent.prepare('INSERT INTO historical_assembly_manifest_members VALUES(?,?,?)')
+      .run(shared.packageId, second.memberName, conflictingWork.workId);
+  } finally { inconsistent.close(); }
+
+  const conflictingBytes = await readFile(path);
+  const refused = await readAdmitted(second);
+  assert.equal(refused.status, 1);
+  assert.equal(refused.stdout, '');
+  assert.match(refused.stderr, /Assembly manifest package member identity changed/);
+  const conflictReader = new HistoricalLedger(path, { readOnly: true });
+  try {
+    assert.throws(() => conflictReader.hasAssemblyManifest(second), { code: 'INTEGRITY_FAILURE' });
+    assert(conflictReader.hasAssemblyManifest(first));
+  } finally { conflictReader.close(); }
+  assert.deepEqual(await readFile(path), conflictingBytes);
+
   const legacySchema = new DatabaseSync(path);
   try {
     legacySchema.exec(`DROP TABLE historical_catalog_associations;

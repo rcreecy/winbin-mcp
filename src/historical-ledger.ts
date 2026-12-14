@@ -392,7 +392,12 @@ export class HistoricalLedger {
     if (Number(this.db.prepare('PRAGMA user_version').get()?.user_version) < 7) return null;
     const { memberSha256, memberBytes, extractorSha256, configurationSha256, projection } = value;
     const row = this.db.prepare(`
-      SELECT m.package_id AS packageId, w.id AS workId
+      SELECT m.package_id AS packageId, w.id AS workId, EXISTS(
+        SELECT 1 FROM historical_assembly_manifest_members other
+        JOIN historical_assembly_manifest_work candidate ON candidate.id=other.work_id
+        WHERE other.package_id=m.package_id AND other.member_name=m.member_name
+          AND (candidate.member_sha256<>w.member_sha256 OR candidate.member_bytes<>w.member_bytes)
+      ) AS conflictingMember
       FROM historical_assembly_manifest_members m JOIN historical_assembly_manifest_work w ON w.id=m.work_id
       WHERE m.package_id=(SELECT min(id) FROM packages WHERE sha256=? AND evidence_sha256=? AND size=? HAVING count(*)=1)
         AND m.member_name=? AND w.id=? AND w.member_sha256=? AND w.member_bytes=?
@@ -402,7 +407,8 @@ export class HistoricalLedger {
         hash(['assembly-manifest-v1', memberSha256, extractorSha256, configurationSha256]), memberSha256, memberBytes,
         extractorSha256, configurationSha256, projection.namespace, projection.elementCount,
         projection.maximumDepth, projection.identityDeclarations, projection.providerElements) as
-      { packageId: string; workId: string } | undefined;
+      { packageId: string; workId: string; conflictingMember: number } | undefined;
+    if (row?.conflictingMember === 1) throw new WinbinError('INTEGRITY_FAILURE', 'Assembly manifest package member identity changed.');
     return row ? { packageId: row.packageId, workId: row.workId, reusedProjection: true } : null;
   }
 
