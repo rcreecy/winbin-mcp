@@ -337,3 +337,7 @@ IDX-004, SEC-005 and V-HIST-01. At b658198, the shared streaming verifier opened
 ## ESC-062 — A bounded CAB directory read could misclassify an unobserved member name
 
 IDX-004 and V-HIST-01. At 2b24345, a valid CAB member name whose terminator fell outside the directory prefix returned an integrity failure. The directory and selected-member readers now report the existing resource-limit outcome when the allowed name search extends beyond the prefix. An unterminated name whose entire allowed search is present still fails integrity. The authored regression checks whole-CAB acceptance, both bounded outcomes, and refusal before data-block reads.
+
+## ESC-063 — Benchmark replay read input digests before checking their count
+
+IDX-004 and V-HIST-01. At 69a4125, the replay verifier could traverse a list larger than the validated benchmark report's input set before rejecting it. It now checks replay cardinality first and validates only the positions covered by the report. The regression verifies that a count mismatch returns INVALID_INPUT before any replay digest is read.

@@ -49,7 +49,8 @@ function revision(value: unknown, label: string): string {
   return value;
 }
 function sameInputs(left: string[], right: string[]): boolean {
-  return left.length === right.length && [...left].sort().every((value, index) => value === [...right].sort()[index]);
+  const expected = [...right].sort();
+  return left.length === expected.length && [...left].sort().every((value, index) => value === expected[index]);
 }
 
 const canonical = (value: Omit<HistoricalBenchmarkRunEnvelope, 'runSha256'>): Buffer => Buffer.from(JSON.stringify(value), 'utf8');
@@ -67,12 +68,16 @@ export function verifyHistoricalBenchmarkRun(value: unknown, anchors: Historical
   if (!replayValue || typeof replayValue !== 'object' || Array.isArray(replayValue)) invalid('Historical benchmark replay is invalid.');
   const replayRoot = replayValue as Record<string, unknown>;
   exact(replayRoot, ['sourceRevision', 'codeSha256', 'configurationSha256', 'schemaSha256', 'inputSha256s', 'outputSha256']);
+  const inputSha256s = replayRoot.inputSha256s;
+  if (!Array.isArray(inputSha256s) || inputSha256s.length !== report.inputs.length) {
+    invalid('Replay input count does not match the benchmark report.');
+  }
   const replay = {
     sourceRevision: revision(replayRoot.sourceRevision, 'Replay source revision'),
     codeSha256: digest(replayRoot.codeSha256, 'Replay code identity'),
     configurationSha256: digest(replayRoot.configurationSha256, 'Replay configuration identity'),
     schemaSha256: digest(replayRoot.schemaSha256, 'Replay schema identity'),
-    inputSha256s: Array.isArray(replayRoot.inputSha256s) ? replayRoot.inputSha256s.map((input, index) => digest(input, `Replay input ${index}`)) : invalid('Replay inputs are invalid.'),
+    inputSha256s: report.inputs.map((_, index) => digest(inputSha256s[index], `Replay input ${index}`)),
     outputSha256: digest(replayRoot.outputSha256, 'Replay output identity'),
   };
   if (replay.sourceRevision !== report.sourceRevision || replay.codeSha256 !== report.codeSha256 ||
