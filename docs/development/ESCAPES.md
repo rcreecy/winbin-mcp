@@ -297,3 +297,7 @@ IDX-004, REP-001 and V-HIST-01. At ffa5010, a stored pair with a missing closure
 ## ESC-052 — Historical benchmark query could be complete without measurement
 
 IDX-004, VER-001 and V-HIST-01. The benchmark run fixture at 40291f7 marked a zero-sample query complete without a latency observation. The report validator now requires a positive sample count and p95 latency for a complete query group. Independently anchored query result digests remain required by the run verifier. Unsupported and partial evidence retains its existing representation. The archived deployment benchmark still verifies as partial.
+
+## ESC-053 — Container profile changes could alter deferred member sizes
+
+IDX-004 and V-HIST-01. At 2f21ff0 a new profile could change a deferred member's declared byte count while keeping the same exact outer container and member name. The closure transaction now requires the same ordered name and byte-count inventory across profiles. It still permits a member to become extracted at its original declared size, with the existing digest and history checks. The authored regression proves deferral and extraction size drift are refused before any ledger change.

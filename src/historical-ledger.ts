@@ -915,7 +915,9 @@ export class HistoricalLedger {
       if (existing) {
         const currentMembers = this.db.prepare('SELECT name,bytes,disposition,sha256,reason,adapter_id,profile_version,parser_result,reuse_state,reacquisition_required FROM container_members WHERE closure_id=? ORDER BY name').all(closureId) as Array<Record<string, unknown>>;
         const incomingMembers = [...closure.members].sort((left, right) => left.name < right.name ? -1 : 1);
-        if (JSON.stringify(incomingMembers.map(member => member.name)) !== JSON.stringify(currentMembers.map(row => row.name))) {
+        const declaredInventory = incomingMembers.map(member => [member.name, member.bytes]);
+        const storedInventory = currentMembers.map(row => [row.name, row.bytes]);
+        if (JSON.stringify(declaredInventory) !== JSON.stringify(storedInventory)) {
           throw new WinbinError('INTEGRITY_FAILURE', 'Conflicting container member inventory requires explicit reconciliation.');
         }
         const archived = this.db.prepare(`

@@ -552,6 +552,14 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     const nextProfile = { adapterId: 'wim-inventory-v2', profileVersion: '2', parserResult: 'inventory-only', reuseState: 'fresh', reacquisitionRequired: true } as const;
     const conflicting = { ...closure, members: [{ ...closure.members[0]!, sha256: 'f'.repeat(64) }, closure.members[1]!] };
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, conflicting, nextProfile), { code: 'INTEGRITY_FAILURE' });
+    const beforeSizeConflict = await readFile(path);
+    const changedDeferredSize = { ...closure, members: [closure.members[0]!, { ...closure.members[1]!, bytes: 1001 }] };
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, changedDeferredSize, nextProfile), { code: 'INTEGRITY_FAILURE' });
+    const changedExtractedSize = { ...changedDeferredSize, members: [closure.members[0]!, {
+      ...changedDeferredSize.members[1]!, disposition: 'extracted' as const, sha256: '4'.repeat(64), reason: null,
+    }] };
+    assert.throws(() => ledger.commitContainerClosure(input.packageSha256, changedExtractedSize, nextProfile), { code: 'INTEGRITY_FAILURE' });
+    assert.deepEqual(await readFile(path), beforeSizeConflict);
     const changedProfile = ledger.commitContainerClosure(input.packageSha256, closure, nextProfile);
     assert.equal(changedProfile.profileVersion, '2');
     const archived = { ...nextProfile, adapterId: 'wim-inventory-v1', profileVersion: '1', reacquisitionRequired: false };
@@ -588,6 +596,13 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     assert.equal(ledger.commitContainerClosure(input.packageSha256, closure, restoreProfile).closureId, first.closureId);
     assert.equal(ledger.containerMembersByProfile(restoreProfile.adapterId, restoreProfile.profileVersion)
       .find(member => member.name === 'test.cab')?.sha256, input.packageSha256);
+
+    const promotedProfile = { ...nextProfile, profileVersion: '6' };
+    const newlyExtracted = { ...closure, members: [closure.members[0]!, { ...closure.members[1]!,
+      disposition: 'extracted' as const, sha256: '4'.repeat(64), reason: null }] };
+    assert.equal(ledger.commitContainerClosure(input.packageSha256, newlyExtracted, promotedProfile).completeness, 'complete');
+    assert.equal(ledger.containerMembersByProfile(promotedProfile.adapterId, promotedProfile.profileVersion)
+      .find(member => member.name === 'payload.psf')?.bytes, closure.members[1]!.bytes);
 
     const alias = new DatabaseSync(path);
     try {
