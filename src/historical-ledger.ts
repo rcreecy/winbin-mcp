@@ -956,8 +956,21 @@ export class HistoricalLedger {
             throw new WinbinError('INTEGRITY_FAILURE', 'Extracted container member bytes conflict with retained evidence.');
           }
         }
-        const oldKey = `${String(existing.adapter_id)}@${String(existing.profile_version)}`;
-        for (const row of currentMembers) this.db.prepare('INSERT OR IGNORE INTO container_member_profiles VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(closureId, String(row.name), oldKey, Number(row.bytes), String(row.disposition), row.sha256 as string | null, row.reason as string | null, String(row.adapter_id), String(row.profile_version), String(row.parser_result), String(row.reuse_state), 1);
+        const oldAdapter = String(existing.adapter_id), oldVersion = String(existing.profile_version);
+        // Plain digests cannot collide with delimiter-bearing legacy keys.
+        const oldKey = oldAdapter.includes('@') || oldVersion.includes('@')
+          ? hash([oldAdapter, oldVersion]) : oldAdapter + '@' + oldVersion;
+        // Recognize an already-archived tuple regardless of how its legacy key was encoded.
+        this.db.prepare(`
+          INSERT INTO container_member_profiles
+          SELECT m.closure_id,m.name,?,m.bytes,m.disposition,m.sha256,m.reason,
+            m.adapter_id,m.profile_version,m.parser_result,m.reuse_state,1
+          FROM container_members m
+          WHERE m.closure_id=? AND NOT EXISTS (
+            SELECT 1 FROM container_member_profiles h WHERE h.closure_id=m.closure_id AND h.name=m.name
+              AND h.adapter_id=m.adapter_id AND h.profile_version=m.profile_version
+          )
+          ORDER BY m.name`).run(oldKey, closureId);
         this.db.prepare('UPDATE container_closures SET member_count=?,extracted_members=?,deferred_members=?,unsupported_members=?,rejected_members=?,extracted_bytes=?,declared_bytes=?,completeness=?,adapter_id=?,profile_version=?,parser_result=?,reuse_state=? WHERE id=?').run(closure.members.length, extractedMembers, deferredMembers, unsupportedMembers, rejectedMembers, extractedBytes, declaredBytes, completeness, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState, closureId);
         for (const member of closure.members) this.db.prepare('UPDATE container_members SET bytes=?,disposition=?,sha256=?,reason=?,adapter_id=?,profile_version=?,parser_result=?,reuse_state=?,reacquisition_required=? WHERE closure_id=? AND name=?').run(member.bytes, member.disposition, member.sha256, member.reason, profile.adapterId, profile.profileVersion, profile.parserResult, profile.reuseState, profile.reacquisitionRequired ? 1 : 0, closureId, member.name);
       } else {

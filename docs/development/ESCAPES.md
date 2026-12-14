@@ -301,3 +301,7 @@ IDX-004, VER-001 and V-HIST-01. The benchmark run fixture at 40291f7 marked a ze
 ## ESC-053 — Container profile changes could alter deferred member sizes
 
 IDX-004 and V-HIST-01. At 2f21ff0 a new profile could change a deferred member's declared byte count while keeping the same exact outer container and member name. The closure transaction now requires the same ordered name and byte-count inventory across profiles. It still permits a member to become extracted at its original declared size, with the existing digest and history checks. The authored regression proves deferral and extraction size drift are refused before any ledger change.
+
+## ESC-054 — Container profile history could drop a distinct profile
+
+IDX-004 and V-HIST-01. At 8702829 two adapter/version pairs containing `@` could produce the same archive key. The second archive silently lost its member record and later reactivation could accept conflicting evidence. Transitions now archive by exact adapter/version tuple, retain existing legacy rows, and give new delimiter-bearing tuples unambiguous keys. The authored regression verifies both histories survive, conflicting reactivation is refused, and replay keeps an existing legacy row without duplicating it.
