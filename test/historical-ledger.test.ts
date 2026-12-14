@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { mkdtemp, readdir, readFile, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, realpath, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, toNamespacedPath } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -811,7 +811,7 @@ test('admits an exact retained servicing-stack member as metadata without artifa
     assert.equal(unreviewed.status, 1);
     assert.equal(unreviewed.stdout, '');
     const beforeReplay = await readFile(path);
-    const missingRoot = join(dirname(path), 'missing-retained-input');
+    const missingRoot = join(await realpath(dirname(path)), 'missing-retained-input');
     const rejectedRoots: Array<{ root: string; code: string; mode: string[] }> = [
       { root: missingRoot, code: 'SNAPSHOT_UNAVAILABLE', mode: [] },
       { root: missingRoot, code: 'SNAPSHOT_UNAVAILABLE', mode: ['--inspect-layout'] },
