@@ -38,16 +38,27 @@ Worker CPU and RSS describe the individual process. Job CPU and committed-memory
 Logical transfers include file handles and pipes. Physical device I/O, workspace high-water storage, warm reuse,
 durable admission, replay after interruption, and CLI/MCP/Core query costs remain unmeasured for this MSU.
 
+The separate schema-2 reports carry the Job Object wall time and family peak committed memory for each phase.
+They leave the family CPU split null. The worker CPU split and family CPU total remain in the tables above.
+Each report binds the reviewed supervisor, worker, result profile, dispatch, attempt and result. Neither report contains raw receipt bodies.
+[Outer inventory benchmark](historical-h3-kb5041585-outer-inventory-benchmark-2026-12-12.json) ·
+[Selected-member benchmark](historical-h3-kb5041585-nested-member-benchmark-2026-12-12.json)
+
 | Private record | SHA-256 |
 | --- | --- |
 | Transfer attempt | `1b6251a46f9bbece8799b28ef71634a3930953374223cfe93b254bbf87d4c6c5` |
 | Transfer completion | `798897f5ac53312779c3dbc6c6696e655eafe2f781f09c0c4737d6124e036aa5` |
 | Outer inventory attempt | `e0d0be042833c2fe40793aaeb6ef72c1cd5340aa9f2af7f390dee231b7689a69` |
 | Outer inventory supervisor | `0bd7d9edb3e12285ce58b5e6e3c974d2f4b5411c3a50bd0b568d3aaf1c60e572` |
+| Outer inventory dispatch configuration | `e4727158680da534a521b4d7be98a1b4362dcc520ffa4f70651de69c3571ed6f` |
+| Outer inventory worker | `f55811fc3f8374b4cb9cabfab4b20069c3f9b6d1c6e8833eed428b6f6291e1b7` |
+| Outer inventory result profile | `8d5c285e94b0afd531adf8d5dfd797a212cc9e2d0acd3da37679d961f3825dd0` |
 | Outer inventory independent review | `a4f6037efaaf7da8490dbce5657c264e50e83aa930b7809d4303102345cc3612` |
 | Outer inventory result | `5693f053d6b55d20f5a372c7e49b047757fa663311dd61e8a6d99ba31384c988` |
 | Selected-member dispatch configuration | `db0ccbfcfc67e615e2723c3b2af1bc67d48ddbeb0692d4aba228e6bf7da71fb1` |
 | Selected-member adapter | `5ee7dc90f39c3319891c0498084ea16a617ebf72e12641b82827bcce79ad51cd` |
+| Selected-member worker | `c32d588e8ca714cc705aeb14502c1f1d25ccb0be6918d737cf7036459246c3ad` |
+| Selected-member result profile | `9b4827ba0b32a1f360b38ef88f15e4c92943554206cd6b9bded37cace2706a21` |
 | Selected-member attempt | `f2a3fbb038f232bb0bda6ae1fa0b8ad704b4e463435491fd08861da182194601` |
 | Selected-member result | `760f6aab2ac25d7036724bc9fca4141db5ccf0b0ca03ff7b15a198dfdfd4b0c7` |
 | Selected-member independent review | `83d74d6ca8483ebbd24b9a6151316db6230e58037ff54c605f6cd65644500dce` |
