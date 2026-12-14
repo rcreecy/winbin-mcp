@@ -69,7 +69,9 @@ function readCabTables(buffer: Buffer, cabinetBytes: number) {
 
 function readCabName(buffer: Buffer, cursor: number, firstData: number) {
   const nameStart = cursor + 16;
-  const nulOffset = buffer.subarray(nameStart, Math.min(firstData, nameStart + 241)).indexOf(0);
+  const nameEnd = Math.min(firstData, nameStart + 241);
+  const nulOffset = buffer.subarray(nameStart, nameEnd).indexOf(0);
+  if (nulOffset < 0 && nameEnd > buffer.length) return limit('CAB file name exceeds the bounded directory prefix.');
   const nul = nulOffset < 0 ? -1 : nameStart + nulOffset;
   if (nul < nameStart || nul >= firstData || nul - nameStart > 240) return fail('CAB file name is unterminated or oversized.');
   const nameBytes = buffer.subarray(nameStart, nul);

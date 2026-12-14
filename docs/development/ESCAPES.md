@@ -333,3 +333,7 @@ IDX-004 and V-HIST-01. At 76fc08b, the read-only membership check could return a
 ## ESC-061 — Offline streaming verification accepted Windows device-namespace paths
 
 IDX-004, SEC-005 and V-HIST-01. At b658198, the shared streaming verifier opened a local authored file through a Windows device-namespace spelling. Direct UNC forms could also reach filesystem lookup before the digest checks. The verifier now requires a drive-qualified resolution on Windows and refuses explicit UNC and device syntax before filesystem access. The local regression checks device-namespace spellings with both slash styles and preserves ordinary drive-path verification. The path check supports the existing offline custody boundary. Host isolation and local drive qualification still govern the input environment.
+
+## ESC-062 — A bounded CAB directory read could misclassify an unobserved member name
+
+IDX-004 and V-HIST-01. At 2b24345, a valid CAB member name whose terminator fell outside the directory prefix returned an integrity failure. The directory and selected-member readers now report the existing resource-limit outcome when the allowed name search extends beyond the prefix. An unterminated name whose entire allowed search is present still fails integrity. The authored regression checks whole-CAB acceptance, both bounded outcomes, and refusal before data-block reads.
