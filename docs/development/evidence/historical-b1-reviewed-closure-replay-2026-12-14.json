@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "retained upstream receipts and disposable ledger copies",
+  "sourceRevision": "f5a9b320de2ec509f240cdf8fb0398a3bf347f67",
+  "node": "v24.24.0",
+  "sqlite": "3.54.1",
+  "commandSha256": "8cf7657e5c52acccf5e26a8f3d0bae022179a6550dad8652c042e169a73c7c4b",
+  "retainedDriverFileSha256": "ecc92c90e57d95ed738de8b682985a6f83eb9ca44d4ada264acf4adff8da7ba1",
+  "operations": [
+    "reject each mismatched receipt hash on a fresh copy",
+    "admit exact reviewed receipts",
+    "replay and repeat with the same pins",
+    "reopen read-only and verify exact profile"
+  ],
+  "packages": [
+    {
+      "kb": "KB5043080",
+      "packageSha256": "3c44b31db08a8fb4be6c52cd2fa1d91b0e00b607d8dbf795e3ca9c15714be927",
+      "inputDatabaseSha256": "ee45c5feb96ca6393e6e66ac64a6de63c60b0e31129fb8e8d3645746b61987df",
+      "closureReceiptSha256": "236f0feeb4003c33113161b08c6e74ddfcf9a7f15df39dfb3baf67719980a944",
+      "adapterReceiptSha256": "8641594c4ae4648e698b1efb2dab062d9b151dd06a094a35995036ba1b0c9720",
+      "closureId": "f270aea50740ac152b8e7cb02d7865c3a81aaccff714b092de279f4a74c6f85b",
+      "sourceSchema": 3,
+      "resultSchema": 8,
+      "resultDatabaseBytes": 299008,
+      "resultDatabaseSha256": "23fdda1f3b9e9733407811fe85675df6af7b6f8bf7f396c5d28e0a14f85ff50f",
+      "readbackSha256": "312fdfb8f470278ed4e3f53ac3118d9d1d8d53b3b4c534a04f26a555d4737cea",
+      "memberCount": 7,
+      "extractedMembers": 5,
+      "deferredMembers": 2,
+      "observations": 13,
+      "wrongPinsRefusedBeforeMigration": true,
+      "replayAndReadbackByteStable": true
+    },
+    {
+      "kb": "KB5048667",
+      "packageSha256": "790ca1491c13f03ff60eafdccb2835558f52ac8bf329ff0a75a21dd3eaf790c6",
+      "inputDatabaseSha256": "3145231758543df9de436c86ac2beef52761bd985e119eabaa091f2ad6c95971",
+      "closureReceiptSha256": "e5269d55ab7b39a1585217e6795941c4b2fc887312bc214fdb9f6538f66d76fd",
+      "adapterReceiptSha256": "c595afda0bd85ebebc7854c61b407a18b241f2288fdfe412b6413c96ff03d4c5",
+      "closureId": "6ce0e2730a2212f59871b3cd4a19ede87fae2e153c5b2b83954852118f666305",
+      "sourceSchema": 3,
+      "resultSchema": 8,
+      "resultDatabaseBytes": 299008,
+      "resultDatabaseSha256": "3485cd15a78b7d8447b58db3271fc1c9746d2d1519bdef257f95c040fb9e0477",
+      "readbackSha256": "e956b7c0b48532db592811d635050f174a0e802af52a51bf8d97bc70f0aadeb2",
+      "memberCount": 7,
+      "extractedMembers": 5,
+      "deferredMembers": 2,
+      "observations": 13,
+      "wrongPinsRefusedBeforeMigration": true,
+      "replayAndReadbackByteStable": true
+    }
+  ],
+  "sourceFilesUnchanged": true,
+  "disposableFilesRemoved": true,
+  "limitations": [
+    "Only the reviewed metadata receipts and two disposable database copies were used. No source package bytes were read or generated.",
+    "Database sizes are logical file lengths. CPU, transient storage, physical I/O and query latency were not measured.",
+    "This verifies closure replay and profile readback for two existing Windows 11 24H2 checkpoint scopes. It does not establish earlier-servicing replay, a new continuity relationship or representative V-HIST-01 acceptance."
+  ]
+}
