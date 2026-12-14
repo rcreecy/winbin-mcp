@@ -1,8 +1,6 @@
-import { createHash } from 'node:crypto';
-import { closeSync, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { z } from 'zod';
 import { HistoricalLedger } from '../src/historical-ledger.js';
-import { parseReviewedEvidenceJson } from '../src/retained-evidence-file.js';
+import { parseReviewedEvidenceJson, readRetainedEvidenceFile } from '../src/retained-evidence-file.js';
 
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
 const component = z.object({ name: z.string(), architecture: z.string(), language: z.string(), publicKeyToken: z.string() });
@@ -34,27 +32,7 @@ const manifestEvidence = z.object({
 });
 
 function readEvidence(path: string, expected: string): unknown {
-  sha.parse(expected);
-  const before = lstatSync(path);
-  if (!before.isFile() || before.nlink !== 1) throw new Error('Expected a private regular evidence file.');
-  const fd = openSync(path, 'r');
-  try {
-    const stat = fstatSync(fd);
-    if (stat.dev !== before.dev || stat.ino !== before.ino || !stat.isFile() || stat.nlink !== 1 ||
-        stat.size < 2 || stat.size > 128 * 1024) throw new Error('Evidence file changed or exceeded its size bound.');
-    const bytes = Buffer.alloc(stat.size + 1);
-    let length = 0;
-    while (length < bytes.length) {
-      const count = readSync(fd, bytes, length, bytes.length - length, length);
-      if (!count) break;
-      length += count;
-    }
-    const evidence = bytes.subarray(0, length);
-    if (length !== stat.size || createHash('sha256').update(evidence).digest('hex') !== expected) {
-      throw new Error('Evidence file does not match the reviewed digest.');
-    }
-    return parseReviewedEvidenceJson(evidence);
-  } finally { closeSync(fd); }
+  return parseReviewedEvidenceJson(readRetainedEvidenceFile(path, 128 * 1024, sha.parse(expected)));
 }
 
 const args = process.argv.slice(2);

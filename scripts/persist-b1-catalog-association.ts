@@ -6,14 +6,16 @@ import { isCanonicalCatalogSha256 } from '../src/catalog-dialog-post.js';
 import { readHistoricalPackage } from '../src/historical-input.js';
 import { HistoricalLedger } from '../src/historical-ledger.js';
 import { historicalCatalogAssociation } from '../src/historical-catalog-association.js';
-import { parseReviewedEvidenceJson } from '../src/retained-evidence-file.js';
+import { assertHistoricalDrivePath, parseReviewedEvidenceJson } from '../src/retained-evidence-file.js';
 
 const [ledgerArg, evidenceArg, evidenceSha256, baselineManifest, descendantManifest] = process.argv.slice(2);
 if (process.argv.length !== 7 || !ledgerArg || !evidenceArg || !evidenceSha256 || !baselineManifest || !descendantManifest) {
   throw new Error('Usage: persist-b1-catalog-association <ledger> <reviewed-association.json> <sha256> <baseline-manifest> <descendant-manifest>');
 }
+assertHistoricalDrivePath(ledgerArg);
 
 async function readReviewedJson(path: string, sha256: string, maxBytes: number): Promise<unknown> {
+  assertHistoricalDrivePath(path);
   const absolutePath = resolve(path);
   const root = await safeRoot(dirname(absolutePath));
   const file = join(root, basename(absolutePath));
