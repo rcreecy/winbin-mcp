@@ -112,7 +112,7 @@ test('Catalog admission leaves missing reviewed input and ledger directories abs
     schemaVersion: 1, pairId: sha, product: 'Windows Server', branch: '24H2', architecture: 'x64',
     sourceRevision: 'a'.repeat(40), detailSha256: sha, evidenceSha256: sha,
     baseline: { updateId: baselineId, outerSha256: sha, captureSha256: sha, manifestSha256: digest(baseline) },
-    descendant: { updateId: descendantId, outerSha256: descendantSha, captureSha256: sha, manifestSha256: digest(descendant) },
+    descendant: { updateId: descendantId, outerSha256: descendantSha, captureSha256: descendantSha, manifestSha256: digest(descendant) },
   }));
   writeFileSync(receiptPath, receipt);
   writeFileSync(baselinePath, baseline);
