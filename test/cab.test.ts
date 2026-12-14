@@ -282,3 +282,25 @@ test('uses previous MSZIP block history for dictionary references', () => {
   unsupportedCompression.writeUInt16LE(3, 42);
   assert.throws(() => measured(unsupportedCompression), { code: 'UNSUPPORTED' });
 });
+
+test('CAB directory classifies a member name cut by the read budget as a resource limit', () => {
+  const name = 'nested.cab';
+  const original = fixture([name]);
+  const sourceFileTable = original.readUInt32LE(16);
+  const sourceData = original.readUInt32LE(36);
+  const padding = cabDirectoryPrefixBytes - sourceData + 1;
+  const cabinet = Buffer.concat([original.subarray(0, sourceFileTable), Buffer.alloc(padding), original.subarray(sourceFileTable)]);
+  cabinet.writeUInt32LE(cabinet.length, 8);
+  cabinet.writeUInt32LE(sourceFileTable + padding, 16);
+  cabinet.writeUInt32LE(sourceData + padding, 36);
+  assert.equal(cabinet[cabDirectoryPrefixBytes], 0, 'name terminator is the first byte outside the prefix');
+  assert.equal(inspectCab(cabinet).files[0]?.name, name);
+  original[sourceData - 1] = 0x61;
+  assert.throws(() => inspectCabDirectory(original, original.length), { code: 'INTEGRITY_FAILURE' });
+
+  const prefix = cabinet.subarray(0, cabDirectoryPrefixBytes);
+  assert.throws(() => inspectCabDirectory(prefix, cabinet.length), { code: 'RESOURCE_LIMIT' });
+  assert.throws(() => measureCabMember(prefix, cabinet.length, 0, () => {
+    assert.fail('bounded member inspection must stop before reading data blocks');
+  }), { code: 'RESOURCE_LIMIT' });
+});
