@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { WinbinError } from '../src/errors.js';
 import { historicalAssemblyManifestResult } from '../src/historical-assembly-manifest.js';
 import { cleanHistoricalAssemblyStage, isHistoricalAssemblyStagePath, stageHistoricalAssemblyInput, withHistoricalAssemblyStage } from '../src/historical-assembly-stage.js';
 import { HistoricalLedger } from '../src/historical-ledger.js';
@@ -13,18 +14,22 @@ import { parserWorkerEnvironment } from '../src/worker-environment.js';
 const args = process.argv.slice(2);
 const mode = args[0]?.startsWith('--') ? args.shift() : undefined;
 const reviewedSha256 = args.pop(), reviewedPath = args.pop();
-const expectedArgs = mode === '--cleanup' ? 3 : 2;
-if ((mode !== undefined && !['--stage', '--cleanup', '--managed'].includes(mode)) || args.length !== expectedArgs ||
+const expectedArgs = mode === '--read-admitted' ? 1 : mode === '--cleanup' ? 3 : 2;
+if ((mode !== undefined && !['--stage', '--cleanup', '--managed', '--read-admitted'].includes(mode)) || args.length !== expectedArgs ||
     !reviewedPath || !reviewedSha256 || !/^[a-f0-9]{64}$/.test(reviewedSha256)) {
   throw new Error([
     'Usage: persist-b1-assembly-manifest [--managed] <ledger> <retained-cab-or-stage> <result> <result-sha256>',
     '       persist-b1-assembly-manifest --stage <parent> <retained-cab> <result> <result-sha256>',
     '       persist-b1-assembly-manifest --cleanup <ledger> <stage> <retained-cab> <result> <result-sha256>',
+    '       persist-b1-assembly-manifest --read-admitted <ledger> <result> <result-sha256>',
   ].join('\n'));
 }
 const [first, second, source] = args;
-if (!first || !second || (mode === '--cleanup' && !source)) throw new Error('Empty path arguments are unsupported.');
-const result = historicalAssemblyManifestResult.parse(JSON.parse(readRetainedEvidenceFile(reviewedPath, 16384, reviewedSha256).toString('utf8')));
+if (!first || (mode !== '--read-admitted' && !second) || (mode === '--cleanup' && !source)) {
+  throw new Error('Empty path arguments are unsupported.');
+}
+const result = historicalAssemblyManifestResult.parse(JSON.parse(
+  new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readRetainedEvidenceFile(reviewedPath, 16384, reviewedSha256))));
 const identity = { resultSha256: reviewedSha256, packageSha256: result.packageSha256, packageBytes: result.packageBytes };
 
 async function reduce(ledgerPath: string, packagePath: string) {
@@ -59,17 +64,24 @@ async function reduce(ledgerPath: string, packagePath: string) {
   finally { ledger.close(); }
 }
 
-if (mode === '--stage') {
-  console.log(JSON.stringify({ stage: await stageHistoricalAssemblyInput(first, second, identity) }));
+if (mode === '--read-admitted') {
+  const ledger = new HistoricalLedger(first, { readOnly: true });
+  try {
+    const receipt = ledger.readAssemblyManifest(result);
+    if (!receipt) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'No exact committed assembly manifest membership.');
+    console.log(JSON.stringify(receipt));
+  } finally { ledger.close(); }
+} else if (mode === '--stage') {
+  console.log(JSON.stringify({ stage: await stageHistoricalAssemblyInput(first, second!, identity) }));
 } else if (mode === '--cleanup') {
-  const receipt = await cleanHistoricalAssemblyStage(second, source!, identity, () => {
+  const receipt = await cleanHistoricalAssemblyStage(second!, source!, identity, () => {
     const ledger = new HistoricalLedger(first, { readOnly: true });
     try { return ledger.hasAssemblyManifest(result); }
     finally { ledger.close(); }
   });
   console.log(JSON.stringify(receipt));
 } else {
-  const receipt = mode === '--managed' ? await withHistoricalAssemblyStage(second, identity, input => reduce(first, input)) :
-    await reduce(first, second);
+  const receipt = mode === '--managed' ? await withHistoricalAssemblyStage(second!, identity, input => reduce(first, input)) :
+    await reduce(first, second!);
   console.log(JSON.stringify(receipt));
 }
