@@ -383,11 +383,17 @@ export class HistoricalLedger {
 
   /** Check the exact committed projection and package membership without opening a writer. */
   hasAssemblyManifest(input: unknown): boolean {
+    return this.readAssemblyManifest(input) !== null;
+  }
+
+  /** Return the admission receipt when the exact projection and membership are already committed. */
+  readAssemblyManifest(input: unknown) {
     const value = historicalAssemblyManifestResult.parse(input);
-    if (Number(this.db.prepare('PRAGMA user_version').get()?.user_version) < 7) return false;
+    if (Number(this.db.prepare('PRAGMA user_version').get()?.user_version) < 7) return null;
     const { memberSha256, memberBytes, extractorSha256, configurationSha256, projection } = value;
-    return Boolean(this.db.prepare(`
-      SELECT 1 FROM historical_assembly_manifest_members m JOIN historical_assembly_manifest_work w ON w.id=m.work_id
+    const row = this.db.prepare(`
+      SELECT m.package_id AS packageId, w.id AS workId
+      FROM historical_assembly_manifest_members m JOIN historical_assembly_manifest_work w ON w.id=m.work_id
       WHERE m.package_id=(SELECT min(id) FROM packages WHERE sha256=? AND evidence_sha256=? AND size=? HAVING count(*)=1)
         AND m.member_name=? AND w.id=? AND w.member_sha256=? AND w.member_bytes=?
         AND w.extractor_sha256=? AND w.configuration_sha256=? AND w.namespace=? AND w.element_count=?
@@ -395,7 +401,9 @@ export class HistoricalLedger {
       .get(value.packageSha256, value.sourceEvidenceSha256, value.packageBytes, value.memberName,
         hash(['assembly-manifest-v1', memberSha256, extractorSha256, configurationSha256]), memberSha256, memberBytes,
         extractorSha256, configurationSha256, projection.namespace, projection.elementCount,
-        projection.maximumDepth, projection.identityDeclarations, projection.providerElements));
+        projection.maximumDepth, projection.identityDeclarations, projection.providerElements) as
+      { packageId: string; workId: string } | undefined;
+    return row ? { packageId: row.packageId, workId: row.workId, reusedProjection: true } : null;
   }
 
   /** Validate the source membership and retained projection before starting a writer. */

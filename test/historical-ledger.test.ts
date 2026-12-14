@@ -885,10 +885,25 @@ test('assembly-manifest projection reuses content while preserving exact package
     projection: { namespace: 'urn:schemas-microsoft-com:asm.v3', elementCount: 3, maximumDepth: 2, identityDeclarations: 1, providerElements: 0 } };
   const first = { ...subject, packageSha256: input.packageSha256, sourceEvidenceSha256: input.sourceEvidenceSha256 };
   const second = { ...subject, packageSha256: other.packageSha256, sourceEvidenceSha256: other.sourceEvidenceSha256 };
+  const command = fileURLToPath(new URL('../scripts/persist-b1-assembly-manifest.js', import.meta.url));
+  const reviewedPath = join(dirname(path), 'reviewed.json');
+  async function readAdmitted(value: typeof first) {
+    const bytes = Buffer.from(JSON.stringify(value));
+    await writeFile(reviewedPath, bytes);
+    return spawnSync(process.execPath, [
+      command, '--read-admitted', path, reviewedPath, createHash('sha256').update(bytes).digest('hex'),
+    ], { encoding: 'utf8', timeout: 15_000 });
+  }
   const admitted = ledger.commitAssemblyManifest(first);
   assert.equal(admitted.reusedProjection, false);
   assert(ledger.hasAssemblyManifest(first));
   assert(!ledger.hasAssemblyManifest(second));
+  const beforeMembership = await readFile(path);
+  const missing = await readAdmitted(second);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /No exact committed assembly manifest membership/);
+  assert.equal(missing.stdout, '');
+  assert.deepEqual(await readFile(path), beforeMembership);
   const shared = ledger.commitAssemblyManifest(second);
   assert.equal(shared.workId, admitted.workId);
   assert.notEqual(shared.packageId, admitted.packageId);
@@ -899,6 +914,10 @@ test('assembly-manifest projection reuses content while preserving exact package
   ledger.close();
 
   const before = await readFile(path);
+  const readback = await readAdmitted(second);
+  assert.equal(readback.status, 0, readback.stderr);
+  assert.deepEqual(JSON.parse(readback.stdout), shared);
+  assert.deepEqual(await readFile(path), before);
   const readonly = new HistoricalLedger(path, { readOnly: true });
   try {
     assert(readonly.hasAssemblyManifest(second));
