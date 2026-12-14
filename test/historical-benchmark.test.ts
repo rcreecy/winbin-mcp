@@ -31,3 +31,16 @@ test('benchmark report rejects digest drift and unsupported fields', () => {
   assert.throws(() => verifyHistoricalBenchmarkReport({ ...report(), reportSha256: '0'.repeat(64) }), { code: 'INVALID_INPUT' });
   assert.throws(() => verifyHistoricalBenchmarkReport({ ...report(), extra: true }), { code: 'INVALID_INPUT' });
 });
+
+test('version 2 preserves unmeasured counters and fractional query timing in partial evidence', () => {
+  const query = { ...partialGroup(), group: 'query', failure: 'CPU and storage were unmeasured.',
+    metrics: { ...partialGroup().metrics, samples: 30, wallMs: null, cpuUserMicros: null, cpuSystemMicros: null,
+      peakCommitBytes: null, transientBytes: null, outputBytes: null, queryP95Ms: 0.1927 } };
+  const evidence = verifyHistoricalBenchmarkReport(report({ schemaVersion: 2, groups: [query] }));
+  assert.deepEqual(evidence.groups[0], query);
+  assert.throws(() => verifyHistoricalBenchmarkReport(report({ groups: [query] })), { code: 'INVALID_INPUT' });
+  assert.throws(() => verifyHistoricalBenchmarkReport(report({ schemaVersion: 2,
+    groups: [{ ...query, status: 'complete', failure: null }] })), { code: 'INVALID_INPUT' });
+  assert.throws(() => verifyHistoricalBenchmarkReport(report({ schemaVersion: 2,
+    groups: [{ ...query, metrics: { ...query.metrics, samples: 0 } }] })), { code: 'INVALID_INPUT' });
+});
