@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
 import { WinbinError } from './errors.js';
+import { cabDirectoryPrefixBytes, inspectCabDirectory } from './cab.js';
 
 const maxFileBytes = 2 * 1024 ** 3;
 const readBufferBytes = 1024 ** 2;
@@ -26,6 +27,16 @@ function integrity(): never {
 
 /** Hash retained data; the caller supplies the independent expected outer and range digests. */
 export function verifyHistoricalFile(path: string, expected: FileIdentity, ranges: readonly FileRangeIdentity[]) {
+  return verifyFile(path, expected, ranges, false).identity;
+}
+
+/** Return directory declarations only, from the same bytes used to verify the expected parent digest. */
+export function verifyHistoricalCabDirectory(path: string, expected: FileIdentity) {
+  const { identity, prefix } = verifyFile(path, expected, [], true);
+  return { ...identity, inventory: inspectCabDirectory(prefix, identity.bytes) };
+}
+
+function verifyFile(path: string, expected: FileIdentity, ranges: readonly FileRangeIdentity[], includeCabPrefix: boolean) {
   if (!validIdentity(expected) || expected.bytes > maxFileBytes || ranges.length > 16) {
     throw new WinbinError('INVALID_INPUT', 'Historical file identity is outside the supported envelope.');
   }
@@ -44,6 +55,7 @@ export function verifyHistoricalFile(path: string, expected: FileIdentity, range
   try {
     if (!sameFile(before, fstatSync(fd, { bigint: true }))) return integrity();
     const buffer = Buffer.alloc(readBufferBytes);
+    const prefix = Buffer.alloc(includeCabPrefix ? Math.min(cabDirectoryPrefixBytes, expected.bytes) : 0);
     const outer = createHash('sha256');
     const reviewed = ranges.map(range => ({ range, hash: createHash('sha256') }));
     let position = 0;
@@ -53,6 +65,7 @@ export function verifyHistoricalFile(path: string, expected: FileIdentity, range
       if (!length) return integrity();
       outer.update(buffer.subarray(0, length));
       const chunkEnd = position + length;
+      if (position < prefix.length) buffer.copy(prefix, position, 0, Math.min(length, prefix.length - position));
       while (next < reviewed.length) {
         const { range, hash } = reviewed[next]!;
         if (range.offset >= chunkEnd) break;
@@ -67,7 +80,8 @@ export function verifyHistoricalFile(path: string, expected: FileIdentity, range
         outer.digest('hex') !== expected.sha256 || reviewed.some(({ range, hash }) => hash.digest('hex') !== range.sha256)) {
       return integrity();
     }
-    return { bytes: expected.bytes, sha256: expected.sha256, ranges: ranges.map(({ offset, bytes, sha256 }) => ({ offset, bytes, sha256 })),
-      readBufferBytes };
+    const identity = { bytes: expected.bytes, sha256: expected.sha256,
+      ranges: ranges.map(({ offset, bytes, sha256 }) => ({ offset, bytes, sha256 })), readBufferBytes };
+    return { identity, prefix };
   } finally { closeSync(fd); }
 }

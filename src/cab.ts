@@ -26,18 +26,16 @@ function checksum(buffer: Buffer, seed = 0): number {
   return (result ^ remainder) >>> 0;
 }
 
-/** Inventory a bounded, standalone CAB without decompressing or executing content. */
-function parseCab(buffer: Buffer, allowOpaqueLzx = false): ParsedCab {
-  const fail = (message: string): never => {
-    throw new WinbinError('INTEGRITY_FAILURE', message);
-  };
-  const limit = (message: string): never => {
-    throw new WinbinError('RESOURCE_LIMIT', message);
-  };
-  if (!Buffer.isBuffer(buffer)) throw new WinbinError('INVALID_INPUT', 'CAB input must be a Buffer.');
-  if (buffer.length > MAX_EXPANDED_BYTES) return limit('CAB input exceeds 64 MiB.');
+const fail = (message: string): never => {
+  throw new WinbinError('INTEGRITY_FAILURE', message);
+};
+const limit = (message: string): never => {
+  throw new WinbinError('RESOURCE_LIMIT', message);
+};
+
+function readCabTables(buffer: Buffer, cabinetBytes: number) {
   if (buffer.length < 36 || buffer.toString('ascii', 0, 4) !== 'MSCF') return fail('Missing CAB header.');
-  if (buffer.readUInt32LE(8) !== buffer.length) return fail('CAB size does not match the input.');
+  if (buffer.readUInt32LE(8) !== cabinetBytes) return fail('CAB size does not match the input.');
   if ([4, 12, 20].some(offset => buffer.readUInt32LE(offset) !== 0)) return fail('CAB reserved fields must be zero.');
   if (buffer[24] !== 3 || buffer[25] !== 1) throw new WinbinError('UNSUPPORTED', 'Only CAB version 1.3 is supported.');
   const flags = buffer.readUInt16LE(30);
@@ -61,9 +59,35 @@ function parseCab(buffer: Buffer, allowOpaqueLzx = false): ParsedCab {
   if (folders > 64 || fileCount > 512) return limit('CAB exceeds 64 folders or 512 files.');
   const folderTableEnd = folderTableStart + folders * (8 + folderReserve);
   const fileTableStart = buffer.readUInt32LE(16);
-  if (folderTableEnd > buffer.length || fileTableStart < folderTableEnd || fileTableStart >= buffer.length) {
+  if (folderTableEnd > buffer.length || fileTableStart < folderTableEnd || fileTableStart >= cabinetBytes) {
     return fail('CAB table offsets are outside the input.');
   }
+  return { folders, fileCount, folderTableStart, folderReserve, fileTableStart, dataReserve };
+}
+
+function readCabName(buffer: Buffer, cursor: number, firstData: number) {
+  const nameStart = cursor + 16;
+  const nulOffset = buffer.subarray(nameStart, Math.min(firstData, nameStart + 241)).indexOf(0);
+  const nul = nulOffset < 0 ? -1 : nameStart + nulOffset;
+  if (nul < nameStart || nul >= firstData || nul - nameStart > 240) return fail('CAB file name is unterminated or oversized.');
+  const nameBytes = buffer.subarray(nameStart, nul);
+  if (nameBytes.length === 0 || nameBytes.some(byte => byte < 32 || byte > 126)) return fail('CAB file name must be nonempty printable ASCII.');
+  const name = nameBytes.toString('ascii');
+  const segments = name.replaceAll('\\', '/').split('/');
+  if (segments.some(segment => segment === '' || segment === '.' || segment === '..'
+    || /[:*?"<>|]/.test(segment) || /[. ]$/.test(segment)
+    || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(segment))) {
+    return fail('CAB file name is unsafe.');
+  }
+  const normalizedName = segments.join('/').toLowerCase();
+  return { name, normalizedName, nul };
+}
+
+/** Inventory a bounded, standalone CAB without decompressing or executing content. */
+function parseCab(buffer: Buffer, allowOpaqueLzx = false): ParsedCab {
+  if (!Buffer.isBuffer(buffer)) throw new WinbinError('INVALID_INPUT', 'CAB input must be a Buffer.');
+  if (buffer.length > MAX_EXPANDED_BYTES) return limit('CAB input exceeds 64 MiB.');
+  const { folders, fileCount, folderTableStart, folderReserve, fileTableStart, dataReserve } = readCabTables(buffer, buffer.length);
   const folderData: CabFolder[] = [];
   let totalDataBlocks = 0;
   let totalFolderBytes = 0;
@@ -126,19 +150,7 @@ function parseCab(buffer: Buffer, allowOpaqueLzx = false): ParsedCab {
     if (folder >= folders) return fail('CAB file refers to an invalid folder.');
     if (size > MAX_FILE_BYTES) return limit('CAB file exceeds 32 MiB.');
     if (offset + size > folderData[folder]!.expanded) return fail('CAB file exceeds its folder data.');
-    const nameStart = cursor + 16;
-    const nul = buffer.indexOf(0, nameStart);
-    if (nul < nameStart || nul >= firstData || nul - nameStart > 240) return fail('CAB file name is unterminated or oversized.');
-    const nameBytes = buffer.subarray(nameStart, nul);
-    if (nameBytes.length === 0 || nameBytes.some(byte => byte < 32 || byte > 126)) return fail('CAB file name must be nonempty printable ASCII.');
-    const name = nameBytes.toString('ascii');
-    const segments = name.replaceAll('\\', '/').split('/');
-    if (segments.some(segment => segment === '' || segment === '.' || segment === '..'
-      || /[:*?"<>|]/.test(segment) || /[. ]$/.test(segment)
-      || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(segment))) {
-      return fail('CAB file name is unsafe.');
-    }
-    const normalizedName = segments.join('/').toLowerCase();
+    const { name, normalizedName, nul } = readCabName(buffer, cursor, firstData);
     if (names.has(normalizedName)) return fail('CAB contains duplicate file names.');
     names.add(normalizedName);
     expandedBytes += size;
@@ -151,6 +163,55 @@ function parseCab(buffer: Buffer, allowOpaqueLzx = false): ParsedCab {
   }
   if (cursor > firstData) return fail('CAB file table overlaps data.');
   return { files, expandedBytes, folders, folderData, offsets };
+}
+
+export const cabDirectoryPrefixBytes = 64 * 1024;
+const maxCabDirectoryBytes = 2 * 1024 ** 3;
+const maxDirectoryEntries = 16;
+
+/** Interpret directory declarations from an independently verified file prefix without inspecting data blocks. */
+export function inspectCabDirectory(prefix: Buffer, fileBytes: number) {
+  if (!Number.isSafeInteger(fileBytes) || fileBytes < 36 || fileBytes > maxCabDirectoryBytes ||
+      !Buffer.isBuffer(prefix) || prefix.length !== Math.min(fileBytes, cabDirectoryPrefixBytes)) {
+    throw new WinbinError('INVALID_INPUT', 'Invalid bounded CAB directory input.');
+  }
+  const cabinetBytes = prefix.readUInt32LE(8);
+  if (cabinetBytes < 36 || cabinetBytes > fileBytes) return fail('Declared CAB extent is outside the verified file.');
+  const { folders, fileCount, folderTableStart, folderReserve, fileTableStart } = readCabTables(prefix, cabinetBytes);
+  if (folders > maxDirectoryEntries || fileCount > maxDirectoryEntries) return limit('CAB directory exceeds the inventory entry limit.');
+  const folderDeclarations = [];
+  let firstData = cabinetBytes;
+  for (let folder = 0; folder < folders; folder++) {
+    const entry = folderTableStart + folder * (8 + folderReserve);
+    const start = prefix.readUInt32LE(entry);
+    if (start < fileTableStart || start > cabinetBytes) return fail('CAB folder data offset is invalid.');
+    firstData = Math.min(firstData, start);
+    folderDeclarations.push({ compressionCode: prefix.readUInt16LE(entry + 6), declaredDataBlocks: prefix.readUInt16LE(entry + 4) });
+  }
+  const members = [];
+  const names = new Set<string>();
+  let cursor = fileTableStart;
+  let declaredTotal = 0;
+  for (let ordinal = 0; ordinal < fileCount; ordinal++) {
+    if (cursor > firstData - 17) return fail('Truncated CAB file table.');
+    if (cursor > prefix.length - 17) return limit('CAB file table exceeds the bounded directory prefix.');
+    const declaredBytes = prefix.readUInt32LE(cursor);
+    const offset = prefix.readUInt32LE(cursor + 4);
+    const folder = prefix.readUInt16LE(cursor + 8);
+    if (folder >= 0xfffd) throw new WinbinError('UNSUPPORTED', 'Spanning CAB files are unsupported.');
+    if (folder >= folders) return fail('CAB file refers to an invalid folder.');
+    declaredTotal += declaredBytes;
+    if (declaredTotal > maxCabDirectoryBytes || offset + declaredBytes > maxCabDirectoryBytes) {
+      return limit('CAB member declarations exceed the supported aggregate or offset bound.');
+    }
+    const { normalizedName, nul } = readCabName(prefix, cursor, firstData);
+    if (names.has(normalizedName)) return fail('CAB contains duplicate file names.');
+    names.add(normalizedName);
+    const kind = normalizedName.endsWith('.cab') ? 'cab' : normalizedName.endsWith('.psf') ? 'psf' : 'other';
+    members.push({ ordinal, folder, folderOffset: offset, declaredBytes, kind });
+    cursor = nul + 1;
+  }
+  return { profile: 'cab-directory-v1', cabinetBytes, trailingBytes: fileBytes - cabinetBytes, folders: folderDeclarations, members };
 }
 
 export function inspectCab(buffer: Buffer): CabInventory {
