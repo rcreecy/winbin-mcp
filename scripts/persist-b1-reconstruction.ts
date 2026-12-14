@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { closeSync, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { z } from 'zod';
 import { HistoricalLedger } from '../src/historical-ledger.js';
+import { parseReviewedEvidenceJson } from '../src/retained-evidence-file.js';
 
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
 const component = z.object({ name: z.string(), architecture: z.string(), language: z.string(), publicKeyToken: z.string() });
@@ -52,7 +53,7 @@ function readEvidence(path: string, expected: string): unknown {
     if (length !== stat.size || createHash('sha256').update(evidence).digest('hex') !== expected) {
       throw new Error('Evidence file does not match the reviewed digest.');
     }
-    return JSON.parse(evidence.toString('utf8')) as unknown;
+    return parseReviewedEvidenceJson(evidence);
   } finally { closeSync(fd); }
 }
 

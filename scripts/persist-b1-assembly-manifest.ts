@@ -8,7 +8,7 @@ import { WinbinError } from '../src/errors.js';
 import { historicalAssemblyManifestResult } from '../src/historical-assembly-manifest.js';
 import { cleanHistoricalAssemblyStage, isHistoricalAssemblyStagePath, stageHistoricalAssemblyInput, withHistoricalAssemblyStage } from '../src/historical-assembly-stage.js';
 import { HistoricalLedger } from '../src/historical-ledger.js';
-import { readRetainedEvidenceFile } from '../src/retained-evidence-file.js';
+import { parseReviewedEvidenceJson, readRetainedEvidenceFile } from '../src/retained-evidence-file.js';
 import { parserWorkerEnvironment } from '../src/worker-environment.js';
 
 const args = process.argv.slice(2);
@@ -28,8 +28,8 @@ const [first, second, source] = args;
 if (!first || (mode !== '--read-admitted' && !second) || (mode === '--cleanup' && !source)) {
   throw new Error('Empty path arguments are unsupported.');
 }
-const result = historicalAssemblyManifestResult.parse(JSON.parse(
-  new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readRetainedEvidenceFile(reviewedPath, 16384, reviewedSha256))));
+const result = historicalAssemblyManifestResult.parse(
+  parseReviewedEvidenceJson(readRetainedEvidenceFile(reviewedPath, 16384, reviewedSha256)));
 const identity = { resultSha256: reviewedSha256, packageSha256: result.packageSha256, packageBytes: result.packageBytes };
 
 async function reduce(ledgerPath: string, packagePath: string) {

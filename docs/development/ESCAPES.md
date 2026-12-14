@@ -309,3 +309,7 @@ IDX-004 and V-HIST-01. At 8702829 two adapter/version pairs containing `@` could
 ## ESC-055 — Historical profile readback omitted archived members
 
 IDX-004 and V-HIST-01. At d860367, querying an exact profile after a transition returned an empty result even though its member observations remained in the archive. The read-only ledger query now returns the archived observations with their stored reuse and reacquisition fields. A reactivated profile returns its current rows once per member. The ordering and row limit apply across both sources. On the [reviewed KB5043080 ledger](evidence/historical-b1-ledger-entrypoint-2026-12-08.json), the query returned seven archived v1 and seven active v2 rows with matching inventory and dispositions. The ledger hash remained unchanged. This proves scoped readback of existing observations.
+
+## ESC-056 — B1 admission decoded malformed reviewed JSON with replacement characters
+
+IDX-004 and REP-001. At b46855c, the Catalog association and reconstruction commands could parse malformed UTF-8 in digest-matching metadata. Both commands now use the same strict JSON decoder as assembly-manifest admission and refuse malformed bytes before opening the ledger. The authored regression covers each entry point. The [reviewed reconstruction inputs](evidence/historical-b1-reconstruction-ledger-2026-12-11.json) reproduced the same UpdateAgent pair and byte-stable replay on a disposable metadata ledger. No reconstruction worker or source package participated in the check.
