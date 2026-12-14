@@ -87,3 +87,53 @@ test('reconstruction and Catalog admission check Windows paths before filesystem
     assert(!existsSync(ledger));
   }
 });
+
+test('Catalog admission leaves missing reviewed input and ledger directories absent', t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'winbin-b1-existing-input-')));
+  const receiptPath = join(root, 'association.json');
+  const baselinePath = join(root, 'baseline.json');
+  const descendantPath = join(root, 'descendant.json');
+  const absentParent = join(root, 'missing');
+  t.after(() => {
+    for (const path of [receiptPath, baselinePath, descendantPath]) rmSync(path, { force: true });
+    rmdirSync(root);
+  });
+
+  const baselineId = '12345678-1234-4234-8234-123456789abc';
+  const descendantId = '12345678-1234-4234-8234-123456789abd';
+  const descendantSha = 'b'.repeat(64);
+  const declaration = (updateId: string, digests: string[]) => Buffer.from(JSON.stringify({
+    schemaVersion: 1, classification: 'declared', updateId, payloadDownloaded: false, upstreamCodeEvaluated: false,
+    files: digests.map(value => ({ sha256: Buffer.from(value, 'hex').toString('base64') })),
+  }));
+  const baseline = declaration(baselineId, [sha]);
+  const descendant = declaration(descendantId, [sha, descendantSha]);
+  const receipt = Buffer.from(JSON.stringify({
+    schemaVersion: 1, pairId: sha, product: 'Windows Server', branch: '24H2', architecture: 'x64',
+    sourceRevision: 'a'.repeat(40), detailSha256: sha, evidenceSha256: sha,
+    baseline: { updateId: baselineId, outerSha256: sha, captureSha256: sha, manifestSha256: digest(baseline) },
+    descendant: { updateId: descendantId, outerSha256: descendantSha, captureSha256: sha, manifestSha256: digest(descendant) },
+  }));
+  writeFileSync(receiptPath, receipt);
+  writeFileSync(baselinePath, baseline);
+  writeFileSync(descendantPath, descendant);
+
+  const ledger = join(root, 'ledger.sqlite');
+  const receiptDigest = digest(receipt);
+  for (const args of [
+    [ledger, join(absentParent, 'association.json'), receiptDigest, baselinePath, descendantPath],
+    [ledger, receiptPath, receiptDigest, join(absentParent, 'baseline.json'), descendantPath],
+    [ledger, receiptPath, receiptDigest, baselinePath, join(absentParent, 'descendant.json')],
+    [join(absentParent, 'ledger.sqlite'), receiptPath, receiptDigest, baselinePath, descendantPath],
+  ]) {
+    const run = spawnSync(process.execPath, [join('dist', 'scripts', 'persist-b1-catalog-association.js'), ...args],
+      { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
+    assert.equal(run.error, undefined);
+    assert.equal(run.status, 1);
+    assert.equal(run.stdout, '');
+    assert.match(run.stderr, /An existing input directory is required/);
+    assert.match(run.stderr, /SNAPSHOT_UNAVAILABLE/);
+    assert(!existsSync(absentParent));
+    assert(!existsSync(ledger));
+  }
+});

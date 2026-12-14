@@ -67,15 +67,22 @@ export function verifyCandidate(bytes: Buffer, candidate: Candidate): PeObservat
   return actual;
 }
 
-export async function safeRoot(root: string): Promise<string> {
+export async function safeRoot(root: string, { createMissing = true }: { createMissing?: boolean } = {}): Promise<string> {
   const absolute = resolve(root);
   let current = parse(absolute).root;
   for (const part of absolute.slice(current.length).split(/[\\/]/).filter(Boolean)) {
     current = join(current, part);
-    try { await mkdir(current, { mode: 0o700 }); } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    if (createMissing) {
+      try { await mkdir(current, { mode: 0o700 }); } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      }
     }
-    const stat = await lstat(current);
+    const stat = await lstat(current).catch((error: NodeJS.ErrnoException) => {
+      if (!createMissing && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) {
+        throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'An existing input directory is required.');
+      }
+      throw error;
+    });
     if (stat.isSymbolicLink() || !stat.isDirectory()) throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe cache directory');
   }
   // Windows short names can resolve to a different spelling of the same directory.
