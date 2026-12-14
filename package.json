@@ -38,6 +38,7 @@
     "experiment:m4-trust": "npm run build && node dist/scripts/m4-trust.js",
     "cli": "node dist/src/cli.js",
     "maintain": "npm run build && node dist/scripts/maintain.js",
+    "check:dependencies": "npm run build && node dist/scripts/check-dependency-freshness.js",
     "release:evidence": "npm run build && node dist/scripts/release-evidence.js"
   },
   "devDependencies": {

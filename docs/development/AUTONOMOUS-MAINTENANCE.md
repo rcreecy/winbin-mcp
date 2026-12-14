@@ -28,6 +28,8 @@ Initial acceptance targets, pending calibration before production activation:
 
 Adopt exact intervals and escalation thresholds in independently approved standing policy after measured runs. Changed thresholds require policy review and cannot convert earlier misses into passes.
 
+After building, run `node dist/scripts/check-dependency-freshness.js --live` for a read-only repository health observation. It binds the report to the exact `package-lock.json`, checks every supported public registry pin against npm's `latest` tag and reports direct and transitive entries separately. A different tag is a review candidate. Unavailable responses and out-of-scope entries make the observation incomplete. The explicit local check supplies evidence for schedule design. Recurring workflow authorization and observation remain separate. [npm distribution tags](https://docs.npmjs.com/cli/commands/npm-dist-tag)
+
 ## Milestone transition and proof
 
 | Milestone | Existing bounded evidence and production change | Required production proof |
