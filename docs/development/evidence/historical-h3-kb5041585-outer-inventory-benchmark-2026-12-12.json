@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 2,
+  "sourceRevision": "d0b98893d6e0220485ec0b6463c0889a98da606c",
+  "codeSha256": "5e1d62bf81a78ae8313f58b10af7cec8e9d4aa11add6689dc9e2b9f6a3ea67b9",
+  "configurationSha256": "e4727158680da534a521b4d7be98a1b4362dcc520ffa4f70651de69c3571ed6f",
+  "schemaSha256": "8d5c285e94b0afd531adf8d5dfd797a212cc9e2d0acd3da37679d961f3825dd0",
+  "inputs": [
+    {
+      "role": "verified-parent",
+      "kind": "KB5041585 Windows 11 23H2 x64 MSU",
+      "sha256": "98468e49abc8be5413e304f08a21e26558d7dd5ecf56a3863f874dce62bca1a3",
+      "bytes": 768099976,
+      "evidenceSha256": "798897f5ac53312779c3dbc6c6696e655eafe2f781f09c0c4737d6124e036aa5"
+    },
+    {
+      "role": "independent-review",
+      "kind": "accepted private execution review",
+      "sha256": "a4f6037efaaf7da8490dbce5657c264e50e83aa930b7809d4303102345cc3612",
+      "bytes": 633,
+      "evidenceSha256": "a4f6037efaaf7da8490dbce5657c264e50e83aa930b7809d4303102345cc3612"
+    },
+    {
+      "role": "attempt-record",
+      "kind": "private first-pass attempt metadata",
+      "sha256": "e0d0be042833c2fe40793aaeb6ef72c1cd5340aa9f2af7f390dee231b7689a69",
+      "bytes": 400,
+      "evidenceSha256": "a4f6037efaaf7da8490dbce5657c264e50e83aa930b7809d4303102345cc3612"
+    },
+    {
+      "role": "result-record",
+      "kind": "private first-pass result metadata",
+      "sha256": "5693f053d6b55d20f5a372c7e49b047757fa663311dd61e8a6d99ba31384c988",
+      "bytes": 1973,
+      "evidenceSha256": "a4f6037efaaf7da8490dbce5657c264e50e83aa930b7809d4303102345cc3612"
+    }
+  ],
+  "groups": [
+    {
+      "group": "identity",
+      "status": "partial",
+      "metrics": {
+        "samples": 1,
+        "wallMs": 2109.2806,
+        "cpuUserMicros": null,
+        "cpuSystemMicros": null,
+        "peakCommitBytes": 23322624,
+        "transientBytes": null,
+        "outputBytes": null,
+        "queryP95Ms": null,
+        "cacheHits": null,
+        "cacheMisses": null,
+        "cleanupFailures": null,
+        "deferred": null,
+        "failed": null
+      },
+      "failure": "Only the first-pass process-family duration and peak committed bytes are represented here. Workspace, durable output, reuse and query measurements are unavailable."
+    }
+  ],
+  "skewFixture": false,
+  "malformedFixture": false,
+  "limitations": [
+    "This report describes one outer-directory inventory on the independently verified MSU. The two first-pass phases retain separate measurements.",
+    "The code digest uses compact JSON with supervisorSha256, workerSha256, profileSha256 and outerProfileSha256 in that order. The final key is null for the standalone outer profile.",
+    "The configuration digest identifies the reviewed dispatch. The schema digest identifies the reviewed module defining the versioned worker result projection.",
+    "The Job Object reports total family CPU and logical transfers in the source receipt. It does not report a family CPU split. Worker CPU, RSS and stdout describe a different measurement scope.",
+    "The outer directory describes seven declared members. Their declarations do not verify member identity, installed applicability or historical continuity.",
+    "The source receipts remain private. This metadata report records no ledger admission, replay, new execution, source retention or integrated V-HIST-01 acceptance."
+  ],
+  "reportSha256": "f5186c4ba1ece0ab3ddad39cddf682e0c17799ca677923f44ee3748e486fd25e"
+}
