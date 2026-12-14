@@ -325,3 +325,7 @@ IDX-003, IDX-004 and V-HIST-01. At 212832d, the Catalog declaration projector co
 ## ESC-059 — Staging could report reuse with an unresolved partial file
 
 IDX-004 and V-HIST-01. At 3c53359, a valid committed file could yield a successful reuse receipt while the custody directory still held an unresolved staging file. The offline stage command now refuses under the existing workspace lock and preserves both files. An authored fixture verifies refusal and ordinary verified reuse after the fixture's own staging marker is removed. Legacy custody and attempt accounting remain separate.
+
+## ESC-060 — Assembly-manifest readback could accept conflicting member identities
+
+IDX-004 and V-HIST-01. At 76fc08b, the read-only membership check could return an exact committed projection despite conflicting stored bytes for the same package member. That check also guards assembly staging cleanup. The exact lookup now checks for conflicting member digests and sizes in the same SQLite statement and refuses the record. An authored ledger regression verifies that the supported readback emits no successful receipt, the ledger bytes remain unchanged, and the same member name in another package remains readable. No source payload or custody operation was needed.
