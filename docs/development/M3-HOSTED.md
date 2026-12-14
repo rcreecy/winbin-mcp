@@ -50,7 +50,7 @@ Two fresh local restores on Node 24.24.0 reconstructed that same one-observation
 
 Retry by a new manual dispatch or rerun of the whole workflow, so a fresh claim is obtained. Rerunning an isolated worker/reducer with an old owner fails closed. If finalization cannot complete, the durable processing claim remains visible and recovery requires a verified terminal owner. Local user maintenance keeps its explicit stale-file-lock inspection policy.
 
-The registry still contains one independently sourced package; upstream revision and historical denominators remain unknown. Scheduled discovery, broader registry acquisition, multiple workers/shards and public reduction/publication are deferred. M4 still requires approved distribution rights, publication provenance, trusted bootstrap and actual clean-client verification. Neither an authored workflow nor a local simulation constitutes remote acceptance; RESEARCH/STATE record actual run evidence separately.
+The registry still contains one independently sourced package; upstream revision and historical denominators remain unknown. Scheduled package discovery, broader registry acquisition, multiple workers/shards and public reduction/publication are deferred. M4 still requires approved distribution rights, publication provenance, trusted bootstrap and actual clean-client verification. Neither an authored workflow nor a local simulation constitutes remote acceptance; RESEARCH/STATE record actual run evidence separately.
 
 ## DAT-004 readiness
 
@@ -96,9 +96,11 @@ change time. Invalid, substituted or stale receipts cannot advance freshness.
 The release-history worker requires the exact durable claim and matching run attempt before looking up its fixed
 source. It limits the credential-free GET to the lesser of 30 seconds and remaining claim time, refuses replay
 within the worker instance, and rechecks active policy before capture and before emitting bounded facts. The
-scheduled-only caller now wires the three phases to the same workflow as the original manual jobs. The checked-in
-policy is disabled, its workflow digest pin is empty and the workflow has no cron. Existing manual restores and
-package maintenance keep their trigger, ref and checkpoint encoding.
+scheduled-only caller wires the three phases to the same workflow as the original manual jobs. The checked-in
+policy is pinned and enabled from December 14 at 00:00 UTC through December 28 at 00:00 UTC (exclusive), 2026,
+with a daily 06:37 UTC trigger. The deployment establishes the reviewed configuration. Scheduled-run and durable
+checkpoint evidence establish operation separately. Manual restores and package maintenance keep their trigger,
+ref and checkpoint encoding. [Reviewed deployment](https://github.com/rcreecy/winbin-mcp/pull/267)
 
 ### One-time activation review
 
