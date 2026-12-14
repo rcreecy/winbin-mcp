@@ -345,3 +345,7 @@ IDX-004 and V-HIST-01. At 69a4125, the replay verifier could traverse a list lar
 ## ESC-064 — Durable container closure admission accepted unpinned receipt bytes
 
 IDX-004 and V-HIST-01. At ec8062e, the closure entry point could commit agreeing closure and adapter receipts without checking their reviewed file identities. Durable admission now requires both expected raw SHA-256 values and verifies them from the bounded reads before opening SQLite. The read-only comparison tool still supports unpinned schema and consistency checks. The authored regression verifies refusal for a missing pin pair or either wrong digest and checks that the ledger bytes stay identical.
+
+## ESC-065 — Servicing-stack prerequisite commands trusted unpinned manifests
+
+IDX-004 and V-HIST-01. At 15e8589, servicing-stack prerequisite admission and readback could use manifest files without checking their reviewed document digests. The CLI now requires both expected SHA-256 values and verifies the raw bounded manifest bytes before retained package or SQLite access. The authored regression checks exact readback, missing or incorrect pins, and unchanged ledger bytes after refusal.

@@ -60,11 +60,11 @@ Microsoft identifies KB5049685 as servicing-stack build 26100.2592. The admitted
 
 After build, run the offline developer command with the existing admitted source manifest, a reviewed nested SSU manifest, the retained member root and a managed copy of the ledger. The worker entry point still refuses unresolved prerequisite manifests.
 
-    node dist/scripts/persist-b1-ssu-prerequisite.js <ledger.sqlite> <source-manifest.json> <ssu-manifest.json> <retained-member-root>
+    node dist/scripts/persist-b1-ssu-prerequisite.js <ledger.sqlite> <source-manifest.json> <source-sha256> <ssu-manifest.json> <ssu-sha256> <retained-member-root>
 
 For metadata-only readback after disposition, use the same reviewed manifests and the admitted ledger:
 
-    node dist/scripts/persist-b1-ssu-prerequisite.js <ledger.sqlite> <source-manifest.json> <ssu-manifest.json> --read-admitted
+    node dist/scripts/persist-b1-ssu-prerequisite.js <ledger.sqlite> <source-manifest.json> <source-sha256> <ssu-manifest.json> <ssu-sha256> --read-admitted
 
 The command returns the exact corroborated edge from the read-only ledger and checks its evidence digest against the reviewed target manifest. It requires no package directory or CAB. The row records prior admission and supplies no new observation of member bytes, layout, semantic fields, or installed applicability.
 
@@ -72,9 +72,14 @@ The same command with `--inspect-layout` opens the ledger read-only and requires
 
 The inventory-only path retains the existing file, folder, block, checksum and expansion checks. LZX artifact extraction still returns `UNSUPPORTED`. The declared manifest belongs to KB5049685 and its contents remain unread. The separate KB5048667 LCU index and reconstruction mapping remain open.
 
+
+The servicing-stack prerequisite command requires the exact reviewed SHA-256 for each manifest in all modes. It verifies the raw manifest bytes before it reads a retained CAB or opens the ledger. Use hashes from independent review evidence when replaying a recorded edge.
+
 ### Baseline servicing-stack corroboration
 
 Microsoft identifies KB5043113 as the servicing stack for checkpoint KB5043080 at build 26100.1738. The retained aggregated CAB declares `SSUCompDB_KB5043113.xml.cab`, and the retained closure binds the exact `SSU-26100.1738-x64.cab` to the checkpoint. The supported prerequisite command admitted that exact CAB as a corroborated metadata edge in an isolated copy. It added one package and preserved all 13 artifact observations. Reopen and replay preserved the edge and ledger bytes. A missing closure and an altered build were refused without a receipt or database change. The original database and payloads stayed intact. [Microsoft release notes](https://support.microsoft.com/en-us/servicing/os/windows-11/2024/09/september-10-2024-kb5043080-os-build-26100-1742) · [Retained baseline receipt](evidence/historical-b1-retained-baseline-ssu-2026-12-10.json)
+
+The baseline KB5043080 to KB5043113 readback also reproduced the previously reviewed metadata edge and receipt digest using both manifest pins. Either wrong pin was refused, the database copy and original files stayed byte-identical, and cleanup removed the copy. No retained CAB was read. [Baseline SSU receipt](evidence/historical-b1-retained-baseline-ssu-2026-12-10.json).
 
 The baseline CAB declares 1,337 files and returns `RESOURCE_LIMIT` in the bounded layout mode, with the admitted metadata edge unchanged. The CompDB and baseline servicing-stack contents remain unread. This closes the missing baseline metadata dependency for this retained pair. Semantic extraction, component continuity and actual reconstruction remain open.
 
