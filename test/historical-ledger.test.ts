@@ -564,11 +564,27 @@ test('container closure is durable, queryable, replay-safe and records profile-c
     assert.equal(changedProfile.profileVersion, '2');
     const archived = { ...nextProfile, adapterId: 'wim-inventory-v1', profileVersion: '1', reacquisitionRequired: false };
     const currentBytes = await readFile(path);
+    const historyReader = new HistoricalLedger(path, { readOnly: true });
+    try {
+      const history = historyReader.containerMembersByProfile(archived.adapterId, archived.profileVersion);
+      assert.deepEqual(history.map(member => [member.name, member.disposition, member.reason, member.reuseState, member.reacquisitionRequired]), [
+        ['payload.psf', 'deferred', 'PSF semantics are not implemented.', 'replayed', true],
+        ['test.cab', 'extracted', null, 'replayed', true],
+      ]);
+      assert.deepEqual(historyReader.containerMembersByProfile(archived.adapterId, archived.profileVersion, 1), history.slice(0, 1));
+      assert.deepEqual(historyReader.containerMembersByProfile(archived.adapterId, nextProfile.profileVersion), []);
+    } finally { historyReader.close(); }
+    assert.deepEqual(await readFile(path), currentBytes);
     const reasonConflict = { ...closure, members: [closure.members[0]!, { ...closure.members[1]!, reason: 'Contradictory reason.' }] };
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, reasonConflict, archived), { code: 'INTEGRITY_FAILURE' });
     assert.throws(() => ledger.commitContainerClosure(input.packageSha256, closure, { ...archived, parserResult: 'changed' }), { code: 'INTEGRITY_FAILURE' });
     assert.deepEqual(await readFile(path), currentBytes);
     assert.equal(ledger.commitContainerClosure(input.packageSha256, closure, archived).closureId, first.closureId);
+    assert.deepEqual(ledger.containerMembersByProfile(archived.adapterId, archived.profileVersion)
+      .map(member => [member.name, member.reuseState, member.reacquisitionRequired]), [
+      ['payload.psf', 'fresh', false],
+      ['test.cab', 'fresh', false],
+    ]);
     const reactivated = await readFile(path);
     ledger.commitContainerClosure(input.packageSha256, closure, archived);
     assert.deepEqual(await readFile(path), reactivated);

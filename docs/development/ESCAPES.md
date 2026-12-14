@@ -305,3 +305,7 @@ IDX-004 and V-HIST-01. At 2f21ff0 a new profile could change a deferred member's
 ## ESC-054 — Container profile history could drop a distinct profile
 
 IDX-004 and V-HIST-01. At 8702829 two adapter/version pairs containing `@` could produce the same archive key. The second archive silently lost its member record and later reactivation could accept conflicting evidence. Transitions now archive by exact adapter/version tuple, retain existing legacy rows, and give new delimiter-bearing tuples unambiguous keys. The authored regression verifies both histories survive, conflicting reactivation is refused, and replay keeps an existing legacy row without duplicating it.
+
+## ESC-055 — Historical profile readback omitted archived members
+
+IDX-004 and V-HIST-01. At d860367, querying an exact profile after a transition returned an empty result even though its member observations remained in the archive. The read-only ledger query now returns the archived observations with their stored reuse and reacquisition fields. A reactivated profile returns its current rows once per member. The ordering and row limit apply across both sources. On the [reviewed KB5043080 ledger](evidence/historical-b1-ledger-entrypoint-2026-12-08.json), the query returned seven archived v1 and seven active v2 rows with matching inventory and dispositions. The ledger hash remained unchanged. This proves scoped readback of existing observations.
