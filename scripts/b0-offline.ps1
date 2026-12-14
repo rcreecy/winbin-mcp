@@ -521,8 +521,9 @@ if ($SelfTestAssignmentFailure -or $SelfTestTimeoutRecovery) {
     }
     exit 0
 }
+$worker = Join-Path $repo 'dist/scripts/b0-offline.js'
 $observeCab = $PSCmdlet.ParameterSetName -eq 'ObserveCab'
-$worker = Join-Path $repo $(if ($observeCab) { 'dist/scripts/b0-cab-observe.js' } else { 'dist/scripts/b0-offline.js' })
+if ($observeCab) { $worker = Join-Path $repo 'dist/scripts/b0-cab-observe.js' }
 $workspacePath = Resolve-B0DrivePath $Workspace
 $packagePath = if ($observeCab) { Resolve-B0DrivePath $CabObservationInput } else { Resolve-B0DrivePath $PackageRoot }
 $reportPath = Resolve-B0DrivePath $Report
@@ -530,7 +531,10 @@ $manifestPath = if ($observeCab) { Resolve-B0DrivePath $CabObservationPlan } els
 if ($observeCab -and $CabObservationPlanSha256 -cnotmatch '^[a-f0-9]{64}$') { throw 'CAB observation requires the reviewed plan SHA-256.' }
 if (-not (Test-Path -LiteralPath $worker -PathType Leaf)) { throw 'Build B0 before running.' }
 if (Test-Path -LiteralPath $reportPath) { throw 'B0 report already exists; preserve prior evidence.' }
-if ($manifestPath -and -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'The B0 manifest or CAB observation plan must be an existing file.' }
+if ($manifestPath -and -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+    if ($observeCab) { throw 'CAB observation plan must be an existing file.' }
+    throw 'B1 package manifest must be an existing regular file.'
+}
 if (-not $observeCab -and $manifestPath -and -not ($Structural -or $StructuralIntelligence -or $StructuralDebug -or $StructuralVersion -or $StructuralLoadConfiguration -or $StructuralSignedEnvelope -or $StructuralSimilarity -or $StructuralChecksum)) { throw 'A B1 package manifest requires a structural profile.' }
 # Admission is refreshed for each actual run; prior snapshots do not supply capacity credits.
 $memory = Get-CimInstance Win32_OperatingSystem

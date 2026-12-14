@@ -71,6 +71,15 @@ test('CAB observation worker waits for assignment and opens only the reviewed sy
     assert.equal(result.member.sha256, digest(Buffer.of(42)));
     assert(!success.stdout.includes(root));
     assert(!success.stdout.includes('fixture.bin'));
+
+    const directoryPlan = Buffer.from(JSON.stringify({ ...JSON.parse(plan.toString('utf8')), operation: 'directory', memberOrdinal: null }));
+    await writeFile(planPath, directoryPlan);
+    const directory = run('B0-JOB-ASSIGNED\n', digest(directoryPlan));
+    assert.equal(directory.status, 0, directory.stderr);
+    assert.deepEqual(JSON.parse(directory.stdout).inventory.members, [
+      { ordinal: 0, folder: 0, folderOffset: 0, declaredBytes: 1, kind: 'other' },
+    ]);
+    assert(!directory.stdout.includes('fixture.bin'));
   } finally {
     await Promise.all([input, unrelated, planPath].map(path => unlink(path).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
