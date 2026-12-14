@@ -216,6 +216,14 @@ The portable reconstruction snapshot is
 [Corpus and configuration](evidence/historical-h3-integrated-corpus-2026-12-11.json) ·
 [Portable snapshot](evidence/historical-b1-reconstruction-portable-2026-12-11.json)
 
+Later readback on the exact retained Windows 11 24H2 SSU metadata reproduced the baseline admission receipt
+byte for byte and the same successor receipt in two fresh processes. Both ledgers and both sets of reviewed manifests
+kept their digests. The retained Windows Server association replay reproduced its recorded scoped snapshot and portable
+manifest through CLI and MCP on a disposable metadata copy. These are durable readback results for the admitted
+checkpoint and Server scopes. They add no query-cost measurement for the earlier-servicing or Windows 10 strata.
+[SSU readback](https://github.com/rcreecy/winbin-mcp/pull/270#issuecomment-7682631730) ·
+[Server readback](https://github.com/rcreecy/winbin-mcp/pull/272#issuecomment-7682933861).
+
 The earlier-servicing measurement remains an observation-only input to this checkpoint. The current closure
 admission path requires a matching admitted package plus a bound adapter receipt with verified member names, sizes
 and hashes. The reviewed KB5041585 outer summary and the single measured nested range establish neither that
