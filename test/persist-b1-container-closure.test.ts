@@ -50,6 +50,17 @@ test('production closure entrypoint projects adapter provenance before reconcili
     reopened.close();
 
     const ledgerBefore = readFileSync(ledgerPath);
+    const readAdmitted = () => spawnSync(process.execPath, [script, '--read-admitted', ledgerPath, member,
+      closurePath, closureSha256, adapterPath, adapterSha256, 'test-adapter', '1', 'inventory-only'],
+      { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 });
+    const replay = readAdmitted();
+    assert.equal(replay.error, undefined);
+    assert.equal(replay.status, 0, replay.stderr);
+    const receipt = JSON.parse(replay.stdout);
+    assert.equal(receipt.closureId, JSON.parse(result).closureId);
+    assert.deepEqual(receipt.members.map((row: { name: string }) => row.name), ['deferred.cab', 'payload.cab']);
+    assert.deepEqual(readFileSync(ledgerPath), ledgerBefore);
+
     for (const [path, marker] of [[adapterPath, 'retained-adapter'], [closurePath, 'Déferred']] as const) {
       const valid = readFileSync(path), offset = valid.indexOf(marker);
       assert(offset >= 0);
@@ -68,6 +79,43 @@ test('production closure entrypoint projects adapter provenance before reconcili
       assert.deepEqual(readFileSync(ledgerPath), ledgerBefore);
       writeFileSync(path, valid);
     }
+    const otherClosure = '0'.repeat(64), otherPackage = 'e'.repeat(64);
+    const noisy = new DatabaseSync(ledgerPath);
+    try {
+      noisy.prepare('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+        otherPackage, evidence, 100, null, null, null, 'https://example.test/other.cab', evidence, outer, 1000, null, evidence, 'other.cab');
+      noisy.prepare('INSERT INTO container_closures VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+        otherClosure, otherPackage, outer, 1000, evidence, 16, 0, 16, 0, 0, 0, 16, 'incomplete', 'test-adapter', '1', 'inventory-only', 'fresh');
+      const insert = noisy.prepare('INSERT INTO container_members VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+      for (let index = 0; index < 16; index++) {
+        insert.run(otherClosure, `other-${index}.cab`, 1, 'deferred', null, 'Out of scope', 'test-adapter', '1', 'inventory-only', 'fresh', 1);
+      }
+    } finally { noisy.close(); }
+    const global = new HistoricalLedger(ledgerPath, { readOnly: true });
+    try {
+      const window = global.containerMembersByProfile('test-adapter', '1');
+      assert.equal(window.length, 16);
+      assert(window.every(row => row.closureId === otherClosure));
+    } finally { global.close(); }
+    const alternate = execFileSync(process.execPath, [script, ledgerPath, member,
+      closurePath, closureSha256, adapterPath, adapterSha256, 'test-adapter', '2', 'inventory-only'], { encoding: 'utf8' });
+    assert.equal(JSON.parse(alternate).profileVersion, '2');
+    const archiveBefore = readFileSync(ledgerPath);
+    const archived = readAdmitted();
+    assert.equal(archived.error, undefined);
+    assert.equal(archived.status, 0, archived.stderr);
+    assert.equal(JSON.parse(archived.stdout).members.length, 2);
+    assert.deepEqual(readFileSync(ledgerPath), archiveBefore);
+    const corrupted = new DatabaseSync(ledgerPath);
+    try { corrupted.prepare('UPDATE container_member_profiles SET sha256=? WHERE name=?').run(evidence, 'payload.cab'); }
+    finally { corrupted.close(); }
+    const corruptionBefore = readFileSync(ledgerPath);
+    const refused = readAdmitted();
+    assert.equal(refused.error, undefined);
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stdout, '');
+    assert.match(refused.stderr, /INTEGRITY_FAILURE/);
+    assert.deepEqual(readFileSync(ledgerPath), corruptionBefore);
   } finally {
     try { rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* Windows may release SQLite handles after the test exits. */ }
   }

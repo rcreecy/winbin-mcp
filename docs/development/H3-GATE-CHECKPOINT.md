@@ -258,6 +258,8 @@ To admit a container closure, use `persist-b1-container-closure <ledger> <packag
 
 Each retained Windows 11 checkpoint ledger was also copied separately and replayed through the pinned receipt entry point at `f5a9b32`. Each incorrect receipt hash was refused before migration. The positive runs reproduced the existing closure IDs and all seven profile members, retained the thirteen artifact observations per ledger, and migrated the copies from schema 3 to 8. A second replay and a fresh read-only profile query preserved each database digest. The original metadata files stayed unchanged and the disposable copies were removed. This provides durable replay evidence for the pinned admission path within the existing checkpoint strata. [Reviewed-receipt replay](evidence/historical-b1-reviewed-closure-replay-2026-12-14.json).
 
+A reviewed closure can also be read without enabling admission or migration. Pass `--read-admitted` before the ledger path and omit the optional reuse and reacquisition arguments. This mode selects the exact admitted package and reviewed profile before applying the member limit, and checks both active and archived results against the pinned inventory. On disposable copies of the two retained 24H2 checkpoint ledgers, it reproduced the recorded seven-member readback digests and preserved both database hashes. [Reviewed checkpoint replay](evidence/historical-b1-reviewed-closure-replay-2026-12-14.json).
+
 The earlier-servicing measurement remains an observation-only input to this checkpoint. The current closure
 admission path requires a matching admitted package plus a bound adapter receipt with verified member names, sizes
 and hashes. The reviewed KB5041585 outer summary and the single measured nested range establish neither that

@@ -1001,14 +1001,44 @@ export class HistoricalLedger {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical closure query limit.');
     return (this.db.prepare('SELECT * FROM container_closures WHERE completeness=\'incomplete\' ORDER BY id LIMIT ?').all(limit) as Array<Record<string, unknown>>).map(row => this.projectContainerClosure(row));
   }
+  /** Verify a reviewed closure profile using only its exact admitted package and one SQLite snapshot. */
+  readReviewedContainerMembers(packageSha256: string, closure: HistoricalContainerClosure,
+    profile: Pick<HistoricalContainerClosureProfile, 'adapterId' | 'profileVersion' | 'parserResult'>) {
+    for (const value of [profile.adapterId, profile.profileVersion, profile.parserResult]) text.parse(value);
+    this.db.exec('BEGIN');
+    try {
+      const packageId = this.containerClosurePackage(packageSha256, closure);
+      const closureId = hash([packageId, closure.outerSha256, closure.outerSize, closure.outerEvidenceSha256]);
+      const current = Number(this.db.prepare('PRAGMA user_version').get()?.user_version) >= 4
+        ? this.db.prepare('SELECT adapter_id,profile_version FROM container_closures WHERE id=?').get(closureId) : undefined;
+      if (!current) throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Reviewed container closure is not admitted.');
+      const members = this.containerProfileRows(profile.adapterId, profile.profileVersion, 17, closureId);
+      if (!members.length && (current.adapter_id !== profile.adapterId || current.profile_version !== profile.profileVersion)) {
+        throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Reviewed container closure profile is not admitted.');
+      }
+      const expected = [...closure.members].sort((a, b) => a.name < b.name ? -1 : 1)
+        .map(member => [member.name, member.bytes, member.disposition, member.sha256, member.reason, profile.parserResult]);
+      const observed = members.map(member =>
+        [member.name, member.bytes, member.disposition, member.sha256, member.reason, member.parserResult]);
+      if (JSON.stringify(observed) !== JSON.stringify(expected)) {
+        throw new WinbinError('INTEGRITY_FAILURE', 'Stored container members differ from the reviewed closure profile.');
+      }
+      this.db.exec('COMMIT');
+      return { closureId, members };
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
   /** Read the exact profile, preferring current state if that profile was reactivated. */
   containerMembersByProfile(adapterId: string, profileVersion: string, limit = 16): Array<HistoricalContainerMemberRow> {
     text.parse(adapterId); text.parse(profileVersion); if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16) throw new WinbinError('INVALID_INPUT', 'Invalid historical member query limit.');
+    return this.containerProfileRows(adapterId, profileVersion, limit);
+  }
+  private containerProfileRows(adapterId: string, profileVersion: string, limit: number, closureId?: string): HistoricalContainerMemberRow[] {
+    const scope = closureId === undefined ? [] : [closureId];
     const rows = this.db.prepare(`
       SELECT c.package_id, m.closure_id, m.name, m.bytes, m.disposition, m.sha256, m.reason,
         m.adapter_id, m.profile_version, m.parser_result, m.reuse_state, m.reacquisition_required
       FROM container_members m JOIN container_closures c ON c.id=m.closure_id
-      WHERE m.adapter_id=? AND m.profile_version=?
+      WHERE m.adapter_id=? AND m.profile_version=? ${closureId === undefined ? '' : 'AND m.closure_id=?'}
       UNION ALL
       SELECT c.package_id, h.closure_id, h.name, h.bytes, h.disposition, h.sha256, h.reason,
         h.adapter_id, h.profile_version, h.parser_result, h.reuse_state, h.reacquisition_required
@@ -1016,8 +1046,8 @@ export class HistoricalLedger {
       JOIN container_closures c ON c.id=h.closure_id
       JOIN container_members m ON m.closure_id=h.closure_id AND m.name=h.name
       WHERE h.adapter_id=? AND h.profile_version=?
-        AND (m.adapter_id<>h.adapter_id OR m.profile_version<>h.profile_version)
-      ORDER BY closure_id,name LIMIT ?`).all(adapterId, profileVersion, adapterId, profileVersion, limit);
+        AND (m.adapter_id<>h.adapter_id OR m.profile_version<>h.profile_version) ${closureId === undefined ? '' : 'AND h.closure_id=?'}
+      ORDER BY closure_id,name LIMIT ?`).all(adapterId, profileVersion, ...scope, adapterId, profileVersion, ...scope, limit);
     return rows.map(row => this.projectContainerMember(row));
   }
   containerMembersNeedingReacquisition(limit = 16): Array<HistoricalContainerMemberRow> {
