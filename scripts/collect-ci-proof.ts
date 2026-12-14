@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { readCiPackedInstall } from './ci-packed-install.js';
 
 const repository = 'rcreecy/winbin-mcp';
 const sha = /^[a-f0-9]{40}$/;
@@ -34,6 +35,7 @@ assert.ok(Array.isArray(jobs));
 assert.deepEqual(jobs.map(job => job.name).sort(), expectedJobs);
 const counters: Record<string, Record<string, number>> = {};
 const observedActionRevisions: Record<string, Record<string, string>> = {};
+const observedPackedInstalls: Record<string, NonNullable<ReturnType<typeof readCiPackedInstall>>> = {};
 const jobReceipts: Record<string, { jobId: number; attempt: number }> = {};
 for (const job of jobs) {
   const name: string = job.name;
@@ -47,6 +49,8 @@ for (const job of jobs) {
   jobReceipts[name] = { jobId: job.id, attempt: job.run_attempt };
   const logs: string = (await run('gh', ['run', 'view', id, '--repo', 'https://github.com/' + repository, '--job', String(job.id), '--log'],
     { timeout: 30000, maxBuffer: 2 * 1024 * 1024, windowsHide: true })).stdout;
+  const packedInstall = readCiPackedInstall(logs, name);
+  if (packedInstall) observedPackedInstalls[name] = packedInstall;
   const values: Record<string, number> = counters[name] = {};
   for (const line of logs.split(/\r?\n/)) {
     if (!line.startsWith(name + '\t')) continue;
@@ -81,8 +85,9 @@ assert.equal(observed.conclusion, 'success');
 
 console.log(JSON.stringify({ experiment: 'E-M3-03-CI', runId: id, url: metadata.html_url,
   sourceRevision: metadata.head_sha, conclusion: metadata.conclusion, runAttempt: metadata.run_attempt,
-  jobs: jobReceipts, counters, observedActionRevisions,
+  jobs: jobReceipts, counters, observedActionRevisions, observedPackedInstalls,
   limitations: ['Synthetic deterministic matrix; real package processing acceptance is Windows only.',
     'Expanded macOS ARM64 run 46965065325 was cancelled before execution due to hosted capacity.',
-    'Action revisions are reported only when observed in job setup logs. Action engine and dependency reviews require separate evidence.'],
+    'Action revisions are reported only when observed in job setup logs. Action engine and dependency reviews require separate evidence.',
+    'Packed install evidence is reported only for jobs with paired archive and offline install diagnostics. It does not establish release clearance.'],
 }, null, 2));
