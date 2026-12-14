@@ -256,6 +256,8 @@ checkpoint and Server scopes. They add no query-cost measurement for the earlier
 
 To admit a container closure, use `persist-b1-container-closure <ledger> <package-sha256> <closure.json> <closure-sha256> <adapter-report.json> <adapter-sha256> <adapter-id> <profile-version> <parser-result>`. The expected receipt digests come from the independently reviewed evidence. The command verifies both raw receipt files before opening the ledger. The retained KB5043080 and KB5048667 receipt pairs matched the recorded digests and each reconciled to five extracted and two deferred members in a metadata-only check. No ledger was opened during that check.
 
+Each retained Windows 11 checkpoint ledger was also copied separately and replayed through the pinned receipt entry point at `f5a9b32`. Each incorrect receipt hash was refused before migration. The positive runs reproduced the existing closure IDs and all seven profile members, retained the thirteen artifact observations per ledger, and migrated the copies from schema 3 to 8. A second replay and a fresh read-only profile query preserved each database digest. The original metadata files stayed unchanged and the disposable copies were removed. This provides durable replay evidence for the pinned admission path within the existing checkpoint strata. [Reviewed-receipt replay](evidence/historical-b1-reviewed-closure-replay-2026-12-14.json).
+
 The earlier-servicing measurement remains an observation-only input to this checkpoint. The current closure
 admission path requires a matching admitted package plus a bound adapter receipt with verified member names, sizes
 and hashes. The reviewed KB5041585 outer summary and the single measured nested range establish neither that
