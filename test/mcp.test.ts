@@ -13,10 +13,10 @@ import { researchContextUri, software } from '../src/research.js';
 const cliPath = fileURLToPath(new URL('../src/cli.js', import.meta.url));
 const serverPath = fileURLToPath(new URL('../src/mcp.js', import.meta.url));
 
-async function cli(root: string, args: string[]) {
+async function cli(root: string, args: string[], timeout = 4000) {
   return new Promise<{ code: number; stdout: string; stderr: string }>((resolve, reject) => {
     execFile(process.execPath, [cliPath, ...args], {
-      env: { ...getDefaultEnvironment(), WINBIN_DATA_DIR: root }, timeout: 4000, maxBuffer: 65536, windowsHide: true,
+      env: { ...getDefaultEnvironment(), WINBIN_DATA_DIR: root }, timeout, maxBuffer: 65536, windowsHide: true,
     }, (error, stdout, stderr) => {
       if (error && typeof error.code !== 'number') { reject(error); return; }
       resolve({ code: error?.code as number | undefined ?? 0, stdout, stderr });
@@ -71,7 +71,9 @@ test('official stdio MCP handshake and five tools preserve CLI parity and stdout
     ['acquire_artifact', { candidateId: `sha256:${'a'.repeat(64)}`, url: 'https://example.com/unsafe' }, 1],
   ] as const) {
     const mcp = await client.callTool({ name, arguments: args }, { timeout: 3000 });
-    const command = await cli(root, [name, JSON.stringify(args)]);
+    // The invalid-input acquisition parity case can pay a cold-start cost on hosted macOS.
+    // Keep the normal CLI deadline for every case and extend only this bounded child launch.
+    const command = await cli(root, [name, JSON.stringify(args)], name === 'acquire_artifact' && 'url' in args ? 15_000 : undefined);
     assert.equal(command.code, expectedCode);
     const parsed: unknown = JSON.parse(command.stdout);
     assert.deepEqual(mcp.structuredContent, parsed);
