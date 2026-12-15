@@ -301,17 +301,25 @@ test('held-out Windows 10 history selects one dated 22H2 release assertion', () 
 });
 
 test('hosted release checks bind the current claim and advance freshness without changing an unchanged snapshot', () => {
-  const page = history('24H2', '26100', release('2026-12-01', '26100.1000', 'KB5000001'), 'historyTable_1');
+  const rows = [
+    release('2026-11-30', '26100.11000', 'KB5000004'),
+    release('2026-12-01', '26100.9000', 'KB5000003'),
+    release('2026-12-01', '26100.10000', 'KB5000005'),
+    release('2026-12-01', '26100.10000', 'KB5000001'),
+  ];
+  const page = history('24H2', '26100', rows.join(''), 'historyTable_1');
   const claim: HostedReleaseClaim = { owner: { runId: '10001', attempt: 1 }, sourceRevision: 'a'.repeat(40),
     policySha256: 'b'.repeat(64), predecessorSha256: 'c'.repeat(64),
     startedAt: '2026-12-03T00:00:00.000Z', expiresAt: '2026-12-03T00:05:00.000Z' };
   const capture = '2026-12-03T00:00:01.000Z';
   const receipt = projectHostedReleaseCheck(claim, Buffer.from(page), capture);
+  assert.deepEqual(receipt.releases.map(row => row.kb), ['KB5000001', 'KB5000005', 'KB5000003', 'KB5000004']);
   const initial = acceptHostedReleaseCheck(claim, claim.policySha256, JSON.stringify(receipt), null, capture);
   const next = { ...claim, owner: { runId: '10002', attempt: 1 }, predecessorSha256: 'd'.repeat(64),
     startedAt: '2026-12-04T00:00:00.000Z', expiresAt: '2026-12-04T00:05:00.000Z' };
   const later = '2026-12-04T00:00:02.000Z';
-  const replay = projectHostedReleaseCheck(next, Buffer.from(page + '<!-- changed markup -->'), later);
+  const replay = projectHostedReleaseCheck(next,
+    Buffer.from(history('24H2', '26100', [...rows].reverse().join(''), 'historyTable_1')), later);
   const unchanged = acceptHostedReleaseCheck(next, claim.policySha256, JSON.stringify(replay), initial, later);
   assert.equal(unchanged.receipt.retrievedAt, later);
   assert.notEqual(unchanged.receipt.sourceSha256, initial.receipt.sourceSha256);
@@ -325,6 +333,10 @@ test('hosted release checks bind the current claim and advance freshness without
   assert.throws(() => acceptHostedReleaseCheck({ ...next, predecessorSha256: 'e'.repeat(64) }, next.policySha256,
     JSON.stringify(replay), initial, later), /current claim/);
   assert.throws(() => acceptHostedReleaseCheck(next, next.policySha256, JSON.stringify(replay), unchanged, later), /current claim/);
+  const reversed = [...replay.releases].reverse();
+  const reversedDigest = createHash('sha256').update(JSON.stringify({ scope: replay.scope, releases: reversed })).digest('hex');
+  assert.throws(() => acceptHostedReleaseCheck(next, next.policySha256,
+    JSON.stringify({ ...replay, releases: reversed, snapshotSha256: reversedDigest }), initial, later), /canonical order/);
   assert.throws(() => acceptHostedReleaseCheck(next, next.policySha256,
     JSON.stringify({ ...replay, releases: [{ ...replay.releases[0], kb: 'KB5000003' }] }), initial, later), /does not match/);
   assert.throws(() => acceptHostedReleaseCheck(next, next.policySha256,

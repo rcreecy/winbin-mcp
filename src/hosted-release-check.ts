@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { CheckpointOwner } from './checkpoint.js';
 import { WinbinError } from './errors.js';
-import { projectM3ReleaseHistory } from './historical-html.js';
+import { compareM3ReleaseRows, projectM3ReleaseHistory } from './historical-html.js';
 import { h0Urls } from './historical-source.js';
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/u);
@@ -74,9 +74,7 @@ function decodeReceipt(value: unknown): Receipt {
   for (const [index, release] of receipt.releases.entries()) {
     const identity = `${release.build}:${release.kb}`;
     const before = receipt.releases[index - 1];
-    const buildOrder = before ? Number(before.build.split('.')[1]) - Number(release.build.split('.')[1]) : 0;
-    const outOfOrder = before && (before.releaseDate < release.releaseDate ||
-      (before.releaseDate === release.releaseDate && (buildOrder < 0 || (buildOrder === 0 && before.kb >= release.kb))));
+    const outOfOrder = before && compareM3ReleaseRows(before, release) >= 0;
     if (identities.has(identity) || outOfOrder) {
       throw new WinbinError('INTEGRITY_FAILURE', 'Release maintenance rows are not in canonical order.');
     }
