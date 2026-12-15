@@ -8,6 +8,15 @@ import { h0Urls, h0FollowupUrls, h0HeldOutUrls, historicalWindows10SearchUrls, h
 const guid = '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const selectedKbs = ['KB5043080', 'KB5048667', 'KB5045520'];
 const maxMaintenanceReleaseRows = 16;
+export function compareM3ReleaseRows(
+  left: Pick<HistoricalRelease, 'releaseDate' | 'build' | 'kb'>,
+  right: Pick<HistoricalRelease, 'releaseDate' | 'build' | 'kb'>,
+): number {
+  const leftDate = left.releaseDate ?? '', rightDate = right.releaseDate ?? '';
+  if (leftDate !== rightDate) return leftDate > rightDate ? -1 : 1;
+  const buildOrder = Number(right.build.split('.')[1]) - Number(left.build.split('.')[1]);
+  return buildOrder || (left.kb < right.kb ? -1 : left.kb > right.kb ? 1 : 0);
+}
 type H0Source = { id: string; url: string; sha256: string; retrievedAt: string };
 const detailExpectations = new Map<string, { kb: string; product: string }>([
   ['8cea1349-3ff8-4482-af64-9db80cb71ffb', { kb: 'KB5043080', product: 'Windows 11' }],
@@ -277,10 +286,7 @@ export function parseH0Html(bytes: Buffer, source: H0Source, parserRevision: str
           seen.add(identity);
         }
         // The stable content window deliberately excludes capture time and HTML layout.
-        releases.sort((a, b) => {
-          if (a.releaseDate !== b.releaseDate) return a.releaseDate! < b.releaseDate! ? 1 : -1;
-          return Number(b.build.split('.')[1]) - Number(a.build.split('.')[1]) || (a.kb < b.kb ? -1 : 1);
-        });
+        releases.sort(compareM3ReleaseRows);
         if (releases.length > maxMaintenanceReleaseRows) {
           evidence.extraction = 'truncated';
           evidence.pagination = 'more';
@@ -320,7 +326,7 @@ export function projectM3ReleaseHistory(bytes: Buffer, source: H0Source, parserR
     throw new WinbinError('UNSUPPORTED', 'The Windows 11 24H2 release history did not yield its expected metadata window.');
   }
   const releases = parsed.inventory.releases.map(({ product, branch, build, kb, releaseDate }) =>
-    ({ product, branch, build, kb, releaseDate }));
+    ({ product, branch, build, kb, releaseDate })).sort(compareM3ReleaseRows);
   const scope = 'windows11-24h2-release-history-window-v1' as const;
   return {
     scope, releases, maximumRows: maxMaintenanceReleaseRows, packageDenominator: null,

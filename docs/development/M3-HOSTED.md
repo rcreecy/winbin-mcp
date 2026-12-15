@@ -80,6 +80,11 @@ the successful check nor a dataset generation. On the retained December 4 H0 cap
 `8a98037be1b1842f79277dfd4999b0c55cd1e2cbe24f6e14b7bc9376ae49d7c2`. This is a new scoped projection of already
 retained bytes. No new request or fresh upstream check occurred.
 
+The [ESC-072 correction](ESCAPES.md#esc-072--inventory-normalization-reordered-hosted-release-rows)
+replayed those exact bytes through the hosted worker projection with an offline fixture claim.
+The prior worker refused their order. The corrected projection accepted 16 rows and produced
+`72928b4c60c602cf4f6ee2aadae6891f64fdef589c72a054519594b05c318ec4`.
+
 For a deployed path, the protected selector must pin an approved policy covering this source and field scope.
 Bind the UTC slot, workflow run attempt, source revision and policy digest to a durable claim against the expected
 predecessor, and reserve the one request before dispatch. The read-only worker supplies a bounded receipt to the
