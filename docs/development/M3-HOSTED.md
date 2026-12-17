@@ -142,8 +142,22 @@ ref and checkpoint encoding. [Reviewed deployment](https://github.com/rcreecy/wi
    second scheduled cycle and the separate documented observation window before accepting V-OPS-01.
 
 The offline checks establish fail-closed policy parsing, no-change state transitions, exact ownership and
-interrupted-run recovery. Scheduled host behavior, authenticated control-ref write and one-time configuration
-still require observed operational evidence.
+interrupted-run recovery.
+
+### First successful scheduled check (2026-12-17)
+
+[Scheduled run 50066757525](https://github.com/rcreecy/winbin-mcp/actions/runs/50066757525) at
+`fc24bbf88125cdb6eaa92bb753b54d7af2efc08d` completed its first attempt. Claim, worker and finalize all succeeded.
+The checked checkpoint advanced to generation 6 at control head `8f61d12a52463799f7eee9f87ca74c910d35cb94`.
+The source was retrieved at 13:43:43.605 UTC and the successful check was committed at 13:44:11.196 UTC.
+The independently reviewed readback matched the exact policy, checkpoint and job identities. It recorded 16
+vendor declarations from 141,627 response bytes with an unknown package denominator.
+
+The [preceding failed run](https://github.com/rcreecy/winbin-mcp/actions/runs/49703028817) remains part of the
+trial evidence. The [duplicate-slot run](https://github.com/rcreecy/winbin-mcp/actions/runs/49860147920) completed
+with only the claim job, so it does not count as a successful source check. A later scheduled success, observed
+no-change behavior and the required observation period remain pending. The result establishes one real scheduled
+metadata check. V-OPS-01 remains open, including all applicable publication and operational acceptance criteria.
 
 After a real scheduled check succeeds, the read-only evidence command
 `node dist/scripts/collect-hosted-proof.js --scheduled-release <run-id> <approved-policy-sha256>`
