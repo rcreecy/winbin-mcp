@@ -377,3 +377,7 @@ IDX-004 and V-HIST-01. At 25d2bc4, a closure admission with exact reviewed recei
 ## ESC-072 — Inventory normalization reordered hosted release rows
 
 DAT-004 and V-OPS-01. Scheduled attempt 1 at `19bd0f5` reserved its UTC day, then the worker rejected rows with `INTEGRITY_FAILURE`. The broad inventory normalized rows by JSON order after the release parser selected its newest 16. The hosted projection now restores release order before hashing, using the same comparator as selection and receipt validation. The offline regression covers date, numeric build and KB ordering, equivalent source row orders, and rejection of a rehashed out-of-order receipt. Finalization recorded failure with no successful check. [Failed scheduled run](https://github.com/rcreecy/winbin-mcp/actions/runs/49447910196)
+
+## ESC-073 — Hosted release policy preflight hid the HTTP refusal status
+
+DAT-004 / V-OPS-01. The December 18 scheduled worker in run 50303139531 refused at preflight with a generic SNAPSHOT_UNAVAILABLE. Its finalizer preserved the last successful checkpoint in failed generation 8. The policy reader returned null for all non-200 responses, so the historical response status cannot be recovered. Refuse non-200 with the existing error code and only a bounded numeric HTTP status or null; do not emit a response body, authorize an input, retry, or widen the source scope. Authored regression checks 403, 429, 503 and absent status. [Scheduled failure](https://github.com/rcreecy/winbin-mcp/actions/runs/50303139531)

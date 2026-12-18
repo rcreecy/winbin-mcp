@@ -159,6 +159,12 @@ with only the claim job, so it does not count as a successful source check. A la
 no-change behavior and the required observation period remain pending. The result establishes one real scheduled
 metadata check. V-OPS-01 remains open, including all applicable publication and operational acceptance criteria.
 
+[Scheduled run 50303139531](https://github.com/rcreecy/winbin-mcp/actions/runs/50303139531) on December 18
+failed at the worker policy preflight before the source request. Finalization recorded generation 8 and preserved
+the December 17 snapshot and successful-check timestamp. The policy digest still matched main on readback. The
+historical HTTP response is unknown. Non-200 policy reads now report only the bounded numeric HTTP status (or null)
+with the existing fail-closed refusal; there is no new request or retry. The December 18 slot remains spent.
+
 After a real scheduled check succeeds, the read-only evidence command
 `node dist/scripts/collect-hosted-proof.js --scheduled-release <run-id> <approved-policy-sha256>`
 checks the exact first-attempt scheduled job identities and current durable head on GitHub. Capture each accepted
