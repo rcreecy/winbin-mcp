@@ -36,7 +36,11 @@ export function releaseWorkflowContext(env: NodeJS.ProcessEnv): HostedContext {
 export async function readActiveReleasePolicy(request: HostedRequest, expectedSha256: string, now: string) {
   if (!hash.test(expectedSha256) || !time.safeParse(now).success) return null;
   const response = await request('GET', policyPath);
-  if (response.status !== 200) return null;
+  if (response.status !== 200) {
+    const httpStatus = Number.isInteger(response.status) && response.status >= 100 && response.status <= 599
+      ? response.status : null;
+    throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Release policy read was not successful.', { httpStatus });
+  }
   const body = contents.safeParse(response.body);
   if (!body.success) return null;
   const encoded = body.data.content.replace(/[\r\n]/gu, '');

@@ -6,6 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readActiveReleasePolicy, releaseClaimDeadline, releaseWorkflowContext } from '../src/hosted-release-policy.js';
 import type { HostedRequest } from '../src/hosted-store.js';
+import { WinbinError } from '../src/errors.js';
 
 const workflow = {
   GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'schedule', GITHUB_REF_PROTECTED: 'true',
@@ -50,6 +51,18 @@ test('policy identity is read only from current main, exact bytes, and an active
   assert.equal(releaseClaimDeadline(now, enabled.expiresAt), '2026-12-02T12:12:00.000Z');
   assert.equal(releaseClaimDeadline(now, '2026-12-02T12:01:00.000Z'), '2026-12-02T12:01:00.000Z');
   assert.equal(releaseClaimDeadline('2026-12-02T23:59:20.000Z', enabled.expiresAt), '2026-12-02T23:59:59.999Z');
+});
+
+test('policy read refusal identifies the HTTP status without including the response body', async () => {
+  for (const status of [403, 429, 503, 0]) {
+    const request: HostedRequest = async () => ({ status, body: { message: 'inert response body' } });
+    await assert.rejects(() => readActiveReleasePolicy(request, 'a'.repeat(64), now), (error: unknown) => {
+      assert.ok(error instanceof WinbinError);
+      assert.deepEqual(error.toJSON(), { code: 'SNAPSHOT_UNAVAILABLE', message: 'Release policy read was not successful.',
+        retryable: false, details: { httpStatus: status || null } });
+      return true;
+    });
+  }
 });
 
 test('release CLI refuses manual or unpinned activation before GitHub or source requests', () => {
