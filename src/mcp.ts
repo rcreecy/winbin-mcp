@@ -26,12 +26,12 @@ try {
     snapshot: z.unknown().optional().describe('Exact local snapshot ID returned by the index.'),
   }).passthrough();
   const historicalCompareQuery = z.object({
-    filename: z.string().min(1).max(512).describe('Exact component filename.'),
-    product: z.string().min(1).max(512).describe('Exact product context.'),
-    architecture: z.string().min(1).max(512).describe('Exact architecture context.'),
-    branch: z.string().min(1).max(512).nullable().describe('Exact branch context, or null when explicitly unresolved.'),
-    limit: z.number().int().min(1).max(16).optional().describe('Maximum comparison pairs, default 16.'),
-  }).strict();
+    filename: z.unknown().optional().describe('Required exact component filename, 1–512 characters.'),
+    product: z.unknown().optional().describe('Required exact product context, 1–512 characters.'),
+    architecture: z.unknown().optional().describe('Required exact architecture context, 1–512 characters.'),
+    branch: z.unknown().optional().describe('Required exact branch context, 1–512 characters, or explicit null.'),
+    limit: z.unknown().optional().describe('Optional integer maximum comparison pairs, 1–16, default 16.'),
+  }).passthrough();
   for (const name of toolNames) {
     const inputSchema = name === 'search_artifacts' || name === 'resolve_artifact' ? query :
       name === 'historical_compare' ? historicalCompareQuery :

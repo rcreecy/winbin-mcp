@@ -28,7 +28,7 @@ const sourceUrl = z.url().max(2048).refine(value => {
     return url.protocol === 'https:' && !url.username && !url.password && !url.hash && url.href === value && hasApprovedPublicQuery(url);
   } catch { return false; }
 }, 'Comparison provenance must use an approved credential-free HTTPS source URL.');
-const querySchema = z.object({ filename: z.string().min(1).max(512), product: z.string().min(1).max(512), architecture: z.string().min(1).max(512), branch: z.string().min(1).max(512).nullable(), limit: z.number().int().min(1).max(16).optional() }).strict();
+export const historicalComparisonQuerySchema = z.object({ filename: z.string().min(1).max(512), product: z.string().min(1).max(512), architecture: z.string().min(1).max(512), branch: z.string().min(1).max(512).nullable(), limit: z.number().int().min(1).max(16).optional() }).strict();
 const observationSchema = z.object({
   observationId: z.string().min(1).max(128), packageId: z.string().regex(/^[a-f0-9]{64}$/), packageSha256: sha256, packageSize: z.number().int().positive().max(64 * 1024 * 1024),
   upstreamPackageId: z.string().min(1).max(512).nullable(), updateId: z.string().uuid().nullable(), upstreamRevision: z.string().min(1).max(512).nullable(),
@@ -37,7 +37,7 @@ const observationSchema = z.object({
   build: z.string().min(1).max(512).nullable(), kb: z.string().min(1).max(512).nullable(),
 }).strict();
 const pairSchema = z.object({ left: observationSchema, right: observationSchema, content: z.enum(['same', 'different']), relationship: z.literal('unresolved') }).strict();
-const manifestFields = { snapshotSha256: sha256, query: querySchema, pairCount: z.number().int().min(0).max(16), pairs: z.array(pairSchema).max(16) };
+const manifestFields = { snapshotSha256: sha256, query: historicalComparisonQuerySchema, pairCount: z.number().int().min(0).max(16), pairs: z.array(pairSchema).max(16) };
 const legacyManifest = z.object({ schemaVersion: z.literal(2), sourceRevision, ...manifestFields }).strict();
 export const historicalComparisonImplementation = 'historical-compare-v1';
 export const debugComparisonImplementation = 'historical-compare-v2';
@@ -110,7 +110,7 @@ function assertComparisonConsistency(query: HistoricalComparisonManifestQuery, p
 }
 function comparisonFields(snapshot: string, query: HistoricalComparisonQuery, pairs: readonly HistoricalComparisonPair[]) {
   const snapshotSha256 = sha256.parse(snapshot);
-  const parsedQuery = querySchema.parse(query);
+  const parsedQuery = historicalComparisonQuerySchema.parse(query);
   if (pairs.length > 16) throw new Error('Comparison manifest pair limit exceeded.');
   const normalizedPairs = canonicalizePairs(pairs);
   const boundedQuery = { ...parsedQuery, limit: parsedQuery.limit ?? 16 };

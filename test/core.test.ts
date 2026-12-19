@@ -150,6 +150,8 @@ test('unknown tools and filters are explicit, safe, bounded errors', { timeout: 
     ['search_artifacts', { limit: 0 }, 'INVALID_INPUT'],
     ['search_artifacts', { limit: 101 }, 'INVALID_INPUT'],
     ['historical_compare', { filename: 'compatctrl.dll', product: 'Windows 11', architecture: 'x64' }, 'INVALID_INPUT'],
+    ['historical_compare', { filename: '', product: 'Windows 11', architecture: 'x64', branch: null }, 'INVALID_INPUT'],
+    ['historical_compare', { filename: 'compatctrl.dll', product: 'x'.repeat(513), architecture: 'x64', branch: null }, 'INVALID_INPUT'],
     ['historical_reconstruction', { pairId: 'incomplete' }, 'INVALID_INPUT'],
   ] as const) {
     const result = await core.execute(tool, input);
