@@ -97,6 +97,15 @@ test('skewed exact historical query returns a stable bounded sixteen-row window'
     assert.equal(new Set(first.map(row => row.package_id)).size, 16);
     assert.ok(first.every(row => row.filename === input.filename && row.branch === input.branch && row.architecture === input.architecture));
     assert.equal(ledger.find(input.filename, 'other-branch', input.architecture).length, 0);
+    const query = { filename: input.filename, product: input.product, architecture: input.architecture, branch: input.branch };
+    const page = ledger.readObservations(query);
+    assert.equal(page.rows.length, 16);
+    assert.equal(page.truncated, true);
+    const rest = ledger.readObservations(query, String(page.rows.at(-1)!.observationId));
+    assert.equal(rest.rows.length, 4);
+    assert.equal(rest.truncated, false);
+    assert.equal(rest.scopeSnapshotId, page.scopeSnapshotId);
+    assert.equal(new Set([...page.rows, ...rest.rows].map(row => row.observationId)).size, 20);
   } finally { ledger.close(); }
 });
 test('bounded component comparison preserves package context and leaves continuity unresolved', async t => {

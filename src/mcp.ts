@@ -32,9 +32,14 @@ try {
     branch: z.unknown().optional().describe('Required exact branch context, 1–512 characters, or explicit null.'),
     limit: z.unknown().optional().describe('Optional integer maximum returned records, 1–16, default 16.'),
   }).passthrough();
+  const historicalObservationQuery = historicalCompareQuery.extend({
+    cursor: z.unknown().optional().describe('Opaque nextCursor from the preceding observation page.'),
+    snapshot: z.unknown().optional().describe('Exact scopeSnapshotId returned by the previous lookup.'),
+  });
   for (const name of toolNames) {
     const inputSchema = name === 'search_artifacts' || name === 'resolve_artifact' ? query :
-      name === 'historical_compare' || name === 'historical_observations' ? historicalCompareQuery :
+      name === 'historical_observations' ? historicalObservationQuery :
+      name === 'historical_compare' ? historicalCompareQuery :
       name === 'historical_reconstruction' ? z.object({
         pairId: z.unknown().optional().describe('Exact admitted reconstruction pair ID, 64 lowercase hex digits.'),
         catalogAssociationId: z.unknown().optional().describe('Optional exact Catalog association ID, 64 lowercase hex digits.'),

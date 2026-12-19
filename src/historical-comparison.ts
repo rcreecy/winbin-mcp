@@ -29,6 +29,12 @@ const sourceUrl = z.url().max(2048).refine(value => {
   } catch { return false; }
 }, 'Comparison provenance must use an approved credential-free HTTPS source URL.');
 export const historicalComparisonQuerySchema = z.object({ filename: z.string().min(1).max(512), product: z.string().min(1).max(512), architecture: z.string().min(1).max(512), branch: z.string().min(1).max(512).nullable(), limit: z.number().int().min(1).max(16).optional() }).strict();
+const historicalObservationSnapshot = z.string().regex(/^historical-scope:[a-f0-9]{64}$/);
+export const historicalObservationQuerySchema = historicalComparisonQuerySchema.extend({
+  cursor: z.string().min(1).max(2048).regex(/^[A-Za-z0-9_-]+$/).optional(),
+  snapshot: historicalObservationSnapshot.optional(),
+});
+export const historicalObservationCursorSchema = z.object({ snapshot: historicalObservationSnapshot, query: sha256, last: sha256 }).strict();
 export const historicalComparisonObservationSchema = z.object({
   observationId: z.string().min(1).max(128), packageId: z.string().regex(/^[a-f0-9]{64}$/), packageSha256: sha256, packageSize: z.number().int().positive().max(64 * 1024 * 1024),
   upstreamPackageId: z.string().min(1).max(512).nullable(), updateId: z.string().uuid().nullable(), upstreamRevision: z.string().min(1).max(512).nullable(),
