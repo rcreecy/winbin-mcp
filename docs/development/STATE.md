@@ -1,5 +1,7 @@
 # Execution state
 
+API-001 / V-API-01 (2026-12-19): the CLI validates invocation syntax and command-specific argument count before opening the index. Malformed JSON or extra seed/citation arguments return the existing typed error without creating local state. The official CLI regression checks that the disposable directory stays empty; shared tool argument validation and successful commands remain unchanged.
+
 API-001 / V-API-01 (2026-12-19): a corrupt or unsafe optional historical ledger no longer disables the independently validated local index. Historical comparison and reconstruction return the original typed domain refusal through CLI and official MCP. Authored invalid and linked-file fixtures preserve input bytes and retain the independent local response. Existing historical path and schema checks remain controlling.
 
 API-001 / V-API-01 (2026-12-19): Core, CLI and MCP now share the existing MCP 65,000-byte structured response-envelope budget. A 65,308-byte authored index response previously passed Core/CLI but failed the MCP tool bound; the official stdio regression verifies identical bounded RESOURCE_LIMIT responses. Normal results and query limits remain unchanged.
