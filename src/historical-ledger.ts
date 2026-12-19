@@ -774,23 +774,40 @@ export class HistoricalLedger {
     return this.db.prepare('SELECT o.*, a.size, a.machine, a.timestamp, a.size_of_image, a.format FROM observations o JOIN artifacts a ON a.sha256=o.artifact_sha256 WHERE filename=? AND branch=? AND architecture=? ORDER BY o.id LIMIT 16').all(filename, branch, architecture);
   }
   /** Read admitted observations even when no second package exists in the selected scope. */
-  readObservations(query: HistoricalComparisonQuery) {
+  readObservations(query: HistoricalComparisonQuery, after: string | null = null) {
     const value = comparisonQuery.parse(query);
     const limit = value.limit ?? 16;
     const branchClause = value.branch === null ? '' : ' AND o.branch=?';
-    const parameters = [value.filename, value.product, value.architecture, ...(value.branch === null ? [] : [value.branch]), limit + 1];
+    const parameters = [value.filename, value.product, value.architecture, ...(value.branch === null ? [] : [value.branch])];
+    if (after !== null) sha.parse(after);
     this.db.exec('BEGIN');
     try {
-      const rows = this.db.prepare(`SELECT o.id AS observationId, p.id AS packageId, p.sha256 AS packageSha256, p.size AS packageSize,
+      const statement = this.db.prepare(`SELECT o.id AS observationId, p.id AS packageId, p.sha256 AS packageSha256, p.size AS packageSize,
         p.upstream_id AS upstreamPackageId, p.update_id AS updateId, p.revision AS upstreamRevision,
         p.source_url AS sourceUrl, p.evidence_sha256 AS sourceEvidenceSha256, o.artifact_sha256 AS artifactSha256,
         a.size AS artifactSize, o.product, o.branch, o.architecture, o.build, o.kb
         FROM observations o JOIN packages p ON p.id=o.package_id JOIN artifacts a ON a.sha256=o.artifact_sha256
         WHERE o.filename=? AND o.product=? AND o.architecture=?${branchClause}
-        ORDER BY o.id LIMIT ?`).all(...parameters);
+        ORDER BY o.id`);
       const summary = this.summary();
+      // Bind the entire matching scope without materializing it. Retain only the requested page.
+      const scopeHash = createHash('sha256').update(JSON.stringify({ implementation: 'historical-observation-scope-v1', scope: parameters,
+        corpusPackageCount: summary.packages, corpusObservationCount: summary.observations })).update('\n');
+      const rows: Array<Record<string, unknown>> = [];
+      let found = after === null, truncated = false;
+      for (const row of statement.iterate(...parameters)) {
+        scopeHash.update(JSON.stringify(row)).update('\n');
+        if (!found) {
+          found = row.observationId === after;
+          continue;
+        }
+        if (rows.length < limit) rows.push(row);
+        else truncated = true;
+      }
+      if (!found) throw new WinbinError('INVALID_INPUT', 'Cursor observation is unavailable in this scope.');
+      const scopeSnapshotId = `historical-scope:${scopeHash.digest('hex')}`;
       this.db.exec('COMMIT');
-      return { rows: rows.slice(0, limit), truncated: rows.length > limit, summary };
+      return { rows, truncated, summary, scopeSnapshotId };
     } catch (error) {
       this.db.exec('ROLLBACK');
       throw error;

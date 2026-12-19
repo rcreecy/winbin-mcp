@@ -154,13 +154,16 @@ test('admitted single-package history is available through Core, CLI and MCP', {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-history-observations-')));
   const historicalPath = join(root, 'historical.sqlite');
   const ledger = new HistoricalLedger(historicalPath);
-  for (const [digit, product, branch] of [['a', 'Windows 11', '23H2'], ['b', 'Windows 11', '24H2'], ['c', 'Windows Server', '23H2']] as const) {
+  function admit(target: HistoricalLedger, digit: string, product: string, branch: string) {
     const packageSha256 = digit.repeat(64);
-    ledger.commit(ledger.reserve(packageSha256), { packageSha256, packageSize: 2048, upstreamPackageId: null, updateId: null, upstreamRevision: null,
+    target.commit(target.reserve(packageSha256), { packageSha256, packageSize: 2048, upstreamPackageId: null, updateId: null, upstreamRevision: null,
       sourceUrl: digit === 'c' ? 'https://example.invalid/fixture.cab?secret=authored' : `https://catalog.update.microsoft.com/${digit}.cab`,
       sourceEvidenceSha256: 'd'.repeat(64), product, branch, architecture: 'x64', build: null, kb: null,
       filename: 'synthetic.dll', artifactSha256: 'e'.repeat(64), artifactSize: 4096, machine: 34404, timestamp: 1, sizeOfImage: 4096, format: 'PE32+',
       extractorSha256: 'f'.repeat(64), configurationSha256: '1'.repeat(64) });
+  }
+  for (const [digit, product, branch] of [['a', 'Windows 11', '23H2'], ['b', 'Windows 11', '24H2'], ['c', 'Windows Server', '23H2']] as const) {
+    admit(ledger, digit, product, branch);
   }
   ledger.close();
   const original = await readFile(historicalPath);
@@ -180,7 +183,7 @@ test('admitted single-package history is available through Core, CLI and MCP', {
   assert.deepEqual((comparison.result as { pairs: unknown[] }).pairs, []);
   const observed = await core.execute('historical_observations', query);
   assert.ok(observed.ok);
-  const value = observed.result as { snapshotId: string; observations: Array<{ packageSha256: string; product: string; branch: string; sourceEvidenceSha256: string }>; coverage: { returnedObservationCount: number; corpusObservationCount: number; truncated: boolean; denominator: null } };
+  const value = observed.result as { snapshotId: string; scopeSnapshotId: string; nextCursor: string | null; observations: Array<{ observationId: string; packageSha256: string; product: string; branch: string; sourceEvidenceSha256: string }>; coverage: { returnedObservationCount: number; corpusObservationCount: number; truncated: boolean; denominator: null } };
   assert.match(value.snapshotId, /^historical:[a-f0-9]{64}$/);
   assert.equal(value.observations.length, 1);
   assert.equal(value.observations[0]!.packageSha256, 'a'.repeat(64));
@@ -198,10 +201,33 @@ test('admitted single-package history is available through Core, CLI and MCP', {
   assert.deepEqual(JSON.parse(command.stdout), observed);
   assert.deepEqual(mcp.structuredContent, observed);
   assert.equal(mcp.isError, false);
-  const bounded = await core.execute('historical_observations', { ...query, branch: null, limit: 1 });
+  const pageQuery = { ...query, branch: null, limit: 1 };
+  const bounded = await core.execute('historical_observations', pageQuery);
   assert.ok(bounded.ok);
-  assert.equal((bounded.result as typeof value).observations.length, 1);
-  assert.equal((bounded.result as typeof value).coverage.truncated, true);
+  const first = bounded.result as typeof value;
+  assert.equal(first.observations.length, 1);
+  assert.equal(first.coverage.truncated, true);
+  assert.match(first.scopeSnapshotId, /^historical-scope:[a-f0-9]{64}$/);
+  assert.ok(first.nextCursor);
+  const continuation = { ...pageQuery, cursor: first.nextCursor, snapshot: first.scopeSnapshotId };
+  const second = await core.execute('historical_observations', continuation);
+  assert.ok(second.ok);
+  const last = second.result as typeof value;
+  assert.equal(last.scopeSnapshotId, first.scopeSnapshotId);
+  assert.equal(last.nextCursor, null);
+  assert.equal(last.coverage.truncated, false);
+  const all = await core.execute('historical_observations', { ...pageQuery, limit: 16 });
+  assert.ok(all.ok);
+  assert.deepEqual([...first.observations, ...last.observations], (all.result as typeof value).observations);
+  assert.equal((all.result as typeof value).scopeSnapshotId, first.scopeSnapshotId);
+  const continuedCli = await cli(root, ['historical_observations', JSON.stringify(continuation)]);
+  const continuedMcp = await client.callTool({ name: 'historical_observations', arguments: continuation }, { timeout: 3000 });
+  assert.equal(continuedCli.code, 0);
+  assert.deepEqual(JSON.parse(continuedCli.stdout), second);
+  assert.deepEqual(continuedMcp.structuredContent, second);
+  const mismatched = await core.execute('historical_observations', { ...continuation, limit: 2 });
+  assert.ok(!mismatched.ok);
+  assert.equal(mismatched.error.code, 'INVALID_INPUT');
   const absent = await core.execute('historical_observations', { ...query, filename: 'absent.dll' });
   assert.ok(absent.ok);
   assert.deepEqual((absent.result as typeof value).observations, []);
@@ -214,6 +240,14 @@ test('admitted single-package history is available through Core, CLI and MCP', {
   assert.equal(unsafe.error.code, 'INTEGRITY_FAILURE');
   assert.ok(!JSON.stringify(unsafe).includes('secret=authored'));
   assert.deepEqual(await readFile(historicalPath), original);
+  const writer = new HistoricalLedger(historicalPath);
+  try { admit(writer, '2', 'Windows 11', '24H2'); } finally { writer.close(); }
+  const stale = await core.execute('historical_observations', continuation);
+  assert.ok(!stale.ok);
+  assert.equal(stale.error.code, 'SNAPSHOT_UNAVAILABLE');
+  const staleCursor = await core.execute('historical_observations', { ...pageQuery, cursor: first.nextCursor });
+  assert.ok(!staleCursor.ok);
+  assert.equal(staleCursor.error.code, 'INVALID_INPUT');
 });
 
 test('invalid optional historical ledger does not disable local index tools', { timeout: 30_000 }, async t => {

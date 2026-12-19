@@ -8,7 +8,7 @@ import type { SearchQuery } from './index.js';
 import { knownCandidate, knownSource, packageIdentity } from './package-source.js';
 import { researchContext } from './research.js';
 import { HistoricalLedger } from './historical-ledger.js';
-import { buildCatalogReconstructionManifest, buildHistoricalReconstructionManifest, buildPortableHistoricalComparisonManifest, debugComparisonImplementation, historicalComparisonImplementation, historicalComparisonObservationSchema, historicalComparisonQuerySchema } from './historical-comparison.js';
+import { buildCatalogReconstructionManifest, buildHistoricalReconstructionManifest, buildPortableHistoricalComparisonManifest, debugComparisonImplementation, historicalComparisonImplementation, historicalComparisonObservationSchema, historicalComparisonQuerySchema, historicalObservationCursorSchema, historicalObservationQuerySchema } from './historical-comparison.js';
 
 export const toolNames = ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare', 'historical_reconstruction', 'historical_observations'] as const;
 export type ToolName = typeof toolNames[number];
@@ -70,20 +70,36 @@ export class Core {
           break;
         }
         case 'historical_observations': {
-          const parsed = historicalComparisonQuerySchema.safeParse(args);
+          const parsed = historicalObservationQuerySchema.safeParse(args);
           if (!parsed.success) throw new WinbinError('INVALID_INPUT', 'Expected a bounded historical observation query');
           const { filename, product, architecture, branch, limit = 16 } = parsed.data;
           const query = { filename, product, architecture, branch, limit };
-          const { rows, truncated, summary } = this.requireHistorical().readObservations(query);
+          const queryKey = createHash('sha256').update(JSON.stringify(query)).digest('hex');
+          let cursor: { snapshot: string; query: string; last: string } | null = null;
+          if (parsed.data.cursor !== undefined) {
+            try {
+              cursor = historicalObservationCursorSchema.parse(JSON.parse(Buffer.from(parsed.data.cursor, 'base64url').toString('utf8')));
+            } catch { throw new WinbinError('INVALID_INPUT', 'Invalid historical observation cursor'); }
+            if (cursor.query !== queryKey) throw new WinbinError('INVALID_INPUT', 'Cursor does not match the historical observation query');
+          }
+          const { rows, truncated, summary, scopeSnapshotId } = this.requireHistorical().readObservations(query, cursor?.last ?? null);
+          if (parsed.data.snapshot !== undefined && parsed.data.snapshot !== scopeSnapshotId) {
+            throw new WinbinError('SNAPSHOT_UNAVAILABLE', 'Requested historical observation scope is unavailable');
+          }
+          if (cursor && cursor.snapshot !== scopeSnapshotId) throw new WinbinError('INVALID_INPUT', 'Cursor does not match the current historical observation scope');
           const validated = historicalComparisonObservationSchema.array().safeParse(rows);
-          if (!validated.success) throw new WinbinError('INTEGRITY_FAILURE', 'Historical observation evidence is invalid');
+          if (!validated.success || validated.data.some(row => !/^[a-f0-9]{64}$/.test(row.observationId))) {
+            throw new WinbinError('INTEGRITY_FAILURE', 'Historical observation evidence is invalid');
+          }
           const observations = validated.data;
           const coverage = { state: 'processed_partial', corpusPackageCount: summary.packages, corpusObservationCount: summary.observations,
             returnedObservationCount: observations.length, returnedArtifactCount: new Set(observations.map(row => row.artifactSha256)).size,
             limitApplied: limit, truncated, denominator: null,
             limitations: ['Historical package completeness is partial.', 'Package membership does not establish installed applicability or continuity.', 'Retrieval time is unavailable from the local ledger.'] };
           const snapshotId = `historical:${createHash('sha256').update(JSON.stringify({ implementation: 'historical-observations-v1', query, coverage, observations })).digest('hex')}`;
-          result = { snapshotId, query, observations, retrievalTime: null, coverage };
+          const nextCursor = truncated && observations.length > 0
+            ? Buffer.from(JSON.stringify({ snapshot: scopeSnapshotId, query: queryKey, last: observations.at(-1)!.observationId })).toString('base64url') : null;
+          result = { snapshotId, scopeSnapshotId, query, observations, nextCursor, retrievalTime: null, coverage };
           break;
         }
         case 'historical_compare': {
