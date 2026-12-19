@@ -189,16 +189,32 @@ export async function maintainHistoricalCustody(command: Command, authority: Buf
 
     const checkPath = join(root, '.custody-last-run.json');
     const pendingCheck = join(root, '.custody-last-run.pending');
-    const names = await entries(root);
-    if (await present(pendingCheck)) integrity('Interrupted custody run reporting requires reconciliation.');
-    const prior = await present(checkPath) ? decode(checkSchema, await readCustodyControl(checkPath, checkBytes)) : null;
+    let names = await entries(root);
     const startedAt = now();
-    if (prior && (prior.policyId !== policy.policyId || prior.rootSha256 !== rootSha256 ||
-      prior.startedAt > prior.finishedAt || prior.finishedAt > startedAt ||
-      (prior.lastSuccessfulCheckAt !== null && prior.lastSuccessfulCheckAt > prior.finishedAt) ||
-      (prior.outcome === 'checked' && prior.lastSuccessfulCheckAt !== prior.finishedAt) ||
-      (prior.outcome === 'checked') !== (prior.exceptions.length === 0))) {
-      integrity('Custody run record conflicts with the current scope.');
+    const loadCheck = async (path: string) => {
+      if (!(await present(path))) return null;
+      const record = decode(checkSchema, await readCustodyControl(path, checkBytes));
+      if (record.policyId !== policy.policyId || record.rootSha256 !== rootSha256 ||
+        record.startedAt > record.finishedAt || record.finishedAt > startedAt ||
+        (record.lastSuccessfulCheckAt !== null && record.lastSuccessfulCheckAt > record.finishedAt) ||
+        (record.outcome === 'checked' && record.lastSuccessfulCheckAt !== record.finishedAt) ||
+        (record.outcome === 'checked') !== (record.exceptions.length === 0)) {
+        integrity('Custody run record conflicts with the current scope.');
+      }
+      return record;
+    };
+    let prior = await loadCheck(checkPath);
+    const pending = await loadCheck(pendingCheck);
+    if (pending) {
+      if (pending.policySha256 !== policySha256 ||
+        (prior && (pending.runId === prior.runId || pending.startedAt < prior.finishedAt)) ||
+        (pending.outcome === 'exceptions' && pending.lastSuccessfulCheckAt !== (prior?.lastSuccessfulCheckAt ?? null))) {
+        integrity('Interrupted custody run reporting requires reconciliation.');
+      }
+      await recheck();
+      await rename(pendingCheck, checkPath);
+      prior = pending;
+      names = await entries(root);
     }
     const reportSlots = prior ? 1 : 2;
     if (names.length + reportSlots > maxEntries) throw new WinbinError('RESOURCE_LIMIT', 'No space for custody run evidence.');

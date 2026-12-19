@@ -120,6 +120,45 @@ test('custody exceptions stay scoped while a separate eligible object advances',
   for (const item of [interrupted, corrupt, denied, unregistered]) assert.ok((await lstat(item.path)).isFile());
 });
 
+test('custody reporting recovers a complete successor and refuses incomplete or stale reports', async t => {
+  const f = await fixture(t);
+  f.execute('--initialize', 0);
+  const path = join(f.root, '.custody-last-run.json');
+  const pending = join(f.root, '.custody-last-run.pending');
+  f.execute('--run', 0);
+  const prior = await readFile(path);
+  const disposed = await f.stage('authored first disposition');
+  const completed = f.execute('--run', 0);
+  const successor = await readFile(path);
+  const receiptPath = join(f.root, disposed.sha256 + '.disposition.json');
+  const receipt = await readFile(receiptPath);
+  await writeFile(path, prior);
+  await writeFile(pending, '');
+  const independent = await f.stage('authored next disposition');
+  const orphan = await f.stage('authored unregistered object', false);
+  assert.equal(f.execute('--run', 1).code, 'INTEGRITY_FAILURE');
+  assert.deepEqual(await readFile(path), prior);
+  assert.ok((await lstat(independent.path)).isFile());
+  const wrongPolicy = Buffer.from(JSON.stringify({ ...JSON.parse(successor.toString('utf8')), policySha256: 'f'.repeat(64) }));
+  await writeFile(pending, wrongPolicy);
+  assert.equal(f.execute('--run', 1).code, 'INTEGRITY_FAILURE');
+  assert.deepEqual(await readFile(path), prior);
+  assert.deepEqual(await readFile(pending), wrongPolicy);
+  assert.ok((await lstat(independent.path)).isFile());
+  await writeFile(pending, successor);
+  const recovered = f.execute('--run', 2);
+  assert.equal(recovered.check.lastSuccessfulCheckAt, completed.check.finishedAt);
+  assert.equal(recovered.results.find((row: { sha256: string }) => row.sha256 === independent.sha256).outcome, 'disposed');
+  assert.equal(recovered.results.find((row: { sha256: string }) => row.sha256 === orphan.sha256).outcome, 'unregistered');
+  await assert.rejects(lstat(pending), { code: 'ENOENT' });
+  assert.deepEqual(await readFile(receiptPath), receipt);
+  const current = await readFile(path);
+  await writeFile(pending, current);
+  assert.equal(f.execute('--run', 1).code, 'INTEGRITY_FAILURE');
+  assert.deepEqual(await readFile(path), current);
+  assert.deepEqual(await readFile(pending), current);
+});
+
 test('managed custody refuses redirected or nonempty roots and rechecks withdrawn authority before unlink', async t => {
   const f = await fixture(t);
   const outside = join(f.dir, 'outside');

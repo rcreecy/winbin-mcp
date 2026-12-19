@@ -73,7 +73,11 @@ definition compatibility only. KB5041585 is expressly excluded and still require
 Each completed local check replaces the private `.custody-last-run.json` under the same workspace lock. It identifies
 the invocation and policy, reports the typed unresolved exceptions and preserves the last successful check across an
 exception run. Individual disposition receipts keep their original times. A stopped preflight or a killed task may
-leave the previous report in place. Compare the report to the scheduler's latest result before treating it as current.
+leave the previous report in place. If the report was fully written but its final rename was interrupted, a subsequent
+authorized run can reconcile that exact pending report under the existing workspace lock. It must match the current
+policy and scope, follow the prior report and preserve its successful-check history. Malformed, stale or conflicting
+reports still refuse; active or unreconciled locks and individual disposition attempts retain their existing behavior.
+Compare the report to the scheduler's latest result before treating it as current.
 The initial remote administration handoff needs only authorized read access to this bounded record and the native task
 result, plus one-time authority to install under an approved noninteractive SID. The record provides no remote access
 by itself. The earlier prepared fixture uses an interactive principal and cannot prove operation without a login.
