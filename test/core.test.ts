@@ -39,7 +39,7 @@ test('shared-content aliases retain the supported source filename for acquisitio
 
 test('supported core tools expose empty local scope and unknown denominator', { timeout: 5000 }, async t => {
   const { core } = await prepared(t);
-  assert.deepEqual(toolNames, ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare', 'historical_reconstruction']);
+  assert.deepEqual(toolNames, ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare', 'historical_reconstruction', 'historical_observations']);
   const search = await core.execute('search_artifacts');
   assert.equal(search.ok, true);
   assert.deepEqual(search, { ok: true, result: core.index.search() });

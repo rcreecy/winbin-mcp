@@ -30,11 +30,11 @@ try {
     product: z.unknown().optional().describe('Required exact product context, 1–512 characters.'),
     architecture: z.unknown().optional().describe('Required exact architecture context, 1–512 characters.'),
     branch: z.unknown().optional().describe('Required exact branch context, 1–512 characters, or explicit null.'),
-    limit: z.unknown().optional().describe('Optional integer maximum comparison pairs, 1–16, default 16.'),
+    limit: z.unknown().optional().describe('Optional integer maximum returned records, 1–16, default 16.'),
   }).passthrough();
   for (const name of toolNames) {
     const inputSchema = name === 'search_artifacts' || name === 'resolve_artifact' ? query :
-      name === 'historical_compare' ? historicalCompareQuery :
+      name === 'historical_compare' || name === 'historical_observations' ? historicalCompareQuery :
       name === 'historical_reconstruction' ? z.object({
         pairId: z.unknown().optional().describe('Exact admitted reconstruction pair ID, 64 lowercase hex digits.'),
         catalogAssociationId: z.unknown().optional().describe('Optional exact Catalog association ID, 64 lowercase hex digits.'),
@@ -44,6 +44,7 @@ try {
     server.registerTool(name, {
       description: name === 'acquire_artifact' ? 'Verify and cache selected artifact from the single prepared Microsoft package; no execution. Returns a local reference.' :
         name === 'historical_reconstruction' ? 'Read one admitted component reconstruction and its portable evidence by exact pair ID.' :
+        name === 'historical_observations' ? 'Read admitted historical package memberships by exact component scope, including single-package observations. Returns bounded provenance and partial coverage.' :
         `${name}: bounded local package observations; unknown Windows-wide coverage; no remote synchronization.`,
       inputSchema,
     }, async (args: Record<string, unknown>) => {

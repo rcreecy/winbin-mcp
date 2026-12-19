@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { Client } from '@modelcontextprotocol/client';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { toolNames } from '../src/core.js';
+import { openCore, toolNames } from '../src/core.js';
+import { HistoricalLedger } from '../src/historical-ledger.js';
 import { LocalIndex } from '../src/index.js';
 import { researchContextUri, software } from '../src/research.js';
 
@@ -27,7 +28,7 @@ async function cli(root: string, args: string[], timeout = 4000) {
 
 // This fixture starts eleven CLI subprocesses in sequence on shared CI hosts.
 // Keep the individual subprocess and MCP request deadlines when budgeting the full fixture.
-test('official stdio MCP handshake and five tools preserve CLI parity and stdout isolation', { timeout: 30_000 }, async t => {
+test('official stdio MCP handshake and supported tools preserve CLI parity and stdout isolation', { timeout: 30_000 }, async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-mcp-')));
   const client = new Client({ name: 'winbin-local-test', version: '0.0.0' });
   const transport = new StdioClientTransport({ command: process.execPath, args: [serverPath],
@@ -149,6 +150,72 @@ test('CLI and MCP refuse the same near-limit structured response', { timeout: 30
   assert.ok(Buffer.byteLength(command.stdout) < 1024);
 });
 
+test('admitted single-package history is available through Core, CLI and MCP', { timeout: 30_000 }, async t => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-history-observations-')));
+  const historicalPath = join(root, 'historical.sqlite');
+  const ledger = new HistoricalLedger(historicalPath);
+  for (const [digit, product, branch] of [['a', 'Windows 11', '23H2'], ['b', 'Windows 11', '24H2'], ['c', 'Windows Server', '23H2']] as const) {
+    const packageSha256 = digit.repeat(64);
+    ledger.commit(ledger.reserve(packageSha256), { packageSha256, packageSize: 2048, upstreamPackageId: null, updateId: null, upstreamRevision: null,
+      sourceUrl: digit === 'c' ? 'https://example.invalid/fixture.cab?secret=authored' : `https://catalog.update.microsoft.com/${digit}.cab`,
+      sourceEvidenceSha256: 'd'.repeat(64), product, branch, architecture: 'x64', build: null, kb: null,
+      filename: 'synthetic.dll', artifactSha256: 'e'.repeat(64), artifactSize: 4096, machine: 34404, timestamp: 1, sizeOfImage: 4096, format: 'PE32+',
+      extractorSha256: 'f'.repeat(64), configurationSha256: '1'.repeat(64) });
+  }
+  ledger.close();
+  const original = await readFile(historicalPath);
+  const client = new Client({ name: 'winbin-history-test', version: '0.0.0' });
+  const transport = new StdioClientTransport({ command: process.execPath, args: [serverPath],
+    env: { ...getDefaultEnvironment(), WINBIN_DATA_DIR: root }, stderr: 'pipe', maxBufferSize: 65536 });
+  const core = await openCore(root);
+  t.after(async () => {
+    core.close();
+    await client.close();
+    await transport.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  const query = { filename: 'synthetic.dll', product: 'Windows 11', architecture: 'x64', branch: '23H2' };
+  const comparison = await core.execute('historical_compare', query);
+  assert.ok(comparison.ok);
+  assert.deepEqual((comparison.result as { pairs: unknown[] }).pairs, []);
+  const observed = await core.execute('historical_observations', query);
+  assert.ok(observed.ok);
+  const value = observed.result as { snapshotId: string; observations: Array<{ packageSha256: string; product: string; branch: string; sourceEvidenceSha256: string }>; coverage: { returnedObservationCount: number; corpusObservationCount: number; truncated: boolean; denominator: null } };
+  assert.match(value.snapshotId, /^historical:[a-f0-9]{64}$/);
+  assert.equal(value.observations.length, 1);
+  assert.equal(value.observations[0]!.packageSha256, 'a'.repeat(64));
+  assert.equal(value.observations[0]!.product, 'Windows 11');
+  assert.equal(value.observations[0]!.branch, '23H2');
+  assert.equal(value.observations[0]!.sourceEvidenceSha256, 'd'.repeat(64));
+  assert.equal(value.coverage.returnedObservationCount, 1);
+  assert.equal(value.coverage.corpusObservationCount, 3);
+  assert.equal(value.coverage.truncated, false);
+  assert.equal(value.coverage.denominator, null);
+  await client.connect(transport, { timeout: 3000 });
+  const command = await cli(root, ['historical_observations', JSON.stringify(query)]);
+  const mcp = await client.callTool({ name: 'historical_observations', arguments: query }, { timeout: 3000 });
+  assert.equal(command.code, 0);
+  assert.deepEqual(JSON.parse(command.stdout), observed);
+  assert.deepEqual(mcp.structuredContent, observed);
+  assert.equal(mcp.isError, false);
+  const bounded = await core.execute('historical_observations', { ...query, branch: null, limit: 1 });
+  assert.ok(bounded.ok);
+  assert.equal((bounded.result as typeof value).observations.length, 1);
+  assert.equal((bounded.result as typeof value).coverage.truncated, true);
+  const absent = await core.execute('historical_observations', { ...query, filename: 'absent.dll' });
+  assert.ok(absent.ok);
+  assert.deepEqual((absent.result as typeof value).observations, []);
+  assert.equal((absent.result as typeof value).coverage.denominator, null);
+  const invalid = await core.execute('historical_observations', { ...query, limit: 17 });
+  assert.ok(!invalid.ok);
+  assert.equal(invalid.error.code, 'INVALID_INPUT');
+  const unsafe = await core.execute('historical_observations', { ...query, product: 'Windows Server' });
+  assert.ok(!unsafe.ok);
+  assert.equal(unsafe.error.code, 'INTEGRITY_FAILURE');
+  assert.ok(!JSON.stringify(unsafe).includes('secret=authored'));
+  assert.deepEqual(await readFile(historicalPath), original);
+});
+
 test('invalid optional historical ledger does not disable local index tools', { timeout: 30_000 }, async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-domain-isolation-')));
   const client = new Client({ name: 'winbin-domain-test', version: '0.0.0' });
@@ -172,6 +239,7 @@ test('invalid optional historical ledger does not disable local index tools', { 
   assert.deepEqual(mcpLocal.structuredContent, JSON.parse(local.stdout));
   for (const [name, args] of [
     ['historical_compare', { filename: 'synthetic.dll', product: 'fixture', architecture: 'x64', branch: null }],
+    ['historical_observations', { filename: 'synthetic.dll', product: 'fixture', architecture: 'x64', branch: null }],
     ['historical_reconstruction', { pairId: 'a'.repeat(64) }],
   ] as const) {
     const command = await cli(root, [name, JSON.stringify(args)]);

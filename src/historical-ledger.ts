@@ -773,6 +773,29 @@ export class HistoricalLedger {
     text.parse(filename); text.parse(branch); text.parse(architecture);
     return this.db.prepare('SELECT o.*, a.size, a.machine, a.timestamp, a.size_of_image, a.format FROM observations o JOIN artifacts a ON a.sha256=o.artifact_sha256 WHERE filename=? AND branch=? AND architecture=? ORDER BY o.id LIMIT 16').all(filename, branch, architecture);
   }
+  /** Read admitted observations even when no second package exists in the selected scope. */
+  readObservations(query: HistoricalComparisonQuery) {
+    const value = comparisonQuery.parse(query);
+    const limit = value.limit ?? 16;
+    const branchClause = value.branch === null ? '' : ' AND o.branch=?';
+    const parameters = [value.filename, value.product, value.architecture, ...(value.branch === null ? [] : [value.branch]), limit + 1];
+    this.db.exec('BEGIN');
+    try {
+      const rows = this.db.prepare(`SELECT o.id AS observationId, p.id AS packageId, p.sha256 AS packageSha256, p.size AS packageSize,
+        p.upstream_id AS upstreamPackageId, p.update_id AS updateId, p.revision AS upstreamRevision,
+        p.source_url AS sourceUrl, p.evidence_sha256 AS sourceEvidenceSha256, o.artifact_sha256 AS artifactSha256,
+        a.size AS artifactSize, o.product, o.branch, o.architecture, o.build, o.kb
+        FROM observations o JOIN packages p ON p.id=o.package_id JOIN artifacts a ON a.sha256=o.artifact_sha256
+        WHERE o.filename=? AND o.product=? AND o.architecture=?${branchClause}
+        ORDER BY o.id LIMIT ?`).all(...parameters);
+      const summary = this.summary();
+      this.db.exec('COMMIT');
+      return { rows: rows.slice(0, limit), truncated: rows.length > limit, summary };
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
   /**
    * Return bounded pair candidates for one exact component identity. Content equality is observed
    * from canonical artifact digests; continuity or servicing relationships remain unresolved until
