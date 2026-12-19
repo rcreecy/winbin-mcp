@@ -381,3 +381,7 @@ DAT-004 and V-OPS-01. Scheduled attempt 1 at `19bd0f5` reserved its UTC day, the
 ## ESC-073 — Hosted release policy preflight hid the HTTP refusal status
 
 DAT-004 / V-OPS-01. The December 18 scheduled worker in run 50303139531 refused at preflight with a generic SNAPSHOT_UNAVAILABLE. Its finalizer preserved the last successful checkpoint in failed generation 8. The policy reader returned null for all non-200 responses, so the historical response status cannot be recovered. Refuse non-200 with the existing error code and only a bounded numeric HTTP status or null; do not emit a response body, authorize an input, retry, or widen the source scope. Authored regression checks 403, 429, 503 and absent status. [Scheduled failure](https://github.com/rcreecy/winbin-mcp/actions/runs/50303139531)
+
+## ESC-074 — Fully written pending custody report prevented unrelated later work
+
+DAT-004 / V-OPS-01. At 8072210, the same-root disposable fixture reproduced global refusal when the completed report existed at the pending path. Under the preexisting workspace lock and unchanged current policy, validate and commit a complete successor report before reconciling individual artifacts. Preserve the prior successful-check timestamp and original disposition receipts, and refuse incomplete, stale or policy-mismatched reports. The fixture checks that a subsequent eligible authored object advances while an unrelated exception remains visible. This does not authorize native task registration or legacy disposition.

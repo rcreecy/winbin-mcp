@@ -1,5 +1,7 @@
 # Execution state
 
+DAT-004 / V-OPS-01 (2026-12-19): managed custody can recover a fully written pending status report under the current policy and workspace lock, preserving the last successful check and prior disposition receipts. The disposable fixture reproduced a blocked next run before the fix, then verified recovery and independent eligible disposition while malformed, stale and policy-mismatched reports refused. No native scheduling, legacy disposition or production custody was activated.
+
 DAT-004 / V-OPS-01 (2026-12-18): scheduled [run 50303139531](https://github.com/rcreecy/winbin-mcp/actions/runs/50303139531) failed at worker preflight. Failed checkpoint generation 8 preserves the December 17 successful snapshot and timestamp. ESC-073 adds numeric-only policy-read refusal diagnostics without changing the approved policy, request budget or retry behavior. The historical HTTP status remains unknown. V-OPS-01 remains open.
 
 DAT-004 / V-OPS-01 scheduled evidence (2026-12-17): the first successful unattended release-history check completed in [run 50066757525](https://github.com/rcreecy/winbin-mcp/actions/runs/50066757525) and independently verified generation 6 with 16 Windows 11 24H2 vendor declarations. The control scope, policy, and unknown package denominator are unchanged. See [M3 scheduled evidence](M3-HOSTED.md#first-successful-scheduled-check-2026-12-17). The observation period, additional scheduled evidence and V-OPS-01 remain open.
