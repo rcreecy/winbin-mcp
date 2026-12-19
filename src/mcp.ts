@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
-import { openCore, toolNames } from './core.js';
+import { maxToolResponseBytes, openCore, toolNames } from './core.js';
 import { WinbinError } from './errors.js';
 import { researchContextUri, software } from './research.js';
 
@@ -48,7 +48,7 @@ try {
       inputSchema,
     }, async (args: Record<string, unknown>) => {
       let response = await core.execute(name, args);
-      if (Buffer.byteLength(JSON.stringify(response)) > 65000) {
+      if (Buffer.byteLength(JSON.stringify(response)) > maxToolResponseBytes) {
         response = { ok: false, error: new WinbinError('RESOURCE_LIMIT', 'Response exceeds tool budget').toJSON() };
       }
       // Keep one structured payload. Repeating JSON in text would double the wire size.

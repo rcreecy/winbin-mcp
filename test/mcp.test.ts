@@ -8,6 +8,7 @@ import test from 'node:test';
 import { Client } from '@modelcontextprotocol/client';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { toolNames } from '../src/core.js';
+import { LocalIndex } from '../src/index.js';
 import { researchContextUri, software } from '../src/research.js';
 
 const cliPath = fileURLToPath(new URL('../src/cli.js', import.meta.url));
@@ -111,4 +112,38 @@ test('CLI errors remain one bounded JSON response with nonzero exit status', { t
     assert.ok(command.stdout.length < 1024);
     assert.ok(!command.stdout.includes('ExperimentalWarning'));
   }
+});
+
+test('CLI and MCP refuse the same near-limit structured response', { timeout: 30_000 }, async t => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-response-budget-')));
+  const client = new Client({ name: 'winbin-budget-test', version: '0.0.0' });
+  const transport = new StdioClientTransport({ command: process.execPath, args: [serverPath],
+    env: { ...getDefaultEnvironment(), WINBIN_DATA_DIR: root }, stderr: 'pipe', maxBufferSize: 65536 });
+  t.after(async () => {
+    await client.close();
+    await transport.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  const index = new LocalIndex(join(root, 'index.sqlite'));
+  try {
+    for (let i = 0; i < 39; i++) {
+      const width = i === 38 ? 10 : 255;
+      index.ingest({ sourceId: 'fixture'.padEnd(width, 'x'), recordId: String(i).padEnd(width, 'x'),
+        packageSha256: 'a'.repeat(64), updateId: 'fixture'.padEnd(width, 'x'), kb: 'fixture'.padEnd(width, 'x'),
+        filename: 'synthetic.dll', content: { sha256: 'b'.repeat(64), machine: 0x8664, timestamp: 0, sizeOfImage: 4096, format: 'PE32+' },
+        classification: 'observed' });
+    }
+    const bytes = Buffer.byteLength(JSON.stringify({ ok: true, result: index.search({ limit: 1 }) }));
+    assert.ok(bytes > 65000 && bytes < 65536);
+  } finally { index.close(); }
+  await client.connect(transport, { timeout: 3000 });
+  const args = { limit: 1 };
+  const mcp = await client.callTool({ name: 'search_artifacts', arguments: args }, { timeout: 3000 });
+  const command = await cli(root, ['search_artifacts', JSON.stringify(args)]);
+  assert.equal(command.code, 1);
+  const refusal = JSON.parse(command.stdout);
+  assert.equal(refusal.error.code, 'RESOURCE_LIMIT');
+  assert.deepEqual(mcp.structuredContent, refusal);
+  assert.equal(mcp.isError, true);
+  assert.ok(Buffer.byteLength(command.stdout) < 1024);
 });

@@ -12,6 +12,7 @@ import { buildCatalogReconstructionManifest, buildHistoricalReconstructionManife
 
 export const toolNames = ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare', 'historical_reconstruction'] as const;
 export type ToolName = typeof toolNames[number];
+export const maxToolResponseBytes = 65_000;
 
 export class Core {
   private acquiring = false;
@@ -106,11 +107,18 @@ export class Core {
         }
         default: throw new WinbinError('UNSUPPORTED', 'Unknown tool');
       }
-      if (Buffer.byteLength(JSON.stringify(result)) > 65536) throw new WinbinError('RESOURCE_LIMIT', 'Response exceeds 64 KiB');
-      return { ok: true as const, result };
+      const response = { ok: true as const, result };
+      if (Buffer.byteLength(JSON.stringify(response)) > maxToolResponseBytes) {
+        throw new WinbinError('RESOURCE_LIMIT', 'Response exceeds tool budget');
+      }
+      return response;
     } catch (error) {
       const safe = error instanceof WinbinError ? error : new WinbinError('INTERNAL', 'Local operation failed');
-      return { ok: false as const, error: safe.toJSON() };
+      const response = { ok: false as const, error: safe.toJSON() };
+      if (Buffer.byteLength(JSON.stringify(response)) > maxToolResponseBytes) {
+        return { ok: false as const, error: new WinbinError('RESOURCE_LIMIT', 'Response exceeds tool budget').toJSON() };
+      }
+      return response;
     }
   }
 }

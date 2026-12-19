@@ -29,6 +29,8 @@ An optional exact `catalogAssociationId` selects a separately admitted Microsoft
 ## Errors
 Stable machine-readable codes: INVALID_INPUT, UNSUPPORTED, NO_MATCH, AMBIGUOUS, INCOMPLETE_IDENTITY, UPSTREAM_UNAVAILABLE, RATE_LIMITED, NETWORK_FAILURE, INTEGRITY_FAILURE, RESOURCE_LIMIT, INCOMPATIBLE_SCHEMA, SNAPSHOT_UNAVAILABLE, OFFLINE, INTERNAL. Include safe message, retryability and bounded details; never expose secrets or unbounded upstream content. Do not conflate missing data with failure.
 
+Core, CLI and MCP tool results share a 65,000-byte serialized response-envelope budget. Larger envelopes return `RESOURCE_LIMIT`. The MCP transport has a separate 65,536-byte bound.
+
 ## Research citation context (LIC-001, REP-001, API-001)
 
 MCP resource `winbin://research-context` returns application/json, schemaVersion 1. CLI `citation` (no arguments) returns the same object in `{ok:true,result}`. It includes project title/authors/repository from CITATION.cff, software name/version/license from package.json, citation metadata, local catalog snapshotId, and references to attribution/publication policies and existing record fields. This supplements the five tools; no tool names, inputs or result envelopes change. Resource discovery/read and optional initialization instructions use the [MCP 2025-11-25 resources contract](https://modelcontextprotocol.io/specification/2025-11-25/server/resources) and [lifecycle contract](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle), supported by the pinned SDK. The JSON document is application data, not additional MCP protocol fields.

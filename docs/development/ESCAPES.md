@@ -389,3 +389,7 @@ DAT-004 / V-OPS-01. At 8072210, the same-root disposable fixture reproduced glob
 ## ESC-075 — Historical comparison input errors differed between interfaces
 
 API-001 / V-API-01. On the pre-fix baseline, a missing branch emitted CLI INVALID_INPUT but the MCP SDK rejected the call before the application's structured error. Empty or oversized fields also reached the core's corpus-availability check. Reuse the existing strict query schema in the core before corpus lookup and route historical comparison inputs through the same shared validation pattern as other tools. The official stdio regression compares the bounded error with CLI; core regressions refuse invalid lengths. Valid query scope and portable manifest identities are preserved.
+
+## ESC-076 — Near-limit tool response diverged between CLI and MCP
+
+API-001 / V-API-01. An authored 65,308-byte structured response was accepted by Core/CLI but rejected by the MCP 65,000-byte guard. Core now checks the complete success or error envelope against that same existing budget, with the MCP transport guard preserved. The official stdio fixture reproduces the previous difference and verifies a compact matching RESOURCE_LIMIT result. No query scope, candidate identity, transport setting or operational authority changes.
