@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { link, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -146,4 +146,48 @@ test('CLI and MCP refuse the same near-limit structured response', { timeout: 30
   assert.deepEqual(mcp.structuredContent, refusal);
   assert.equal(mcp.isError, true);
   assert.ok(Buffer.byteLength(command.stdout) < 1024);
+});
+
+test('invalid optional historical ledger does not disable local index tools', { timeout: 30_000 }, async t => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-domain-isolation-')));
+  const client = new Client({ name: 'winbin-domain-test', version: '0.0.0' });
+  const transport = new StdioClientTransport({ command: process.execPath, args: [serverPath],
+    env: { ...getDefaultEnvironment(), WINBIN_DATA_DIR: root }, stderr: 'pipe', maxBufferSize: 65536 });
+  t.after(async () => {
+    await client.close();
+    await transport.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  const baseline = await cli(root, ['get_index_status']);
+  assert.equal(baseline.code, 0);
+  const path = join(root, 'historical.sqlite');
+  const invalid = Buffer.from('authored invalid historical database');
+  await writeFile(path, invalid);
+  const local = await cli(root, ['get_index_status']);
+  assert.equal(local.code, 0);
+  assert.deepEqual(JSON.parse(local.stdout), JSON.parse(baseline.stdout));
+  await client.connect(transport, { timeout: 3000 });
+  const mcpLocal = await client.callTool({ name: 'get_index_status', arguments: {} }, { timeout: 3000 });
+  assert.deepEqual(mcpLocal.structuredContent, JSON.parse(local.stdout));
+  for (const [name, args] of [
+    ['historical_compare', { filename: 'synthetic.dll', product: 'fixture', architecture: 'x64', branch: null }],
+    ['historical_reconstruction', { pairId: 'a'.repeat(64) }],
+  ] as const) {
+    const command = await cli(root, [name, JSON.stringify(args)]);
+    const mcp = await client.callTool({ name, arguments: args }, { timeout: 3000 });
+    assert.equal(command.code, 1);
+    const refusal = JSON.parse(command.stdout);
+    assert.equal(refusal.error.code, 'INCOMPATIBLE_SCHEMA');
+    assert.deepEqual(mcp.structuredContent, refusal);
+    assert.equal(mcp.isError, true);
+  }
+  assert.deepEqual(await readFile(path), invalid);
+  assert.deepEqual((await readdir(root)).filter(name => name.startsWith('historical.sqlite')), ['historical.sqlite']);
+  const linked = join(root, 'authored-linked-evidence');
+  await link(path, linked);
+  const linkedRefusal = await cli(root, ['historical_reconstruction', JSON.stringify({ pairId: 'a'.repeat(64) })]);
+  assert.equal(linkedRefusal.code, 1);
+  assert.equal(JSON.parse(linkedRefusal.stdout).error.code, 'INTEGRITY_FAILURE');
+  assert.equal((await cli(root, ['get_index_status'])).code, 0);
+  assert.deepEqual(await readFile(linked), invalid);
 });

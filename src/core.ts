@@ -16,8 +16,14 @@ export const maxToolResponseBytes = 65_000;
 
 export class Core {
   private acquiring = false;
-  constructor(readonly index: LocalIndex, private readonly root: string, private readonly historical: HistoricalLedger | null = null) {}
-  close(): void { this.index.close(); this.historical?.close(); }
+  constructor(readonly index: LocalIndex, private readonly root: string, private readonly historical: HistoricalLedger | WinbinError | null = null) {}
+  close(): void { this.index.close(); if (this.historical instanceof HistoricalLedger) this.historical.close(); }
+
+  private requireHistorical(): HistoricalLedger {
+    if (this.historical instanceof WinbinError) throw this.historical;
+    if (!this.historical) throw new WinbinError('UNSUPPORTED', 'No local historical corpus is available.');
+    return this.historical;
+  }
 
   citation() { return researchContext(this.index.status().snapshotId); }
 
@@ -50,13 +56,13 @@ export class Core {
               (associationId !== undefined && (typeof associationId !== 'string' || !/^[a-f0-9]{64}$/.test(associationId)))) {
             throw new WinbinError('INVALID_INPUT', 'Expected an exact reconstruction pair ID and optional exact Catalog association ID.');
           }
-          if (!this.historical) throw new WinbinError('UNSUPPORTED', 'No local historical corpus is available.');
-          const pair = this.historical.reconstructionPair(args.pairId);
+          const historical = this.requireHistorical();
+          const pair = historical.reconstructionPair(args.pairId);
           if (!pair) throw new WinbinError('NO_MATCH', 'No admitted reconstruction has that pair ID.');
           const reconstruction = buildHistoricalReconstructionManifest(args.pairId, pair);
           let manifest: ReturnType<typeof buildHistoricalReconstructionManifest> | ReturnType<typeof buildCatalogReconstructionManifest> = reconstruction;
           if (associationId !== undefined) {
-            const association = this.historical.readCatalogAssociation(args.pairId, associationId);
+            const association = historical.readCatalogAssociation(args.pairId, associationId);
             if (!association) throw new WinbinError('NO_MATCH', 'No admitted Catalog association has that pair and association ID.');
             manifest = buildCatalogReconstructionManifest(associationId, association, reconstruction);
           }
@@ -66,10 +72,10 @@ export class Core {
         case 'historical_compare': {
           const parsed = historicalComparisonQuerySchema.safeParse(args);
           if (!parsed.success) throw new WinbinError('INVALID_INPUT', 'Expected a bounded historical comparison query');
-          if (!this.historical) throw new WinbinError('UNSUPPORTED', 'No local historical corpus is available.');
+          const historical = this.requireHistorical();
           const { filename, product, architecture, branch, limit: limitApplied = 16 } = parsed.data;
           const query = { filename, product, architecture, branch, limit: limitApplied };
-          const { pairs, summary, debugIdentities } = this.historical.readPortableComparison(query);
+          const { pairs, summary, debugIdentities } = historical.readPortableComparison(query);
           const implementation = debugIdentities.length > 0 ? debugComparisonImplementation : historicalComparisonImplementation;
           const source = 'historical-ledger-read-v1';
           const artifactCount = new Set(pairs.flatMap(pair => [pair.left.artifactSha256, pair.right.artifactSha256])).size;
@@ -132,12 +138,17 @@ export async function openCore(root: string): Promise<Core> {
       throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe local index');
     }
   } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+  const index = new LocalIndex(path);
   const historicalPath = join(directory, 'historical.sqlite');
-  let historical: HistoricalLedger | null = null;
+  let historical: HistoricalLedger | WinbinError | null = null;
   try {
     const stat = await lstat(historicalPath);
     if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1) throw new WinbinError('INTEGRITY_FAILURE', 'Unsafe historical index.');
     historical = new HistoricalLedger(historicalPath, { readOnly: true });
-  } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
-  return new Core(new LocalIndex(path), directory, historical);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      historical = error instanceof WinbinError ? error : new WinbinError('INTEGRITY_FAILURE', 'Local historical corpus could not be opened safely.');
+    }
+  }
+  return new Core(index, directory, historical);
 }

@@ -1,5 +1,7 @@
 # Execution state
 
+API-001 / V-API-01 (2026-12-19): a corrupt or unsafe optional historical ledger no longer disables the independently validated local index. Historical comparison and reconstruction return the original typed domain refusal through CLI and official MCP. Authored invalid and linked-file fixtures preserve input bytes and retain the independent local response. Existing historical path and schema checks remain controlling.
+
 API-001 / V-API-01 (2026-12-19): Core, CLI and MCP now share the existing MCP 65,000-byte structured response-envelope budget. A 65,308-byte authored index response previously passed Core/CLI but failed the MCP tool bound; the official stdio regression verifies identical bounded RESOURCE_LIMIT responses. Normal results and query limits remain unchanged.
 
 API-001 / V-API-01 (2026-12-19): historical comparison requests use the existing strict portable query schema in the shared core. Invalid requests now produce the same bounded INVALID_INPUT envelope through CLI and official stdio MCP, including a missing explicit branch and out-of-range string lengths before corpus lookup. Valid query scope, limits and manifest identities remain unchanged.

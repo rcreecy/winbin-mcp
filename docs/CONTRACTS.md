@@ -29,6 +29,8 @@ An optional exact `catalogAssociationId` selects a separately admitted Microsoft
 ## Errors
 Stable machine-readable codes: INVALID_INPUT, UNSUPPORTED, NO_MATCH, AMBIGUOUS, INCOMPLETE_IDENTITY, UPSTREAM_UNAVAILABLE, RATE_LIMITED, NETWORK_FAILURE, INTEGRITY_FAILURE, RESOURCE_LIMIT, INCOMPATIBLE_SCHEMA, SNAPSHOT_UNAVAILABLE, OFFLINE, INTERNAL. Include safe message, retryability and bounded details; never expose secrets or unbounded upstream content. Do not conflate missing data with failure.
 
+An absent historical ledger yields `UNSUPPORTED` for historical tools. An existing historical ledger that fails its path, integrity or schema checks yields the corresponding typed refusal. The independent local index tools remain available when their own checks pass.
+
 Core, CLI and MCP tool results share a 65,000-byte serialized response-envelope budget. Larger envelopes return `RESOURCE_LIMIT`. The MCP transport has a separate 65,536-byte bound.
 
 ## Research citation context (LIC-001, REP-001, API-001)
