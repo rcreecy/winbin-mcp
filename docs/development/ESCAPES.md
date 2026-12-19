@@ -393,3 +393,7 @@ API-001 / V-API-01. On the pre-fix baseline, a missing branch emitted CLI INVALI
 ## ESC-076 — Near-limit tool response diverged between CLI and MCP
 
 API-001 / V-API-01. An authored 65,308-byte structured response was accepted by Core/CLI but rejected by the MCP 65,000-byte guard. Core now checks the complete success or error envelope against that same existing budget, with the MCP transport guard preserved. The official stdio fixture reproduces the previous difference and verifies a compact matching RESOURCE_LIMIT result. No query scope, candidate identity, transport setting or operational authority changes.
+
+## ESC-077 — Optional historical ledger startup refusal disabled the local index
+
+API-001 / V-API-01. A malformed authored historical.sqlite made the entire CLI refuse even get_index_status. Core now initializes the independently validated local index before checking optional historical state, retains the historical refusal for historical-only tools and never admits the failed ledger. Official stdio and CLI fixtures confirm independent local status, typed schema refusal, linked-file integrity refusal and unchanged input bytes. Missing historical evidence remains unsupported.
