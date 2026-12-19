@@ -385,3 +385,7 @@ DAT-004 / V-OPS-01. The December 18 scheduled worker in run 50303139531 refused 
 ## ESC-074 — Fully written pending custody report prevented unrelated later work
 
 DAT-004 / V-OPS-01. At 8072210, the same-root disposable fixture reproduced global refusal when the completed report existed at the pending path. Under the preexisting workspace lock and unchanged current policy, validate and commit a complete successor report before reconciling individual artifacts. Preserve the prior successful-check timestamp and original disposition receipts, and refuse incomplete, stale or policy-mismatched reports. The fixture checks that a subsequent eligible authored object advances while an unrelated exception remains visible. This does not authorize native task registration or legacy disposition.
+
+## ESC-075 — Historical comparison input errors differed between interfaces
+
+API-001 / V-API-01. On the pre-fix baseline, a missing branch emitted CLI INVALID_INPUT but the MCP SDK rejected the call before the application's structured error. Empty or oversized fields also reached the core's corpus-availability check. Reuse the existing strict query schema in the core before corpus lookup and route historical comparison inputs through the same shared validation pattern as other tools. The official stdio regression compares the bounded error with CLI; core regressions refuse invalid lengths. Valid query scope and portable manifest identities are preserved.

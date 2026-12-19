@@ -8,7 +8,7 @@ import type { SearchQuery } from './index.js';
 import { knownCandidate, knownSource, packageIdentity } from './package-source.js';
 import { researchContext } from './research.js';
 import { HistoricalLedger } from './historical-ledger.js';
-import { buildCatalogReconstructionManifest, buildHistoricalReconstructionManifest, buildPortableHistoricalComparisonManifest, debugComparisonImplementation, historicalComparisonImplementation } from './historical-comparison.js';
+import { buildCatalogReconstructionManifest, buildHistoricalReconstructionManifest, buildPortableHistoricalComparisonManifest, debugComparisonImplementation, historicalComparisonImplementation, historicalComparisonQuerySchema } from './historical-comparison.js';
 
 export const toolNames = ['search_artifacts', 'resolve_artifact', 'acquire_artifact', 'get_index_status', 'get_index_coverage', 'historical_compare', 'historical_reconstruction'] as const;
 export type ToolName = typeof toolNames[number];
@@ -63,15 +63,11 @@ export class Core {
           break;
         }
         case 'historical_compare': {
-          if (!Object.hasOwn(args, 'branch') || Object.keys(args).some(key => !['filename', 'product', 'architecture', 'branch', 'limit'].includes(key)) ||
-              typeof args.filename !== 'string' || typeof args.product !== 'string' || typeof args.architecture !== 'string' ||
-              (args.branch !== undefined && args.branch !== null && typeof args.branch !== 'string') ||
-              (args.limit !== undefined && (!Number.isInteger(args.limit) || (args.limit as number) < 1 || (args.limit as number) > 16))) {
-            throw new WinbinError('INVALID_INPUT', 'Expected a bounded historical comparison query');
-          }
+          const parsed = historicalComparisonQuerySchema.safeParse(args);
+          if (!parsed.success) throw new WinbinError('INVALID_INPUT', 'Expected a bounded historical comparison query');
           if (!this.historical) throw new WinbinError('UNSUPPORTED', 'No local historical corpus is available.');
-          const limitApplied = (args.limit as number | undefined) ?? 16;
-          const query = { filename: args.filename, product: args.product, architecture: args.architecture, branch: (args.branch as string | null | undefined) ?? null, limit: limitApplied };
+          const { filename, product, architecture, branch, limit: limitApplied = 16 } = parsed.data;
+          const query = { filename, product, architecture, branch, limit: limitApplied };
           const { pairs, summary, debugIdentities } = this.historical.readPortableComparison(query);
           const implementation = debugIdentities.length > 0 ? debugComparisonImplementation : historicalComparisonImplementation;
           const source = 'historical-ledger-read-v1';

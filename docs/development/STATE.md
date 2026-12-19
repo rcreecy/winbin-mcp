@@ -1,5 +1,7 @@
 # Execution state
 
+API-001 / V-API-01 (2026-12-19): historical comparison requests use the existing strict portable query schema in the shared core. Invalid requests now produce the same bounded INVALID_INPUT envelope through CLI and official stdio MCP, including a missing explicit branch and out-of-range string lengths before corpus lookup. Valid query scope, limits and manifest identities remain unchanged.
+
 DAT-004 / V-OPS-01 (2026-12-19): managed custody can recover a fully written pending status report under the current policy and workspace lock, preserving the last successful check and prior disposition receipts. The disposable fixture reproduced a blocked next run before the fix, then verified recovery and independent eligible disposition while malformed, stale and policy-mismatched reports refused. No native scheduling, legacy disposition or production custody was activated.
 
 DAT-004 / V-OPS-01 (2026-12-18): scheduled [run 50303139531](https://github.com/rcreecy/winbin-mcp/actions/runs/50303139531) failed at worker preflight. Failed checkpoint generation 8 preserves the December 17 successful snapshot and timestamp. ESC-073 adds numeric-only policy-read refusal diagnostics without changing the approved policy, request budget or retry behavior. The historical HTTP status remains unknown. V-OPS-01 remains open.
