@@ -397,3 +397,7 @@ API-001 / V-API-01. An authored 65,308-byte structured response was accepted by 
 ## ESC-077 — Optional historical ledger startup refusal disabled the local index
 
 API-001 / V-API-01. A malformed authored historical.sqlite made the entire CLI refuse even get_index_status. Core now initializes the independently validated local index before checking optional historical state, retains the historical refusal for historical-only tools and never admits the failed ledger. Official stdio and CLI fixtures confirm independent local status, typed schema refusal, linked-file integrity refusal and unchanged input bytes. Missing historical evidence remains unsupported.
+
+## ESC-078 — Malformed CLI invocation initialized local state
+
+API-001 / V-API-01. On 8ed6d89, the authored CLI error fixture reproduced index.sqlite creation for malformed JSON. Check invocation syntax, including seed/citation arity, before calling openCore. Preserve the existing typed error and leave semantic tool validation in the shared core. The existing regression now checks every malformed invocation leaves its disposable root empty.

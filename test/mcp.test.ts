@@ -102,7 +102,7 @@ test('official stdio MCP handshake and five tools preserve CLI parity and stdout
 test('CLI errors remain one bounded JSON response with nonzero exit status', { timeout: 10000 }, async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'winbin-cli-')));
   t.after(async () => { await rm(root, { recursive: true, force: true }); });
-  for (const args of [[], ['search_artifacts', '{'], ['get_index_status', '{}', 'extra'], ['citation', '{}']]) {
+  for (const args of [[], ['search_artifacts', '{'], ['get_index_status', '{}', 'extra'], ['citation', '{}'], ['seed', '{}']]) {
     const command = await cli(root, args);
     assert.equal(command.code, 1);
     const result = JSON.parse(command.stdout) as { ok: boolean; error: { code: string } };
@@ -110,6 +110,7 @@ test('CLI errors remain one bounded JSON response with nonzero exit status', { t
     assert.equal(result.error.code, 'INVALID_INPUT');
     assert.equal(command.stdout.trim().split('\n').length, 1);
     assert.ok(command.stdout.length < 1024);
+    assert.deepEqual(await readdir(root), []);
     assert.ok(!command.stdout.includes('ExperimentalWarning'));
   }
 });
