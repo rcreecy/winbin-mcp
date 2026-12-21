@@ -36,7 +36,7 @@ interface WireOptions {
 }
 function wire(t: TestContext, options: WireOptions = {}) {
   const requests: RequestOptions[] = [], bodies: unknown[] = [], responses: PassThrough[] = [];
-  t.mock.method(dns, 'lookup', async () => ({ address: options.address ?? '140.82.113.6', family: 4 }));
+  t.mock.method(dns, 'lookup', async () => [{ address: options.address ?? '140.82.113.6', family: 4 }]);
   t.mock.method(https, 'request', (configuration: RequestOptions, callback: (response: PassThrough) => void) => {
     requests.push(configuration);
     const request = new EventEmitter() as EventEmitter & { end(body?: unknown): void };
@@ -88,7 +88,7 @@ test('control-write access captures one bounded body before DNS without permitti
   const observed = wire(t);
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
-  t.mock.method(dns, 'lookup', async () => { await gate; return { address: '140.82.113.6', family: 4 }; }); syncBuiltinESMExports();
+  t.mock.method(dns, 'lookup', async () => { await gate; return [{ address: '140.82.113.6', family: 4 }]; }); syncBuiltinESMExports();
   const request = createPublicationGitRequest('control-write', token), body = { sha: 'a'.repeat(40), force: false };
   const pending = request('PATCH', BASE + '/git/refs/heads/publication-state', body);
   body.force = true; release(); await pending;
@@ -160,7 +160,7 @@ test('publication admission is bounded across factories and released after failu
   const observed = wire(t);
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
-  t.mock.method(dns, 'lookup', async () => { await gate; return { address: '140.82.113.6', family: 4 }; }); syncBuiltinESMExports();
+  t.mock.method(dns, 'lookup', async () => { await gate; return [{ address: '140.82.113.6', family: 4 }]; }); syncBuiltinESMExports();
   const pending = Array.from({ length: 4 }, () => createPublicationGitRequest('read-only', token)('GET', BASE));
   await assert.rejects(createPublicationGitRequest('read-only', token)('GET', BASE), code('RESOURCE_LIMIT'));
   release(); await Promise.all(pending);

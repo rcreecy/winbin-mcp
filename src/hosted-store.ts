@@ -83,15 +83,17 @@ export const githubControlRequest = async (method: Parameters<HostedRequest>[0],
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const signal = AbortSignal.timeout(15000);
   let abort: () => void = () => {};
-  let address;
+  let addresses;
   try {
-    address = await Promise.race([lookup('api.github.com', { family: 4 }), new Promise<never>((_, reject) => {
+    addresses = await Promise.race([lookup('api.github.com', { family: 4, all: true }), new Promise<never>((_, reject) => {
       abort = () => reject(new WinbinError('NETWORK_FAILURE', 'Hosted DNS deadline exceeded'));
       signal.addEventListener('abort', abort, { once: true });
     })]);
   } catch { throw new WinbinError('NETWORK_FAILURE', 'Hosted DNS resolution failed'); }
   finally { signal.removeEventListener('abort', abort); }
-  if (!publicIPv4(address.address)) throw new WinbinError('NETWORK_FAILURE', 'Nonpublic hosted API address');
+  // Select only a validated public address from this one lookup; never connect to a refused answer.
+  const address = addresses.find(answer => answer.family === 4 && publicIPv4(answer.address));
+  if (!address) throw new WinbinError('NETWORK_FAILURE', `No public hosted API address (${addresses.length} IPv4 answers)`);
   return new Promise<HostedResponse>((resolve, reject) => {
     const request = httpsRequest({ protocol: 'https:', hostname: 'api.github.com', path, method, headers,
       signal, agent: false, family: 4, lookup: (_host, _options, done) => done(null, address.address, 4) }, response => {
