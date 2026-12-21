@@ -401,3 +401,7 @@ API-001 / V-API-01. A malformed authored historical.sqlite made the entire CLI r
 ## ESC-078 — Malformed CLI invocation initialized local state
 
 API-001 / V-API-01. On 8ed6d89, the authored CLI error fixture reproduced index.sqlite creation for malformed JSON. Check invocation syntax, including seed/citation arity, before calling openCore. Preserve the existing typed error and leave semantic tool validation in the shared core. The existing regression now checks every malformed invocation leaves its disposable root empty.
+
+## ESC-079 — Hosted DNS selection discarded available public answers
+
+DAT-004 / SEC-001 / V-OPS-01. The December 21 scheduled preflight refused a nonpublic result before claiming the slot. The actual answer set is unknown. At `cf2441a`, an authored mixed DNS answer set reproduced the same failure despite an available public IPv4. Request all IPv4 answers in one lookup, select and pin only a public answer, and retain the existing HTTPS/deadline/response controls. The regression verifies one lookup and one pinned request for a mixed answer set and zero requests for all-nonpublic answers. Fresh scheduled-run validation remains open.

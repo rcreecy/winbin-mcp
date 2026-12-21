@@ -608,7 +608,10 @@ function nativePublisher(t: TestContext, p: ReturnType<typeof publisher>) {
   const base = '/repos/rcreecy/winbin-mcp';
   const seen: Array<{ url: URL; options: RequestOptions }> = [];
   const replies = { override: undefined as ((path: string) => NativeReply | undefined) | undefined };
-  t.mock.method(dns, 'lookup', async () => ({ address: '140.82.113.6', family: 4 }));
+  t.mock.method(dns, 'lookup', async (_host: string, options: { all?: boolean }) => {
+    const answer = { address: '140.82.113.6', family: 4 };
+    return options.all ? [answer] : answer;
+  });
   t.mock.method(https, 'request', (...args: unknown[]) => {
     const binary = args[0] instanceof URL;
     const options = args[binary ? 1 : 0] as RequestOptions;
@@ -730,7 +733,7 @@ test('native publisher metadata is bounded, sanitized and never follows redirect
 test('native publisher read admission is global and prevents concurrent selection changes', async t => {
   const f = await fixture(t), prepared = await f.prepare(), p = publisher(prepared), wire = nativePublisher(t, p);
   let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; }); t.after(() => release());
-  t.mock.method(dns, 'lookup', async () => { await gate; return { address: '140.82.113.6', family: 4 }; }); syncBuiltinESMExports();
+  t.mock.method(dns, 'lookup', async () => { await gate; return [{ address: '140.82.113.6', family: 4 }]; }); syncBuiltinESMExports();
   const first = createPublicationPreflightSource(prepared, 'synthetic-publisher-token');
   const pending = [first.readRepository(), ...Array.from({ length: 3 }, () => createPublicationPreflightSource(prepared, 'synthetic-publisher-token').readRepository())];
   await assert.rejects(first.readDraft('101'), code('RESOURCE_LIMIT'));

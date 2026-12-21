@@ -38,7 +38,7 @@ The worker retains M1's fixed 10,000,000-byte download limit, 60-second transfer
 
 Benchmarks report maximum **sampled logical file bytes**, sample count and per-process maximum RSS. They do not establish physical peak disk, instantaneous total process-family RSS, or OS memory/disk quotas. Underlying acquisition/parser limits remain necessary between samples.
 
-GitHub API traffic uses only fixed HTTPS routes, validated/pinned public IPv4 addresses, no redirects, a 15-second deadline, 64 KiB streamed response limit and 32 KiB write-body limit. The selected 2026-03-10 API version was confirmed by an actual read-only response header. Error bodies and credentials are not logged.
+GitHub API traffic uses only fixed HTTPS routes, validated/pinned public IPv4 addresses, no redirects, a 15-second deadline, 64 KiB streamed response limit and 32 KiB write-body limit. One IPv4 lookup supplies all answers, and the transport selects the first validated public address. An answer set without a public IPv4 fails closed with its numeric answer count, without attempting HTTPS or a second lookup. The selected 2026-03-10 API version was confirmed by an actual read-only response header. Error bodies and credentials are not logged.
 
 ## Readback with the patched runtime
 
