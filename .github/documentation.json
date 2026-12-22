@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "project": "winbin-mcp",
+  "references": [
+    "README.md",
+    "docs/development/STATE.md",
+    "docs/REQUIREMENTS.md",
+    "docs/CONTRACTS.md",
+    "https://creecy.me/projects/winbin-mcp/"
+  ]
+}
