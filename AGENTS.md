@@ -71,3 +71,7 @@ H0 metadata pilot: one explicitly authorized `node dist/scripts/h0-capture.js --
 H0 follow-up: the separately authorized `node dist/scripts/h0-capture.js --live-followup` at65886d3 completed exactly four HTML GETs/253,728 body bytes, no POST/retry/payload. Authorization is consumed, not permission to repeat or widen discovery. After build, `node dist/scripts/h0-reconcile.js --offline --followup --capture 65886d3a0301bb31692ae3be6c602b17875c63f6` reads that private capture and the digest-bound previously proven baseline, producing local declarative comparisons without network. Combined44 update identities are not packages/artifacts; files/revisions/availability remain unresolved. Preserve all private inputs and explicit partial coverage.
 
 Bounded Windows proofs: `npm run experiment:m1 -- --live` prepares the one fixed Microsoft package; `npm run experiment:m2 -- --live` exercises real MCP acquisition from that prepared package without network. Product entry points: `node dist/src/cli.js seed`, `node dist/src/cli.js search_artifacts '{"filename":"compatctrl.dll"}'`, `node dist/src/mcp.js` (stdio). `WINBIN_DATA_DIR` is operator configuration, never a tool argument; default `.local/m1`. Initial scope is one package, not a historical index. MCP structured results appear in `structuredContent`, with short text summaries.
+
+## Documentation impact
+
+Apply [documentation maintenance v1](docs/DOCUMENTATION.md) before work and at each handoff. Include a Docs: disposition in PRs and checkpoint reports. Preserve all project-specific gates and role boundaries.
