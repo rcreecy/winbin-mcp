@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "scope": "DAT-004 / VER-001 / V-OPS-01 / ESC-079",
+  "assessmentRevision": "d6ec3e256dc7e6341a5fa4f773535d284564b5c6",
+  "executedRevision": "9e132304241bfd4fd3fc130e0d3da441b8d5f8ae",
+  "activation": {
+    "merge": "520182fb8aee27ab2881e7f7199c02388be1cc80",
+    "review": "https://github.com/rcreecy/winbin-mcp/pull/267#issuecomment-7681597103"
+  },
+  "correction": {
+    "pr": "https://github.com/rcreecy/winbin-mcp/pull/329",
+    "review": "https://github.com/rcreecy/winbin-mcp/pull/329#pullrequestreview-6444542020",
+    "ci": "https://github.com/rcreecy/winbin-mcp/actions/runs/50848926480",
+    "ciLimitation": "First Windows packaged-install timeout preserved; failed-job retry green."
+  },
+  "policy": {
+    "path": ".github/m3-release-policy.json",
+    "sha256": "ae91c2ea62e9eed81e7dc418a95a50a590d507f5010cb2611bdabd5ec72eeeca",
+    "workflow": ".github/workflows/maintenance.yml",
+    "workflowSha256": "f135ab611e261e95cd15e910005651244f9d19db47f91f62c46837e6cff4a46f",
+    "identicalAcrossActivationExecutionAssessment": true,
+    "validFrom": "2026-12-14T00:00:00Z",
+    "validUntilExclusive": "2026-12-28T00:00:00Z",
+    "cronUtc": "37 6 * * *",
+    "requestsPerUtcDay": 1,
+    "maxBytes": 2097152,
+    "maxRequestSeconds": 30,
+    "maxClaimSeconds": 720,
+    "maxDeclarations": 16,
+    "source": "https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information",
+    "blob": "45d82351eb8c20f809791f27bbc0e2a79037fe4e",
+    "workflowBlob": "336478c6a5e856793c87f4e0eef295aa074f7016"
+  },
+  "run": {
+    "id": 51083416017,
+    "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/51083416017",
+    "event": "schedule",
+    "branch": "main",
+    "attempt": 1,
+    "conclusion": "success",
+    "createdAt": "2026-12-22T14:32:53Z",
+    "jobs": [
+      {
+        "name": "release-claim",
+        "id": 157734192407,
+        "start": "2026-12-22T14:33:02Z",
+        "end": "2026-12-22T14:33:29Z"
+      },
+      {
+        "name": "release-worker",
+        "id": 157734643952,
+        "start": "2026-12-22T14:33:37Z",
+        "end": "2026-12-22T14:33:54Z"
+      },
+      {
+        "name": "release-finalize",
+        "id": 157734988474,
+        "start": "2026-12-22T14:34:03Z",
+        "end": "2026-12-22T14:34:27Z"
+      }
+    ],
+    "otherJobsSkipped": [
+      "verify-release-app",
+      "claim",
+      "restore-only",
+      "worker",
+      "finalize"
+    ],
+    "claim": {
+      "utcSlot": "2026-12-22",
+      "start": "2026-12-22T14:33:19.419Z",
+      "expires": "2026-12-22T14:45:19.419Z",
+      "sha256": "851ce7168957d5de8fd4aa8e8908358cdecf18b97dbf97b6d8f27c571447dee2",
+      "ownerRevisionPolicyReservationPredecessorAndJobTimingMatched": true
+    },
+    "retrieved": "2026-12-22T14:33:52.378Z",
+    "completed": "2026-12-22T14:34:18.646Z",
+    "claimToRetrievalMs": 32959,
+    "claimToCompletionMs": 59227
+  },
+  "currentReadback": {
+    "observedAtUtc": "2026-12-23T01:47Z",
+    "generation": 14,
+    "head": "14abf49c7821415aa9b0eb641082977ef10a9ced",
+    "checkpointSha256": "c49f94f18289063024b83a5427021a42a39ef5040cbbd0c3fdc361c81a855317",
+    "headMatchedBeforeAndAfter": true,
+    "collector": {
+      "checkoutRevision": "8a5bb3812a557e35c4dc5fb641e2944b8385e2c9",
+      "node": "24.24.0",
+      "compiledScriptSha256Reported": "124f1900e5905bedb1e82dcf56171016fb67b0696363d70b51f4c5a6b38bdecf",
+      "result": "GET-only collector succeeded while g14 current; independently corroborated via GitHub API. Reviewer could not independently inspect compiled checkout or reproduce hash.",
+      "sourceComparison": "collect-hosted-proof.ts and hosted-release-proof.ts identical; hosted-release-check.ts ordering implementation, hosted-store.ts DNS transport and lockfile changed; observed declarations strictly descending by release date.",
+      "command": "node dist/scripts/collect-hosted-proof.js --scheduled-release 51083416017 ae91c2ea62e9eed81e7dc418a95a50a590d507f5010cb2611bdabd5ec72eeeca",
+      "existingBuildNotRebuilt": true,
+      "compiledSourceCorrespondenceIndependentlyVerified": false
+    },
+    "commitUrl": "https://github.com/rcreecy/winbin-mcp/commit/14abf49c7821415aa9b0eb641082977ef10a9ced"
+  },
+  "historicalReadback": {
+    "chain": "Canonical g0–g14, 14 verified successor transitions, seven durable reservations, four checked outcomes, three failed outcomes.",
+    "g12": "eeed193a7bb16af870685df817ee5c538478e6d4",
+    "g13": "c69ae2318341f662f925e81f23758973e9c1bfbe",
+    "g13CheckpointSha256": "a50b0e205555bbb64a4272137bc55400fb358ee6e1ad5dd04823fd72dfd88619",
+    "outcomes": [
+      {
+        "run": 49447910196,
+        "date": "2026-12-15",
+        "generation": 2,
+        "result": "failed integrity/ordering ESC-072",
+        "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/49447910196"
+      },
+      {
+        "run": 49703028817,
+        "date": "2026-12-16",
+        "generation": 4,
+        "result": "failed worker nonpublic DNS; answers unknown",
+        "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/49703028817"
+      },
+      {
+        "run": 49860147920,
+        "date": "2026-12-16",
+        "generation": 4,
+        "result": "claim-only reuse; no new reservation or successful check",
+        "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/49860147920"
+      },
+      {
+        "run": 50066757525,
+        "date": "2026-12-17",
+        "generation": 6,
+        "result": "checked",
+        "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/50066757525"
+      },
+      {
+        "run": 50303139531,
+        "date": "2026-12-18",
+        "generation": 8,
+        "result": "failed worker policy preflight ESC-073; original HTTP status unknown",
+        "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/50303139531"
+      },
+      {
+        "run": 50488784462,
+        "date": "2026-12-19",
+        "generation": 10,
+        "result": "checked",
+        "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/50488784462"
+      },
+      {
+        "run": 50627251752,
+        "date": "2026-12-20",
+        "generation": 12,
+        "result": "checked",
+        "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/50627251752"
+      },
+      {
+        "run": 50841734654,
+        "date": "2026-12-21",
+        "generation": 12,
+        "result": "pre-claim refusal; elapsed opportunity without durable reservation; no retry or unused authority carryforward; DNS answers unknown",
+        "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/50841734654"
+      },
+      {
+        "run": 51083416017,
+        "date": "2026-12-22",
+        "generation": 14,
+        "result": "checked post-correction",
+        "url": "https://github.com/rcreecy/winbin-mcp/actions/runs/51083416017"
+      }
+    ],
+    "successfulChecks": [
+      {
+        "run": 50066757525,
+        "generation": 6,
+        "head": "8f61d12a52463799f7eee9f87ca74c910d35cb94",
+        "checkpointSha256": "a70033aaad61f3635d663669e401356bcbbfbfbce5bf7ddc8da41ec05c342e22",
+        "sourceSha256": "4dfb580696214a6d3db5200a0c051336889b6f70421f4249022e5c8979609db4",
+        "bytes": 141627,
+        "completed": "2026-12-17T13:44:11.196Z",
+        "retrieved": "2026-12-17T13:43:43.605Z",
+        "executedRevision": "fc24bbf88125cdb6eaa92bb753b54d7af2efc08d",
+        "commitUrl": "https://github.com/rcreecy/winbin-mcp/commit/8f61d12a52463799f7eee9f87ca74c910d35cb94"
+      },
+      {
+        "run": 50488784462,
+        "generation": 10,
+        "head": "fdd8f59fc92b131d2c5b1c0b043eb843689715f7",
+        "checkpointSha256": "6a20f9567f7ea4a7a38d222dd260518b74b9489a9a216f45abbd3751fad51e6f",
+        "sourceSha256": "4102ab43333bfef13e7bdcd5004413f2d627a71dc057385071012aa1a38fbecc",
+        "bytes": 141626,
+        "completed": "2026-12-19T12:44:25.695Z",
+        "retrieved": "2026-12-19T12:44:00.597Z",
+        "executedRevision": "80722101878dfe058b9532607169d6b24eb2e54a",
+        "commitUrl": "https://github.com/rcreecy/winbin-mcp/commit/fdd8f59fc92b131d2c5b1c0b043eb843689715f7"
+      },
+      {
+        "run": 50627251752,
+        "generation": 12,
+        "head": "eeed193a7bb16af870685df817ee5c538478e6d4",
+        "checkpointSha256": "4f172c4ab8848f1400f812caccd7ab25820dce679b839e3bf3d1bf040a6d1fc0",
+        "sourceSha256": "002df6ef95d78930982cf8cefccd2aa08e27254abeda41fc6a1b0453f9c331d6",
+        "bytes": 141626,
+        "completed": "2026-12-20T12:50:21.708Z",
+        "retrieved": "2026-12-20T12:49:55.615Z",
+        "executedRevision": "cf2441a039cd64af9f5f7fac8d7faade74d9ea70",
+        "commitUrl": "https://github.com/rcreecy/winbin-mcp/commit/eeed193a7bb16af870685df817ee5c538478e6d4"
+      },
+      {
+        "run": 51083416017,
+        "generation": 14,
+        "head": "14abf49c7821415aa9b0eb641082977ef10a9ced",
+        "checkpointSha256": "c49f94f18289063024b83a5427021a42a39ef5040cbbd0c3fdc361c81a855317",
+        "sourceSha256": "0cdbd3b360ccba5e9b4522bd23f16a6102684eddcf8d53ca207297b3b96ce7c6",
+        "bytes": 141627,
+        "completed": "2026-12-22T14:34:18.646Z",
+        "retrieved": "2026-12-22T14:33:52.378Z",
+        "executedRevision": "9e132304241bfd4fd3fc130e0d3da441b8d5f8ae",
+        "commitUrl": "https://github.com/rcreecy/winbin-mcp/commit/14abf49c7821415aa9b0eb641082977ef10a9ced"
+      }
+    ],
+    "commonSemanticSha256": "987684ddcdc63aae2ac2a771472828de8a405ccdd6f901d7adc99f323f6cdf3c",
+    "lastChangedAt": "2026-12-17T13:43:43.605Z",
+    "declarationsPerCheck": 16,
+    "packageDenominator": null,
+    "datasetPublicationVerified": false,
+    "noDecember14UtcReservationObserved": true,
+    "nominalTriggerAttributionForDelayedRuns": "unknown"
+  },
+  "administrativeReadback": {
+    "rulesets": [
+      28852549,
+      29421899,
+      29430961
+    ],
+    "independent": "Active protected-main, dedicated App create/update and no-bypass deletion/non-fast-forward rules verified on reconciliation.",
+    "environmentReportedByImplementation": "Main-only m3-release-history environment, administrative bypass disabled. Independent reviewer lacked administrative environment access; activation review supports historical configuration.",
+    "limitations": "Current settings readback and historical activation review; no contemporaneous historical configuration or denied-action test, no continuous proof of operator absence.",
+    "rulesetUrls": [
+      "https://github.com/rcreecy/winbin-mcp/rules/28852549",
+      "https://github.com/rcreecy/winbin-mcp/rules/29421899",
+      "https://github.com/rcreecy/winbin-mcp/rules/29430961"
+    ],
+    "observedAppIntegrationId": 6200818
+  },
+  "freshness": {
+    "proposedMaxCompletionGapHours": 24,
+    "actualGapMs": [
+      169214499,
+      86756013,
+      179036938
+    ],
+    "allExceeded": true,
+    "firstToLastMs": 435007450,
+    "illustrativeSevenDaysAfterRecovery": "2026-12-29T14:34:18.646Z",
+    "policyExpiry": "2026-12-28T00:00:00Z",
+    "qualification": "Seven days with objectives met unestablished; rolling 24-hour target and UTC-day reservation cap are distinct. Prospective review needed; no mandatory reset or policy extension inferred.",
+    "proposedTargets": {
+      "discoveryHours": 24,
+      "eligibleDispositionOrPublicationHours": 72,
+      "repositoryHealthDays": 7,
+      "exceptionRecordHours": 24
+    },
+    "continuousPeriodQualified": false
+  },
+  "disposition": {
+    "esc079": "Hosted recovery corroborated; responsible-role closure pending.",
+    "m3": "partial",
+    "m4": "deferred",
+    "m6": "open",
+    "vOps01": "open",
+    "vHist01": "unchanged",
+    "limitations": [
+      "Actual DNS answers on failed runners unknown; fixture does not establish cause at the runner.",
+      "Historical December 18 HTTP status unknown.",
+      "No new source request, retry, publication or protected configuration mutation in reconciliation.",
+      "No full production observation, hosted custody or clean-client proof."
+    ],
+    "review": "Independent reconciliation accepted with collector provenance, administrative attribution and December 21 reservation qualifications; documentation review remains separate."
+  }
+}

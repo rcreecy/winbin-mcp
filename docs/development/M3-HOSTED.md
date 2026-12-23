@@ -155,15 +155,45 @@ vendor declarations from 141,627 response bytes with an unknown package denomina
 
 The [preceding failed run](https://github.com/rcreecy/winbin-mcp/actions/runs/49703028817) remains part of the
 trial evidence. The [duplicate-slot run](https://github.com/rcreecy/winbin-mcp/actions/runs/49860147920) completed
-with only the claim job, so it does not count as a successful source check. A later scheduled success, observed
-no-change behavior and the required observation period remain pending. The result establishes one real scheduled
-metadata check. V-OPS-01 remains open, including all applicable publication and operational acceptance criteria.
+with only the claim job, so it does not count as a successful source check. At the December 17 checkpoint, later
+scheduled success, no-change behavior and the required observation period remained pending. The later reconciliation
+below records further checks. V-OPS-01 remains open, including all applicable publication and operational acceptance criteria.
 
 [Scheduled run 50303139531](https://github.com/rcreecy/winbin-mcp/actions/runs/50303139531) on December 18
 failed at the worker policy preflight before the source request. Finalization recorded generation 8 and preserved
 the December 17 snapshot and successful-check timestamp. The policy digest still matched main on readback. The
 historical HTTP response is unknown. Non-200 policy reads now report only the bounded numeric HTTP status (or null)
 with the existing fail-closed refusal; there is no new request or retry. The December 18 slot remains spent.
+
+### Scheduled recovery and freshness reconciliation (2026-12-22)
+
+[Scheduled run 51083416017](https://github.com/rcreecy/winbin-mcp/actions/runs/51083416017) completed attempt 1 on main at `9e132304241bfd4fd3fc130e0d3da441b8d5f8ae` following [PR #329](https://github.com/rcreecy/winbin-mcp/pull/329). Release claim, worker and finalize succeeded; the other five jobs were skipped. Exact owner, revision, policy, UTC slot, deadline, reservation, predecessor and phase timings matched. The g12 → g13 → g14 ancestry advances from the December 20 checked state through the new claim to the December 22 checked state. The current g14 head matched before and after collection on December 23 UTC. The [redacted evidence](evidence/m3-scheduled-release-recovery-2026-12-22.json) binds execution, collector and assessment revisions with separate historical and dated current readbacks.
+
+| UTC check date | Scheduled run | Checked generation | Completion UTC | Gap from last success |
+| --- | --- | --- | --- | --- |
+| December 17 | [50066757525](https://github.com/rcreecy/winbin-mcp/actions/runs/50066757525) | 6 | 13:44:11.196 | — |
+| December 19 | [50488784462](https://github.com/rcreecy/winbin-mcp/actions/runs/50488784462) | 10 | 12:44:25.695 | 47:00:14.499 |
+| December 20 | [50627251752](https://github.com/rcreecy/winbin-mcp/actions/runs/50627251752) | 12 | 12:50:21.708 | 24:05:56.013 |
+| December 22 | [51083416017](https://github.com/rcreecy/winbin-mcp/actions/runs/51083416017) | 14 | 14:34:18.646 | 49:43:56.938 |
+
+The canonical chain contains seven durable reservations, four successful checks and three failed outcomes. The [December 15](https://github.com/rcreecy/winbin-mcp/actions/runs/49447910196), [December 16](https://github.com/rcreecy/winbin-mcp/actions/runs/49703028817) and December 18 failures remain counted. December 16 claim-only reuse earned no check or new reservation. The [December 21 pre-claim refusal](https://github.com/rcreecy/winbin-mcp/actions/runs/50841734654) occurred before token issuance and claim creation. The December 21 scheduled opportunity elapsed without a durable reservation. No retry occurred, and no unused request authority carried forward. No source request followed the pre-claim refusal. The actual DNS answers on December 16 and 21 remain unknown. The mixed-answer fixture demonstrates a possible failure mechanism, while the successful post-correction hosted path corroborates recovery. December 18 HTTP status remains unknown.
+
+December 22 retrieval occurred at 14:33:52.378 UTC and reported 141,627 bytes. All four checks retained the same 16 scoped declarations and semantic SHA-256 `987684ddcdc63aae2ac2a771472828de8a405ccdd6f901d7adc99f323f6cdf3c`, despite differing response byte digests. The last semantic change remains December 17 at 13:43:43.605 UTC. Control generations track reservation and outcome transitions. Successful no-change checks advance authoritative freshness. Eligible package discovery, semantic dataset generation and publication require their own evidence. Package denominator remains unknown and publication unverified.
+
+The collector ran on Node 24.24.0 from reviewed activation head `8a5bb3812a557e35c4dc5fb641e2944b8385e2c9`, with its existing compiled script identified by the reported SHA-256 in the evidence record. The independent reviewer corroborated the result through GitHub API calculations but could not inspect the compiled checkout or reproduce its hash. Collector/proof sources match the executed revision, while ordering, DNS transport and the lockfile changed. The 16 observed release dates descend strictly, so the ordering difference does not invalidate this result. Assessment revision `d6ec3e256dc7e6341a5fa4f773535d284564b5c6` includes documentation maintenance after execution. Policy and workflow bytes match activation, execution and assessment.
+
+Independent administrative readback confirmed the active [protected-main](https://github.com/rcreecy/winbin-mcp/rules/28852549), [dedicated writer](https://github.com/rcreecy/winbin-mcp/rules/29421899) and [no-bypass history guard](https://github.com/rcreecy/winbin-mcp/rules/29430961) rulesets. Implementation reported the main-only environment with administrative bypass disabled. The reviewer could not independently access those environment settings. The [activation review](https://github.com/rcreecy/winbin-mcp/pull/267#issuecomment-7681597103) supports the original configuration. These are dated configuration observations, with no live denial test or proof of continuous configuration history.
+
+**Prospective operational design dependency.** The approved policy permits at most one request per UTC day between December 14 00:00 UTC and December 28 00:00 UTC exclusive. The proposed 24-hour completion objective in [production acceptance](AUTONOMOUS-MAINTENANCE.md#observable-freshness) is a rolling freshness measure. All three measured gaps exceeded it, including consecutive December 19–20 checks by 5 minutes 56.013 seconds. A daily cron and UTC-day cap do not ensure completion within a rolling 24 hours when scheduling and execution vary. Multiple cycles alone cannot evidence seven continuous days with objectives met. Illustratively, seven days starting at recovery would end December 29 at 14:34:18.646 UTC, after expiry. This establishes no mandatory reset rule or extension. Review scheduling opportunities, reservation accounting and freshness calibration prospectively under separate authority. Preserve the current objective, trial policy and recorded misses.
+
+| Acceptance area | Evidence and remaining dependency |
+| --- | --- |
+| M3 recurring check, no-change, reservation and at-most-one result | Four hosted checks, canonical successor chain, reuse and last-known-good failure preservation observed. Existing fixtures establish replay/interruption and stale, revoked, expired or out-of-scope refusal within tested bounds. Implementation and reviewer reconcile remaining applicable empirical recovery, competing-owner and isolated unrelated-work predicates under approved scope. |
+| M3 / M6 unattended operation | Hosted scheduled jobs demonstrate individual CI invocations without routine operator kickoff. Reviewer must reconcile absence of routine operator, workstation or agent reliance across a qualifying period. Current freshness counterevidence prevents qualification. Maintainer owns prospective design review before any new policy operation. |
+| M6 repository health and exceptions | Protected integration CI passed at the assessment revision. Seven-day dependency/documentation health cadence and complete owner/scope/evidence/next-action exception records within the proposed 24-hour threshold remain unverified across the production period. Watchdog and reviewer reconcile existing records at the next relevant event. |
+| M4 / dataset availability | Deferred. No verified publication or qualifying eligible discovery denominator from these declarations. Proposed 72-hour publication or typed disposition after eligible discovery requires a separately approved scope, source/field rights, verified artifacts, signing/trust, release and clean-client gates. Maintainer owns the roadmap decision; implementation and reviewer resume only after authorized deferral lift. |
+
+ESC-079 hosted recovery is independently corroborated. Reviewer and coordinator retain finding verification and administrative disposition. V-OPS-01 and M6 remain open. M4 stays deferred, V-HIST-01 unchanged, and all existing publication, security, operational and verification gates apply.
 
 After a real scheduled check succeeds, the read-only evidence command
 `node dist/scripts/collect-hosted-proof.js --scheduled-release <run-id> <approved-policy-sha256>`
