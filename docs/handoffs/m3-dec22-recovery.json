@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "project": "winbin-mcp",
+  "revision": "2ccbd759ab22c1a61d579b8ece0d7c6b8b0080cb",
+  "evidence": "docs/development/evidence/m3-scheduled-release-recovery-2026-12-22.json",
+  "pages": [
+    "/projects/winbin-mcp/"
+  ],
+  "before": "A December 21 scheduled preflight failed before any durable reservation. Fresh hosted recovery remained unverified.",
+  "after": "December 22 recovered on a scheduled hosted runner with the same 16-declaration semantic snapshot and a newer successful check. The measured completion gaps all exceeded the proposed 24-hour objective.",
+  "status": "demonstrated",
+  "conditions": "First-attempt scheduled run 51083416017 under the reviewed finite policy; canonical control generations 12 through 14 and four historical checked outcomes independently reconciled.",
+  "limitations": "The DNS answers on the original failed runner and December 18 HTTP status remain unknown. Independent review could not inspect the existing compiled collector or environment administrative settings. Package denominator unknown; seven-day production qualification and publication unverified.",
+  "question": "How can unchanged metadata still count as a successful check, and why does a daily schedule miss a rolling 24-hour objective?",
+  "visual": false,
+  "research": false
+}
